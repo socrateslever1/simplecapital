@@ -3,30 +3,30 @@ plugins {
 }
 
 // CI numbers every build (GITHUB_RUN_NUMBER): test builds use it as their versionCode, so each one installs as an
-// update over the one before. Release builds use the fixed tallyVersionCode from gradle.properties.
+// update over the one before. Release builds use the fixed simplecapitalVersionCode from gradle.properties.
 def runNumber = System.getenv('GITHUB_RUN_NUMBER')
 
 // Release signing key: never in the repository. CI decodes it from the RELEASE_KEYSTORE_BASE64 secret and
 // passes its path and password in these variables; without them a release build comes out unsigned.
-def releaseKeystore = System.getenv('TALLY_KEYSTORE')
+def releaseKeystore = System.getenv('SIMPLECAPITAL_KEYSTORE')
 
-// Test builds' ("Tally Dev") key: not in the repository either. CI decodes it from the DEBUG_KEYSTORE_BASE64 secret into
+// Test builds' ("SimpleCapital Dev") key: not in the repository either. CI decodes it from the DEBUG_KEYSTORE_BASE64 secret into
 // app/debug.keystore, so every CI build is signed the same way and updates the one installed; never replace it.
 // Without the file (your own checkout, F-Droid), Android's usual debug key on your machine signs them.
 def debugKeystore = file('debug.keystore')
 
 android {
-    namespace 'app.tally.expenses'
+    namespace 'app.simplecapital.expenses'
     compileSdk 35
 
     defaultConfig {
-        applicationId 'app.tally.expenses'
+        applicationId 'app.simplecapital.expenses'
         minSdk 24
         targetSdk 35
-        versionCode Integer.parseInt(project.property('tallyVersionCode'))
-        versionName project.property('tallyVersion')
-        // only the languages Tally is translated into (l10n/web/), so the libraries' own translations (AndroidX
-        // ships dozens) never make Android pick a language Tally can't show; checked by tests/e2e/32-i18n-static.js
+        versionCode Integer.parseInt(project.property('simplecapitalVersionCode'))
+        versionName project.property('simplecapitalVersion')
+        // only the languages SimpleCapital is translated into (l10n/web/), so the libraries' own translations (AndroidX
+        // ships dozens) never make Android pick a language SimpleCapital can't show; checked by tests/e2e/32-i18n-static.js
         resourceConfigurations += ['b+zh+Hans', 'de', 'en', 'es', 'fr', 'in', 'pt', 'ru', 'tr']
     }
 
@@ -54,15 +54,15 @@ android {
         if (releaseKeystore) {
             release {
                 storeFile file(releaseKeystore)
-                storePassword System.getenv('TALLY_KEYSTORE_PASSWORD')
-                keyAlias System.getenv('TALLY_KEY_ALIAS') ?: 'tally'
-                keyPassword System.getenv('TALLY_KEY_PASSWORD') ?: System.getenv('TALLY_KEYSTORE_PASSWORD')
+                storePassword System.getenv('SIMPLECAPITAL_KEYSTORE_PASSWORD')
+                keyAlias System.getenv('SIMPLECAPITAL_KEY_ALIAS') ?: 'simplecapital'
+                keyPassword System.getenv('SIMPLECAPITAL_KEY_PASSWORD') ?: System.getenv('SIMPLECAPITAL_KEYSTORE_PASSWORD')
             }
         }
     }
 
     buildTypes {
-        // Test builds: their own app id ("Tally Dev"), so they install next to the release instead of clashing
+        // Test builds: their own app id ("SimpleCapital Dev"), so they install next to the release instead of clashing
         // with its signature, and each CI build updates the previous test build in place.
         debug {
             signingConfig signingConfigs.debug
@@ -84,7 +84,7 @@ android {
     }
 }
 
-// test builds ("Tally Dev") count up with every CI build instead
+// test builds ("SimpleCapital Dev") count up with every CI build instead
 androidComponents {
     onVariants(selector().withBuildType('debug')) { variant ->
         if (runNumber) {

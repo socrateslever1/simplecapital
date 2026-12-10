@@ -2,20 +2,20 @@
 //
 // Every suite is a plain Node script that drives the web app in headless Chromium, with a
 // stubbed `window.Android` bridge standing in for the native shell. Run them all with
-// `npm test` from tests/ (see run.js), which serves the app and sets TALLY_URL.
+// `npm test` from tests/ (see run.js), which serves the app and sets SIMPLECAPITAL_URL.
 //
 // Environment:
-//   TALLY_URL      page to open (default: http://localhost:8765/index.html)
+//   SIMPLECAPITAL_URL      page to open (default: http://localhost:8765/index.html)
 //   CHROMIUM_PATH  Chromium binary to use instead of Playwright's own download
-//   TALLY_TODAY    the date the suites run on (default 2026-06-17, a mid-month Wednesday), e.g. 2026-10-01 to
+//   SIMPLECAPITAL_TODAY    the date the suites run on (default 2026-06-17, a mid-month Wednesday), e.g. 2026-10-01 to
 //                  check the first of a month
 //
-// Language: every page shows Tally's English texts unless a context asks for others with `uiLang` (the browser's
+// Language: every page shows SimpleCapital's English texts unless a context asks for others with `uiLang` (the browser's
 // languages, e.g. { uiLang: "de" } or { uiLang: ["nb", "de"] }); the context's `locale` still sets how numbers and
-// dates are written, as on a phone whose language Tally isn't translated into. A text missing from the catalogue fails
+// dates are written, as on a phone whose language SimpleCapital isn't translated into. A text missing from the catalogue fails
 // the suite.
 //
-// Test clock: so results don't depend on the day they run, both the suites (Node) and every page see TALLY_TODAY as
+// Test clock: so results don't depend on the day they run, both the suites (Node) and every page see SIMPLECAPITAL_TODAY as
 // today, at the real time of day. Only the date moves; time still passes normally. Every context also gets Node's
 // time zone (unless a suite asks for another with `timezoneId`), so both sides agree on where midnight falls.
 
@@ -23,12 +23,12 @@ const fs = require("fs");
 const path = require("path");
 const playwright = require("playwright");
 
-const appUrl = process.env.TALLY_URL || "http://localhost:8765/index.html";
+const appUrl = process.env.SIMPLECAPITAL_URL || "http://localhost:8765/index.html";
 const launchOptions = process.env.CHROMIUM_PATH ? { executablePath: process.env.CHROMIUM_PATH } : {};
 
-const today = process.env.TALLY_TODAY || "2026-06-17";
-if (!/^\d{4}-\d{2}-\d{2}$/.test(today)) throw new Error("TALLY_TODAY must be YYYY-MM-DD, not " + today);
-/* the same wall-clock time on TALLY_TODAY (setFullYear keeps it across a daylight-saving change, where a difference of
+const today = process.env.SIMPLECAPITAL_TODAY || "2026-06-17";
+if (!/^\d{4}-\d{2}-\d{2}$/.test(today)) throw new Error("SIMPLECAPITAL_TODAY must be YYYY-MM-DD, not " + today);
+/* the same wall-clock time on SIMPLECAPITAL_TODAY (setFullYear keeps it across a daylight-saving change, where a difference of
    midnights would move it by an hour, onto the wrong day near midnight) */
 const shift = (() => {
   const [y, m, d] = today.split("-").map(Number),

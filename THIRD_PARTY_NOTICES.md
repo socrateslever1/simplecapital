@@ -1,6 +1,6 @@
 # Third-party notices
 
-Tally's own code is under the [MIT License](LICENSE). It ships with these third-party parts, under their own licenses:
+SimpleCapital's own code is under the [MIT License](LICENSE). It ships with these third-party parts, under their own licenses:
 
 | Component | Where | License |
 | --- | --- | --- |

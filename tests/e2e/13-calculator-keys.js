@@ -39,7 +39,7 @@ const ok = (c, m) => {
   await page.goto(appUrl);
   await page.evaluate(() =>
     localStorage.setItem(
-      "tally:v1",
+      "simplecapital:v1",
       JSON.stringify({
         v: 6,
         settings: { cur: "BDT" },

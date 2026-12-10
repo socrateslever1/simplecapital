@@ -726,7 +726,7 @@ let CURPICK = null,
   curRegions = null,
   curAll = null;
 const curSyms = {};
-/* the name in the phone's language, else Tally's English one (Android's web view has names for few currencies) */
+/* the name in the phone's language, else SimpleCapital's English one (Android's web view has names for few currencies) */
 function curName(c) {
   try {
     curDN = curDN || new Intl.DisplayNames(LOC.fmt, { type: "currency" });
@@ -773,7 +773,7 @@ const curLabel = c => {
 };
 function allCurs() {
   if (!curAll) {
-    let l = Object.keys(CUR_EN); // what the phone lists (Chrome 99+), and Tally's own list for what it leaves out
+    let l = Object.keys(CUR_EN); // what the phone lists (Chrome 99+), and SimpleCapital's own list for what it leaves out
     try {
       if (Intl.supportedValuesOf) l = [...new Set(Intl.supportedValuesOf("currency").concat(l))];
     } catch (e) {}

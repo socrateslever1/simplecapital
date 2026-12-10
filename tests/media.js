@@ -5,7 +5,7 @@
 //   fastlane/metadata/android/en-US/images/featureGraphic.png      1024×500
 //   docs/social-preview.png                                         1280×640, uploaded by hand in the repository's
 //                                                                   Settings → General → Social preview
-// Run from tests/: `npm run media`. The day is the suites' fixed one (TALLY_TODAY, harness.js).
+// Run from tests/: `npm run media`. The day is the suites' fixed one (SIMPLECAPITAL_TODAY, harness.js).
 
 const fs = require("fs");
 const path = require("path");
@@ -185,7 +185,7 @@ function banner(w, h, base, shots, more) {
   .ph{position:absolute;width:${214 * k}px;height:${428 * k}px;padding:${7 * k}px;border-radius:${34 * k}px;background:#1b1b21;
     box-shadow:0 ${18 * k}px ${48 * k}px rgba(30,40,110,.28)}
   .ph img{display:block;width:100%;height:100%;border-radius:${27 * k}px}
-  </style><div class="txt">${logo}<h1>Tally</h1><p>A pocket notebook for your money.<br>One tap per expense.</p>${
+  </style><div class="txt">${logo}<h1>SimpleCapital</h1><p>A pocket notebook for your money.<br>One tap per expense.</p>${
     more ? `<p class="more">${more}</p>` : ""
   }</div>${phone(shots[1], w / k - 470, 92)}${phone(shots[0], w / k - 264, 44)}`;
 }
@@ -205,7 +205,7 @@ function banner(w, h, base, shots, more) {
       colorScheme: scheme,
     });
     await ctx.addInitScript(s => {
-      if (!localStorage.getItem("tally:v1")) localStorage.setItem("tally:v1", s);
+      if (!localStorage.getItem("simplecapital:v1")) localStorage.setItem("simplecapital:v1", s);
     }, state);
     const page = await ctx.newPage();
     page.on("pageerror", e => {

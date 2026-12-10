@@ -13,7 +13,7 @@ labels: bug
 2.
 
 **Phone**
-- Tally version (Settings → About):
+- SimpleCapital version (Settings → About):
 - Android version:
 - Phone model:
 

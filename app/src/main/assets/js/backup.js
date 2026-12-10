@@ -97,9 +97,9 @@ function exportCsv() {
       );
   });
   /* the byte-order mark tells spreadsheets (Excel) the file is UTF-8, so names in any script read right */
-  saveOut("tally-entries-" + today() + ".csv", "text/csv", "\ufeff" + lines.join("\n"));
+  saveOut("simplecapital-entries-" + today() + ".csv", "text/csv", "\ufeff" + lines.join("\n"));
 }
-/* a backup file's text as its data, or null when it isn't a Tally backup (a byte-order mark from an editor is fine) */
+/* a backup file's text as its data, or null when it isn't a SimpleCapital backup (a byte-order mark from an editor is fine) */
 function backupData(t) {
   try {
     const o = JSON.parse(String(t).replace(/^\uFEFF/, ""));
@@ -213,7 +213,7 @@ function pickRestoreFile() {
     Android.pickRestoreFile();
   } catch (e) {}
 }
-/* window.tallyRestore: the picked file's text, or why it couldn't be read; both null = cancelled */
+/* window.simplecapitalRestore: the picked file's text, or why it couldn't be read; both null = cancelled */
 function onRestorePicked(text, err) {
   if (err) snack(nativeErr(err));
   else if (text != null) restoreText(text);
@@ -229,7 +229,7 @@ let AFTER_SAVE = null,
 function saveBackup(then) {
   const bridged = !!(window.Android && Android.saveFile); // else there's no save dialog to wait for
   SAVING_BACKUP = bridged;
-  saveOut("tally-backup-" + today() + ".json", "application/json", JSON.stringify(S), then);
+  saveOut("simplecapital-backup-" + today() + ".json", "application/json", JSON.stringify(S), then);
   if (!bridged && then) then();
 }
 /* Delete all data: always offers a backup first, since even an existing one may miss the latest entries (Save backup /

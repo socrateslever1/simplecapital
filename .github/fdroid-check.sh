@@ -19,9 +19,9 @@ export PATH="$fdroidserver:$PATH" PYTHONPATH="$fdroidserver:$fdroidserver/exampl
 fdroid="sudo --preserve-env --user vagrant env PATH=$fdroidserver:$PATH PYTHONPATH=$fdroidserver:$fdroidserver/examples
   PYTHONUNBUFFERED=true HOME=$home_vagrant fdroid"
 
-version=$(sed -n 's/^tallyVersion=//p' gradle.properties)
-code=$(sed -n 's/^tallyVersionCode=//p' gradle.properties)
-recipe="$repo/docs/fdroid/app.tally.expenses.yml"
+version=$(sed -n 's/^simplecapitalVersion=//p' gradle.properties)
+code=$(sed -n 's/^simplecapitalVersionCode=//p' gradle.properties)
+recipe="$repo/docs/fdroid/app.simplecapital.expenses.yml"
 
 # 1. the recipe we will submit: fdroid lint, and rewritemeta must leave it as it is
 # inside a real fdroiddata checkout (only its config: categories, icons, …), which is what lint checks against
@@ -29,11 +29,11 @@ lint=$(mktemp -d)/fdroiddata
 git clone -q --depth 1 --filter=blob:none --sparse https://gitlab.com/fdroid/fdroiddata.git "$lint"
 git -C "$lint" sparse-checkout set --no-cone /config.yml /config/
 mkdir -p "$lint/metadata"
-grep -v '^#' "$recipe" > "$lint/metadata/app.tally.expenses.yml" # the file as submitted: without our header comment
-cp "$lint/metadata/app.tally.expenses.yml" "$lint/submitted.yml"
-(cd "$lint" && fdroid readmeta && fdroid lint app.tally.expenses)
-(cd "$lint" && fdroid rewritemeta app.tally.expenses)
-if ! diff -u "$lint/submitted.yml" "$lint/metadata/app.tally.expenses.yml"; then
+grep -v '^#' "$recipe" > "$lint/metadata/app.simplecapital.expenses.yml" # the file as submitted: without our header comment
+cp "$lint/metadata/app.simplecapital.expenses.yml" "$lint/submitted.yml"
+(cd "$lint" && fdroid readmeta && fdroid lint app.simplecapital.expenses)
+(cd "$lint" && fdroid rewritemeta app.simplecapital.expenses)
+if ! diff -u "$lint/submitted.yml" "$lint/metadata/app.simplecapital.expenses.yml"; then
   echo "::error::fdroid rewritemeta would reformat the recipe (diff above); F-Droid's merge-request pipeline fails on that"
   exit 1
 fi
@@ -44,16 +44,16 @@ mkdir -p "$ref"
 git config --global --add safe.directory "$repo"
 tagged=$(git rev-list -n 1 "v$version" 2> /dev/null || true)
 if [ "$tagged" = "$(git rev-parse HEAD)" ]; then
-  binaries="https://github.com/$GH_REPO/releases/download/v%v/Tally-v%v.apk"
+  binaries="https://github.com/$GH_REPO/releases/download/v%v/SimpleCapital-v%v.apk"
   echo "Comparing with the published release v$version"
 else
   # fdroid only downloads Binaries over https, so the local reference is compared after the build below, with
   # the same fdroidserver function (common.verify_apks) that `fdroid build` uses for Binaries
-  cp /tmp/check/app-release.apk "$ref/Tally-v$version.apk"
+  cp /tmp/check/app-release.apk "$ref/SimpleCapital-v$version.apk"
   binaries=""
   echo "Comparing with this commit's throwaway-signed release build"
 fi
-signer=$("$ANDROID_HOME/build-tools/31.0.0/apksigner" verify --print-certs "${ref}/Tally-v$version.apk" 2> /dev/null \
+signer=$("$ANDROID_HOME/build-tools/31.0.0/apksigner" verify --print-certs "${ref}/SimpleCapital-v$version.apk" 2> /dev/null \
   | sed -n 's/.*SHA-256 digest: //p' | head -1 || true)
 if [ -z "$signer" ]; then # published release: read its signer from the recipe
   signer=$(sed -n 's/^AllowedAPKSigningKeys: //p' "$recipe")
@@ -65,7 +65,7 @@ rm -rf "$build"
 mkdir -p "$build/metadata" "$build/config" "$build/tmp" "$build/unsigned" "$build/logs" "$home_vagrant/.android" \
   "$home_vagrant/.gradle"
 cp -R "$lint/config/." "$build/config/"
-python3 - "$recipe" "$build/metadata/app.tally.expenses.yml" "$(git rev-parse HEAD)" "$version" "$code" \
+python3 - "$recipe" "$build/metadata/app.simplecapital.expenses.yml" "$(git rev-parse HEAD)" "$version" "$code" \
   "$binaries" "$signer" << 'EOF'
 import re, sys
 src, dst, commit, name, code, binaries, signer = sys.argv[1:]
@@ -82,22 +82,22 @@ else:
     t = re.sub(r"(?m)^(Binaries|AllowedAPKSigningKeys): .*\n", "", t)
 open(dst, "w").write(t)
 EOF
-cat "$build/metadata/app.tally.expenses.yml"
+cat "$build/metadata/app.simplecapital.expenses.yml"
 chown -R vagrant "$build" "$home_vagrant/.android" "$home_vagrant/.gradle"
 
 # 4. F-Droid's build: fails if its APK differs from the reference in anything but the signature
 cd "$build"
-$fdroid fetchsrclibs "app.tally.expenses:$code" --verbose # on the server, the source is fetched first
-(unset CI; $fdroid build --verbose --test --on-server --no-tarball "app.tally.expenses:$code")
+$fdroid fetchsrclibs "app.simplecapital.expenses:$code" --verbose # on the server, the source is fetched first
+(unset CI; $fdroid build --verbose --test --on-server --no-tarball "app.simplecapital.expenses:$code")
 ls -l tmp/
-built="$build/tmp/app.tally.expenses_$code.apk"
+built="$build/tmp/app.simplecapital.expenses_$code.apk"
 if [ -n "$binaries" ]; then
-  test -e "tmp/binaries/app.tally.expenses_$code.binary.apk" \
+  test -e "tmp/binaries/app.simplecapital.expenses_$code.binary.apk" \
     || { echo "::error::F-Droid's build was not verified against the reference APK"; exit 1; }
 else
   chmod -R a+rX "$ref"
   # (as root: `fdroid build --on-server` uninstalls sudo when it's done)
-  if ! PYTHONPATH="$fdroidserver" python3 - "$ref/Tally-v$version.apk" "$built" << 'PY'
+  if ! PYTHONPATH="$fdroidserver" python3 - "$ref/SimpleCapital-v$version.apk" "$built" << 'PY'
 import sys, tempfile
 from fdroidserver import common
 common.config = common.read_config()
@@ -108,7 +108,7 @@ sys.exit(1 if problem else 0)
 PY
   then
     echo "::error::F-Droid's build differs from our signed release build. Entries that differ:"
-    python3 - "$ref/Tally-v$version.apk" "$built" << 'PY'
+    python3 - "$ref/SimpleCapital-v$version.apk" "$built" << 'PY'
 import sys, zipfile
 a, b = (zipfile.ZipFile(p) for p in sys.argv[1:])
 ia = {i.filename: i for i in a.infolist()}

@@ -66,7 +66,7 @@ const ok = (c, m) => {
   page.on("pageerror", e => errors.push(e.message));
   await page.goto(appUrl);
   const settle = (ms = 150) => page.waitForTimeout(ms);
-  const state = () => page.evaluate(() => JSON.parse(localStorage.getItem("tally:v1")));
+  const state = () => page.evaluate(() => JSON.parse(localStorage.getItem("simplecapital:v1")));
   const t = await page.evaluate(() => today());
   const d5 = await page.evaluate(() => addDays(today(), -5));
   /* a fresh notebook: USD, a bank of 1000, plus whatever the section needs */
@@ -85,7 +85,7 @@ const ok = (c, m) => {
           },
           extra
         );
-        localStorage.setItem("tally:v1", JSON.stringify(o));
+        localStorage.setItem("simplecapital:v1", JSON.stringify(o));
       },
       [t, extra]
     );
@@ -191,7 +191,7 @@ const ok = (c, m) => {
   await page.evaluate(() => {
     const real = Storage.prototype.setItem;
     Storage.prototype.setItem = function (k, v) {
-      if (k === "tally:v1") throw new Error("QuotaExceededError");
+      if (k === "simplecapital:v1") throw new Error("QuotaExceededError");
       return real.call(this, k, v);
     };
     window.__realSet = real;
@@ -227,7 +227,7 @@ const ok = (c, m) => {
   await settle();
   await page.click("#pop .cd-keep"); // Save backup
   await settle();
-  await page.evaluate(() => window.tallySaved(false));
+  await page.evaluate(() => window.simplecapitalSaved(false));
   await settle();
   ok(
     !(await page.textContent("#pop")).includes("Delete all data?") &&
@@ -444,10 +444,11 @@ const ok = (c, m) => {
           rec("pick");
         },
         backupStatus: () =>
-          JSON.stringify(cfg().status || { folder: "Documents/Tally", usable: true, last: 0, error: "" }),
-        readAutoBackup: id => setTimeout(() => window.tallyAutoBackup(cfg().auto || { none: true, error: "none" }, id)),
+          JSON.stringify(cfg().status || { folder: "Documents/SimpleCapital", usable: true, last: 0, error: "" }),
+        readAutoBackup: id =>
+          setTimeout(() => window.simplecapitalAutoBackup(cfg().auto || { none: true, error: "none" }, id)),
         backupNow(id) {
-          rec("now", id); // the test answers it: tallyBackedUp(err, id)
+          rec("now", id); // the test answers it: simplecapitalBackedUp(err, id)
         },
         pickRestoreFile() {
           rec("pickRestore");
@@ -464,7 +465,7 @@ const ok = (c, m) => {
   };
   let [bc, bp] = await shellPage();
   await bp.evaluate(() => {
-    localStorage.setItem("tally:v1", '{"v":6,"accounts":[{"id":"a"'); // cut short: can't be read
+    localStorage.setItem("simplecapital:v1", '{"v":6,"accounts":[{"id":"a"'); // cut short: can't be read
   });
   await bp.reload();
   await bp.waitForTimeout(200);
@@ -679,7 +680,7 @@ const ok = (c, m) => {
     onFolderPicked("");
   });
   ok(
-    (await bp.textContent("#pop")).includes("already has a Tally backup") &&
+    (await bp.textContent("#pop")).includes("already has a SimpleCapital backup") &&
       !(await bp.evaluate(() => S.settings.backup.on)),
     "a picked folder that holds a backup asks before writing over it"
   );
@@ -690,7 +691,7 @@ const ok = (c, m) => {
   await bp.evaluate(() => onFolderPicked(""));
   await bp.waitForSelector("#pop .cd-destroy"); // the folder is read on the shell's thread
   ok(
-    (await bp.textContent("#pop")).includes("already has a Tally backup") &&
+    (await bp.textContent("#pop")).includes("already has a SimpleCapital backup") &&
       !(await bp.evaluate(() => S.settings.backup.on)),
     "changing to a folder that holds a backup turns auto backup off until answered"
   );
@@ -717,7 +718,7 @@ const ok = (c, m) => {
     localStorage.clear();
     sessionStorage.removeItem("cfg");
     localStorage.setItem(
-      "tally:v1",
+      "simplecapital:v1",
       JSON.stringify({
         v: 6,
         settings: { cur: "USD", clock: "24", lastCheck: today(), dragTip: true },
@@ -732,7 +733,7 @@ const ok = (c, m) => {
   await bp.evaluate(() => toggleAutoBackup());
   await bp.waitForTimeout(100);
   ok(
-    (await bpop()).includes("already has a Tally backup") && !(await bp.evaluate(() => S.settings.backup.on)),
+    (await bpop()).includes("already has a SimpleCapital backup") && !(await bp.evaluate(() => S.settings.backup.on)),
     "turning auto backup on asks first while this phone hasn't written to that folder (after Not now)"
   );
   await bp.evaluate(() => closePop());
@@ -804,7 +805,7 @@ const ok = (c, m) => {
     render();
     txSheet(null, "expense");
   });
-  await bp.evaluate(id => window.tallyBackedUp("", id), (await bnow())[0]);
+  await bp.evaluate(id => window.simplecapitalBackedUp("", id), (await bnow())[0]);
   await bp.waitForTimeout(100);
   ok(
     !(await bpop()).includes("Delete all data?") && (await bp.evaluate(() => S.accounts.length)) === 1,
@@ -820,10 +821,10 @@ const ok = (c, m) => {
   });
   await bp.click("#pop .cd-keep");
   const ids = await bnow();
-  await bp.evaluate(id => window.tallyBackedUp("", id), ids[0]);
+  await bp.evaluate(id => window.simplecapitalBackedUp("", id), ids[0]);
   await bp.waitForTimeout(100);
   const first = await bpop();
-  await bp.evaluate(id => window.tallyBackedUp("", id), ids[1]);
+  await bp.evaluate(id => window.simplecapitalBackedUp("", id), ids[1]);
   await bp.waitForTimeout(100);
   ok(
     ids.length === 2 && !first.includes("Delete all data?") && (await bpop()).includes("Delete all data?"),
@@ -831,11 +832,11 @@ const ok = (c, m) => {
   );
   await bp.evaluate(() => {
     closePop();
-    localStorage.setItem("tally:v1:unreadable", "{x");
+    localStorage.setItem("simplecapital:v1:unreadable", "{x");
     render();
   });
   await bp.click('[data-act="kept-save"]');
-  await bp.evaluate(() => window.tallySaved(true));
+  await bp.evaluate(() => window.simplecapitalSaved(true));
   ok(await bp.evaluate(() => keptKeys().length === 0), "a kept copy goes once it is saved as a file");
   await bc.close();
   ok(
@@ -903,7 +904,7 @@ const ok = (c, m) => {
   await sp.evaluate(
     y => {
       localStorage.setItem(
-        "tally:v1",
+        "simplecapital:v1",
         JSON.stringify({
           v: 6,
           settings: { cur: "IDR", clock: "24", lastCheck: y, dragTip: true, remind: { checkTime: "00:00" } }, // shown at any hour
@@ -968,7 +969,7 @@ const ok = (c, m) => {
   await mp.evaluate(
     y =>
       localStorage.setItem(
-        "tally:v1",
+        "simplecapital:v1",
         JSON.stringify({
           v: 6,
           settings: { cur: "BDT", clock: "24", lastCheck: y, dragTip: true, remind: { checkTime: "00:00" } },
@@ -1272,7 +1273,7 @@ const ok = (c, m) => {
   await np.goto(appUrl);
   await np.evaluate(t => {
     localStorage.setItem(
-      "tally:v1",
+      "simplecapital:v1",
       JSON.stringify({
         v: 6,
         settings: { cur: "EUR", clock: "24", lastCheck: t, dragTip: true },
@@ -1324,7 +1325,7 @@ const ok = (c, m) => {
     const p = await c.newPage();
     p.on("pageerror", e => errors.push(e.message));
     await p.goto(appUrl);
-    await p.evaluate(st => localStorage.setItem("tally:v1", JSON.stringify(st)), st);
+    await p.evaluate(st => localStorage.setItem("simplecapital:v1", JSON.stringify(st)), st);
     await p.reload();
     await p.waitForTimeout(150);
     return p;

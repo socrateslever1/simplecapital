@@ -70,7 +70,7 @@ const ok = (c, m) => {
         loans: [{ id: "L", kind: "lend", person: "Rina", account: "a", date: d5, status: "open" }],
         assets: [],
       });
-      localStorage.setItem("tally:v1", JSON.stringify(o));
+      localStorage.setItem("simplecapital:v1", JSON.stringify(o));
     },
     [t, d5]
   );
@@ -284,8 +284,8 @@ const ok = (c, m) => {
     p2.on("pageerror", e => errors.push(e.message));
     await p2.goto(appUrl);
     await p2.evaluate(
-      s => localStorage.setItem("tally:v1", s),
-      await page.evaluate(() => localStorage.getItem("tally:v1"))
+      s => localStorage.setItem("simplecapital:v1", s),
+      await page.evaluate(() => localStorage.getItem("simplecapital:v1"))
     );
     await p2.reload();
     await p2.waitForTimeout(200);

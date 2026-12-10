@@ -1,4 +1,4 @@
-# Tally roadmap
+# SimpleCapital roadmap
 
 Work straight down this list: each milestone is small enough to build, try on a phone and release on its own.
 **Version numbers** (maintainer, 2026-11-29): a big addition is the next minor (1.6.0, 1.7.0, …); fixes and small
@@ -25,8 +25,8 @@ demo.
     receipt;
   - the balance field fills from its grey hint; a new account can start with no balance typed;
   - the place kept after a delete in two panes and in History, and a five-way pre-release review.
-- **1.5.4** · Lock Tally (2026-12-05)
-  - the phone's fingerprint, face or screen lock opens Tally (#42), with Lock after, an empty Recent apps card, the
+- **1.5.4** · Lock SimpleCapital (2026-12-05)
+  - the phone's fingerprint, face or screen lock opens SimpleCapital (#42), with Lock after, an empty Recent apps card, the
     widget's dots and reminders without names;
   - a three-way pre-release review (the shell, security, the page) and checks on Android 9, 10, 15 and 16.
 
@@ -104,14 +104,14 @@ people ask for once they use it, and small additions that fit it.
     the page, the CSS's left/right sides, and the swipes, ring and ‹ › arrows mirrored.
   - Native speakers checking the translations (the translators' issue draft is ready to post).
 - **A one-time start from another app** (#36): balances, and past entries from a CSV mapped by the person to their own
-  categories. Tally never files entries under a category by itself, so it needs a mapping step.
+  categories. SimpleCapital never files entries under a category by itself, so it needs a mapping step.
 - **A home-currency amount under each foreign-currency entry** (#67: "45.00 CHF ≈ €46.80" while travelling). No
   network, so the rate would come from the person's own transfers between the two currencies; what to show without
   one is the open question.
 
 ## Not planned
 
-- **#49 a web server:** Tally has no internet permission and promises none. A larger-screen way in without a network
+- **#49 a web server:** SimpleCapital has no internet permission and promises none. A larger-screen way in without a network
   could be looked at.
 - **#59 an analysis page:** "no charts to study". The Summary's Months and Year tabs, and limits, answer its "better
   budgets".

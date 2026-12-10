@@ -160,7 +160,7 @@ const PALETTE = {
     }, PALETTE);
     ok(
       r.light && r.dark && r.both,
-      "the palette gives light and dark role colours, for the system's mode and Tally's own"
+      "the palette gives light and dark role colours, for the system's mode and SimpleCapital's own"
     );
     ok(r.surf === r.want, "the page's surface is the palette's (tone 98 of n1): " + r.surf);
     ok(
@@ -170,7 +170,7 @@ const PALETTE = {
     await ctx.close();
   }
 
-  // ---- no palette, a broken one, or unreadable text: Tally's own colours, nothing thrown
+  // ---- no palette, a broken one, or unreadable text: SimpleCapital's own colours, nothing thrown
   for (const pal of [null, "{not json", JSON.stringify({ ...PALETTE, n2: PALETTE.n2.slice(0, 5) })]) {
     const { ctx, page } = await open({ pal });
     const css = await page.evaluate(() => $("#dyn").textContent);
@@ -181,7 +181,7 @@ const PALETTE = {
     await ctx.close();
   }
 
-  // ---- light or dark: the phone's mode by default, Tally's own choice over it
+  // ---- light or dark: the phone's mode by default, SimpleCapital's own choice over it
   {
     const { ctx, page } = await open({ pal: { ...PALETTE, dark: true } });
     const r = await page.evaluate(() => {
@@ -196,7 +196,7 @@ const PALETTE = {
     });
     ok(
       r.a === "dark" && r.bar && r.bar[1] === true,
-      "the phone in dark mode: Tally is dark, the bars told so " + JSON.stringify(r.bar)
+      "the phone in dark mode: SimpleCapital is dark, the bars told so " + JSON.stringify(r.bar)
     );
     ok(r.b === "light", "Settings → Light wins over the phone's dark mode");
     ok(r.c === "light", "back to the phone's mode, which turned light: light");

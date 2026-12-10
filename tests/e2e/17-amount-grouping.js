@@ -37,9 +37,9 @@ const today = () => {
   page.on("pageerror", e => errors.push(e.message));
   const act = (a, v) => page.click(v === undefined ? `[data-act="${a}"]` : `[data-act="${a}"][data-v="${v}"]`);
   const settle = () => page.waitForTimeout(150);
-  const state = () => page.evaluate(() => JSON.parse(localStorage.getItem("tally:v1")));
+  const state = () => page.evaluate(() => JSON.parse(localStorage.getItem("simplecapital:v1")));
   const seed = async o => {
-    await page.evaluate(s => localStorage.setItem("tally:v1", s), JSON.stringify(o));
+    await page.evaluate(s => localStorage.setItem("simplecapital:v1", s), JSON.stringify(o));
     await page.reload();
     await settle();
   };

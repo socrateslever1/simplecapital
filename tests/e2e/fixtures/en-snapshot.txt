@@ -1,6 +1,6 @@
 === welcome
 #app
-"Tally"
+"SimpleCapital"
 @aria-label="Settings"
 "📒"
 "Start your notebook"
@@ -8,10 +8,10 @@
 @aria-label="Currency: not chosen yet"
 "Choose your currency"
 "Add first account"
-title "Tally"
+title "SimpleCapital"
 === welcome-currency
 #app
-"Tally"
+"SimpleCapital"
 @aria-label="Settings"
 "📒"
 "Start your notebook"
@@ -464,7 +464,7 @@ title "Tally"
 "Zimbabwean Dollar (2009)"
 "ZWG"
 "Zimbabwean Gold"
-title "Tally"
+title "SimpleCapital"
 === home
 #app
 @aria-label="Previous"
@@ -530,7 +530,7 @@ title "Tally"
 "Home"
 "Assets"
 "Liabilities"
-title "Tally"
+title "SimpleCapital"
 === home-check
 #app
 @aria-label="Previous"
@@ -602,10 +602,10 @@ title "Tally"
 "Home"
 "Assets"
 "Liabilities"
-title "Tally"
+title "SimpleCapital"
 === home-archived
 #app
-"Tally"
+"SimpleCapital"
 @aria-label="History"
 @aria-label="Settings"
 "🗄️"
@@ -617,7 +617,7 @@ title "Tally"
 "Home"
 "Assets"
 "Liabilities"
-title "Tally"
+title "SimpleCapital"
 === home-range
 #app
 @aria-label="Previous"
@@ -692,7 +692,7 @@ title "Tally"
 "Home"
 "Assets"
 "Liabilities"
-title "Tally"
+title "SimpleCapital"
 === home-month
 #app
 @aria-label="Previous"
@@ -767,7 +767,7 @@ title "Tally"
 "Home"
 "Assets"
 "Liabilities"
-title "Tally"
+title "SimpleCapital"
 === home-yesterday
 #app
 @aria-label="Previous"
@@ -835,7 +835,7 @@ title "Tally"
 "Home"
 "Assets"
 "Liabilities"
-title "Tally"
+title "SimpleCapital"
 === assets
 #app
 "Assets"
@@ -877,7 +877,7 @@ title "Tally"
 "Home"
 "Assets"
 "Liabilities"
-title "Tally"
+title "SimpleCapital"
 === liabs
 #app
 "Liabilities"
@@ -904,7 +904,7 @@ title "Tally"
 "Home"
 "Assets"
 "Liabilities"
-title "Tally"
+title "SimpleCapital"
 === history
 #app
 @aria-label="Back"
@@ -1658,7 +1658,7 @@ title "Tally"
 "Groceries"
 "−⁠$46.20"
 "Everyday account"
-title "Tally"
+title "SimpleCapital"
 === settings
 #app
 @aria-label="Back"
@@ -1753,11 +1753,11 @@ title "Tally"
 "Delete all data"
 "About"
 "Buy me a coffee"
-"Tally · Version 1.4.1"
+"SimpleCapital · Version 1.4.1"
 "By "
 "IamAndelib"
 "Source on GitHub"
-title "Tally"
+title "SimpleCapital"
 === assets-all
 #app
 "Assets"
@@ -1810,7 +1810,7 @@ title "Tally"
 "Home"
 "Assets"
 "Liabilities"
-title "Tally"
+title "SimpleCapital"
 === history-select
 #app
 @aria-label="Stop selecting"
@@ -2565,7 +2565,7 @@ title "Tally"
 "Groceries"
 "−⁠$46.20"
 "Everyday account"
-title "Tally"
+title "SimpleCapital"
 === settings-backup-error
 #app
 @aria-label="Back"
@@ -2660,11 +2660,11 @@ title "Tally"
 "Delete all data"
 "About"
 "Buy me a coffee"
-"Tally · Version 1.4.1"
+"SimpleCapital · Version 1.4.1"
 "By "
 "IamAndelib"
 "Source on GitHub"
-title "Tally"
+title "SimpleCapital"
 === settings-backup-lost
 #app
 @aria-label="Back"
@@ -2759,11 +2759,11 @@ title "Tally"
 "Delete all data"
 "About"
 "Buy me a coffee"
-"Tally · Version 1.4.1"
+"SimpleCapital · Version 1.4.1"
 "By "
 "IamAndelib"
 "Source on GitHub"
-title "Tally"
+title "SimpleCapital"
 === settings-backup-off
 #app
 @aria-label="Back"
@@ -2858,11 +2858,11 @@ title "Tally"
 "Delete all data"
 "About"
 "Buy me a coffee"
-"Tally · Version 1.4.1"
+"SimpleCapital · Version 1.4.1"
 "By "
 "IamAndelib"
 "Source on GitHub"
-title "Tally"
+title "SimpleCapital"
 === spend
 #app
 @aria-label="Previous"
@@ -3007,7 +3007,7 @@ title "Tally"
 @aria-label="Date: Today"
 "Today"
 "Save"
-title "Tally"
+title "SimpleCapital"
 === spend-calc
 #app
 @aria-label="Previous"
@@ -3152,7 +3152,7 @@ title "Tally"
 @aria-label="Date: Today"
 "Today"
 "Save"
-title "Tally"
+title "SimpleCapital"
 === income
 #app
 @aria-label="Previous"
@@ -3264,7 +3264,7 @@ title "Tally"
 @aria-label="Date: Today"
 "Today"
 "Save"
-title "Tally"
+title "SimpleCapital"
 === entry-edit
 #app
 @aria-label="Previous"
@@ -3411,7 +3411,7 @@ title "Tally"
 "Today"
 "Save changes"
 "Delete"
-title "Tally"
+title "SimpleCapital"
 === entry-fee
 #app
 @aria-label="Previous"
@@ -3553,7 +3553,7 @@ title "Tally"
 "Jun 15"
 "Save changes"
 "Delete"
-title "Tally"
+title "SimpleCapital"
 === transfer
 #app
 @aria-label="Previous"
@@ -3686,7 +3686,7 @@ title "Tally"
 @aria-label="Date: Today"
 "Today"
 "Transfer"
-title "Tally"
+title "SimpleCapital"
 === transfer-edit
 #app
 @aria-label="Previous"
@@ -3828,7 +3828,7 @@ title "Tally"
 "Jun 15"
 "Save changes"
 "Delete"
-title "Tally"
+title "SimpleCapital"
 === transfer-fee
 #app
 @aria-label="Previous"
@@ -3962,7 +3962,7 @@ title "Tally"
 @aria-label="Date: Today"
 "Today"
 "Transfer"
-title "Tally"
+title "SimpleCapital"
 === adjust
 #app
 @aria-label="Previous"
@@ -4035,9 +4035,9 @@ title "Tally"
 "Cash"
 " · Sat, Jun 13"
 "−⁠$12.50"
-"A correction so Tally matches what you really had. It isn’t counted as spending or income."
+"A correction so SimpleCapital matches what you really had. It isn’t counted as spending or income."
 "Delete this fix"
-title "Tally"
+title "SimpleCapital"
 === account
 #app
 @aria-label="Previous"
@@ -4138,7 +4138,7 @@ title "Tally"
 "Archive"
 "History"
 "Edit account"
-title "Tally"
+title "SimpleCapital"
 === account-savings
 #app
 @aria-label="Previous"
@@ -4238,7 +4238,7 @@ title "Tally"
 "Archive"
 "History"
 "Edit account"
-title "Tally"
+title "SimpleCapital"
 === account-form
 #app
 @aria-label="Previous"
@@ -4348,7 +4348,7 @@ title "Tally"
 @value="3,200"
 "Before your first entry here."
 "Save"
-title "Tally"
+title "SimpleCapital"
 === account-new
 #app
 @aria-label="Previous"
@@ -4455,7 +4455,7 @@ title "Tally"
 @placeholder="0"
 "Credit card? Enter what you owe as a negative number."
 "Add account"
-title "Tally"
+title "SimpleCapital"
 === type-new
 #app
 @aria-label="Previous"
@@ -4569,7 +4569,7 @@ title "Tally"
 @placeholder="e.g. Crypto, Investment"
 "Cancel"
 "Add"
-title "Tally"
+title "SimpleCapital"
 === lend-form
 #app
 @aria-label="Previous"
@@ -4727,7 +4727,7 @@ title "Tally"
 @aria-label="Note"
 @placeholder="Note (optional)"
 "Save lending"
-title "Tally"
+title "SimpleCapital"
 === borrow-form
 #app
 @aria-label="Previous"
@@ -4859,7 +4859,7 @@ title "Tally"
 @aria-label="Note"
 @placeholder="Note (optional)"
 "Save loan"
-title "Tally"
+title "SimpleCapital"
 === loan
 #app
 @aria-label="Previous"
@@ -5018,7 +5018,7 @@ title "Tally"
 "Delete this entry"
 "Write off the rest"
 "Delete lending"
-title "Tally"
+title "SimpleCapital"
 === loan-pay
 #app
 @aria-label="Previous"
@@ -5177,7 +5177,7 @@ title "Tally"
 "Delete this entry"
 "Write off the rest"
 "Delete lending"
-title "Tally"
+title "SimpleCapital"
 === borrowed
 #app
 @aria-label="Previous"
@@ -5320,7 +5320,7 @@ title "Tally"
 "Car"
 "Mark as forgiven"
 "Delete loan"
-title "Tally"
+title "SimpleCapital"
 === loan-noname
 #app
 @aria-label="Previous"
@@ -5398,7 +5398,7 @@ title "Tally"
 @aria-label="Paid back"
 "History"
 "Delete lending"
-title "Tally"
+title "SimpleCapital"
 === loan-fee
 #app
 @aria-label="Previous"
@@ -5558,7 +5558,7 @@ title "Tally"
 "Delete this entry"
 "Write off the rest"
 "Delete lending"
-title "Tally"
+title "SimpleCapital"
 === draw-edit
 #app
 @aria-label="Previous"
@@ -5807,7 +5807,7 @@ title "Tally"
 "."
 "+"
 "Save"
-title "Tally"
+title "SimpleCapital"
 === summary-d
 #app
 @aria-label="Previous"
@@ -5899,7 +5899,7 @@ title "Tally"
 "7%"
 "$12.40"
 "Open this day on Home"
-title "Tally"
+title "SimpleCapital"
 === summary-w
 #app
 @aria-label="Previous"
@@ -6017,7 +6017,7 @@ title "Tally"
 "Charges"
 "$1.50"
 "Open this week on Home"
-title "Tally"
+title "SimpleCapital"
 === summary-m
 #app
 @aria-label="Previous"
@@ -6130,7 +6130,7 @@ title "Tally"
 "<1%"
 "$1.50"
 "Open this month on Home"
-title "Tally"
+title "SimpleCapital"
 === entries
 #app
 @aria-label="Previous"
@@ -6212,7 +6212,7 @@ title "Tally"
 "−⁠$46.20"
 "Everyday account"
 "Open full history"
-title "Tally"
+title "SimpleCapital"
 === period
 #app
 @aria-label="Previous"
@@ -6366,7 +6366,7 @@ title "Tally"
 "5"
 "Today"
 "Cancel"
-title "Tally"
+title "SimpleCapital"
 === period-range
 #app
 @aria-label="Previous"
@@ -6521,7 +6521,7 @@ title "Tally"
 "Drag across days, or tap start then end"
 "Today"
 "Cancel"
-title "Tally"
+title "SimpleCapital"
 === period-month
 #app
 @aria-label="Previous"
@@ -6610,7 +6610,7 @@ title "Tally"
 "Dec"
 "Today"
 "Cancel"
-title "Tally"
+title "SimpleCapital"
 === date
 #app
 @aria-label="Previous"
@@ -6755,7 +6755,7 @@ title "Tally"
 @aria-label="Date: Today"
 "Today"
 "Save"
-title "Tally"
+title "SimpleCapital"
 === time
 #app
 @aria-label="Previous"
@@ -7083,7 +7083,7 @@ title "Tally"
 "59"
 "Cancel"
 "OK"
-title "Tally"
+title "SimpleCapital"
 === time-12h
 #app
 @aria-label="Previous"
@@ -7379,7 +7379,7 @@ title "Tally"
 "PM"
 "Cancel"
 "OK"
-title "Tally"
+title "SimpleCapital"
 === currency
 #app
 @aria-label="Previous"
@@ -7891,7 +7891,7 @@ title "Tally"
 "Zimbabwean Dollar (2009)"
 "ZWG"
 "Zimbabwean Gold"
-title "Tally"
+title "SimpleCapital"
 === currency-none
 #app
 @aria-label="Previous"
@@ -7965,7 +7965,7 @@ title "Tally"
 @placeholder="Search name, code or country"
 @value="zzz"
 "No currency found"
-title "Tally"
+title "SimpleCapital"
 === icons
 #app
 @aria-label="Previous"
@@ -8260,7 +8260,7 @@ title "Tally"
 "Type an emoji"
 "Use this emoji"
 "Use an emoji instead"
-title "Tally"
+title "SimpleCapital"
 === icons-none
 #app
 @aria-label="Previous"
@@ -8337,7 +8337,7 @@ title "Tally"
 "Type an emoji"
 "Use this emoji"
 "Use an emoji instead"
-title "Tally"
+title "SimpleCapital"
 === category-form
 #app
 @aria-label="Previous"
@@ -8433,7 +8433,7 @@ title "Tally"
 @value="Groceries"
 "Save"
 "Remove"
-title "Tally"
+title "SimpleCapital"
 === category-new
 #app
 @aria-label="Previous"
@@ -8527,7 +8527,7 @@ title "Tally"
 "Name"
 @placeholder="e.g. Freelance, Refunds"
 "Add category"
-title "Tally"
+title "SimpleCapital"
 === colour-own
 #app
 @aria-label="Previous"
@@ -8631,7 +8631,7 @@ title "Tally"
 @value="#15a06f"
 "Cancel"
 "Use colour"
-title "Tally"
+title "SimpleCapital"
 === asset-form
 #app
 @aria-label="Previous"
@@ -8733,7 +8733,7 @@ title "Tally"
 @value="1,400"
 "Save"
 "Delete"
-title "Tally"
+title "SimpleCapital"
 === asset-new
 #app
 @aria-label="Previous"
@@ -8831,7 +8831,7 @@ title "Tally"
 "Worth about"
 @placeholder="0"
 "Add asset"
-title "Tally"
+title "SimpleCapital"
 === perms
 #app
 @aria-label="Previous"
@@ -8908,7 +8908,7 @@ title "Tally"
 "So reminders and the backup come on time"
 "Allow"
 "Done"
-title "Tally"
+title "SimpleCapital"
 === wipe
 #app
 @aria-label="Previous"
@@ -8980,7 +8980,7 @@ title "Tally"
 "Save backup"
 "Delete without a backup"
 "Cancel"
-title "Tally"
+title "SimpleCapital"
 === wipe-confirm
 #app
 @aria-label="Previous"
@@ -9051,7 +9051,7 @@ title "Tally"
 "Every account and entry on this phone will be lost."
 "Cancel"
 "Delete"
-title "Tally"
+title "SimpleCapital"
 === nudge
 #app
 @aria-label="Previous"
@@ -9117,7 +9117,7 @@ title "Tally"
 "Home"
 "Assets"
 "Liabilities"
-title "Tally"
+title "SimpleCapital"
 === nudge-lost
 #app
 @aria-label="Previous"
@@ -9183,7 +9183,7 @@ title "Tally"
 "Home"
 "Assets"
 "Liabilities"
-title "Tally"
+title "SimpleCapital"
 === snack
 #app
 @aria-label="Previous"
@@ -9251,7 +9251,7 @@ title "Tally"
 "Liabilities"
 #snack
 "All data deleted"
-title "Tally"
+title "SimpleCapital"
 === native
 {
  "reminders": "{\"daily\":{\"on\":true,\"h\":21,\"m\":0},\"check\":{\"on\":true,\"h\":0,\"m\":0,\"text\":\"Everyday account $2,587.58 · Cash −⁠$4,630.00 · Credit card −⁠$350.00 · Savings abroad €14,500.00\",\"checked\":\"2026-06-17\"},\"duesAt\":{\"h\":9,\"m\":0},\"lastEntry\":\"2026-06-17\",\"dues\":[{\"id\":\"L1\",\"date\":\"2026-06-16\",\"kind\":\"lend\",\"who\":\"Alexandra Johnson-Smith\",\"amount\":\"$200.00\",\"total\":\"$1,200.00\"},{\"id\":\"L2\",\"date\":\"2026-07-07\",\"kind\":\"borrow\",\"who\":\"Sam\",\"amount\":\"€2,500.00\",\"total\":\"\"}]}",

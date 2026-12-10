@@ -1,11 +1,11 @@
 # Indonesian (id) glossary
 
-**Status: draft.** Written for Tally 1.4.2 without a native speaker; it awaits a native speaker's review (the
+**Status: draft.** Written for SimpleCapital 1.4.2 without a native speaker; it awaits a native speaker's review (the
 notes at the end list what to check first).
 
 ## Tone and address
 
-Tally speaks to the user as **“kamu”** (with the short forms *-mu*, *padamu*): friendly and personal, the way modern
+SimpleCapital speaks to the user as **“kamu”** (with the short forms *-mu*, *padamu*): friendly and personal, the way modern
 Indonesian everyday apps do. “Anda” would sound like a bank letter, and “lo/gue” is too slangy for a wide audience.
 Sentences stay short and plain; formal or accounting words (*liabilitas*, *dihapusbukukan*) are avoided. The phone is
 *ponsel* (neutral and widely understood, more polished than *HP*). A person in a loan is *dia* (gender-neutral).

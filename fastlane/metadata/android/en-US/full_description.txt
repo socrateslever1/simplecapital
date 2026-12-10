@@ -1,4 +1,4 @@
-Tally works like a pocket notebook for your money. Each morning your balances sit at the top of the page, you write
+SimpleCapital works like a pocket notebook for your money. Each morning your balances sit at the top of the page, you write
 down spending through the day with one tap, and everything rolls over to tomorrow.
 
 ONE TAP PER EXPENSE
@@ -15,7 +15,7 @@ Move money between your own accounts, even between currencies, and add a charge,
 counts as spending.
 
 FIX A BALANCE IN SECONDS
-If an account doesn't match what you really have, type the real amount and Tally records the difference.
+If an account doesn't match what you really have, type the real amount and SimpleCapital records the difference.
 
 LOANS AND LENDINGS
 Keep track of money you borrowed or lent: several amounts per person, due dates, partial payments (with any
@@ -35,9 +35,9 @@ No account, no ads, no tracking, no internet needed. Everything is stored on you
 you like, restore it on a new phone, or export all entries as CSV.
 
 IN YOUR LANGUAGE
-English, Español, Português (Brasil), Français, Deutsch, Русский, 简体中文, Bahasa Indonesia and Türkçe: Tally follows
+English, Español, Português (Brasil), Français, Deutsch, Русский, 简体中文, Bahasa Indonesia and Türkçe: SimpleCapital follows
 your phone's language, and writes numbers, dates and money the way your phone does.
 
 Follows your phone's Material You colours, in light and dark.
 
-Open source (MIT): https://github.com/IamAndelib/Tally-android
+Open source (MIT): https://github.com/socrateslever1/simplecapital

@@ -32,7 +32,7 @@ const ok = (c, m) => {
   await page.evaluate(
     t =>
       localStorage.setItem(
-        "tally:v1",
+        "simplecapital:v1",
         JSON.stringify({
           v: 4,
           settings: { cur: "CAD", lastCheck: t },
@@ -53,7 +53,7 @@ const ok = (c, m) => {
     await page.tap(sel);
     await page.waitForTimeout(80);
   };
-  const state = () => page.evaluate(() => JSON.parse(localStorage.getItem("tally:v1")));
+  const state = () => page.evaluate(() => JSON.parse(localStorage.getItem("simplecapital:v1")));
   const box = async sel => await (await page.$(sel)).boundingBox();
 
   // ---- 1. motion: calm

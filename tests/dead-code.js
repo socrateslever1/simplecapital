@@ -15,10 +15,10 @@ const fs = require("fs");
 const path = require("path");
 const espree = require(require.resolve("espree", { paths: [path.dirname(require.resolve("eslint"))] }));
 
-const ROOT = process.env.TALLY_ROOT || path.resolve(__dirname, "..");
+const ROOT = process.env.SIMPLECAPITAL_ROOT || path.resolve(__dirname, "..");
 const ASSETS = path.join(ROOT, "app/src/main/assets");
 const MAIN = path.join(ROOT, "app/src/main");
-const JAVA = path.join(MAIN, "java/app/tally/expenses");
+const JAVA = path.join(MAIN, "java/app/simplecapital/expenses");
 const read = f => fs.readFileSync(f, "utf8");
 const lineAt = (s, i) => s.slice(0, i).split("\n").length;
 
@@ -60,7 +60,7 @@ const at = (p, n) => p.file + ":" + n.loc.start.line;
 const java = fs
   .readdirSync(JAVA)
   .filter(f => f.endsWith(".java"))
-  .map(f => ({ file: "app/src/main/java/app/tally/expenses/" + f, src: read(path.join(JAVA, f)) }));
+  .map(f => ({ file: "app/src/main/java/app/simplecapital/expenses/" + f, src: read(path.join(JAVA, f)) }));
 const javaAll = java.map(j => j.src).join("\n");
 
 // ---- 1. top-level functions, constants and variables no running code can reach.
@@ -151,17 +151,18 @@ const javaAll = java.map(j => j.src).join("\n");
     if (!methods.has(m)) report("bridge", m, w, "the page calls Android." + m + ", which the shell doesn't have");
 }
 
-// ---- 4. page hooks: every window.tally* that js/main.js installs is called by the shell, and the other way round
+// ---- 4. page hooks: every window.simplecapital* that js/main.js installs is called by the shell, and the other way round
 {
   const installed = new Map();
   const mainJs = parsed.find(p => p.file.endsWith("js/main.js"));
   walk(mainJs.ast, n => {
-    if (n.type === "Property" && n.key.type === "Identifier" && /^tally[A-Z]/.test(n.key.name))
+    if (n.type === "Property" && n.key.type === "Identifier" && /^simplecapital[A-Z]/.test(n.key.name))
       installed.set(n.key.name, at(mainJs, n));
   });
   const calls = new Map();
   for (const j of java)
-    for (const m of j.src.matchAll(/window\.(tally[A-Z]\w*)/g)) calls.set(m[1], j.file + ":" + lineAt(j.src, m.index));
+    for (const m of j.src.matchAll(/window\.(simplecapital[A-Z]\w*)/g))
+      calls.set(m[1], j.file + ":" + lineAt(j.src, m.index));
   for (const [h, w] of installed)
     if (!calls.has(h)) report("hook", h, w, "installed for the shell, which never calls it");
   for (const [h, w] of calls)

@@ -96,6 +96,10 @@ document.addEventListener(
         V.sideTab = v;
         render();
         break;
+      case "card-sub":
+        V.cardSub = v;
+        render();
+        break;
       case "loan-flt":
         V.loanFlt = v;
         render();
@@ -109,7 +113,17 @@ document.addEventListener(
         render();
         break;
       case "loan-new":
-        loanForm(v);
+        if (v === "lend" && sbIsConnected()) sbOpenContractSheet();
+        else loanForm(v);
+        break;
+      case "cf-mod":
+        sbPickContractMod(v);
+        break;
+      case "cf-client-pick":
+        sbPickContractClient(v);
+        break;
+      case "cf-contract-submit":
+        sbSubmitContract();
         break;
       case "loan-save":
         saveLoan();
@@ -186,7 +200,7 @@ document.addEventListener(
       case "haptics":
         toggleHaptics();
         break;
-      /* Lock Tally: Android's prompt first, the answer comes back through window.tallyLock (onLockState) */
+      /* Lock SimpleCapital: Android's prompt first, the answer comes back through window.simplecapitalLock (onLockState) */
       case "lock":
         toggleLock();
         break;
@@ -199,7 +213,7 @@ document.addEventListener(
         SHOW_HIDDEN = false;
         commit();
         break;
-      /* the eye in the top bar: the balances shown until Tally leaves the screen, or hidden again */
+      /* the eye in the top bar: the balances shown until SimpleCapital leaves the screen, or hidden again */
       case "eye":
         SHOW_HIDDEN = !SHOW_HIDDEN;
         render();
@@ -208,7 +222,17 @@ document.addEventListener(
         moreMenu(el);
         break;
       case "sb-login":
-        sbOpenSheet();
+        sbOpenSheet("login");
+        break;
+      case "sb-signup":
+        sbOpenSheet("signup");
+        break;
+      case "sb-auth-toggle":
+        sbOpenSheet(SB_AUTH_MODE === "signup" ? "login" : "signup");
+        break;
+      case "local-mode":
+        localStorage.setItem("sc_use_local", "1");
+        snack("Modo local ativado. Seus dados ficam neste dispositivo.");
         break;
       case "sb-login-submit":
         sbSubmitLogin();
@@ -833,7 +857,7 @@ document.addEventListener(
         /* one file at a time (the shell saves one at a time): the oldest copy first, gone once saved (the next one is
          offered then) */
         const k = keptKeys().sort()[0];
-        saveOut("tally-unreadable-" + today() + ".json", "application/json", localStorage.getItem(k), () => {
+        saveOut("simplecapital-unreadable-" + today() + ".json", "application/json", localStorage.getItem(k), () => {
           try {
             localStorage.removeItem(k);
           } catch (e) {}
@@ -842,7 +866,7 @@ document.addEventListener(
         break;
       }
       case "lang-open":
-        fixReminders("lang"); // Android's language setting for Tally
+        fixReminders("lang"); // Android's language setting for SimpleCapital
         break;
       case "kept-del":
         askDialog(
@@ -901,7 +925,8 @@ document.addEventListener(
     else if (id === "loan-q") {
       V.loanQ = ev.target.value;
       renderLoansPane();
-    } else if (id === "find-q") findInput(ev.target.value);
+    } else if (id && id.startsWith("cf-")) sbOnContractInput(id, ev.target.value);
+    else if (id === "find-q") findInput(ev.target.value);
     else if (id === "hx-in") hexPreview();
     else if (id === "f-person" && F && F.kind === "loanf") {
       /* a name typed out in full that has an open tab (same kind and currency) adds to it, as picking it would: the
@@ -1060,7 +1085,7 @@ addEventListener("resize", () => {
       if (CALC && CALC.inp.isConnected) calcKeepFieldVisible(CALC.inp, $("#calc-" + CALC.id));
     }, 0);
 });
-/* Tally left the screen: balances the eye showed, or a tapped account, loan or asset showed in its own sheet (PEEK), are
+/* SimpleCapital left the screen: balances the eye showed, or a tapped account, loan or asset showed in its own sheet (PEEK), are
    hidden again: on the screen, in an open account's or loan's sheet (drawn anew, with what was typed in it put back),
    in an account's or asset's form (a stored figure not changed yet is emptied: Save keeps it), in the entry and lend
    forms' lines, and in a row opened in a sheet (the entries list: closed); a dialog or the ⋮ menu closes (nothing

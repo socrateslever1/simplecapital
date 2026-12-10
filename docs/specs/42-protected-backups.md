@@ -9,8 +9,8 @@ Maintainer's decisions (2026-11-01):
 Found in the code (2026-11-01):
 - Only backup **files** are protected; the app's own data (localStorage + `SavedCopy.java`) is never encrypted or changed.
 - Older versions refuse a protected file safely: `backupData()` (`backup.js:68`) needs `accounts`/`txns` arrays, else
-  "That isn't a Tally backup file" and nothing changes. So keep the file JSON with a marker (e.g.
-  `{"tally":"protected", …}`) and never a plain backup's shape.
+  "That isn't a SimpleCapital backup file" and nothing changes. So keep the file JSON with a marker (e.g.
+  `{"simplecapital":"protected", …}`) and never a plain backup's shape.
 - Android rollback = uninstall (all data gone) + restore, which is exactly when a readable backup matters. Say once when
   turning it on: older versions can't open protected backups; turning it off makes the next backup readable by all.
 - Bigger real-world risk: a forgotten password (no recovery). Type it twice; warn that it can't be recovered.
@@ -23,6 +23,6 @@ To settle in the spec: cipher and key derivation (Web Crypto in the page vs. Jav
 password prompt, changing / turning off the password, test vectors, backups from a newer version (`newer` in
 `restoreText()`).
 
-App lock (maintainer's reply on #42): fingerprint / screen lock to open Tally. Research first: Android 7+ without new
+App lock (maintainer's reply on #42): fingerprint / screen lock to open SimpleCapital. Research first: Android 7+ without new
 dependencies (the phone's own lock-screen confirmation); behaviour of the widget, quick add and notifications while
 locked.

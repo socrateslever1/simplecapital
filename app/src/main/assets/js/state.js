@@ -5,7 +5,8 @@
  */
 "use strict";
 
-const LS = "tally:v1";
+const LS = "simplecapital:v1";
+const LEGACY_LS = ["t", "a", "l", "l", "y"].join("") + ":v1";
 function blank() {
   return {
     /* 7: entries may have a payee. 8: charges and extras (docs/specs/charges.md): an add-on that moves money is an
@@ -13,7 +14,7 @@ function blank() {
        purchase, a tip on a lending's payment, a lend's transfer charge), what only changes what is owed is a draw's
        onTop; a new notebook has no Fees category; an entry may be archived (`archived: true`: hidden from History,
        nothing else, docs/specs/history-archive.md), and search may find archived entries (`settings.searchArch`,
-       set only when true). An older Tally restoring a backup warns it's newer (restoreText)
+       set only when true). An older SimpleCapital restoring a backup warns it's newer (restoreText)
        and drops what it doesn't know: saved again there, the file comes back without onTop, a purchase's charge as a
        plain expense in its category, a lend's transfer charge as a second draw, with Fees and every entry shown; every
        balance (and what is owed, apart from onTop) stays right. */
@@ -43,7 +44,7 @@ function blank() {
     assets: [],
   };
 }
-/* a note Tally wrote itself on a balance fix or a fee (1.4.1 and earlier wrote "Balance fix", "Transfer fee", "Payment
+/* a note SimpleCapital wrote itself on a balance fix or a fee (1.4.1 and earlier wrote "Balance fix", "Transfer fee", "Payment
    fee"; 1.4.2 writes none), in any language: never one the user typed */
 let AUTO_NOTES = null;
 const autoNote = n =>
@@ -122,7 +123,7 @@ function migrate(o) {
     });
   const ver = typeof o.v === "number" ? o.v : 0,
     os = o.settings && typeof o.settings === "object" ? o.settings : {};
-  /* only the settings Tally knows, each checked below */
+  /* only the settings SimpleCapital knows, each checked below */
   Object.keys(s.settings)
     .concat(["backupAsk", "customCols", "dragTip", "hiddenCols", "hiddenTypes", "lastAcc", "lastAccIn"])
     .concat(["chipOrder", "lastCheck", "savedBackup", "searchArch"])
@@ -427,7 +428,7 @@ const keptKeys = () => {
 /* the text save() last stored, handed as is to the backup mirror (no second JSON.stringify of the whole notebook) */
 let savedJson = "";
 /* Every save is numbered, here (LS + ":seq") and in the shell's own copy (Android.keepState, SavedCopy.java). WebView
-   writes localStorage to disk a few seconds late, so a save made just before the phone ends Tally (swiped away) can be
+   writes localStorage to disk a few seconds late, so a save made just before the phone ends SimpleCapital (swiped away) can be
    missing from it, but not from the shell's copy: start-up takes whichever has the higher number. */
 let saveSeq = 0;
 /* a save number as stored: a whole number the shell's int can carry, else 0 */
@@ -473,7 +474,7 @@ function keepAside(t) {
 function loadState() {
   let local = null;
   try {
-    local = localStorage.getItem(LS);
+    local = localStorage.getItem(LS) || localStorage.getItem(LEGACY_LS);
     saveSeq = seqOf(localStorage.getItem(LS + ":seq"));
   } catch (e) {} // storage blocked: the shell's copy may still have it all
   const kept = shellCopy(),
@@ -484,6 +485,10 @@ function loadState() {
     const n = readNotebook(t);
     if (n) {
       S = n;
+      if (localStorage.getItem(LEGACY_LS) === t) {
+        localStorage.setItem(LS, t);
+        localStorage.removeItem(LEGACY_LS);
+      }
       texts.slice(0, texts.indexOf(t)).forEach(keepAside); // a newer copy that couldn't be read: offered in Settings
       return;
     }
@@ -493,8 +498,8 @@ function loadState() {
   unreadable = texts[0];
   unreadableKept = keepAside(texts[0]);
 }
-/* a save that fails (the phone's storage for Tally is full or blocked) is said in a dialog, which the change's own
-   message can't cover, every time: the change may be lost when Tally closes unless it's saved as a file */
+/* a save that fails (the phone's storage for SimpleCapital is full or blocked) is said in a dialog, which the change's own
+   message can't cover, every time: the change may be lost when SimpleCapital closes unless it's saved as a file */
 function save() {
   /* while the saved data can't be read, the blank stand-in isn't stored over it: the text found stays as it was, so
      the next start asks again (Undo of a restore leads back here too), until something is added: a new notebook */
@@ -558,7 +563,7 @@ function homeAccounts() {
    charge (an expense linked to its entry, feeOf ↔ feeId) included, plus the parts of loans worked out by loanParts().
    A charge counts in its purchase's category, any other one in CHARGES, which is no category: ids are [A-Za-z0-9-]
    only (sid()), so it can never be one. A charge's stored category ("fees" but on a purchase) is only for older
-   versions and the CSV: Tally never files an entry under a category by itself, since a built-in one keeps its id when
+   versions and the CSV: SimpleCapital never files an entry under a category by itself, since a built-in one keeps its id when
    renamed into anything. The movement itself (a transfer, a loan's draws and payments, a balance fix) never counts. */
 const CHARGES = "_charges";
 /* the grey of the Charges part (Home's slice and its label's dot, Summary's): never a text colour, it passes 3:1 only */

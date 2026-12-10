@@ -1,11 +1,11 @@
 # German (de)
 
-**Status: draft.** Written for Tally 1.4.2 without a native speaker; it awaits a native speaker's review (the
+**Status: draft.** Written for SimpleCapital 1.4.2 without a native speaker; it awaits a native speaker's review (the
 notes at the end list what to check first).
 
 ## Tone and address
 
-Tally speaks to the user with the informal “du” (lower case, as the Duden allows), the way everyday German apps such
+SimpleCapital speaks to the user with the informal “du” (lower case, as the Duden allows), the way everyday German apps such
 as banking, messaging and to-do apps do today. A pocket notebook for money is personal and casual; “Sie” would feel
 stiff and add length. Labels are short and plain; buttons use the infinitive (“Speichern”, “Umbuchen”), messages use
 full sentences with “du”. German quotes are „…“, the apostrophe ’, the dash – (en dash with spaces), the ellipsis is
@@ -44,7 +44,7 @@ written with a space before it (“Wird gesichert …”).
 
 ## Notes for reviewers
 
-- **Loan direction.** German “leihen” means both lend and borrow, so Tally always uses “verleihen / verliehen (an)”
+- **Loan direction.** German “leihen” means both lend and borrow, so SimpleCapital always uses “verleihen / verliehen (an)”
   for money the user gave and “sich leihen / geliehen (von)” for money the user received. Nouns: “Darlehen (an …)”
   for a lending, “Schuld (bei …)” for a loan. Please check that this pair reads naturally; “Darlehen” alone does not
   show a direction, so it is always paired with “an” where a name is shown.

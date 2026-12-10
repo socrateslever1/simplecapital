@@ -10,7 +10,7 @@
     "skipLibCheck": true
   },
   "files": [
-    "types/tally.d.ts",
+    "types/simplecapital.d.ts",
     "../app/src/main/assets/js/icons.js",
     "../app/src/main/assets/js/i18n/de.js",
     "../app/src/main/assets/js/i18n/en.js",

@@ -6,7 +6,7 @@
 
 /** The Android shell's bridge (MainActivity.java). Absent in a browser: every use checks it, and some methods are
  *  missing in older shells. */
-interface TallyBridge {
+interface SimpleCapitalBridge {
   appLanguage(): boolean;
   backupNow(id: number): void;
   backupStatus(): string;
@@ -41,25 +41,25 @@ interface TallyBridge {
   takeActions(): string;
 }
 
-declare var Android: TallyBridge | undefined;
+declare var Android: SimpleCapitalBridge | undefined;
 
 interface Window {
-  Android?: TallyBridge;
+  Android?: SimpleCapitalBridge;
   /** the texts of each language, filled by js/i18n/<code>.js */
   I18N: Record<string, any>;
   /** Material Symbols' paths, from js/icons.js */
-  TALLY_ICONS: Record<string, any>;
+  SIMPLECAPITAL_ICONS: Record<string, any>;
   /** the shell's calls into the page, installed last by js/main.js */
-  tallyBack?: () => void;
-  tallyOpen?: (what: string) => void;
-  tallyResume?: () => void;
-  tallyPause?: () => void;
-  tallyLock?: (o: { on: boolean; after: number; can: boolean }) => void;
-  tallyTheme?: () => void;
-  tallySaved?: (...a: any[]) => void;
-  tallyFolder?: (...a: any[]) => void;
-  tallyRestore?: (...a: any[]) => void;
-  tallyBackedUp?: (...a: any[]) => void;
-  tallyAutoBackup?: (...a: any[]) => void;
-  tallyPerms?: (...a: any[]) => void;
+  simplecapitalBack?: () => void;
+  simplecapitalOpen?: (what: string) => void;
+  simplecapitalResume?: () => void;
+  simplecapitalPause?: () => void;
+  simplecapitalLock?: (o: { on: boolean; after: number; can: boolean }) => void;
+  simplecapitalTheme?: () => void;
+  simplecapitalSaved?: (...a: any[]) => void;
+  simplecapitalFolder?: (...a: any[]) => void;
+  simplecapitalRestore?: (...a: any[]) => void;
+  simplecapitalBackedUp?: (...a: any[]) => void;
+  simplecapitalAutoBackup?: (...a: any[]) => void;
+  simplecapitalPerms?: (...a: any[]) => void;
 }

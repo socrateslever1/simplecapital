@@ -2,7 +2,7 @@
 
 ## Intenção
 
-Criar uma página pública do GitHub Pages para que qualquer pessoa encontre as versões publicadas do SimpleCapital/Tally e baixe os APKs correspondentes.
+Criar uma página pública do GitHub Pages para que qualquer pessoa encontre as versões publicadas do SimpleCapital/SimpleCapital e baixe os APKs correspondentes.
 
 ## Objetivos
 

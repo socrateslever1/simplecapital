@@ -1,4 +1,4 @@
-Tally fonctionne comme un carnet de poche pour votre argent. Chaque matin, vos soldes sont en haut de la page, vous
+SimpleCapital fonctionne comme un carnet de poche pour votre argent. Chaque matin, vos soldes sont en haut de la page, vous
 notez vos dépenses de la journée d’une seule touche, et tout est reporté au lendemain.
 
 UNE TOUCHE PAR DÉPENSE
@@ -15,7 +15,7 @@ Déplacez de l’argent entre vos propres comptes, même d’une devise à l’a
 distributeur ou de retrait, qui comptent comme une dépense.
 
 CORRIGEZ UN SOLDE EN QUELQUES SECONDES
-Si un compte ne correspond pas à ce que vous avez vraiment, saisissez le vrai montant et Tally enregistre l’écart.
+Si un compte ne correspond pas à ce que vous avez vraiment, saisissez le vrai montant et SimpleCapital enregistre l’écart.
 
 EMPRUNTS ET PRÊTS
 Suivez l’argent que vous avez emprunté ou prêté : plusieurs montants par personne, échéances, remboursements partiels
@@ -37,9 +37,9 @@ Sauvegardez dans un fichier quand vous voulez, restaurez-le sur un nouveau tél�
 en CSV.
 
 DANS VOTRE LANGUE
-English, Español, Português (Brasil), Français, Deutsch, Русский, 简体中文, Bahasa Indonesia et Türkçe : Tally suit la
+English, Español, Português (Brasil), Français, Deutsch, Русский, 简体中文, Bahasa Indonesia et Türkçe : SimpleCapital suit la
 langue de votre téléphone, et écrit les nombres, les dates et les montants comme lui.
 
 Suit les couleurs Material You de votre téléphone, en clair et en sombre.
 
-Open source (MIT) : https://github.com/IamAndelib/Tally-android
+Open source (MIT) : https://github.com/socrateslever1/simplecapital

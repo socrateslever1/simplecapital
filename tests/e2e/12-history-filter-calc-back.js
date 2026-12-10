@@ -40,7 +40,7 @@ const ok = (c, m) => {
   await page.goto(appUrl);
   await page.evaluate(() =>
     localStorage.setItem(
-      "tally:v1",
+      "simplecapital:v1",
       JSON.stringify({
         v: 6,
         settings: { cur: "BDT" },
@@ -122,8 +122,8 @@ const ok = (c, m) => {
   await act("calc-toggle", "f-amt");
   await settle();
   for (const k of ["5", "0", "×", "2"]) await page.click(`#calc-f-amt [data-act="calc-key"][data-v="${k}"]`);
-  const backResult = await page.evaluate(() => window.tallyBack());
-  ok(backResult === true, "tallyBack() reports it handled the back press");
+  const backResult = await page.evaluate(() => window.simplecapitalBack());
+  ok(backResult === true, "simplecapitalBack() reports it handled the back press");
   ok(await page.isHidden("#calc-f-amt"), "the calculator panel closed on back");
   ok(await page.isVisible("#sheet .btn"), "the sheet underneath stayed open — back only closed the calculator");
   ok(

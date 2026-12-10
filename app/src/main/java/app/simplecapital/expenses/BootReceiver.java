@@ -1,4 +1,4 @@
-package app.tally.expenses;
+package app.simplecapital.expenses;
 
 import android.content.BroadcastReceiver;
 import android.content.Context;

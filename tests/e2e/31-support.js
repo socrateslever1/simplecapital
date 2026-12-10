@@ -1,5 +1,5 @@
-// Buy me a coffee: Settings → About starts with a link to Tally's Ko-fi page, which the shell opens in the browser
-// (Tally stays offline: no permission, the CSP unchanged), labelled in Tally's language, a full touch target, in
+// Buy me a coffee: Settings → About starts with a link to SimpleCapital's Ko-fi page, which the shell opens in the browser
+// (SimpleCapital stays offline: no permission, the CSP unchanged), labelled in SimpleCapital's language, a full touch target, in
 // Ko-fi's coral in light and dark with text that passes WCAG AA on it.
 const { chromium, appUrl, launchOptions } = require("./harness");
 let fails = 0;
@@ -55,7 +55,7 @@ const ok = (c, m) => {
     const a = await info(page);
     ok(!!a, "Buy me a coffee shows in Settings");
     ok(a && a.text === "Buy me a coffee", "it is labelled: " + (a && a.text));
-    ok(a && a.href === "https://ko-fi.com/iamandelib", "it leads to Tally's Ko-fi page: " + (a && a.href));
+    ok(a && a.href === "https://ko-fi.com/iamandelib", "it leads to SimpleCapital's Ko-fi page: " + (a && a.href));
     ok(a && a.afterAbout, "it opens the About section");
     ok(a && a.h >= 48, "it is at least 48px tall (" + (a && a.h) + ")");
     ok((await page.textContent("#app")).includes("Source on GitHub"), "the rest of About stays");
@@ -73,7 +73,7 @@ const ok = (c, m) => {
   {
     const { ctx, page } = await open({ uiLang: "de", locale: "de-DE" });
     const a = await info(page);
-    ok(a && a.text === "Spendier mir einen Kaffee", "in Tally's language: " + (a && a.text));
+    ok(a && a.text === "Spendier mir einen Kaffee", "in SimpleCapital's language: " + (a && a.text));
     await ctx.close();
   }
 

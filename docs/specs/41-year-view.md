@@ -1,6 +1,6 @@
 # #41 Year view: discovery notes
 
-Issue: https://github.com/IamAndelib/Tally-android/issues/41 · clarified by the requester to the maintainer (2026-11-01).
+Issue: https://github.com/socrateslever1/simplecapital/issues/41 · clarified by the requester to the maintainer (2026-11-01).
 
 What the user wants:
 - A. **Year in the Summary** (donut → Summary; today: 7 days / 8 weeks / one month, `summary.js` `SM.mode` d/w/m):

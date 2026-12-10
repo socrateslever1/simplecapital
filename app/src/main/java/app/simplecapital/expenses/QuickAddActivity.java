@@ -1,9 +1,9 @@
-package app.tally.expenses;
+package app.simplecapital.expenses;
 
 import android.app.Activity;
 import android.os.Bundle;
 
-/** The widget's +: a small dialog over the home screen with Spent / Received / Transfer. Picking one opens Tally on that form. */
+/** The widget's +: a small dialog over the home screen with Spent / Received / Transfer. Picking one opens SimpleCapital on that form. */
 public class QuickAddActivity extends Activity {
     @Override
     protected void onCreate(Bundle state) {

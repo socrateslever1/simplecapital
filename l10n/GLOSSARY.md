@@ -1,6 +1,6 @@
-# Translating Tally
+# Translating SimpleCapital
 
-Tally is a pocket notebook for money: balances at the top, one tap per expense. Its words are short, calm and
+SimpleCapital is a pocket notebook for money: balances at the top, one tap per expense. Its words are short, calm and
 plain, the way a friend would say them. This page is for anyone translating it; each language's own choices for
 the terms below are in `glossary/<code>.md`.
 
@@ -30,12 +30,12 @@ Never edit `app/src/main/assets/js/i18n/*.js`: `tools/gen_i18n.py` makes them fr
 
 ## Terms
 
-| English | Meaning in Tally |
+| English | Meaning in SimpleCapital |
 |---|---|
 | entry | one thing written down: a spending, money received, a transfer, a loan or a payment |
 | account | a place money lives: a bank account, a mobile wallet, cash, a credit card, savings |
 | balance | what an account holds now |
-| balance fix | a correction so Tally matches what an account really holds; never spending or income |
+| balance fix | a correction so SimpleCapital matches what an account really holds; never spending or income |
 | spending / spent | money that went out on something (an expense) |
 | money in / received / income | money that came in |
 | transfer | money moved between two of your own accounts; never spending |
@@ -58,7 +58,7 @@ Never edit `app/src/main/assets/js/i18n/*.js`: `tools/gen_i18n.py` makes them fr
 | backup / auto backup / restore | a file copy of everything / the daily one in a folder / bringing a copy back |
 | evening nudge | the evening reminder when nothing was written that day |
 | balance check | the morning question "do your balances still match?" |
-| notebook | everything in Tally, as a whole |
+| notebook | everything in SimpleCapital, as a whole |
 
 **Loan direction matters most**: "You owe Sam $20" and "Sam owes you $20" must never be swapped. Check every loan
 and lending text twice.

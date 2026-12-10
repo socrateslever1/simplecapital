@@ -37,13 +37,13 @@ const ok = (c, m) => {
   await page.goto(appUrl);
   const settle = () => page.waitForTimeout(150);
   const act = (a, v) => page.click(v === undefined ? `[data-act="${a}"]` : `[data-act="${a}"][data-v="${v}"]`);
-  const state = () => page.evaluate(() => JSON.parse(localStorage.getItem("tally:v1")));
+  const state = () => page.evaluate(() => JSON.parse(localStorage.getItem("simplecapital:v1")));
   const t = await page.evaluate(() => today());
   const seed = async (settings, extra) => {
     await page.evaluate(
       ([settings, extra, t]) =>
         localStorage.setItem(
-          "tally:v1",
+          "simplecapital:v1",
           JSON.stringify(
             Object.assign(
               {

@@ -1,6 +1,6 @@
 ---
 name: Idea
-about: Suggest something Tally could do
+about: Suggest something SimpleCapital could do
 labels: idea
 ---
 
@@ -8,4 +8,4 @@ labels: idea
 
 **How do you do it today?**
 
-Tally stays small on purpose (one tap per expense, no clutter), so please say how this fits into everyday use.
+SimpleCapital stays small on purpose (one tap per expense, no clutter), so please say how this fits into everyday use.

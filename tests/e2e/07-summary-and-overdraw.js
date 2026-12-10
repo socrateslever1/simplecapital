@@ -68,7 +68,7 @@ const ok = (c, m) => {
       X("r2", d.t, 5, "loan", 200, "w", { dir: "in", loan: "L1" }),
     ],
   };
-  await page.evaluate(s => localStorage.setItem("tally:v1", JSON.stringify(s)), seed);
+  await page.evaluate(s => localStorage.setItem("simplecapital:v1", JSON.stringify(s)), seed);
   await page.reload();
   const cdp = await ctx.newCDPSession(page);
   const T = (type, x, y) =>
@@ -77,7 +77,7 @@ const ok = (c, m) => {
     await page.tap(sel);
     await page.waitForTimeout(80);
   };
-  const state = () => page.evaluate(() => JSON.parse(localStorage.getItem("tally:v1")));
+  const state = () => page.evaluate(() => JSON.parse(localStorage.getItem("simplecapital:v1")));
   const hold = async sel => {
     await page.evaluate(s => document.querySelector(s).scrollIntoView({ block: "center" }), sel);
     const b = await (await page.$(sel)).boundingBox();
@@ -375,7 +375,7 @@ const ok = (c, m) => {
   );
   await tap("#pop .cd-keep");
   ok((await state()).accounts.length === 2, "restore after OK");
-  await page.evaluate(s => localStorage.setItem("tally:v1", JSON.stringify(s)), seed);
+  await page.evaluate(s => localStorage.setItem("simplecapital:v1", JSON.stringify(s)), seed);
   await page.reload();
 
   // ---- 8. overdraw warnings

@@ -68,14 +68,14 @@ const daysFromNow = n => {
     await page.evaluate(
       s => {
         localStorage.clear();
-        localStorage.setItem("tally:v1", s);
+        localStorage.setItem("simplecapital:v1", s);
       },
       typeof o === "string" ? o : JSON.stringify(o)
     );
     await page.reload();
     await settle();
   };
-  const state = () => page.evaluate(() => JSON.parse(localStorage.getItem("tally:v1")));
+  const state = () => page.evaluate(() => JSON.parse(localStorage.getItem("simplecapital:v1")));
   const base = {
     v: 6,
     settings: { cur: "BDT" },
@@ -116,7 +116,7 @@ const daysFromNow = n => {
   );
   const kept = await page.evaluate(() =>
     Object.keys(localStorage)
-      .filter(k => k.startsWith("tally:v1:unreadable"))
+      .filter(k => k.startsWith("simplecapital:v1:unreadable"))
       .map(k => [k, localStorage.getItem(k)])
   );
   ok(kept.length === 1 && kept[0][1] === broken, "the raw text is copied to " + (kept[0] || [])[0]);
@@ -125,13 +125,13 @@ const daysFromNow = n => {
   await settle();
   const saved = await page.evaluate(() => window.__saved);
   ok(
-    saved.length === 1 && saved[0].text === broken && /^tally-unreadable-.*\.json$/.test(saved[0].name),
+    saved.length === 1 && saved[0].text === broken && /^simplecapital-unreadable-.*\.json$/.test(saved[0].name),
     "Save file hands the raw text to Android.saveFile: " + (saved[0] || {}).name
   );
   await page.reload();
   await settle();
   const keptAgain = await page.evaluate(
-    () => Object.keys(localStorage).filter(k => k.startsWith("tally:v1:unreadable")).length
+    () => Object.keys(localStorage).filter(k => k.startsWith("simplecapital:v1:unreadable")).length
   );
   ok(keptAgain === 1, "opening the app again does not pile up copies of the same text");
   await page.click('#pop [data-act="pd-close"]');
@@ -271,7 +271,7 @@ const daysFromNow = n => {
   });
   await settle();
   ok(
-    (await page.textContent("#snack")).includes("isn't a Tally backup"),
+    (await page.textContent("#snack")).includes("isn't a SimpleCapital backup"),
     "a JSON file that is not a backup is refused"
   );
   S = await state();

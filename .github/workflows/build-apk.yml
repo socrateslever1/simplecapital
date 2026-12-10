@@ -80,7 +80,7 @@ jobs:
         with:
           gradle-version: "8.7"
       # Test builds are signed with the one debug key kept in the DEBUG_KEYSTORE_BASE64 secret, so each build updates
-      # the "Tally Dev" already installed. Without the secret (a fork) the build still runs with a throwaway key, and
+      # the "SimpleCapital Dev" already installed. Without the secret (a fork) the build still runs with a throwaway key, and
       # nothing is published to the builds branch.
       - name: Debug signing key
         id: debugkey
@@ -97,12 +97,12 @@ jobs:
       # (RSA 4096, SHA-384, like the release key), so the F-Droid job can check it's reproducible before any release.
       - name: Build
         run: |
-          export TALLY_KEYSTORE="$RUNNER_TEMP/throwaway.p12" TALLY_KEYSTORE_PASSWORD=throwaway
-          keytool -genkeypair -keystore "$TALLY_KEYSTORE" -storetype PKCS12 -storepass "$TALLY_KEYSTORE_PASSWORD" \
-            -alias tally -keyalg RSA -keysize 4096 -sigalg SHA384withRSA -validity 1 -dname "CN=Tally CI throwaway"
+          export SIMPLECAPITAL_KEYSTORE="$RUNNER_TEMP/throwaway.p12" SIMPLECAPITAL_KEYSTORE_PASSWORD=throwaway
+          keytool -genkeypair -keystore "$SIMPLECAPITAL_KEYSTORE" -storetype PKCS12 -storepass "$SIMPLECAPITAL_KEYSTORE_PASSWORD" \
+            -alias simplecapital -keyalg RSA -keysize 4096 -sigalg SHA384withRSA -validity 1 -dname "CN=SimpleCapital CI throwaway"
           gradle assembleDebug assembleRelease testDebugUnitTest --no-daemon
-          rm -f "$TALLY_KEYSTORE"
-      # exactly Tally's languages in the APK besides English (the default folder, '--_--'): one per values-xx folder
+          rm -f "$SIMPLECAPITAL_KEYSTORE"
+      # exactly SimpleCapital's languages in the APK besides English (the default folder, '--_--'): one per values-xx folder
       # with a lang.xml, none of the libraries' own, none dropped by the build (resourceConfigurations, app/build.gradle)
       - name: Check the APK's languages
         run: |
@@ -110,27 +110,27 @@ jobs:
           line=$("$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging app/build/outputs/apk/release/app-release.apk | grep '^locales:')
           echo "$line"
           got=$(echo "$line" | grep -o "'[^']*'" | grep -vc "'--_--'" || true)
-          [ "$got" = "$want" ] || { echo "::error::the APK has $got languages, Tally has $want"; exit 1; }
+          [ "$got" = "$want" ] || { echo "::error::the APK has $got languages, SimpleCapital has $want"; exit 1; }
       - name: Remove the debug key
         if: always()
         run: rm -f app/debug.keystore
       - uses: actions/upload-artifact@v4
         with:
-          name: Tally-apk
+          name: SimpleCapital-apk
           path: app/build/outputs/apk/debug/app-debug.apk
       - uses: actions/upload-artifact@v4
         with:
           name: release-check
           path: app/build/outputs/apk/release/app-release.apk
       # Keeps the latest debug APK of every branch on the `builds` branch (a single commit, replaced each time),
-      # so it can be downloaded without unzipping an artifact: builds/Tally-<branch>.apk
+      # so it can be downloaded without unzipping an artifact: builds/SimpleCapital-<branch>.apk
       - name: Publish APK to the builds branch
         if: github.ref_type == 'branch' && steps.debugkey.outputs.ok == 'true'
         env:
           GH_TOKEN: ${{ github.token }}
           SRC_BRANCH: ${{ github.ref_name }}
         run: |
-          name="Tally-$(printf '%s' "$SRC_BRANCH" | tr -c 'A-Za-z0-9._-' '-').apk"
+          name="SimpleCapital-$(printf '%s' "$SRC_BRANCH" | tr -c 'A-Za-z0-9._-' '-').apk"
           apk="$GITHUB_WORKSPACE/app/build/outputs/apk/debug/app-debug.apk"
           dir="$RUNNER_TEMP/builds"
           rm -rf "$dir" && mkdir "$dir" && cd "$dir"
@@ -146,7 +146,7 @@ jobs:
           git push -q -f origin HEAD:builds
 
   # Builds this commit exactly the way F-Droid will: in F-Droid's own build-server image, with fdroidserver and our recipe
-  # (docs/fdroid/app.tally.expenses.yml), scanner included. The recipe's Binaries/AllowedAPKSigningKeys make fdroid
+  # (docs/fdroid/app.simplecapital.expenses.yml), scanner included. The recipe's Binaries/AllowedAPKSigningKeys make fdroid
   # compare its build with our signed APK and fail on any difference; that's what lets F-Droid ship our signature. The
   # reference is the published release APK when this commit is the release's tag, else the build job's throwaway-signed
   # one. The committed recipe itself must also pass fdroid lint.
@@ -156,7 +156,7 @@ jobs:
     # The fork is not the upstream repository referenced by the accepted F-Droid recipe.
     # Keep this reproducibility job for the canonical project only; APK compilation and
     # release checks still run for forks.
-    if: github.repository == 'IamAndelib/Tally-android' && always() && needs.build.result == 'success'
+    if: github.repository == 'socrateslever1/simplecapital' && always() && needs.build.result == 'success'
     runs-on: ubuntu-latest
     container: registry.gitlab.com/fdroid/fdroidserver:buildserver-trixie
     steps:
@@ -175,7 +175,7 @@ jobs:
         run: .github/fdroid-check.sh
 
   # Publishes a GitHub Release, signed with the private release key, whenever main (or a pushed tag vX.Y.Z) carries a
-  # version that has no release yet. So releasing is: bump tallyVersion + tallyVersionCode, add the CHANGELOG.md section
+  # version that has no release yet. So releasing is: bump simplecapitalVersion + simplecapitalVersionCode, add the CHANGELOG.md section
   # and the fastlane changelog in a PR, and merge it.
   # On any other branch carrying such a version (the release PR's), it makes a preview instead, for the maintainer to
   # install over the current release before merging: the same APK, signed with the release key, as a draft release
@@ -208,9 +208,9 @@ jobs:
           HAS_KEY: ${{ secrets.RELEASE_KEYSTORE_BASE64 != '' && secrets.RELEASE_KEYSTORE_PASSWORD != '' }}
           BETA: ${{ inputs.beta == true }}
         run: |
-          version=$(sed -n 's/^tallyVersion=//p' gradle.properties)
+          version=$(sed -n 's/^simplecapitalVersion=//p' gradle.properties)
           if [ "$GITHUB_REF_TYPE" = tag ] && [ "$GITHUB_REF_NAME" != "v$version" ]; then
-            echo "::error::Tag $GITHUB_REF_NAME doesn't match tallyVersion=$version in gradle.properties"
+            echo "::error::Tag $GITHUB_REF_NAME doesn't match simplecapitalVersion=$version in gradle.properties"
             exit 1
           fi
           if gh release view "v$version" > /dev/null 2>&1; then
@@ -219,7 +219,7 @@ jobs:
             exit 0
           fi
           grep -q "^## \[$version\]" CHANGELOG.md || { echo "::error::CHANGELOG.md has no section for $version"; exit 1; }
-          code=$(sed -n 's/^tallyVersionCode=//p' gradle.properties)
+          code=$(sed -n 's/^simplecapitalVersionCode=//p' gradle.properties)
           [ -s "fastlane/metadata/android/en-US/changelogs/$code.txt" ] || { echo "::error::Add fastlane/metadata/android/en-US/changelogs/$code.txt (F-Droid's release notes)"; exit 1; }
           echo "VERSION=$version" >> "$GITHUB_ENV"
           echo "TAG=v$version" >> "$GITHUB_ENV"
@@ -235,7 +235,7 @@ jobs:
               echo "publish=false" >> "$GITHUB_OUTPUT"
               exit 0
             fi
-            [ "$code" -gt 0 ] || { echo "::error::tallyVersionCode is too low for a preview"; exit 1; }
+            [ "$code" -gt 0 ] || { echo "::error::simplecapitalVersionCode is too low for a preview"; exit 1; }
           fi
           echo "MODE=$mode" >> "$GITHUB_ENV"
           echo "EXPECT_NAME=$name" >> "$GITHUB_ENV"
@@ -260,20 +260,20 @@ jobs:
         if: steps.version.outputs.publish == 'true'
         env:
           KEYSTORE_BASE64: ${{ secrets.RELEASE_KEYSTORE_BASE64 }}
-          TALLY_KEYSTORE_PASSWORD: ${{ secrets.RELEASE_KEYSTORE_PASSWORD }}
+          SIMPLECAPITAL_KEYSTORE_PASSWORD: ${{ secrets.RELEASE_KEYSTORE_PASSWORD }}
         run: |
-          if [ -z "$KEYSTORE_BASE64" ] || [ -z "$TALLY_KEYSTORE_PASSWORD" ]; then
+          if [ -z "$KEYSTORE_BASE64" ] || [ -z "$SIMPLECAPITAL_KEYSTORE_PASSWORD" ]; then
             echo "::error::Add the RELEASE_KEYSTORE_BASE64 and RELEASE_KEYSTORE_PASSWORD repository secrets"
             exit 1
           fi
-          export TALLY_KEYSTORE="$RUNNER_TEMP/release.jks"
-          printf '%s' "$KEYSTORE_BASE64" | base64 -d > "$TALLY_KEYSTORE"
+          export SIMPLECAPITAL_KEYSTORE="$RUNNER_TEMP/release.jks"
+          printf '%s' "$KEYSTORE_BASE64" | base64 -d > "$SIMPLECAPITAL_KEYSTORE"
           if [ "$MODE" = release ]; then
             gradle assembleRelease bundleRelease --no-daemon
           else
-            gradle assembleRelease --no-daemon -PtallyVersion="$EXPECT_NAME" -PtallyVersionCode="$EXPECT_CODE"
+            gradle assembleRelease --no-daemon -PsimplecapitalVersion="$EXPECT_NAME" -PsimplecapitalVersionCode="$EXPECT_CODE"
           fi
-          rm -f "$TALLY_KEYSTORE"
+          rm -f "$SIMPLECAPITAL_KEYSTORE"
       - name: Verify the APK
         if: steps.version.outputs.publish == 'true'
         run: |
@@ -281,7 +281,7 @@ jobs:
           apk=app/build/outputs/apk/release/app-release.apk
           tools="$ANDROID_HOME/build-tools/35.0.0"
           "$tools/apksigner" verify --print-certs "$apk" | tee certs.txt
-          grep -q "SHA-256 digest: $RELEASE_CERT_SHA256" certs.txt || { echo "::error::Not signed with the Tally release key"; exit 1; }
+          grep -q "SHA-256 digest: $RELEASE_CERT_SHA256" certs.txt || { echo "::error::Not signed with the SimpleCapital release key"; exit 1; }
           "$tools/aapt" dump badging "$apk" | grep -qF "versionCode='$EXPECT_CODE' versionName='$EXPECT_NAME'" || { echo "::error::version isn't $EXPECT_NAME ($EXPECT_CODE)"; exit 1; }
           if "$tools/aapt" dump xmltree "$apk" AndroidManifest.xml | grep -q debuggable; then
             echo "::error::The release APK is debuggable"
@@ -319,7 +319,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           BETA: ${{ inputs.beta == true }}
         run: |
-          out="Tally-v$EXPECT_NAME.apk"
+          out="SimpleCapital-v$EXPECT_NAME.apk"
           cp app/build/outputs/apk/release/app-release.apk "$out"
           sha256sum "$out" > "$out.sha256"
           # the notes are this version's section of CHANGELOG.md, plus how to install (and verify)
@@ -330,12 +330,12 @@ jobs:
               {
                 echo
                 echo "### Beta"
-                echo "Tally $VERSION before its release, for anyone who'd like to try it early. Back up first (Settings →"
-                echo "Backup), then install \`$out\` over Tally: it keeps your data, and $VERSION updates over it."
+                echo "SimpleCapital $VERSION before its release, for anyone who'd like to try it early. Back up first (Settings →"
+                echo "Backup), then install \`$out\` over SimpleCapital: it keeps your data, and $VERSION updates over it."
                 echo "Something wrong or confusing? Tell us: https://github.com/$GITHUB_REPOSITORY/issues"
               } >> notes.md
               gh release create "beta-$VERSION" "$out" "$out.sha256" --prerelease --target "$GITHUB_SHA" \
-                --title "Tally $VERSION beta" --notes-file notes.md
+                --title "SimpleCapital $VERSION beta" --notes-file notes.md
               exit 0
             fi
             {
@@ -345,11 +345,11 @@ jobs:
               echo "Backup), then install \`$out\` over the current release: it keeps its data, and $VERSION updates over it."
             } >> notes.md
             gh release create "preview-$VERSION" "$out" "$out.sha256" --draft --prerelease --target "$GITHUB_SHA" \
-              --title "Tally $EXPECT_NAME (preview)" --notes-file notes.md
+              --title "SimpleCapital $EXPECT_NAME (preview)" --notes-file notes.md
             exit 0
           fi
           # the bundle is what Google Play takes; same release (upload) key
-          aab="Tally-$TAG.aab"
+          aab="SimpleCapital-$TAG.aab"
           cp app/build/outputs/bundle/release/app-release.aab "$aab"
           keytool -printcert -jarfile "$aab" | grep -qi "$(printf '%s' "$RELEASE_CERT_SHA256" | sed 's/../&:/g; s/:$//')" || { echo "::error::AAB not signed with the release key"; exit 1; }
           fp=$(printf '%s' "$RELEASE_CERT_SHA256" | tr a-f A-F | sed 's/../&:/g; s/:$//')
@@ -362,7 +362,7 @@ jobs:
             echo "Signing certificate SHA-256: \`$fp\`"
           } >> notes.md
           # creates the tag at this commit when it doesn't exist yet
-          gh release create "$TAG" "$out" "$out.sha256" "$aab" --target "$GITHUB_SHA" --title "Tally $VERSION" --notes-file notes.md
+          gh release create "$TAG" "$out" "$out.sha256" "$aab" --target "$GITHUB_SHA" --title "SimpleCapital $VERSION" --notes-file notes.md
       # the preview for whoever ran this with preview_key (see the trigger above): encrypted to that key with a one-off
       # AES key, so nothing on the public previews branch can be installed by anyone else; releasing deletes the branch
       - name: Deliver the preview, encrypted
@@ -371,17 +371,17 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           PREVIEW_KEY: ${{ inputs.preview_key }}
         run: |
-          apk="Tally-v$EXPECT_NAME.apk"
+          apk="SimpleCapital-v$EXPECT_NAME.apk"
           to="$RUNNER_TEMP/to.pem" key="$RUNNER_TEMP/aes.key" dir="$RUNNER_TEMP/previews"
           printf '%s' "$PREVIEW_KEY" | base64 -d > "$to"
           openssl pkey -pubin -in "$to" -noout || { echo "::error::preview_key isn't a public key"; exit 1; }
           rm -rf "$dir" && mkdir "$dir"
           openssl rand -hex 32 > "$key"
-          openssl enc -aes-256-cbc -pbkdf2 -salt -pass "file:$key" -in "$apk" -out "$dir/Tally-preview.apk.enc"
+          openssl enc -aes-256-cbc -pbkdf2 -salt -pass "file:$key" -in "$apk" -out "$dir/SimpleCapital-preview.apk.enc"
           openssl pkeyutl -encrypt -pubin -inkey "$to" -pkeyopt rsa_padding_mode:oaep -pkeyopt rsa_oaep_md:sha256 \
-            -in "$key" -out "$dir/Tally-preview.key.enc"
+            -in "$key" -out "$dir/SimpleCapital-preview.key.enc"
           rm -f "$key"
-          { echo "$EXPECT_NAME"; sha256sum "$apk"; echo "${GITHUB_SHA::7}"; } > "$dir/Tally-preview.txt"
+          { echo "$EXPECT_NAME"; sha256sum "$apk"; echo "${GITHUB_SHA::7}"; } > "$dir/SimpleCapital-preview.txt"
           cd "$dir"
           git init -q
           git config user.name "github-actions[bot]"

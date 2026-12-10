@@ -1,4 +1,4 @@
-// Translations at run time: Tally picks its language from the phone's languages (es-MX shows Spanish, zh-TW English),
+// Translations at run time: SimpleCapital picks its language from the phone's languages (es-MX shows Spanish, zh-TW English),
 // takes the language and the number format from the shell independently (English words with German numbers), fills
 // in values, picks plural forms by each language's rules, escapes names in HTML, and falls back to English for a text
 // a catalogue lacks. Built-in categories show in the language but keep their English name in the data; problem codes
@@ -218,12 +218,16 @@ const EN = {
     const r = await page.evaluate(() => [
       nativeErr("no_folder"),
       nativeErr("saved_temp"),
-      nativeErr("Tally can't open the backup folder any more."), // stored by 1.4.1: shown as it is
+      nativeErr("SimpleCapital can't open the backup folder any more."), // stored by 1.4.1: shown as it is
       nativeErr("not_backup"), // no German text: English
     ]);
-    ok(r[0] === "Kein Ordner gewählt." && r[1] === "Gesichert als „Tally backup (new).json“.", "codes said in German");
     ok(
-      r[2] === "Tally can't open the backup folder any more." && r[3] === "That isn't a Tally backup file",
+      r[0] === "Kein Ordner gewählt." && r[1] === "Gesichert als „SimpleCapital backup (new).json“.",
+      "codes said in German"
+    );
+    ok(
+      r[2] === "SimpleCapital can't open the backup folder any more." &&
+        r[3] === "That isn't a SimpleCapital backup file",
       "old sentences and gaps"
     );
     await ctx.close();

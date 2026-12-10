@@ -194,7 +194,7 @@ function sampleState(t) {
   await shot("welcome");
   await shot("welcome-currency", click('[data-act="pick-maincur"]'));
   const t = await page.evaluate(() => today());
-  await page.evaluate(st => localStorage.setItem("tally:v1", JSON.stringify(st)), sampleState(t));
+  await page.evaluate(st => localStorage.setItem("simplecapital:v1", JSON.stringify(st)), sampleState(t));
   await page.reload();
   await page.waitForTimeout(100);
 

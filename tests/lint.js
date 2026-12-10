@@ -59,7 +59,7 @@ const where = line => {
   const [result] = await eslint.lintText(text);
   for (const m of result.messages) console.log(`${where(m.line)}:${m.column}  ${m.message}  (${m.ruleId})`);
   let errors = result.messages.length;
-  // numbers, dates and names in the locale Tally chose (LOC.fmt), never the web view's default (see js/i18n.js)
+  // numbers, dates and names in the locale SimpleCapital chose (LOC.fmt), never the web view's default (see js/i18n.js)
   text.split("\n").forEach((l, i) => {
     if (/toLocale\w*String\(\s*(\)|undefined)|new Intl\.\w+\(\s*(\)|undefined)/.test(l) && ++errors)
       console.log(`${where(i + 1)}  a locale is needed here: LOC.fmt`);

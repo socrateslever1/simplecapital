@@ -1,4 +1,4 @@
-package app.tally.expenses;
+package app.simplecapital.expenses;
 
 import android.annotation.SuppressLint;
 import android.annotation.TargetApi;
@@ -83,7 +83,7 @@ public class MainActivity extends Activity {
     private WebView web;
     /** Holds the WebView; padded for the system bars and keyboard, since Android 15 draws apps edge to edge. */
     private FrameLayout root;
-    /** True once the page has installed its window.tally* hooks (Android.ready); calls made before wait in queued. */
+    /** True once the page has installed its window.simplecapital* hooks (Android.ready); calls made before wait in queued. */
     private boolean pageUp;
     private final ArrayList<String> queued = new ArrayList<>();
     /** False while the launch screen (the logo) is up: until the page calls Android.ready(), or 3 s at most. */
@@ -94,9 +94,9 @@ public class MainActivity extends Activity {
     /** For answers from other threads (deliver), whichever activity is on screen then. */
     private static final Handler MAIN = new Handler(Looper.getMainLooper());
     /** What the permission prompts remember (the notification prompt asked once, the first-open dialog shown). */
-    private static final String PERMS_PREFS = "tally_perms";
+    private static final String PERMS_PREFS = "simplecapital_perms";
     /** History search's recent searches: this phone only, left out of Android's backup and device transfer. */
-    private static final String RECENT_PREFS = "tally_recent";
+    private static final String RECENT_PREFS = "simplecapital_recent";
     /** Renderer losses (onRenderProcessGone) in the minute since goneSince; static, since each loss recreates this. */
     private static long goneSince;
     private static int goneCount;
@@ -113,8 +113,8 @@ public class MainActivity extends Activity {
      * App lock (docs/specs/app-lock.md, AppLock.java). While locked, the lock screen (lockView) lies over the page, which
      * stays hidden from sight and TalkBack, and what the widget, quick add or a reminder asked to open waits in held.
      * unlockedOnce, leftAt, ownTrip and held are static, so a recreate (renderer lost, a language change) neither locks
-     * again nor loses what waits; a new process always locks. leftAt: when Tally left the screen, -1 while it is in use.
-     * ownTrip: Tally opened one of its own screens (a picker, a settings page), so coming back from it within
+     * again nor loses what waits; a new process always locks. leftAt: when SimpleCapital left the screen, -1 while it is in use.
+     * ownTrip: SimpleCapital opened one of its own screens (a picker, a settings page), so coming back from it within
      * AppLock.OWN_TRIP_MS doesn't lock.
      */
     private static boolean unlockedOnce, ownTrip;
@@ -138,7 +138,7 @@ public class MainActivity extends Activity {
                 .addCategory(Intent.CATEGORY_LAUNCHER)
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_SINGLE_TOP);
         // only when there is something to open: a plain tap on the widget must not close a save dialog or a
-        // settings page left open on top of Tally
+        // settings page left open on top of SimpleCapital
         if (open != null) i.putExtra("open", open).addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP);
         return i;
     }
@@ -147,9 +147,9 @@ public class MainActivity extends Activity {
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         live = this;
-        // answers that arrived while the activity was being recreated; a fresh launch (Tally was closed) drops them
+        // answers that arrived while the activity was being recreated; a fresh launch (SimpleCapital was closed) drops them
         if (savedInstanceState != null) queued.addAll(orphans);
-        else held.clear(); // a new launch: nothing from a closed Tally waits behind the lock
+        else held.clear(); // a new launch: nothing from a closed SimpleCapital waits behind the lock
         orphans.clear();
         dropOldSaves();
         try {
@@ -162,7 +162,7 @@ public class MainActivity extends Activity {
         root.addView(web, new FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT));
         setContentView(root);
         secureWindow();
-        if (!tripExcused()) checkLock(); // a recreate while one of Tally's own screens is open (a language change)
+        if (!tripExcused()) checkLock(); // a recreate while one of SimpleCapital's own screens is open (a language change)
         // launch screen: the window background (Android 7-11) or the system splash (12+) shows the logo until the
         // page has drawn; the WebView is hidden until then and never shows its default white
         web.setBackgroundColor(getColor(R.color.surface));
@@ -226,7 +226,7 @@ public class MainActivity extends Activity {
                 pageUp = false;
                 orphans.addAll(queued); // answers the page hadn't taken yet go to the next one
                 queued.clear();
-                // a crash, or a loss on screen, counts; a renderer Android ended for memory while Tally was out of
+                // a crash, or a loss on screen, counts; a renderer Android ended for memory while SimpleCapital was out of
                 // sight is restarted when it comes back (restarting it at once would be ended again, and counted)
                 if (detail.didCrash() || started) {
                     long now = SystemClock.elapsedRealtime();
@@ -262,7 +262,7 @@ public class MainActivity extends Activity {
 
         web.addJavascriptInterface(new Bridge(), "Android");
         ReminderReceiver.channels(this); // listed in Android's settings from the start, one per kind of reminder
-        Lang.syncIfChanged(this); // the language changed while Tally wasn't running: notices and widget follow
+        Lang.syncIfChanged(this); // the language changed while SimpleCapital wasn't running: notices and widget follow
 
         // only a fresh launch opens a form: relaunched from Recents (or recreated), the task's old intent would
         // reopen the quick-add form or payment sheet it once asked for
@@ -285,14 +285,14 @@ public class MainActivity extends Activity {
     protected void onResume() {
         super.onResume();
         paused = false;
-        // a screen Tally opened that came and went without Tally leaving the screen (a permission prompt, a popup):
+        // a screen SimpleCapital opened that came and went without SimpleCapital leaving the screen (a permission prompt, a popup):
         // no trip to excuse a later lock (onStart, which reads it, runs before this)
         ownTrip = false;
         if (web == null) return; // renderer gone: being recreated
         web.resumeTimers();
         web.onResume();
         pushTheme();
-        web.evaluateJavascript("window.tallyResume&&window.tallyResume()", null);
+        web.evaluateJavascript("window.simplecapitalResume&&window.simplecapitalResume()", null);
         // Android's prompt opens by itself once per lock (Unlock opens it again after a cancel)
         if (locked && autoPrompt && !authing) {
             autoPrompt = false;
@@ -304,7 +304,7 @@ public class MainActivity extends Activity {
 
     /**
      * In the background the page does nothing, so its timers and rendering stop (battery). First the page hands over
-     * any data still waiting for the backup (tallyPause → mirrorNow), then the WebView pauses, unless the app came
+     * any data still waiting for the backup (simplecapitalPause → mirrorNow), then the WebView pauses, unless the app came
      * back in the meantime.
      */
     @Override
@@ -312,7 +312,7 @@ public class MainActivity extends Activity {
         super.onPause();
         paused = true;
         if (web == null) return;
-        web.evaluateJavascript("window.tallyPause&&window.tallyPause()", v -> {
+        web.evaluateJavascript("window.simplecapitalPause&&window.simplecapitalPause()", v -> {
             if (Build.VERSION.SDK_INT >= 29) sleep();
         });
     }
@@ -338,9 +338,9 @@ public class MainActivity extends Activity {
     protected void onStop() {
         super.onStop();
         started = false;
-        if (!isChangingConfigurations() && !locked) { // a rotation isn't leaving Tally
+        if (!isChangingConfigurations() && !locked) { // a rotation isn't leaving SimpleCapital
             leftAt = SystemClock.elapsedRealtime();
-            // the Lock Tally switch's prompt took the screen (Android 7-10's confirm screen): a trip of Tally's own,
+            // the Lock SimpleCapital switch's prompt took the screen (Android 7-10's confirm screen): a trip of SimpleCapital's own,
             // so a quick one doesn't lock, but leaving it waiting for an hour does (authDone)
             if (authing) ownTrip = true;
         }
@@ -374,7 +374,7 @@ public class MainActivity extends Activity {
     }
 
     private void perms() {
-        if (web != null && !isDestroyed()) web.evaluateJavascript("window.tallyPerms&&window.tallyPerms()", null);
+        if (web != null && !isDestroyed()) web.evaluateJavascript("window.simplecapitalPerms&&window.simplecapitalPerms()", null);
     }
 
     /** Android 13+: shows the system prompt; true if it was asked (the answer then arrives in onRequestPermissionsResult). */
@@ -413,13 +413,13 @@ public class MainActivity extends Activity {
     protected void onNewIntent(Intent intent) {
         super.onNewIntent(intent);
         setIntent(intent);
-        // before Android 9 this comes before onStart when Tally was in the background: lock first, so the form it
+        // before Android 9 this comes before onStart when SimpleCapital was in the background: lock first, so the form it
         // asks for waits behind the lock (open) instead of opening in the hidden page
         if (!started && !tripExcused()) checkLock();
         open(openExtra(intent));
     }
 
-    /** The "open" extra, or null; another app's intent carrying an unknown Parcelable must not crash Tally here. */
+    /** The "open" extra, or null; another app's intent carrying an unknown Parcelable must not crash SimpleCapital here. */
     private static String openExtra(Intent i) {
         try {
             return i == null ? null : i.getStringExtra("open");
@@ -428,16 +428,16 @@ public class MainActivity extends Activity {
         }
     }
 
-    /** "loan:<id>[:pay|:due]", "add:out", "check"… from the widget or a reminder: handed to the page (window.tallyOpen). */
+    /** "loan:<id>[:pay|:due]", "add:out", "check"… from the widget or a reminder: handed to the page (window.simplecapitalOpen). */
     private void open(String what) {
         if (what == null) return;
-        String js = "window.tallyOpen&&window.tallyOpen(" + JSONObject.quote(what) + ")";
+        String js = "window.simplecapitalOpen&&window.simplecapitalOpen(" + JSONObject.quote(what) + ")";
         if (locked) held.add(js); // opened once unlocked: a form behind the lock screen would take the keyboard
         else callPage(js);
     }
 
     /**
-     * Runs a window.tally* call in the page, or keeps it until the page is up. After Android reclaimed Tally's memory
+     * Runs a window.simplecapital* call in the page, or keeps it until the page is up. After Android reclaimed SimpleCapital's memory
      * while a picker was open, the answer arrives while the page is still loading and would otherwise be lost.
      */
     private void callPage(String js) {
@@ -476,7 +476,7 @@ public class MainActivity extends Activity {
     }
 
     /**
-     * Hands a window.tally* call to the page of the activity on screen, from any thread: a background thread's answer
+     * Hands a window.simplecapital* call to the page of the activity on screen, from any thread: a background thread's answer
      * then reaches the page even if the activity was recreated meanwhile (renderer lost, text size changed).
      */
     static void deliver(String js) {
@@ -505,7 +505,7 @@ public class MainActivity extends Activity {
 
     /** Re-sends the phone's light/dark mode and wallpaper palette to the page. */
     private void pushTheme() {
-        if (web != null) web.evaluateJavascript("window.tallyTheme&&window.tallyTheme(" + colorsJson() + ")", null);
+        if (web != null) web.evaluateJavascript("window.simplecapitalTheme&&window.simplecapitalTheme(" + colorsJson() + ")", null);
     }
 
     /**
@@ -579,7 +579,7 @@ public class MainActivity extends Activity {
     }
 
     /**
-     * An export waiting for Android's save dialog: on disk, so it survives Tally's process being reclaimed meanwhile,
+     * An export waiting for Android's save dialog: on disk, so it survives SimpleCapital's process being reclaimed meanwhile,
      * one file per request (two saves started together each keep their own text).
      */
     private File pendingSave(int slot) {
@@ -607,7 +607,7 @@ public class MainActivity extends Activity {
                     catch (Throwable ignored) { }
                 }
                 f.delete();
-                deliver("window.tallySaved&&window.tallySaved(" + ok + ")");
+                deliver("window.simplecapitalSaved&&window.simplecapitalSaved(" + ok + ")");
             }).start();
         } else if (requestCode == PICK_RESTORE) {
             restorePicked(resultCode == RESULT_OK && data != null ? data.getData() : null);
@@ -631,7 +631,7 @@ public class MainActivity extends Activity {
     }
 
     /**
-     * Hands a picked backup file's text to the page: window.tallyRestore(text, err). Both null = cancelled. Read here,
+     * Hands a picked backup file's text to the page: window.simplecapitalRestore(text, err). Both null = cancelled. Read here,
      * with the real bytes, rather than through WebView's own file chooser, whose File refuses a document whose size
      * the picker's index reports wrongly (what made an auto backup "can't be opened").
      */
@@ -662,32 +662,32 @@ public class MainActivity extends Activity {
         }).start();
     }
 
-    /** window.tallyRestore(text, err), both already quoted: both null = cancelled. */
+    /** window.simplecapitalRestore(text, err), both already quoted: both null = cancelled. */
     private void restoreResult(String args) {
-        deliver("window.tallyRestore&&window.tallyRestore(" + args + ")");
+        deliver("window.simplecapitalRestore&&window.simplecapitalRestore(" + args + ")");
     }
 
     /** Tells the page how picking a backup folder went: null = cancelled, "" = picked, else the problem's code. */
     private void folderPicked(String err) {
         if (isDestroyed()) return;
         String arg = err == null ? "null" : JSONObject.quote(err);
-        callPage("window.tallyFolder&&window.tallyFolder(" + arg + ")");
+        callPage("window.simplecapitalFolder&&window.simplecapitalFolder(" + arg + ")");
     }
 
     @Override
     @SuppressWarnings("deprecation")
     public void onBackPressed() {
-        if (web == null || locked) { // locked: Back leaves Tally, the page never hears it
+        if (web == null || locked) { // locked: Back leaves SimpleCapital, the page never hears it
             super.onBackPressed();
             return;
         }
-        web.evaluateJavascript("window.tallyBack?window.tallyBack():false", value -> {
+        web.evaluateJavascript("window.simplecapitalBack?window.simplecapitalBack():false", value -> {
             if (!"true".equals(value)) MainActivity.super.onBackPressed();
         });
     }
 
     /**
-     * Every screen Tally opens itself goes through here (startActivity too): a file picker, a save dialog, a settings
+     * Every screen SimpleCapital opens itself goes through here (startActivity too): a file picker, a save dialog, a settings
      * page. Coming back from one soon doesn't lock (ownTrip); a web link opens another app, which counts as leaving.
      */
     @Override
@@ -702,12 +702,12 @@ public class MainActivity extends Activity {
         else getWindow().clearFlags(WindowManager.LayoutParams.FLAG_SECURE);
     }
 
-    /** Back from a screen Tally opened itself (ownTrip) soon enough: coming back doesn't lock. */
+    /** Back from a screen SimpleCapital opened itself (ownTrip) soon enough: coming back doesn't lock. */
     private boolean tripExcused() {
         return ownTrip && leftAt >= 0 && SystemClock.elapsedRealtime() - leftAt < AppLock.OWN_TRIP_MS;
     }
 
-    /** Locks if the lock is on and Tally was away long enough (AppLock.due). */
+    /** Locks if the lock is on and SimpleCapital was away long enough (AppLock.due). */
     private void checkLock() {
         if (authing || locked || !AppLock.on(this)) return;
         if (AppLock.due(unlockedOnce, leftAt, SystemClock.elapsedRealtime(), AppLock.after(this))) lock();
@@ -751,7 +751,7 @@ public class MainActivity extends Activity {
         for (String js : q) callPage(js);
     }
 
-    /** Tally's icon, "Tally is locked", "Unlock to see your notebook" and Unlock, on the page's colours. */
+    /** SimpleCapital's icon, "SimpleCapital is locked", "Unlock to see your notebook" and Unlock, on the page's colours. */
     private View lockScreen() {
         float dp = getResources().getDisplayMetrics().density;
         LinearLayout box = new LinearLayout(this);
@@ -839,10 +839,10 @@ public class MainActivity extends Activity {
 
                     @Override
                     public void onAuthenticationError(int code, CharSequence msg) {
-                        // Android cancelled it because Tally left the screen: it opens by itself again on return. A
+                        // Android cancelled it because SimpleCapital left the screen: it opens by itself again on return. A
                         // person's own cancel (or too many tries, which Android says itself) leaves the lock screen,
                         // whose Unlock opens it again. Never on a restart alone: on Android 7-10 the confirm screen
-                        // stops Tally, and reopening it there made Back loop.
+                        // stops SimpleCapital, and reopening it there made Back loop.
                         if (code == BiometricPrompt.BIOMETRIC_ERROR_CANCELED && what == UNLOCK) autoPrompt = true;
                         authDone(what, false);
                     }
@@ -876,14 +876,14 @@ public class MainActivity extends Activity {
         }
         if (ok) {
             AppLock.setWanted(this, what == TURN_ON);
-            if (what == TURN_ON) { // whoever just confirmed is the person: no lock until Tally is left
+            if (what == TURN_ON) { // whoever just confirmed is the person: no lock until SimpleCapital is left
                 unlockedOnce = true;
                 leftAt = -1;
             }
             secureWindow();
         }
         // back from the switch's prompt after leaving it waiting (onStart skipped the check while it was up): a long
-        // trip counts as leaving, so the lock still on locks now (onStart decides if Tally is still in the background)
+        // trip counts as leaving, so the lock still on locks now (onStart decides if SimpleCapital is still in the background)
         if (started && leftAt >= 0 && SystemClock.elapsedRealtime() - leftAt >= AppLock.OWN_TRIP_MS) checkLock();
         if (started && !locked) leftAt = -1;
         lockAnswer();
@@ -895,7 +895,7 @@ public class MainActivity extends Activity {
     }
 
     private void lockAnswer() {
-        callPage("window.tallyLock&&window.tallyLock(" + lockJson() + ")");
+        callPage("window.simplecapitalLock&&window.simplecapitalLock(" + lockJson() + ")");
     }
 
     private Vibrator vibrator; // looked up once, on the first haptic
@@ -1018,8 +1018,8 @@ public class MainActivity extends Activity {
         }
 
         /**
-         * Settings' Lock Tally switch: Android's prompt confirms the change first, then the page hears the new state
-         * (window.tallyLock), also after a cancel. Turning it off on a phone whose screen lock is gone needs no check.
+         * Settings' Lock SimpleCapital switch: Android's prompt confirms the change first, then the page hears the new state
+         * (window.simplecapitalLock), also after a cancel. Turning it off on a phone whose screen lock is gone needs no check.
          */
         @JavascriptInterface
         public void setLock(final boolean on) {
@@ -1043,7 +1043,7 @@ public class MainActivity extends Activity {
             AppLock.setAfter(MainActivity.this, sec);
         }
 
-        /** {"ui": the language of Tally's words, "fmt": the locale for numbers and dates}; see {@link Lang}. */
+        /** {"ui": the language of SimpleCapital's words, "fmt": the locale for numbers and dates}; see {@link Lang}. */
         @JavascriptInterface
         public String getLocale() {
             try {
@@ -1092,7 +1092,7 @@ public class MainActivity extends Activity {
         /** Today's balance + spending for the home-screen widget, formatted by the page. */
         @JavascriptInterface
         public void setWidget(String json) {
-            TallyWidget.save(MainActivity.this, json);
+            SimpleCapitalWidget.save(MainActivity.this, json);
         }
 
         @JavascriptInterface
@@ -1139,7 +1139,7 @@ public class MainActivity extends Activity {
 
         /**
          * "Back up now" (request {@code id}), on a thread of its own so a slow folder (a cloud drive) can't freeze the
-         * page: "" when done, else the problem, comes back through window.tallyBackedUp(err, id).
+         * page: "" when done, else the problem, comes back through window.simplecapitalBackedUp(err, id).
          */
         @JavascriptInterface
         public void backupNow(final int id) {
@@ -1151,14 +1151,14 @@ public class MainActivity extends Activity {
                 } catch (Throwable e) { // out of memory on a small phone: still an answer
                     err = BackupReceiver.E_WRITE;
                 }
-                deliver("window.tallyBackedUp&&window.tallyBackedUp(" + JSONObject.quote(err == null ? "" : err) + ","
+                deliver("window.simplecapitalBackedUp&&window.simplecapitalBackedUp(" + JSONObject.quote(err == null ? "" : err) + ","
                         + id + ")");
             }).start();
         }
 
         /**
          * The auto backup's file (request {@code id}), for Settings → Restore and a newly picked folder: {text, when}
-         * or {error}, read on a thread of its own and handed to window.tallyAutoBackup(it, id) (as an object: it is
+         * or {error}, read on a thread of its own and handed to window.simplecapitalAutoBackup(it, id) (as an object: it is
          * JSON).
          */
         @JavascriptInterface
@@ -1171,11 +1171,11 @@ public class MainActivity extends Activity {
                 } catch (Throwable e) {
                     json = "{\"error\":\"" + BackupReceiver.E_READ + "\"}";
                 }
-                deliver("window.tallyAutoBackup&&window.tallyAutoBackup(" + json + "," + id + ")");
+                deliver("window.simplecapitalAutoBackup&&window.simplecapitalAutoBackup(" + json + "," + id + ")");
             }).start();
         }
 
-        /** Settings → Restore, any file: Android's document picker; the text comes back through window.tallyRestore. */
+        /** Settings → Restore, any file: Android's document picker; the text comes back through window.simplecapitalRestore. */
         @JavascriptInterface
         public void pickRestoreFile() {
             runOnUiThread(() -> {
@@ -1189,7 +1189,7 @@ public class MainActivity extends Activity {
             });
         }
 
-        /** Opens Android's folder picker for the daily backup; the answer comes back through window.tallyFolder. */
+        /** Opens Android's folder picker for the daily backup; the answer comes back through window.simplecapitalFolder. */
         @JavascriptInterface
         public void pickBackupFolder() {
             runOnUiThread(() -> {
@@ -1203,7 +1203,7 @@ public class MainActivity extends Activity {
 
         /**
          * What could keep reminders from arriving on time: {notif} notifications allowed, {exact} exact alarms
-         * allowed (Android 12+), {battery} Tally isn't battery-optimised (the phone may otherwise hold its alarms).
+         * allowed (Android 12+), {battery} SimpleCapital isn't battery-optimised (the phone may otherwise hold its alarms).
          */
         @JavascriptInterface
         public String reminderHealth() {
@@ -1219,9 +1219,9 @@ public class MainActivity extends Activity {
         }
 
         /**
-         * Settings' Allow buttons. "notif": Android's own prompt while it can still show it, else Tally's notification
+         * Settings' Allow buttons. "notif": Android's own prompt while it can still show it, else SimpleCapital's notification
          * settings. "exact": Android's "Alarms & reminders" switch. "battery": Android's "Stop optimising battery
-         * usage?" popup. "lang": Android 13+'s language setting for Tally. Anything else, or a phone without that screen:
+         * usage?" popup. "lang": Android 13+'s language setting for SimpleCapital. Anything else, or a phone without that screen:
          * App info.
          */
         @SuppressLint("BatteryLife") // on purpose: reminders and the backup must never be held back
@@ -1276,7 +1276,7 @@ public class MainActivity extends Activity {
 
         /**
          * A reminder was switched on: Android 13+'s notification prompt, only while it can still show and the
-         * permission is missing (never a settings page unasked). The page hears back through window.tallyPerms.
+         * permission is missing (never a settings page unasked). The page hears back through window.simplecapitalPerms.
          */
         @JavascriptInterface
         public void requestNotifications() {
@@ -1331,7 +1331,7 @@ public class MainActivity extends Activity {
                 parked = false;
             }
             if (!parked) {
-                deliver("window.tallySaved&&window.tallySaved(false)");
+                deliver("window.simplecapitalSaved&&window.simplecapitalSaved(false)");
                 return;
             }
             runOnUiThread(() -> {
@@ -1343,7 +1343,7 @@ public class MainActivity extends Activity {
                     startActivityForResult(i, SAVE_FILE + slot);
                 } catch (ActivityNotFoundException e) {
                     pendingSave(slot).delete();
-                    callPage("window.tallySaved&&window.tallySaved(false)");
+                    callPage("window.simplecapitalSaved&&window.simplecapitalSaved(false)");
                 }
             });
         }

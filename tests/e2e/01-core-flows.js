@@ -25,10 +25,10 @@ const ok = (c, m) => {
     page
       .click(`#sheet [data-act="${a}"]` + (v === undefined ? "" : `[data-v="${v}"]`))
       .then(() => page.waitForTimeout(300));
-  const state = () => page.evaluate(() => JSON.parse(localStorage.getItem("tally:v1")));
+  const state = () => page.evaluate(() => JSON.parse(localStorage.getItem("simplecapital:v1")));
   const bal = () =>
     page.evaluate(() => {
-      const S = JSON.parse(localStorage.getItem("tally:v1"));
+      const S = JSON.parse(localStorage.getItem("simplecapital:v1"));
       const b = {};
       S.accounts.forEach(a => (b[a.name] = +a.opening || 0));
       const n = id => S.accounts.find(a => a.id === id).name;
@@ -494,7 +494,7 @@ const ok = (c, m) => {
   // ---- layout sweep: n categories always fill the ring with no gaps or overlaps
   for (const n of [1, 2, 3, 5, 8, 9, 10, 12, 13, 16, 20, 24]) {
     await page.evaluate(n => {
-      const S = JSON.parse(localStorage.getItem("tally:v1"));
+      const S = JSON.parse(localStorage.getItem("simplecapital:v1"));
       const ins = S.cats.filter(c => c.kind === "in"),
         outs = Array.from({ length: n }, (_, i) => ({
           id: "x" + i,
@@ -507,7 +507,7 @@ const ok = (c, m) => {
         S.cats.filter(c => c.kind === "out" && !c.id.startsWith("x")).map(c => Object.assign(c, { hidden: true })),
         ins
       );
-      localStorage.setItem("tally:v1", JSON.stringify(S));
+      localStorage.setItem("simplecapital:v1", JSON.stringify(S));
     }, n);
     await page.reload();
     await settle();

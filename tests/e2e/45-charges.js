@@ -1,7 +1,7 @@
 // Charges and extras (docs/specs/charges.md). Saved data version 8: an add-on that moves money is an entry linked both
 // ways to its entry (feeOf on it, feeId on the entry), what only changes what is owed is a draw's onTop. migrate()
 // keeps only the allowed links, never changes an amount, account, date or balance, loads a v7 save or backup as it
-// was, is a no-op the second time, and leaves a v8 file that an older Tally reads (without the links and onTop) with
+// was, is a no-op the second time, and leaves a v8 file that an older SimpleCapital reads (without the links and onTop) with
 // every balance. setAddOn() makes, updates and removes an entry's add-on; deleting a lend's only draw takes the
 // lending with its transfer charge.
 const { chromium, appUrl, launchOptions } = require("./harness");
@@ -23,7 +23,7 @@ const canon = v =>
         "}"
       : JSON.stringify(v);
 const same = (a, b) => canon(a) === canon(b);
-/* a save as Tally reads it back: exactly as saved, plus the settings added since these saves were written, at their
+/* a save as SimpleCapital reads it back: exactly as saved, plus the settings added since these saves were written, at their
    defaults (1.5.3: Hide balances, off) */
 const asRead = o => ({ ...o, settings: { ...o.settings, hide: false } });
 const copy = o => JSON.parse(JSON.stringify(o));
@@ -101,7 +101,7 @@ const acct = (id, name, type, currency, opening) => ({
   e: "",
   c: "",
 });
-/* the built-in categories as a v7 Tally saves them, Fees renamed "Food" (the reported case) */
+/* the built-in categories as a v7 SimpleCapital saves them, Fees renamed "Food" (the reported case) */
 const cats7 = [
   { id: "groceries", name: "Groceries", e: "🛒", c: "#15a06f", i: "shopping_cart", kind: "out", hidden: false },
   { id: "food", name: "Eating out", e: "🍔", c: "#c98500", i: "restaurant", kind: "out", hidden: false },
@@ -665,7 +665,7 @@ function variedV7() {
     ok(byId(r.m, "tAc").cat === "fees" && byId(r.m, "bPc").cat === "fees", "other charges keep theirs (fees)");
   }
 
-  // ---- 6. an older Tally reads a v8 file without the links and onTop: every balance the same
+  // ---- 6. an older SimpleCapital reads a v8 file without the links and onTop: every balance the same
   {
     const r8 = await read(v8, daysOf(v8)),
       old = asOlder(r8.m);
@@ -4535,7 +4535,7 @@ function variedV7() {
       "Go back: nothing saved, the payment as typed"
     );
     await tap('#sheet [data-act="loan-pay"]');
-    await page.evaluate(() => window.tallyBack());
+    await page.evaluate(() => window.simplecapitalBack());
     await page.waitForTimeout(200);
     s = await db();
     ok(

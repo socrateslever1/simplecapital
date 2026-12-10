@@ -37,7 +37,7 @@ const ok = (c, m) => {
   const settle = () => page.waitForTimeout(150);
   const t = await page.evaluate(() => today());
   const d5 = await page.evaluate(() => addDays(today(), -5));
-  await page.evaluate(o => localStorage.setItem("tally:v1", JSON.stringify(o)), {
+  await page.evaluate(o => localStorage.setItem("simplecapital:v1", JSON.stringify(o)), {
     v: 6,
     settings: { cur: "USD", clock: "24", lastCheck: t, dragTip: true },
     accounts: [
@@ -308,7 +308,7 @@ const ok = (c, m) => {
   await sp.evaluate(() => {
     const t = today();
     localStorage.setItem(
-      "tally:v1",
+      "simplecapital:v1",
       JSON.stringify({
         v: 6,
         settings: { cur: "USD", clock: "24", lastCheck: t, dragTip: true },
@@ -507,7 +507,7 @@ const ok = (c, m) => {
   await lp.goto(appUrl);
   await lp.evaluate(() =>
     localStorage.setItem(
-      "tally:v1",
+      "simplecapital:v1",
       JSON.stringify({
         v: 6,
         settings: { cur: "USD", clock: "24", lastCheck: today(), dragTip: true },
@@ -1090,7 +1090,7 @@ const ok = (c, m) => {
       "History's Select icon is the checklist: " + (sel && sel.name)
     );
     ok(
-      !(await page.evaluate(() => Object.keys(window.TALLY_ICONS).some(k => /checklist|deselect/i.test(k)))),
+      !(await page.evaluate(() => Object.keys(window.SIMPLECAPITAL_ICONS).some(k => /checklist|deselect/i.test(k)))),
       "the checklist is not offered as a category emblem"
     );
 
@@ -1300,7 +1300,7 @@ const ok = (c, m) => {
     await sp.goto(appUrl);
     await sp.evaluate(() =>
       localStorage.setItem(
-        "tally:v1",
+        "simplecapital:v1",
         JSON.stringify({
           v: 6,
           settings: { cur: "USD", clock: "24", lastCheck: today(), dragTip: true },

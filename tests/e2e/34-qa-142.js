@@ -11,7 +11,7 @@
 //  - a button that turns itself off (Next reaching today) hands the focus to its neighbour; a payback day's "no day
 //    before today" moves at midnight; an amount that rounds to nothing in its currency isn't saved;
 //    Go back on the overdraw question leaves the account offered next time as it was
-//  - notes Tally writes itself (balance fix, fees) show in today's language and aren't stored; a day inside a
+//  - notes SimpleCapital writes itself (balance fix, fees) show in today's language and aren't stored; a day inside a
 //    sentence is a date, never a capitalised "Yesterday"; standalone date headings start with a capital
 //  - the first account doesn't bring the balance check at once; a transfer, entry or loan that needed an account
 //    goes on once it's added; the currency picker offers the phone's own country's currency first
@@ -257,7 +257,7 @@ const ok = (c, m) => {
       return { t, on: S.settings.backup.on };
     });
     ok(
-      b.t === "Tally can't read the backup in this folder" && b.on,
+      b.t === "SimpleCapital can't read the backup in this folder" && b.on,
       "a damaged backup offers Overwrite: " + JSON.stringify(b)
     );
     // the saved data can't be read, the shell still backs up: Restore reads the auto backup first, and restoring an
@@ -286,7 +286,7 @@ const ok = (c, m) => {
     await ctx.close();
   }
 
-  // ---- notes Tally writes, days in sentences, headings
+  // ---- notes SimpleCapital writes, days in sentences, headings
   {
     const { ctx, page } = await open({ uiLang: "de", locale: "de-DE" });
     await seed(page);

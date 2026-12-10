@@ -16,7 +16,7 @@ const CATS = [
   { id: "fun", name: "Fun", e: "🎬", c: "#2a78d6", i: "movie", kind: "out" },
   { id: "family", name: "Family", e: "🎁", c: "#df5f2b", i: "family_restroom", kind: "out" },
   /* retired (data v8): a new notebook has no Fees, since charges count in their purchase's category or in Charges;
-     an older notebook keeps it, its name and its entries (migrate()), and catName() still says it in Tally's language */
+     an older notebook keeps it, its name and its entries (migrate()), and catName() still says it in SimpleCapital's language */
   { id: "fees", name: "Fees", e: "🏦", c: "#00897b", i: "account_balance", kind: "out", retired: true },
   { id: "other", name: "Other", e: "🧾", c: "#b0671f", i: "category", kind: "out" },
   { id: "income", name: "Income", e: "💰", c: "#15a06f", i: "payments", kind: "in" },
@@ -59,8 +59,8 @@ const OLD_DEFAULT_IDS = [
   "income",
   "transfer",
 ];
-const ICONS = window.TALLY_ICONS || {};
-/* a category's name as shown: a built-in one still called by its English default speaks Tally's language (cat.<id>);
+const ICONS = window.SIMPLECAPITAL_ICONS || {};
+/* a category's name as shown: a built-in one still called by its English default speaks SimpleCapital's language (cat.<id>);
    one the user named shows as typed. The stored name stays the English default, so a backup reads the same in every
    version and language. */
 const catName = c => {
@@ -249,11 +249,11 @@ function money(n, cur, short) {
 }
 /* Hide balances (Settings → Privacy, #54; docs/specs/plan-limits-cards.md §6.1, §10.6): while S.settings.hide is on,
    every figure that tells what someone has or owes (balances, totals, net worth, asset values, what is left on a loan)
-   shows as dots; entry amounts and spending stay. The eye in the top bar shows them (SHOW_HIDDEN) until Tally leaves
-   the screen (visibilitychange, events.js) or starts again. What reaches outside Tally (the widget, notifications)
-   follows privateOut() (bridge.js: this setting or Lock Tally), never the eye. Hiding is for a glance: tapping an
+   shows as dots; entry amounts and spending stay. The eye in the top bar shows them (SHOW_HIDDEN) until SimpleCapital leaves
+   the screen (visibilitychange, events.js) or starts again. What reaches outside SimpleCapital (the widget, notifications)
+   follows privateOut() (bridge.js: this setting or Lock SimpleCapital), never the eye. Hiding is for a glance: tapping an
    account, a loan or an asset opens its own sheet with its figures shown (PEEK, "acc:ID" / "loan:ID" / "asset:ID",
-   set by that tap in events.js; the sheet's code passes its key as k), until the sheet closes or Tally leaves the
+   set by that tap in events.js; the sheet's code passes its key as k), until the sheet closes or SimpleCapital leaves the
    screen. */
 const HIDE_DOTS = "••••";
 let SHOW_HIDDEN = false;
@@ -303,7 +303,7 @@ const signed = (n, cur) => {
     .map(p => (p.type === "minusSign" ? sign : p.type === "currency" && f.sym ? f.sym : p.value))
     .join("");
 };
-/* the phone's language for dates, on the Gregorian calendar Tally counts in (a phone set to another calendar, such as
+/* the phone's language for dates, on the Gregorian calendar SimpleCapital counts in (a phone set to another calendar, such as
    the Persian, Hijri or Buddhist one, would otherwise name a Gregorian month after one of its own), keeping the rest of
    its choices (such as Latin digits in Arabic) */
 const gregorian = loc => {

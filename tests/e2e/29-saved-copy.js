@@ -1,5 +1,5 @@
 // The shell's own copy of every save (Android.keepState / keptState, SavedCopy.java). WebView writes localStorage to
-// disk a few seconds late, so an entry saved just before the phone ends Tally (swiped away from Recents) could be
+// disk a few seconds late, so an entry saved just before the phone ends SimpleCapital (swiped away from Recents) could be
 // missing after a restart; start-up takes whichever copy has the higher save number:
 //  - every save goes to the shell with its number, and the number is stored with the data
 //  - a save the WebView lost comes back from the shell's copy, and numbering carries on from it
@@ -70,14 +70,17 @@ const ok = (c, m) => {
     await settle();
   };
   const local = () =>
-    page.evaluate(() => ({ seq: localStorage.getItem("tally:v1:seq"), data: localStorage.getItem("tally:v1") }));
+    page.evaluate(() => ({
+      seq: localStorage.getItem("simplecapital:v1:seq"),
+      data: localStorage.getItem("simplecapital:v1"),
+    }));
   const kept = () => page.evaluate(() => sessionStorage.getItem("kept") || "");
   const ids = () => page.evaluate(() => S.txns.map(x => x.id).join(","));
 
   await page.evaluate(o => {
     localStorage.clear();
     sessionStorage.clear();
-    localStorage.setItem("tally:v1", JSON.stringify(o));
+    localStorage.setItem("simplecapital:v1", JSON.stringify(o));
   }, base);
   await reload();
   ok((await kept()) === "", "nothing is copied to the shell before the first save");
@@ -103,10 +106,10 @@ const ok = (c, m) => {
   ok(L.seq === "1" && K.startsWith("1\n"), "the first save is number 1 here and in the shell (" + L.seq + ")");
   ok(K.slice(2) === L.data, "the shell's copy is exactly the saved data");
 
-  // ---- the WebView loses that save (Tally ended before it reached the disk): the shell's copy brings it back
+  // ---- the WebView loses that save (SimpleCapital ended before it reached the disk): the shell's copy brings it back
   await page.evaluate(b => {
-    localStorage.setItem("tally:v1", b);
-    localStorage.removeItem("tally:v1:seq");
+    localStorage.setItem("simplecapital:v1", b);
+    localStorage.removeItem("simplecapital:v1:seq");
   }, before);
   await reload();
   ok((await ids()) === "e1", "an entry the WebView lost comes back from the shell's copy");
@@ -126,7 +129,7 @@ const ok = (c, m) => {
 
   // ---- the WebView's copy wins when it is newer, or as new
   await page.evaluate(() => {
-    const o = JSON.parse(localStorage.getItem("tally:v1"));
+    const o = JSON.parse(localStorage.getItem("simplecapital:v1"));
     o.accounts[0].name = "Older";
     sessionStorage.setItem("kept", "1\n" + JSON.stringify(o));
   });
@@ -136,9 +139,9 @@ const ok = (c, m) => {
     "an older shell copy is ignored (" + (await page.evaluate(() => S.accounts[0].name)) + ")"
   );
   await page.evaluate(() => {
-    const o = JSON.parse(localStorage.getItem("tally:v1"));
+    const o = JSON.parse(localStorage.getItem("simplecapital:v1"));
     o.accounts[0].name = "Same number";
-    sessionStorage.setItem("kept", localStorage.getItem("tally:v1:seq") + "\n" + JSON.stringify(o));
+    sessionStorage.setItem("kept", localStorage.getItem("simplecapital:v1:seq") + "\n" + JSON.stringify(o));
   });
   await reload();
   ok((await page.evaluate(() => S.accounts[0].name)) === "Bank", "on a tie the WebView's copy is used");
@@ -160,9 +163,9 @@ const ok = (c, m) => {
   await settle();
   ok((await kept()).startsWith("100\n"), "numbering carries on past the unreadable copy's number");
   await page.evaluate(() => {
-    const good = localStorage.getItem("tally:v1");
-    sessionStorage.setItem("kept", localStorage.getItem("tally:v1:seq") + "\n" + good);
-    localStorage.setItem("tally:v1", "{cut short");
+    const good = localStorage.getItem("simplecapital:v1");
+    sessionStorage.setItem("kept", localStorage.getItem("simplecapital:v1:seq") + "\n" + good);
+    localStorage.setItem("simplecapital:v1", "{cut short");
     keptKeys().forEach(k => localStorage.removeItem(k));
   });
   await reload();
@@ -176,7 +179,7 @@ const ok = (c, m) => {
   await reload();
   ok((await name()) === "Bank", "an empty newer copy doesn't blank the notebook");
   await page.evaluate(() => {
-    const good = localStorage.getItem("tally:v1");
+    const good = localStorage.getItem("simplecapital:v1");
     sessionStorage.setItem("kept", "700\n" + good);
     sessionStorage.setItem("blockLS", "1");
   });
@@ -185,7 +188,7 @@ const ok = (c, m) => {
   await page.evaluate(() => {
     sessionStorage.removeItem("blockLS");
     keptKeys().forEach(k => localStorage.removeItem(k));
-    localStorage.setItem("tally:v1", "{a");
+    localStorage.setItem("simplecapital:v1", "{a");
     sessionStorage.setItem("kept", "800\n{b");
   });
   await reload();
@@ -204,7 +207,7 @@ const ok = (c, m) => {
   await p2.goto(appUrl);
   await p2.evaluate(o => {
     localStorage.clear();
-    localStorage.setItem("tally:v1", JSON.stringify(o));
+    localStorage.setItem("simplecapital:v1", JSON.stringify(o));
   }, base);
   await p2.reload();
   await p2.waitForTimeout(150);

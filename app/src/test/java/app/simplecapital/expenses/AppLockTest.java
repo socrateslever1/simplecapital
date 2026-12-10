@@ -1,4 +1,4 @@
-package app.tally.expenses;
+package app.simplecapital.expenses;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
@@ -6,7 +6,7 @@ import static org.junit.Assert.assertTrue;
 
 import org.junit.Test;
 
-/** When coming back to Tally locks it (AppLock.due), and which Lock after values are kept. */
+/** When coming back to SimpleCapital locks it (AppLock.due), and which Lock after values are kept. */
 public class AppLockTest {
     private static final long T = 86_400_000L; // a day after the phone started: any elapsed-realtime moment
 
@@ -19,7 +19,7 @@ public class AppLockTest {
 
     @Test
     public void notLeftSinceUnlockingNeverLocks() {
-        // a recreate (renderer lost, a language change) with Tally on screen the whole time
+        // a recreate (renderer lost, a language change) with SimpleCapital on screen the whole time
         assertFalse(AppLock.due(true, -1, T, 0));
     }
 

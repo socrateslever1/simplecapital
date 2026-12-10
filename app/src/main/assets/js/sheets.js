@@ -1217,7 +1217,7 @@ function saveCat() {
   if (F.id) {
     const c = S.cats.find(x => x.id === F.id),
       d = CATS.find(x => x.id === F.id);
-    /* a built-in name left as shown keeps its English default, so it goes on following Tally's language */
+    /* a built-in name left as shown keeps its English default, so it goes on following SimpleCapital's language */
     const keep = d && c.name === d.name && name === catName(c);
     Object.assign(c, { name: keep ? c.name : name, e, i, c: F.col });
   } else {

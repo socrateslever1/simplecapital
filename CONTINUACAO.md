@@ -8,7 +8,7 @@
 
 ## 1. Contexto e Arquitetura
 
-O **SimpleCapital** é um fork/evolução do app open-source **Tally** (shell Android nativo com `WebView` + interface 100% em HTML, CSS e JavaScript puro em `app/src/main/assets`, sem bundler nem framework).
+O **SimpleCapital** é um fork/evolução do app open-source **SimpleCapital** (shell Android nativo com `WebView` + interface 100% em HTML, CSS e JavaScript puro em `app/src/main/assets`, sem bundler nem framework).
 
 - **Princípio de produto:** SimpleCapital = interface rápida (1–3 toques) usando o **contrato de dados oficial do CapitalFlow** (mesmas tabelas e RPCs atômicos). Recursos complexos (jurídico, assinaturas, acordos, cobrança WhatsApp, portal do cliente, cofre de cartões, equipes) ficam exclusivamente no CapitalFlow.
 - **Comandos principais:**
@@ -53,12 +53,16 @@ O **SimpleCapital** é um fork/evolução do app open-source **Tally** (shell An
 
 ## 3. Próximas Etapas (Contrato Oficial de Escrita)
 
-### Etapa 2 — Base de Clientes + Novo Empréstimo compatível com CapitalFlow
-- No formulário de **Emprestar** (`js/sheets.js` / `js/loans.js`), trocar o campo de texto livre por seletor com busca alimentado por `sbLoadClients()` (+ opção de criar cliente rápido em `clientes`).
-- Herdar modalidades oficiais do CapitalFlow (`MONTHLY`, `INSTALLMENT_FIXED`, `BIWEEKLY`, `WEEKLY`, `DAILY_FIXED_TERM`), taxa de juros, nº de parcelas e 1º vencimento.
-- Gravar empréstimo **exclusivamente** via RPC `create_contract_atomic_v2` (consultando origens com `list_capital_advance_origins_v1`).
+### Etapa 2 — Concluída (Base de Clientes + Novo Contrato oficial + `CONSTRAINTS.md`)
+- **`CONSTRAINTS.md`** criado na raiz com os gates obrigatórios (`npm run lint`, WebView 87+, RPCs atômicos e checagem visual).
+- **Modal `Novo Contrato · CapitalFlow`** (`js/supabase.js`, `js/events.js`, `css/app.css`):
+  - Acionado pelo botão **Emprestar** (`data-act="loan-new" data-v="lend"`) quando há sessão Supabase ativa (se desconectado, mantém o fluxo local original).
+  - **Devedor:** busca instantânea na base `clientes` (`sc_cf_clients`) + cadastro rápido automático em `clientes` se for cliente novo (WhatsApp + CPF/CNPJ).
+  - **Condições:** 5 modalidades oficiais (**Mensal** `MONTHLY`, **Quinzenal** `BIWEEKLY`, **Semanal** `WEEKLY`, **Parcelado** `INSTALLMENT_FIXED`, **Diário** `DAILY_FIXED_TERM`), Principal, Juros %, Nº parcelas, Origem dos recursos (`list_capital_advance_origins_v1`), Data do empréstimo, 1º Vencimento sugerido automaticamente, Multa (2%) e Mora diária (1%), com preview ao vivo.
+  - **Emissão:** chama **`create_contract_atomic_v2`** com `p_request_id` idempotente e ressincroniza automaticamente.
+- **UI atualizada:** navegação **Início · Empréstimos · Carteira** + submenu financeiro de Cartões (**Faturas · Crédito · Comprometido**).
 
-### Etapa 3 — Escrita Bidirecional (Carteira e Recebimentos)
+### Etapa 3 — Próximo passo (Escrita Bidirecional da Carteira e Recebimentos)
 - **Despesa / Receita / Transferência em conta:** chamar RPC `personal_wallet_record_account_operation` com `p_request_id`.
 - **Compra no cartão:** chamar RPC `personal_wallet_create_expense` (1x padrão ou seletor de parcelas).
 - **Receber parcela de empréstimo:** chamar RPC `process_payment_atomic_v2` / `process_payment_v3_selective` (+ `personal_wallet_set_receipt_destination` se cair em conta da carteira).
@@ -68,4 +72,4 @@ O **SimpleCapital** é um fork/evolução do app open-source **Tally** (shell An
 - `documentos_juridicos`, `assinaturas_documento`, `acordos_inadimplencia`, `campaigns`, `portal_sessions`, `cardVault`, `equipes`, `team_members`.
 
 ### Decisões mantidas intencionalmente
-- `applicationId 'app.tally.expenses'` (Gradle) e `LS = "tally:v1"` (`localStorage`) preservados até a fase de publicação do APK próprio.
+- `applicationId 'app.simplecapital.expenses'` (Gradle) e `LS = "simplecapital:v1"` (`localStorage`) preservados até a fase de publicação do APK próprio.

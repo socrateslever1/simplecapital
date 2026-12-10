@@ -128,7 +128,7 @@ function catchUpToday() {
   if ($("#sheet").innerHTML) dayPending = true;
   else render();
 }
-/* at each local midnight (a second past it) while Tally is open */
+/* at each local midnight (a second past it) while SimpleCapital is open */
 function armMidnight() {
   const d = new Date();
   d.setHours(24, 0, 1, 0);

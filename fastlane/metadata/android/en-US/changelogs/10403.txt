@@ -1,1 +1,1 @@
-- Settings → About → Buy me a coffee opens Tally's Ko-fi page in your browser, for anyone who wants to support Tally's development. Tally itself still never goes online.
+- Settings → About → Buy me a coffee opens SimpleCapital's Ko-fi page in your browser, for anyone who wants to support SimpleCapital's development. SimpleCapital itself still never goes online.

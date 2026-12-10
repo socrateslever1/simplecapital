@@ -92,7 +92,7 @@ const ok = (c, m) => {
       X("e2", d.t, 6, "expense", 80, "k", { cat: "groceries" }),
     ],
   };
-  await page.evaluate(s => localStorage.setItem("tally:v1", JSON.stringify(s)), seed);
+  await page.evaluate(s => localStorage.setItem("simplecapital:v1", JSON.stringify(s)), seed);
   await page.reload();
   const cdp = await ctx.newCDPSession(page);
   const T = (type, x, y) =>
@@ -101,7 +101,7 @@ const ok = (c, m) => {
     await page.tap(sel);
     await page.waitForTimeout(90);
   };
-  const state = () => page.evaluate(() => JSON.parse(localStorage.getItem("tally:v1")));
+  const state = () => page.evaluate(() => JSON.parse(localStorage.getItem("simplecapital:v1")));
   const txt = sel => page.textContent(sel);
   const bal = async id => {
     const S = await state();
@@ -336,9 +336,9 @@ const ok = (c, m) => {
   await tap('[data-act="undo"]');
   // loan mirror with a short account → overdraw warning
   await page.evaluate(() => {
-    const S = JSON.parse(localStorage.getItem("tally:v1"));
+    const S = JSON.parse(localStorage.getItem("simplecapital:v1"));
     S.accounts.find(a => a.id === "w").opening = -600;
-    localStorage.setItem("tally:v1", JSON.stringify(S));
+    localStorage.setItem("simplecapital:v1", JSON.stringify(S));
   });
   await page.reload();
   await tap('[data-act="tab"][data-v="liabs"]');
@@ -349,7 +349,7 @@ const ok = (c, m) => {
     "paying off a loan from a short account warns"
   );
   await tap('#pop [data-act="pd-close"]');
-  await page.evaluate(s => localStorage.setItem("tally:v1", JSON.stringify(s)), seed);
+  await page.evaluate(s => localStorage.setItem("simplecapital:v1", JSON.stringify(s)), seed);
   await page.reload();
 
   // ---- 5. back link from the entries list
@@ -363,7 +363,7 @@ const ok = (c, m) => {
   ok(await page.isVisible('#sheet [data-v="e1"]'), "✕ returns to the entries list");
   await tap('#sheet [data-v="e1"]');
   await tap('#sheet .txo [data-act="tx-open"]');
-  await page.evaluate(() => window.tallyBack());
+  await page.evaluate(() => window.simplecapitalBack());
   await page.waitForTimeout(80);
   ok(await page.isVisible('#sheet [data-v="e1"]'), "Android back returns to the list");
   await tap('#sheet [data-v="e1"]');
@@ -400,20 +400,20 @@ const ok = (c, m) => {
   w = await page.evaluate(() => window.__w[window.__w.length - 1]);
   ok(w.spent.includes("80") && !w.spent.includes("200"), "widget updated after the delete " + JSON.stringify(w));
 
-  // ---- 3. tallyOpen add:*
-  await page.evaluate(() => window.tallyOpen("add:out"));
+  // ---- 3. simplecapitalOpen add:*
+  await page.evaluate(() => window.simplecapitalOpen("add:out"));
   ok((await page.isVisible("#f-amt")) && (await txt("#sheet h2")).length > 0, "add:out opens a spending entry");
   const h1 = await txt("#sheet h2");
-  await page.evaluate(() => window.tallyOpen("add:in"));
+  await page.evaluate(() => window.simplecapitalOpen("add:in"));
   const h2 = await txt("#sheet h2");
   ok(h1 !== h2, "add:in opens money in (" + h1 + " / " + h2 + ")");
-  await page.evaluate(() => window.tallyOpen("add:tr"));
+  await page.evaluate(() => window.simplecapitalOpen("add:tr"));
   ok(await page.isVisible('#sheet [data-act="tr-save"]'), "add:tr opens Transfer");
   await tap('#sheet [data-act="close"]');
   // ---- donut: huge amount + empty state at 360
   await page.setViewportSize({ width: 360, height: 760 });
   await page.evaluate(() => {
-    const S = JSON.parse(localStorage.getItem("tally:v1"));
+    const S = JSON.parse(localStorage.getItem("simplecapital:v1"));
     S.txns.push({
       id: "big",
       ts: 9,
@@ -424,16 +424,16 @@ const ok = (c, m) => {
       cat: "fun",
       note: "",
     });
-    localStorage.setItem("tally:v1", JSON.stringify(S));
+    localStorage.setItem("simplecapital:v1", JSON.stringify(S));
   });
   await page.reload();
   await page.waitForTimeout(100);
   ok(await fits(), "huge amount fits inside the donut: " + (await txt(".dcenter .s")));
   await page.screenshot({ path: OUT + "/donut-big-360.png", clip: { x: 0, y: 120, width: 360, height: 420 } });
   await page.evaluate(() => {
-    const S = JSON.parse(localStorage.getItem("tally:v1"));
+    const S = JSON.parse(localStorage.getItem("simplecapital:v1"));
     S.txns = [];
-    localStorage.setItem("tally:v1", JSON.stringify(S));
+    localStorage.setItem("simplecapital:v1", JSON.stringify(S));
   });
   await page.reload();
   await page.waitForTimeout(100);

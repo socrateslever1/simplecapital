@@ -1,4 +1,4 @@
-package app.tally.expenses;
+package app.simplecapital.expenses;
 
 import android.app.AlarmManager;
 import android.app.Notification;
@@ -28,7 +28,7 @@ import java.util.Locale;
 import java.util.Set;
 
 /**
- * Shows Tally's reminders. The page sends its reminder settings with Android.setReminders(json):
+ * Shows SimpleCapital's reminders. The page sends its reminder settings with Android.setReminders(json):
  *   {daily:{on,h,m}, lastEntry:"yyyy-MM-dd", check:{on,h,m,text,checked}, duesAt:{h,m},
  *    dues:[{id,date,kind:"borrow"|"lend",who,amount,total?} | {id,monthly,since,kind,who,amount}]}
  * - daily: at h:m, "Nothing written today" if lastEntry is not today; re-armed for the next day.
@@ -43,11 +43,11 @@ import java.util.Set;
  * Every alarm is exact when the phone allows it (see {@link #arm}); each daily notice shows at most once a day.
  */
 public class ReminderReceiver extends BroadcastReceiver {
-    static final String A_DAILY = "app.tally.expenses.DAILY";
-    static final String A_CHECK = "app.tally.expenses.CHECK";
-    static final String A_DUE = "app.tally.expenses.DUE";
-    static final String A_EXTEND = "app.tally.expenses.EXTEND";
-    private static final String PREFS = "tally_reminders";
+    static final String A_DAILY = "app.simplecapital.expenses.DAILY";
+    static final String A_CHECK = "app.simplecapital.expenses.CHECK";
+    static final String A_DUE = "app.simplecapital.expenses.DUE";
+    static final String A_EXTEND = "app.simplecapital.expenses.EXTEND";
+    private static final String PREFS = "simplecapital_reminders";
     /** Channels: loan due days keep the original id (and whatever the user set for it). */
     static final String CH_DUES = "reminders", CH_NUDGE = "nudge", CH_CHECK = "check", CH_BACKUP = "backup";
     private static final int DAILY_ID = 1, CHECK_ID = 2;
@@ -168,7 +168,7 @@ public class ReminderReceiver extends BroadcastReceiver {
         JSONObject cfg = config(ctx);
         long now = System.currentTimeMillis();
 
-        // nothing until the page has said what's on (a widget can arm this before Tally was ever opened)
+        // nothing until the page has said what's on (a widget can arm this before SimpleCapital was ever opened)
         String t = today();
         JSONObject ck = cfg.optJSONObject("check");
         armDaily(ctx, am, cfg.optJSONObject("daily"), A_DAILY, DAILY_ID, 21, "nudge",
@@ -339,7 +339,7 @@ public class ReminderReceiver extends BroadcastReceiver {
     }
 
     /**
-     * Creates (or renames, in the app's language) Tally's channels, so each kind can be silenced on its own in
+     * Creates (or renames, in the app's language) SimpleCapital's channels, so each kind can be silenced on its own in
      * Android's settings.
      */
     static void channels(Context ctx) {
@@ -369,7 +369,7 @@ public class ReminderReceiver extends BroadcastReceiver {
                 .setStyle(new Notification.BigTextStyle().bigText(text))
                 .setAutoCancel(true).setContentIntent(tap).setOnlyAlertOnce(quiet)
                 // on a lock screen that hides sensitive content: which kind of reminder, never names or amounts
-                .setPublicVersion(builder(ctx, channel).setSmallIcon(R.drawable.ic_notif).setContentTitle("Tally")
+                .setPublicVersion(builder(ctx, channel).setSmallIcon(R.drawable.ic_notif).setContentTitle("SimpleCapital")
                         .setContentText(publicText(ctx, channel)).build());
         if (actions != null) for (Notification.Action a : actions) b.addAction(a);
         try { nm.notify(nid, b.build()); } catch (SecurityException ignored) { } // notifications not allowed
@@ -410,7 +410,7 @@ public class ReminderReceiver extends BroadcastReceiver {
                 d.put("date", fmt().format(c.getTime()));
             }
             JSONArray q = new JSONArray(p.getString("actions", "[]"));
-            // the day it was tapped: the page counts from it, not from when Tally is next opened
+            // the day it was tapped: the page counts from it, not from when SimpleCapital is next opened
             q.put(new JSONObject().put("type", "extend").put("id", id).put("days", days).put("on", today()));
             p.edit().putString("config", cfg.toString()).putString("actions", q.toString()).remove("shown:" + id).apply();
         } catch (JSONException ignored) { }

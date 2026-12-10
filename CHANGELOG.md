@@ -1,9 +1,21 @@
 # Changelog
 
-All notable changes to Tally are listed here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
+All notable changes to SimpleCapital are listed here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and versions follow [Semantic Versioning](https://semver.org/).
 
+SimpleCapital is an independent evolution of the original open-source work by [IamAndelib](https://github.com/IamAndelib).
+
 ## [Unreleased]
+
+### Added
+
+- SimpleCapital can now connect to the shared CapitalFlow account with sign-in or account creation.
+- Local mode remains available without an account; the notebook continues saving on the device.
+
+### Changed
+
+- The Android package, website, documentation and release metadata now use the SimpleCapital identity.
+- The local data store migrates existing device data to the SimpleCapital storage key.
 
 ## [1.5.5] — 2026-12-09
 
@@ -22,17 +34,17 @@ and versions follow [Semantic Versioning](https://semver.org/).
 
 ### Added
 
-- Lock Tally (Settings → Privacy, #42): opening Tally asks for your fingerprint, face or screen lock. Lock after: right
+- Lock SimpleCapital (Settings → Privacy, #42): opening SimpleCapital asks for your fingerprint, face or screen lock. Lock after: right
   away, 1 minute or 5 minutes. While it is on, Recent apps shows an empty card, screenshots are blocked, the widget
   shows dots instead of the balance, and notifications carry no names or amounts. Quick add and notifications ask to
-  unlock first. Tally has no password of its own: the phone's lock always opens it.
+  unlock first. SimpleCapital has no password of its own: the phone's lock always opens it.
 
 ## [1.5.3] — 2026-12-03
 
 ### Added
 
 - Hide balances (Settings → Privacy): every balance and total shows "••••". While it is on, the top bar has an eye
-  that shows them until you leave Tally, and a ⋮ menu holding History and Settings. Tapping an account, loan or
+  that shows them until you leave SimpleCapital, and a ⋮ menu holding History and Settings. Tapping an account, loan or
   asset shows its own figures. The widget hides its balance (Spent today stays), notifications carry no balances,
   and screen readers say "balance hidden".
 - A backdated entry can be taken out of a later balance fix: the entry form shows "Part of the Jun 15 fix", a switch
@@ -169,7 +181,7 @@ and versions follow [Semantic Versioning](https://semver.org/).
 - **Past fees now count.** Fees already recorded on transfers and loan payments count as spending, so earlier days and
   months show more spent. No balance changes.
 - A new notebook starts without the Fees category; an existing one keeps it.
-- Paid more than you owed, or paid more than was owed to you? Tally asks: **Track as charge** or **Track as extra** on
+- Paid more than you owed, or paid more than was owed to you? SimpleCapital asks: **Track as charge** or **Track as extra** on
   that payment, or a new loan or lending the other way. The income form no longer opens from here.
 - The questions that decide what happens to a notebook are stacked, full-width answers that say what each does: a backup
   folder that already holds a backup (Restore / Overwrite / Cancel), a backup that can't be read (Choose another folder
@@ -237,17 +249,17 @@ and versions follow [Semantic Versioning](https://semver.org/).
 
 ### Added
 
-- **Settings → About → Buy me a coffee** opens Tally's Ko-fi page in the browser, for anyone who wants to support its
-  development. Tally itself still never goes online.
+- **Settings → About → Buy me a coffee** opens SimpleCapital's Ko-fi page in the browser, for anyone who wants to support its
+  development. SimpleCapital itself still never goes online.
 
 ## [1.4.2] — 2026-10-27
 
 ### Added
 
-- Tally speaks Spanish, Brazilian Portuguese, French, German, Russian, Simplified Chinese, Indonesian and Turkish,
+- SimpleCapital speaks Spanish, Brazilian Portuguese, French, German, Russian, Simplified Chinese, Indonesian and Turkish,
   following the phone's language: every screen, notification and the widget, and the store listing. On Android 13
-  and later, Settings → Region shows the language and opens Android's setting to pick one just for Tally. Numbers,
-  dates and money keep the phone's own format, also on phones in a language Tally isn't translated into. The
+  and later, Settings → Region shows the language and opens Android's setting to pick one just for SimpleCapital. Numbers,
+  dates and money keep the phone's own format, also on phones in a language SimpleCapital isn't translated into. The
   translations are drafts, to be reviewed by native speakers.
 
 - A "Paid to" box beside the picked category when spending, and "Received from" when money comes in, offering names
@@ -260,7 +272,7 @@ and versions follow [Semantic Versioning](https://semver.org/).
 - Account chips are a little narrower, so more fit on a row, and a picked one shows a check in its emblem instead of
   growing, so the chips no longer move when one is tapped.
 - The example in a new category's name box fits its kind: spending or money in.
-- Saved data and backups are version 7 (for the payee); an older Tally warns before restoring a newer backup.
+- Saved data and backups are version 7 (for the payee); an older SimpleCapital warns before restoring a newer backup.
 - Shares and comparisons are written the phone's way (12 %, %12), and counts of a thousand or more are grouped.
 - The time picker writes AM and PM the way the phone's language does.
 - A search for a person finds names whatever their accents or Turkish dotted and dotless i.
@@ -274,7 +286,7 @@ and versions follow [Semantic Versioning](https://semver.org/).
   folder offers to replace it.
 - While saved data can't be read, changing a setting no longer hides the problem at the next start or turns auto
   backup off, Restore offers the auto backup first, and restoring a file keeps auto backup on.
-- A daily backup missed because the phone was off or Tally was stopped runs a minute later, not a day later.
+- A daily backup missed because the phone was off or SimpleCapital was stopped runs a minute later, not a day later.
 - A backup file saved by an editor with a byte-order mark restores.
 - A loan payment counts only against what was borrowed or lent by its day, so a later loan keeps its due date.
 - A name typed in another case adds to that person's open loan instead of starting a second one.
@@ -307,7 +319,7 @@ and versions follow [Semantic Versioning](https://semver.org/).
     sol, Ksh, TSh and USh for the Kenyan, Tanzanian and Ugandan shillings, Cg. for the Caribbean guilder, and a few
     more.
   - The picker lists the currencies of assets under "In use" too.
-- Auto backup: changing its folder to one that already holds a Tally backup no longer writes over that backup when
+- Auto backup: changing its folder to one that already holds a SimpleCapital backup no longer writes over that backup when
   the question "Restore it or replace it?" is answered "Not now" or closed. Auto backup stays off until Restore it or
   Replace it.
 
@@ -319,7 +331,7 @@ and versions follow [Semantic Versioning](https://semver.org/).
   transfer's fee, it comes off the account, shows with the payment in History and is never counted as spending.
 - Paid more than you owed? The extra can now also be booked as income (they paid you more: the income form opens, so
   you pick its category) or as that payment's fee (you paid them more), besides a new loan the other way.
-- Restore can be undone. Before auto backup first writes into a folder that already holds a Tally backup (or one that
+- Restore can be undone. Before auto backup first writes into a folder that already holds a SimpleCapital backup (or one that
   can't be read), it asks whether to restore it or replace it, instead of writing over it.
 - CSV export: a transfer's received currency and a loan's person, as new last columns; a loan payment's fee is
   "loan-fee".
@@ -336,17 +348,17 @@ and versions follow [Semantic Versioning](https://semver.org/).
 ### Fixed
 
 - Saved data:
-  - An entry saved just before Tally was swiped away from recent apps is no longer lost. Android's web view writes its
-    storage a few seconds late, so Tally now also keeps its own copy of every save, written at once, and opens with
+  - An entry saved just before SimpleCapital was swiped away from recent apps is no longer lost. Android's web view writes its
+    storage a few seconds late, so SimpleCapital now also keeps its own copy of every save, written at once, and opens with
     whichever is newer.
   - If one of those copies can't be read, the other one opens; the unreadable one is kept aside (once) to save as a
     file, and goes once it is saved.
   - A save that fails (phone storage full) now says so, with a button to save a backup file.
-  - Amounts Tally works out itself past a trillion (a balance fix in some currencies) are no longer dropped on the next
+  - Amounts SimpleCapital works out itself past a trillion (a balance fix in some currencies) are no longer dropped on the next
     start, and amounts up to 9 trillion can be typed.
   - Delete all data stops when its backup wasn't saved.
   - Restore says how many accounts and entries it will really bring back (counting what it leaves out), and warns
-    about a backup from a newer Tally. A backup file that can't be read no longer blocks Restore: the file picker
+    about a backup from a newer SimpleCapital. A backup file that can't be read no longer blocks Restore: the file picker
     opens. Restore, then Undo, leaves auto backup as it was.
   - Data that couldn't be read at start-up stays offered in Settings until it is saved as a file or deleted, and no
     longer switches auto backup off.
@@ -403,10 +415,10 @@ and versions follow [Semantic Versioning](https://semver.org/).
   - Two exports started at once each save their own file; an export left waiting is deleted after a day.
   - The widget fits its text at large text sizes instead of cutting it off, and still resets at midnight on a day the
     clocks change at midnight.
-  - If Tally's screen keeps stopping, it shows a message with Try again instead of restarting over and over (and a
-    screen Android closed while Tally was out of sight simply reopens).
+  - If SimpleCapital's screen keeps stopping, it shows a message with Try again instead of restarting over and over (and a
+    screen Android closed while SimpleCapital was out of sight simply reopens).
   - Answers from Android (backup, restore, saved files) reach the screen even after it was rebuilt; a malformed link
-    from another app can't crash Tally.
+    from another app can't crash SimpleCapital.
   - The first-open permissions dialog survives a first launch from the widget; no reminder is set before the app has
     first opened; permission answers stay out of Android's own backup.
 
@@ -455,7 +467,7 @@ and versions follow [Semantic Versioning](https://semver.org/).
   answers "Save backup" or "Skip"; Home starts at its top after the first account.
 - Android: Android's own backup is off on Android 7 and 8, which can't keep it encrypted; reminders for different loans
   can no longer replace each other; the daily backup stays scheduled even if a run fails; saving a file no longer
-  pauses the app; a missing or updating System WebView shows a message instead of a crash; in split screen Tally
+  pauses the app; a missing or updating System WebView shows a message instead of a crash; in split screen SimpleCapital
   keeps working while it is visible; a "+1 day" tapped on a reminder is never undone by the app; light system bars
   from the first frame; WebView usage statistics are turned off.
 
@@ -481,7 +493,7 @@ and versions follow [Semantic Versioning](https://semver.org/).
 - A new notebook starts by choosing its currency instead of a preset one; it becomes the main currency, which can be
   changed in Settings → Region.
 - Neutral examples: the account name hint no longer names a bank, and popular currencies are listed by world use.
-- Screens of every size: Tally is checked on small and large phones, foldables and tablets, with normal and large
+- Screens of every size: SimpleCapital is checked on small and large phones, foldables and tablets, with normal and large
   text. Text follows the phone's font size up to 130%, so layouts stay usable at the largest settings; long names
   shorten with "…" instead of pushing amounts off screen; buttons grow to fit larger text; the calculator keypad
   matches the sheet's width on tablets; dialogs scroll on short screens.
@@ -498,11 +510,11 @@ and versions follow [Semantic Versioning](https://semver.org/).
 
 ### Changed
 
-- Tally no longer asks for the Internet permission: it never used the network, and now it can't.
+- SimpleCapital no longer asks for the Internet permission: it never used the network, and now it can't.
 - The test-build signing key moved out of the repository into a CI secret, and the APK no longer carries Google's
   encrypted dependency-metadata block (both asked for by F-Droid).
 - Reproducible builds: F-Droid's own build of a release is byte-for-byte the signed GitHub APK, so F-Droid can ship
-  Tally with the same signature. CI checks this on every push, in F-Droid's build environment.
+  SimpleCapital with the same signature. CI checks this on every push, in F-Droid's build environment.
 
 ## [1.2.6] — 2026-09-30
 
@@ -533,7 +545,7 @@ and versions follow [Semantic Versioning](https://semver.org/).
 
 ### Added
 
-- Once you have a few entries and the daily backup is still off, Tally suggests turning it on (at most once a week).
+- Once you have a few entries and the daily backup is still off, SimpleCapital suggests turning it on (at most once a week).
 
 ### Changed
 
@@ -569,13 +581,13 @@ and versions follow [Semantic Versioning](https://semver.org/).
 
 - The Reminders card in Settings could offer "Allow notifications" although they were allowed; it now checks Android's
   permission itself and updates the moment a permission changes.
-- A phone that had never shown Android's notification prompt for Tally (for example after restoring data) now gets it.
-- Reminder notifications showed a plain white dot in the status bar; they now show Tally's card.
+- A phone that had never shown Android's notification prompt for SimpleCapital (for example after restoring data) now gets it.
+- Reminder notifications showed a plain white dot in the status bar; they now show SimpleCapital's card.
 - An evening nudge delivered late, after midnight, no longer says "Nothing written today" about a day that has just
   begun; and there's no nudge before any account exists.
 - On phones that clear memory aggressively, a CSV or backup export, a restore or a new backup folder chosen in Android's
-  picker is no longer lost when Tally was closed in the background meanwhile.
-- If Android's web engine crashes or is stopped for memory, Tally restarts its page instead of closing.
+  picker is no longer lost when SimpleCapital was closed in the background meanwhile.
+- If Android's web engine crashes or is stopped for memory, SimpleCapital restarts its page instead of closing.
 - Reminders and the backup are re-armed after a "fast boot" (some HTC, Xiaomi and older phones) and whenever the widget
   refreshes after a restart.
 
@@ -583,7 +595,7 @@ and versions follow [Semantic Versioning](https://semver.org/).
 
 ### Added
 
-- **Daily auto backup:** pick a folder once and Tally keeps one file there, "Tally backup.json", updated every day at
+- **Daily auto backup:** pick a folder once and SimpleCapital keeps one file there, "SimpleCapital backup.json", updated every day at
   your time when something changed. It stays after an uninstall. Switching it off and on keeps the folder; "Change"
   picks another; "Back up now" backs up at once.
 - **Restore from backup** offers the auto backup file first (with its date and counts), or any other file.
@@ -601,10 +613,10 @@ and versions follow [Semantic Versioning](https://semver.org/).
 
 ### Security
 
-- The app's web view only loads Tally's own files and has no file, content or location access; web links open in
+- The app's web view only loads SimpleCapital's own files and has no file, content or location access; web links open in
   the browser and any other kind of link is ignored. Files are read and written only by the app itself, where you
   picked.
-- Android's own backup includes Tally's data only when it is end-to-end encrypted (no more plain `adb backup` copies).
+- Android's own backup includes SimpleCapital's data only when it is end-to-end encrypted (no more plain `adb backup` copies).
 - Notifications show no names or amounts on a lock screen that hides sensitive content.
 
 ## [1.2.0] — 2026-09-27
@@ -620,8 +632,8 @@ and versions follow [Semantic Versioning](https://semver.org/).
 
 ### Changed
 
-- Tally opens on its logo, in your light or dark colours, instead of a blank white flash, also from the home-screen
-  widget. If Tally is already running, the widget, quick add and reminders go straight back into it.
+- SimpleCapital opens on its logo, in your light or dark colours, instead of a blank white flash, also from the home-screen
+  widget. If SimpleCapital is already running, the widget, quick add and reminders go straight back into it.
 - Arranging spending categories in Settings is smoother and more predictable: the dragged category goes to the slot
   it's over, neighbours make way the short way round, tiles slide, and the category glides into place when you let go.
 - Tapping a category makes its icon pop and glow instead of showing a grey box; dragging one in Settings lifts just its
@@ -634,7 +646,7 @@ and versions follow [Semantic Versioning](https://semver.org/).
   whole month).
 - A currency sign your phone has no font for (e.g. the Kyrgyz som) no longer shows as an empty box; the code is used.
 - Opening the calculator on an amount field low in a form could leave the field half hidden behind the keypad.
-- Reopening Tally from Recents after Android closed it no longer pops up an old quick-add form or payment sheet again.
+- Reopening SimpleCapital from Recents after Android closed it no longer pops up an old quick-add form or payment sheet again.
 
 ## [1.1.1] — 2026-09-27
 
@@ -688,7 +700,7 @@ First public release.
   each with its own currency. Balances roll over live from day to day, with a morning check that they still match.
 - **Transfers** between your own accounts that never count as spending, with the received amount for currency changes and
   an optional fee.
-- **Balance fixes:** type what an account really holds and Tally records the difference.
+- **Balance fixes:** type what an account really holds and SimpleCapital records the difference.
 - **Loans and lendings:** several draws per person, each with its own due date, partial payments, overpayments,
   write-offs, and Assets / Liabilities tabs with net worth.
 - **History** for any day, range or month, filtered by account, with multi-select delete.
@@ -713,26 +725,26 @@ First public release.
 ### Changed
 
 - The Onest font is bundled with the app instead of loaded from Google Fonts, so it looks the same offline.
-- Test builds install as a separate app, "Tally Dev", next to the release.
+- Test builds install as a separate app, "SimpleCapital Dev", next to the release.
 
-[1.5.1]: https://github.com/IamAndelib/Tally-android/releases/tag/v1.5.1
-[1.5.0]: https://github.com/IamAndelib/Tally-android/releases/tag/v1.5.0
-[1.4.4]: https://github.com/IamAndelib/Tally-android/releases/tag/v1.4.4
-[1.4.3]: https://github.com/IamAndelib/Tally-android/releases/tag/v1.4.3
-[1.4.2]: https://github.com/IamAndelib/Tally-android/releases/tag/v1.4.2
-[1.4.1]: https://github.com/IamAndelib/Tally-android/releases/tag/v1.4.1
-[1.4.0]: https://github.com/IamAndelib/Tally-android/releases/tag/v1.4.0
-[1.3.2]: https://github.com/IamAndelib/Tally-android/releases/tag/v1.3.2
-[1.3.1]: https://github.com/IamAndelib/Tally-android/releases/tag/v1.3.1
-[1.3.0]: https://github.com/IamAndelib/Tally-android/releases/tag/v1.3.0
-[1.2.7]: https://github.com/IamAndelib/Tally-android/releases/tag/v1.2.7
-[1.2.6]: https://github.com/IamAndelib/Tally-android/releases/tag/v1.2.6
-[1.2.5]: https://github.com/IamAndelib/Tally-android/releases/tag/v1.2.5
-[1.2.4]: https://github.com/IamAndelib/Tally-android/releases/tag/v1.2.4
-[1.2.3]: https://github.com/IamAndelib/Tally-android/releases/tag/v1.2.3
-[1.2.2]: https://github.com/IamAndelib/Tally-android/releases/tag/v1.2.2
-[1.2.1]: https://github.com/IamAndelib/Tally-android/releases/tag/v1.2.1
-[1.2.0]: https://github.com/IamAndelib/Tally-android/releases/tag/v1.2.0
-[1.1.1]: https://github.com/IamAndelib/Tally-android/releases/tag/v1.1.1
-[1.1.0]: https://github.com/IamAndelib/Tally-android/releases/tag/v1.1.0
-[1.0.0]: https://github.com/IamAndelib/Tally-android/releases/tag/v1.0.0
+[1.5.1]: https://github.com/socrateslever1/simplecapital/releases/tag/v1.5.1
+[1.5.0]: https://github.com/socrateslever1/simplecapital/releases/tag/v1.5.0
+[1.4.4]: https://github.com/socrateslever1/simplecapital/releases/tag/v1.4.4
+[1.4.3]: https://github.com/socrateslever1/simplecapital/releases/tag/v1.4.3
+[1.4.2]: https://github.com/socrateslever1/simplecapital/releases/tag/v1.4.2
+[1.4.1]: https://github.com/socrateslever1/simplecapital/releases/tag/v1.4.1
+[1.4.0]: https://github.com/socrateslever1/simplecapital/releases/tag/v1.4.0
+[1.3.2]: https://github.com/socrateslever1/simplecapital/releases/tag/v1.3.2
+[1.3.1]: https://github.com/socrateslever1/simplecapital/releases/tag/v1.3.1
+[1.3.0]: https://github.com/socrateslever1/simplecapital/releases/tag/v1.3.0
+[1.2.7]: https://github.com/socrateslever1/simplecapital/releases/tag/v1.2.7
+[1.2.6]: https://github.com/socrateslever1/simplecapital/releases/tag/v1.2.6
+[1.2.5]: https://github.com/socrateslever1/simplecapital/releases/tag/v1.2.5
+[1.2.4]: https://github.com/socrateslever1/simplecapital/releases/tag/v1.2.4
+[1.2.3]: https://github.com/socrateslever1/simplecapital/releases/tag/v1.2.3
+[1.2.2]: https://github.com/socrateslever1/simplecapital/releases/tag/v1.2.2
+[1.2.1]: https://github.com/socrateslever1/simplecapital/releases/tag/v1.2.1
+[1.2.0]: https://github.com/socrateslever1/simplecapital/releases/tag/v1.2.0
+[1.1.1]: https://github.com/socrateslever1/simplecapital/releases/tag/v1.1.1
+[1.1.0]: https://github.com/socrateslever1/simplecapital/releases/tag/v1.1.0
+[1.0.0]: https://github.com/socrateslever1/simplecapital/releases/tag/v1.0.0

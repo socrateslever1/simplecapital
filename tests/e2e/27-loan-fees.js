@@ -1,7 +1,7 @@
 // A loan payment's transfer charge (a sending or cash-out charge) works like a transfer's: off the paying account,
 // shown with the payment, spending in Charges, never under a category. A lending's payback takes an extra (a tip on
 // top) instead, and an older paid fee stays a charge. Each goes with its payment (delete, reopen, deleting the loan) and
-// survives a reload. Tally never files a charge under a category by itself: here the built-in "fees" slot is renamed
+// survives a reload. SimpleCapital never files a charge under a category by itself: here the built-in "fees" slot is renamed
 // "Food" and the income "Other" one "Salary", and neither ever shows a fee.
 const { chromium, appUrl, launchOptions, outDir } = require("./harness");
 outDir("27-loan-fees");
@@ -45,7 +45,7 @@ const ok = (c, m) => {
     await page.click(sel);
     await page.waitForTimeout(320);
   };
-  const state = () => page.evaluate(() => JSON.parse(localStorage.getItem("tally:v1")));
+  const state = () => page.evaluate(() => JSON.parse(localStorage.getItem("simplecapital:v1")));
   const bal = id => page.evaluate(id => balances()[id], id);
   const t = await page.evaluate(() => today());
   const d5 = await page.evaluate(() => addDays(today(), -5));
@@ -126,7 +126,7 @@ const ok = (c, m) => {
         o.cats.find(c => c.id === "otherin"),
         { name: "Salary" }
       );
-      localStorage.setItem("tally:v1", JSON.stringify(o));
+      localStorage.setItem("simplecapital:v1", JSON.stringify(o));
     },
     [t, d5]
   );

@@ -2,8 +2,8 @@
 // figure that tells what someone has or owes as "••••": Home's chips and totals, Assets' and Liabilities' totals and
 // rows, the account and loan sheets, the balance an opened entry left, the overdraw question, the balance check's
 // notification and the widget's balance. Entry amounts and "Spent today" stay. Screen readers hear "balance hidden".
-// Tapping an account, a loan or an asset shows its own figures in its sheet until it closes or Tally leaves the
-// screen. The eye in the top bar shows them until Tally leaves the screen; History and Settings move into a ⋮ menu while the
+// Tapping an account, a loan or an asset shows its own figures in its sheet until it closes or SimpleCapital leaves the
+// screen. The eye in the top bar shows them until SimpleCapital leaves the screen; History and Settings move into a ⋮ menu while the
 // setting is on, and with it off everything is as before. migrate() keeps the setting only when exactly true.
 const fs = require("fs");
 const path = require("path");
@@ -35,7 +35,7 @@ const src = fs.readFileSync(path.join(__dirname, "..", "media.js"), "utf8"),
         window.__r.push(JSON.parse(j));
       },
     };
-    if (!localStorage.getItem("tally:v1")) localStorage.setItem("tally:v1", s);
+    if (!localStorage.getItem("simplecapital:v1")) localStorage.setItem("simplecapital:v1", s);
   }, J(demo));
   const page = await ctx.newPage();
   const errors = [];
@@ -115,7 +115,7 @@ const src = fs.readFileSync(path.join(__dirname, "..", "media.js"), "utf8"),
   await tap(sw);
   ok(
     (await page.evaluate(
-      () => S.settings.hide === true && JSON.parse(localStorage.getItem("tally:v1")).settings.hide
+      () => S.settings.hide === true && JSON.parse(localStorage.getItem("simplecapital:v1")).settings.hide
     )) && (await page.$eval(sw, b => b.getAttribute("aria-checked"))) === "true",
     "the switch turns it on, saved"
   );
@@ -280,7 +280,7 @@ const src = fs.readFileSync(path.join(__dirname, "..", "media.js"), "utf8"),
   await page.evaluate(() => closePop());
 
   // 5b. tapping an account, a loan or an asset shows its own figures in its sheet (hiding is for a glance); the screen
-  //     behind stays hidden, and closing the sheet or leaving Tally hides them again
+  //     behind stays hidden, and closing the sheet or leaving SimpleCapital hides them again
   await go("home");
   await tap('#app .acc[data-act="acc-open"][data-v="b"]');
   s = await page.evaluate(() => ({
@@ -301,7 +301,7 @@ const src = fs.readFileSync(path.join(__dirname, "..", "media.js"), "utf8"),
   await leave();
   ok(
     await page.evaluate(() => !!$("#sheet .hero") && !/\d/.test($("#sheet .hero").textContent) && PEEK === ""),
-    "leaving Tally hides the tapped account's balance"
+    "leaving SimpleCapital hides the tapped account's balance"
   );
   await page.evaluate(() => closeSheet());
   await go("liabs");
@@ -400,7 +400,7 @@ const src = fs.readFileSync(path.join(__dirname, "..", "media.js"), "utf8"),
     commit();
   });
 
-  // 9. the eye shows them until Tally leaves the screen
+  // 9. the eye shows them until SimpleCapital leaves the screen
   await go("home");
   await tap('#app [data-act="eye"]');
   f = await figs();
@@ -412,20 +412,23 @@ const src = fs.readFileSync(path.join(__dirname, "..", "media.js"), "utf8"),
   );
   await go("assets");
   ok(/\d/.test((await figs()).text), "they stay shown on the other tabs");
-  ok((await lastWidget()).balance === DOTS, "the widget stays hidden (the eye never shows a figure outside Tally)");
+  ok(
+    (await lastWidget()).balance === DOTS,
+    "the widget stays hidden (the eye never shows a figure outside SimpleCapital)"
+  );
   ok(await page.evaluate(() => checkText() === T("privacy.checkHidden")), "and so does the balance check");
   await page.evaluate(() => {
     Object.defineProperty(document, "hidden", { value: true, configurable: true });
     document.dispatchEvent(new Event("visibilitychange"));
   });
   f = await figs();
-  ok(!/\d/.test(f.text), "leaving Tally hides them again " + f.text.slice(0, 60));
+  ok(!/\d/.test(f.text), "leaving SimpleCapital hides them again " + f.text.slice(0, 60));
   ok((await page.$eval('#app [data-act="eye"]', b => b.getAttribute("aria-label"))) === "Show balances", "eye: Show");
   await page.evaluate(() => {
     delete document.hidden;
     document.dispatchEvent(new Event("visibilitychange"));
   });
-  /* an account sheet open when Tally leaves the screen hides its balance too */
+  /* an account sheet open when SimpleCapital leaves the screen hides its balance too */
   await tap('#app [data-act="eye"]');
   await page.evaluate(() => accOpen("b"));
   await page.waitForTimeout(150);
@@ -437,7 +440,7 @@ const src = fs.readFileSync(path.join(__dirname, "..", "media.js"), "utf8"),
   });
   ok(
     await page.evaluate(() => !!$("#sheet .hero") && !/\d/.test($("#sheet .hero").textContent)),
-    "leaving Tally hides the open sheet's balance too"
+    "leaving SimpleCapital hides the open sheet's balance too"
   );
   await page.evaluate(() => closeSheet());
   /* a row opened in the entries sheet (the balance it left) closes */
@@ -455,7 +458,7 @@ const src = fs.readFileSync(path.join(__dirname, "..", "media.js"), "utf8"),
     open: !!$("#sheet .txo"),
     figs: [...document.querySelectorAll("#sheet .fbox, #sheet .txo")].map(b => b.textContent).join(" | "),
   }));
-  ok(s.sheet && !s.open && !/\d/.test(s.figs), "leaving Tally closes the opened row, the list stays " + J(s));
+  ok(s.sheet && !s.open && !/\d/.test(s.figs), "leaving SimpleCapital closes the opened row, the list stays " + J(s));
   await page.evaluate(() => closeSheet());
   /* an open question with a balance in it closes */
   await tap('#app [data-act="eye"]');
@@ -464,7 +467,7 @@ const src = fs.readFileSync(path.join(__dirname, "..", "media.js"), "utf8"),
   await leave();
   ok(
     await page.evaluate(() => !$("#pop").innerHTML && !acc("c").archived),
-    "leaving Tally closes the question, nothing archived"
+    "leaving SimpleCapital closes the question, nothing archived"
   );
   /* and every start */
   await tap('#app [data-act="eye"]');
@@ -532,7 +535,7 @@ const src = fs.readFileSync(path.join(__dirname, "..", "media.js"), "utf8"),
     await tap('#snack [data-act="undo"]');
   }
   ok(await page.evaluate(() => S.settings.hide === true), "and Undo leaves it on");
-  /* leaving Tally hides what was shown, but keeps what was typed: an actual balance, a payment */
+  /* leaving SimpleCapital hides what was shown, but keeps what was typed: an actual balance, a payment */
   await go("home");
   await tap('#app .acc[data-act="acc-open"][data-v="b"]');
   await page.fill("#sheet #f-actual", "100");
@@ -576,7 +579,7 @@ const src = fs.readFileSync(path.join(__dirname, "..", "media.js"), "utf8"),
   await tap('#sheet [data-act="acc-save"]');
   ok((await account()) === bWas, "saved untouched, it stays " + (await account()));
   await page.evaluate(() => closeSheet());
-  /* the entry form's fix switch says the balance while shown, and only which way once Tally has left the screen */
+  /* the entry form's fix switch says the balance while shown, and only which way once SimpleCapital has left the screen */
   await go("home");
   await tap('#app [data-act="eye"]');
   await page.evaluate(() => {
@@ -628,7 +631,7 @@ const src = fs.readFileSync(path.join(__dirname, "..", "media.js"), "utf8"),
   ok(/\d/.test((await figs()).text) && /\d/.test((await lastWidget()).balance), "off: figures everywhere again");
   ok(await page.evaluate(() => /\d/.test(checkText())), "off: the balance check names balances again");
   ok(!("said" in (await lastWidget())), "off: the widget's balance is read as it is");
-  /* off: leaving Tally changes nothing (a sheet left open to check the bank app keeps what is typed and its question) */
+  /* off: leaving SimpleCapital changes nothing (a sheet left open to check the bank app keeps what is typed and its question) */
   await tap('#app .acc[data-act="acc-open"][data-v="c"]');
   await page.fill("#sheet #f-actual", "77");
   await leave();

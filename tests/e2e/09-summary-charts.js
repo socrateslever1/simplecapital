@@ -91,7 +91,7 @@ const ok = (c, m) => {
       feeOf: "r1",
     });
     localStorage.setItem(
-      "tally:v1",
+      "simplecapital:v1",
       JSON.stringify({
         v: 5,
         settings: { cur: "BDT", lastCheck: d.t, dragTip: true, notifAsked: true },

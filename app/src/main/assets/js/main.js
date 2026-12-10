@@ -22,7 +22,7 @@ if (unreadable)
     T("data.unreadable.title"),
     unreadableKept ? T("data.unreadable.kept") : T("data.unreadable.notKept"),
     T("common.saveFile"),
-    () => saveOut("tally-unreadable-" + today() + ".json", "application/json", unreadable),
+    () => saveOut("simplecapital-unreadable-" + today() + ".json", "application/json", unreadable),
     { cancel: T("common.notNow") }
   );
 else if (!permsIntro()) backupNudge();
@@ -33,18 +33,18 @@ matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => {
 });
 /* hooks the Android shell (MainActivity.java) calls, installed last so they never run before the app is ready */
 Object.assign(window, {
-  tallyBack: goBack,
-  tallyOpen: openFromNative,
-  tallyResume: onAppResume,
-  tallyTheme: onSystemTheme,
-  tallySaved: onFileSaved,
-  tallyFolder: onFolderPicked,
-  tallyRestore: onRestorePicked,
-  tallyAutoBackup: onAutoBackup,
-  tallyBackedUp: onBackedUp,
-  tallyPerms: onPerms,
-  tallyPause: flushMirror,
-  tallyLock: onLockState,
+  simplecapitalBack: goBack,
+  simplecapitalOpen: openFromNative,
+  simplecapitalResume: onAppResume,
+  simplecapitalTheme: onSystemTheme,
+  simplecapitalSaved: onFileSaved,
+  simplecapitalFolder: onFolderPicked,
+  simplecapitalRestore: onRestorePicked,
+  simplecapitalAutoBackup: onAutoBackup,
+  simplecapitalBackedUp: onBackedUp,
+  simplecapitalPerms: onPerms,
+  simplecapitalPause: flushMirror,
+  simplecapitalLock: onLockState,
 });
 /* the page is drawn: the shell ends its launch screen (the logo). Called right away, not from requestAnimationFrame,
    which a still-hidden WebView may never run. */

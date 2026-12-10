@@ -1,9 +1,9 @@
-// App lock (#42; docs/specs/app-lock.md). Settings → Privacy shows Lock Tally above Hide balances only where the shell
+// App lock (#42; docs/specs/app-lock.md). Settings → Privacy shows Lock SimpleCapital above Hide balances only where the shell
 // has the lock (Android.lockState). Its switch asks the shell (Android's prompt is native) and shows the state the
-// shell answers through window.tallyLock; Lock after (right away, 1 minute, 5 minutes) shows while the lock is on.
+// shell answers through window.simplecapitalLock; Lock after (right away, 1 minute, 5 minutes) shows while the lock is on.
 // Without a screen lock on the phone, the line under the switch says to set one, and the switch opens the phone's
 // security settings.
-// While Lock Tally is on, what leaves Tally stays private as with Hide balances: dots on the widget, no names or
+// While Lock SimpleCapital is on, what leaves SimpleCapital stays private as with Hide balances: dots on the widget, no names or
 // figures in the balance check's notification, and no names or amounts in loan reminders. In a browser (no shell)
 // the rows are left out.
 const fs = require("fs");
@@ -52,14 +52,17 @@ const src = fs.readFileSync(path.join(__dirname, "..", "media.js"), "utf8"),
             setLock(on) {
               window.__calls.push(["setLock", on]);
               if (!window.__cancel && window.__lock.can) window.__lock.on = on;
-              setTimeout(() => window.tallyLock && window.tallyLock(Object.assign({}, window.__lock)), 0);
+              setTimeout(
+                () => window.simplecapitalLock && window.simplecapitalLock(Object.assign({}, window.__lock)),
+                0
+              );
             },
             setLockAfter(sec) {
               window.__calls.push(["setLockAfter", sec]);
               window.__lock.after = sec;
             },
           });
-        if (!localStorage.getItem("tally:v1")) localStorage.setItem("tally:v1", s);
+        if (!localStorage.getItem("simplecapital:v1")) localStorage.setItem("simplecapital:v1", s);
       },
       [J(demo), shell, can]
     );
@@ -90,7 +93,10 @@ const src = fs.readFileSync(path.join(__dirname, "..", "media.js"), "utf8"),
   {
     const { ctx, page } = await open(false, true);
     const r = await rows(page);
-    ok(!r.sw.includes("lock") && r.sw.includes("hide-bal"), "without the shell's lock, Settings leaves Lock Tally out");
+    ok(
+      !r.sw.includes("lock") && r.sw.includes("hide-bal"),
+      "without the shell's lock, Settings leaves Lock SimpleCapital out"
+    );
     await ctx.close();
   }
 
@@ -100,7 +106,7 @@ const src = fs.readFileSync(path.join(__dirname, "..", "media.js"), "utf8"),
     let r = await rows(page);
     ok(
       r.sw.indexOf("lock") >= 0 && r.sw.indexOf("lock") + 1 === r.sw.indexOf("hide-bal"),
-      "Lock Tally sits right above Hide balances"
+      "Lock SimpleCapital sits right above Hide balances"
     );
     ok(r.on === "false" && r.after.length === 0, "off by default, without Lock after");
     ok(r.hint === "Fingerprint, face or your screen lock", "its line says how it unlocks: " + r.hint);
@@ -134,7 +140,7 @@ const src = fs.readFileSync(path.join(__dirname, "..", "media.js"), "utf8"),
       "the shell keeps 60 seconds"
     );
 
-    /* what leaves Tally while locked: Hide balances is still off */
+    /* what leaves SimpleCapital while locked: Hide balances is still off */
     const out = await page.evaluate(() => ({
       hide: S.settings.hide === true,
       w: window.__w[window.__w.length - 1],
@@ -149,15 +155,15 @@ const src = fs.readFileSync(path.join(__dirname, "..", "media.js"), "utf8"),
     );
     ok(
       await page.evaluate(() => !document.querySelector('#app [data-act="eye"]')),
-      "Tally's own screens keep their figures (no eye without Hide balances)"
+      "SimpleCapital's own screens keep their figures (no eye without Hide balances)"
     );
 
-    /* Hide balances on top: dots in Tally too, the eye one tap */
+    /* Hide balances on top: dots in SimpleCapital too, the eye one tap */
     await page.click('#app [data-act="hide-bal"]');
     await page.waitForTimeout(150);
     ok(await page.evaluate(() => S.settings.hide === true && LOCK.on === true), "both switches on together");
 
-    /* Hide balances off while the lock stays on: still private outside Tally (either switch keeps it so) */
+    /* Hide balances off while the lock stays on: still private outside SimpleCapital (either switch keeps it so) */
     await page.click('#app [data-act="hide-bal"]');
     await page.waitForTimeout(150);
     const one = await page.evaluate(() => ({
@@ -180,7 +186,7 @@ const src = fs.readFileSync(path.join(__dirname, "..", "media.js"), "utf8"),
     ok(r.on === "false" && r.after.length === 0, "turned off, Lock after goes");
     ok(
       back.w.balance !== DOTS && back.r.dues.some(d => d.who) && back.r.check.text !== "Tap to check.",
-      "names and figures leave Tally again"
+      "names and figures leave SimpleCapital again"
     );
 
     /* Hide balances alone hides the amounts but keeps the name (only the lock says "Someone") */
@@ -194,7 +200,7 @@ const src = fs.readFileSync(path.join(__dirname, "..", "media.js"), "utf8"),
     await ctx.close();
   }
 
-  /* the phone's screen lock removed while the lock was on: the shell turns it off (AppLock.on), and Tally says so */
+  /* the phone's screen lock removed while the lock was on: the shell turns it off (AppLock.on), and SimpleCapital says so */
   {
     const { ctx, page } = await open(true, true);
     await page.click('#app [data-act="lock"]');
@@ -202,7 +208,7 @@ const src = fs.readFileSync(path.join(__dirname, "..", "media.js"), "utf8"),
     ok((await rows(page)).on === "true", "on, with a screen lock");
     await page.evaluate(() => {
       window.__lock = { on: false, after: 0, can: false };
-      window.tallyResume();
+      window.simplecapitalResume();
     });
     await page.waitForTimeout(150);
     const r = await rows(page);
@@ -224,7 +230,7 @@ const src = fs.readFileSync(path.join(__dirname, "..", "media.js"), "utf8"),
     await page.evaluate(() => {
       window.Android.setLock = () => {
         window.__lock.can = false;
-        setTimeout(() => window.tallyLock(Object.assign({}, window.__lock)), 0);
+        setTimeout(() => window.simplecapitalLock(Object.assign({}, window.__lock)), 0);
       };
     });
     await page.click('#app [data-act="lock"]');
@@ -264,10 +270,10 @@ const src = fs.readFileSync(path.join(__dirname, "..", "media.js"), "utf8"),
       r.on === "false" && J(calls) === J([["openSetting", "lock"]]),
       "tapping it opens the phone's security settings, and it stays off: " + J(calls)
     );
-    /* a screen lock set meanwhile: back in Tally, the switch can be turned on */
+    /* a screen lock set meanwhile: back in SimpleCapital, the switch can be turned on */
     await page.evaluate(() => {
       window.__lock.can = true;
-      window.tallyResume();
+      window.simplecapitalResume();
     });
     await page.waitForTimeout(150);
     r = await rows(page);

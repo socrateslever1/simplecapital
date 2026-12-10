@@ -1,6 +1,6 @@
 # Simplified Chinese (zh-Hans)
 
-**Status: draft.** Written for Tally 1.4.2 without a native speaker; it awaits a native speaker's review (the
+**Status: draft.** Written for SimpleCapital 1.4.2 without a native speaker; it awaits a native speaker's review (the
 notes at the end list what to check first).
 
 ## Tone and address
@@ -8,7 +8,7 @@ notes at the end list what to check first).
 Natural Mainland Chinese app style: short, friendly, plain words, like a well-made everyday bookkeeping app. The user
 is addressed as 你 (never 您, which feels formal and distant in a casual personal tool), and only where an address
 is needed; most labels leave the pronoun out, as Chinese apps do. Full-width punctuation (，。：？！“”（）), no
-spaces between Chinese and numbers or amounts, a space around Latin words such as Tally, CSV and GitHub. Validation
+spaces between Chinese and numbers or amounts, a space around Latin words such as SimpleCapital, CSV and GitHub. Validation
 messages start with 请 (请输入金额), the usual polite-but-light form.
 
 The vocabulary follows common Chinese bookkeeping apps: 支出 / 收入 / 转账 for spending, money in and transfers, and

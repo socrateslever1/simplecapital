@@ -26,7 +26,7 @@ const ok = (c, m) => {
   await page.evaluate(
     t =>
       localStorage.setItem(
-        "tally:v1",
+        "simplecapital:v1",
         JSON.stringify({
           v: 4,
           settings: { cur: "BDT", lastCheck: t },
@@ -105,8 +105,8 @@ const ok = (c, m) => {
     const tp = await tc.newPage();
     await tp.goto(appUrl);
     await tp.evaluate(
-      s => localStorage.setItem("tally:v1", s),
-      await page.evaluate(() => localStorage.getItem("tally:v1"))
+      s => localStorage.setItem("simplecapital:v1", s),
+      await page.evaluate(() => localStorage.getItem("simplecapital:v1"))
     );
     await tp.reload();
     const cdp = await tc.newCDPSession(tp);

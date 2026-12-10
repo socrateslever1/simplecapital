@@ -6,7 +6,7 @@
 // (entries dated before its day), on for an edit of a linked entry. An entry bigger than the fix takes the fix to 0
 // and the rest moves the balance. Editing or deleting a linked entry gives the money back first; deleting a fix clears
 // its links. One fix per account per day: a second save folds in as a step. One Undo covers everything, migrate()
-// sanitises and folds, and an older Tally, which only reads `amount`, shows the same balances.
+// sanitises and folds, and an older SimpleCapital, which only reads `amount`, shows the same balances.
 const { chromium, appUrl, launchOptions } = require("./harness");
 let fails = 0;
 const ok = (c, m) => {
@@ -28,7 +28,7 @@ const seed = more => ({
   txns: [x("fx", 100, "2026-06-14", "adjust", -20, "c"), ...(more || [])],
   assets: [],
 });
-/* 1.5.2's balances(), copied: an older Tally reads only each entry's amount */
+/* 1.5.2's balances(), copied: an older SimpleCapital reads only each entry's amount */
 function oldBalances(S) {
   const b = {};
   S.accounts.forEach(a => (b[a.id] = +a.opening || 0));
@@ -202,9 +202,9 @@ function oldBalances(S) {
     d.bal.c === 94.5 && f.amount === -7.6 && f.was === -20 && t.fromFix === "fx" && t.fixAmt === 12.4 && !d.sheet,
     "saved on: Cash stays $94.50, the fix is −7.60 (was −20), the entry is linked " + J({ bal: d.bal, f, t })
   );
-  /* an older Tally reads the same balances, from the saved data as it is and without the fields it doesn't know */
+  /* an older SimpleCapital reads the same balances, from the saved data as it is and without the fields it doesn't know */
   const old = await page.evaluate(() => {
-    const s = JSON.parse(localStorage.getItem("tally:v1"));
+    const s = JSON.parse(localStorage.getItem("simplecapital:v1"));
     return { s, now: balances() };
   });
   const bare = JSON.parse(J(old.s), (k, v) =>
@@ -634,7 +634,7 @@ function oldBalances(S) {
   let q = await dlg();
   ok(
     !!q && q.text === "Cash has $94.50. This would make it −$5.50.",
-    "off: 100.00 takes Cash below zero, so Tally asks " + J(q)
+    "off: 100.00 takes Cash below zero, so SimpleCapital asks " + J(q)
   );
   await page.evaluate(() => closePop()); // Go back
   await flip();
@@ -849,7 +849,7 @@ function oldBalances(S) {
   const mg = id => mig.txns.find(t => t.id === id) || {};
   ok(
     J(oldBalances(many)) === J(mig.bal) && J(oldBalances({ ...many, txns: mig.txns })) === J(mig.bal),
-    "folding changes no balance, in 1.5.3 or an older Tally " + J(mig.bal)
+    "folding changes no balance, in 1.5.3 or an older SimpleCapital " + J(mig.bal)
   );
   ok(
     !mig.txns.some(t => t.id === "fb") &&
@@ -873,7 +873,7 @@ function oldBalances(S) {
       !("steps" in mg("fd")) &&
       mg("fe").amount === 0.1 &&
       mg("fe").note === "Coins",
-    "another day's fix stays apart; a row with a note Tally never writes on a fix (a version 1 transfer's) stays its own " +
+    "another day's fix stays apart; a row with a note SimpleCapital never writes on a fix (a version 1 transfer's) stays its own " +
       J([mg("fc"), mg("fd"), mg("fe")])
   );
   ok(!("steps" in mg("st")) && !("steps" in mg("s1")), "steps that don't add up, or only one, are dropped");
@@ -937,7 +937,7 @@ function oldBalances(S) {
     "its receipt: the step without a time reads Fixed by " + J(rc.lines)
   );
 
-  // pre-release review: migrate() folds only fixes Tally saved, each with others archived alike; a version 1 one-sided
+  // pre-release review: migrate() folds only fixes SimpleCapital saved, each with others archived alike; a version 1 one-sided
   // transfer with its own note stays its own row
   const mf = await page.evaluate(
     o => migrate(o).txns.map(t => [t.id, t.amount, t.note, !!t.archived, (t.steps || []).length]),

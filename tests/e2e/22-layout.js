@@ -774,7 +774,7 @@ function inspect() {
       await page.evaluate(st => {
         const extra = st.extraCats;
         delete st.extraCats;
-        localStorage.setItem("tally:v1", JSON.stringify(st));
+        localStorage.setItem("simplecapital:v1", JSON.stringify(st));
         localStorage.setItem("extra", JSON.stringify(extra));
       }, st);
       await page.reload();
@@ -904,7 +904,7 @@ function inspect() {
     await shot("assets-hidden", hideOn("assets"));
     await shot("liabilities-hidden", hideOn("liabs"));
     await shot("settings-privacy", hideOn("settings", "privacy"));
-    /* the same card with Lock Tally on (as the shell would answer): Lock after's three choices under its name */
+    /* the same card with Lock SimpleCapital on (as the shell would answer): Lock after's three choices under its name */
     await shot("settings-privacy-lock", async () => {
       await page.evaluate(() => (LOCK = { has: true, on: true, after: 60, can: true }));
       await hideOn("settings", "privacy")();
@@ -2060,7 +2060,7 @@ function inspect() {
           st => {
             localStorage.setItem("extra", JSON.stringify(st.extraCats));
             delete st.extraCats;
-            localStorage.setItem("tally:v1", JSON.stringify(st));
+            localStorage.setItem("simplecapital:v1", JSON.stringify(st));
           },
           sampleState(t, 16)
         );
@@ -2141,7 +2141,7 @@ function inspect() {
       await page.evaluate(
         st => {
           delete st.extraCats;
-          localStorage.setItem("tally:v1", JSON.stringify(st));
+          localStorage.setItem("simplecapital:v1", JSON.stringify(st));
         },
         sampleState(t, 12)
       );
@@ -2248,7 +2248,7 @@ function inspect() {
     page.on("pageerror", e => errors.push(e.message));
     await page.goto(appUrl);
     const t = await page.evaluate(() => today());
-    await page.evaluate(st => localStorage.setItem("tally:v1", JSON.stringify(st)), figureState(t));
+    await page.evaluate(st => localStorage.setItem("simplecapital:v1", JSON.stringify(st)), figureState(t));
     await page.reload();
     await page.evaluate(() => document.fonts.ready);
     const ROWS = ["XP", "INC", "TR", "TRX", "D1", "P1", "D3", "P2", "FX", "FX0", "FXP", "L1A", "F", "H"];
@@ -2347,7 +2347,7 @@ function inspect() {
     await page.goto(appUrl);
     const t = await page.evaluate(() => today());
     await page.evaluate(
-      st => localStorage.setItem("tally:v1", JSON.stringify(st)),
+      st => localStorage.setItem("simplecapital:v1", JSON.stringify(st)),
       Object.assign(sampleState(t, 12), { extraCats: undefined })
     );
     await page.reload();

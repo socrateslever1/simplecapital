@@ -1,6 +1,6 @@
 /*
  * bridge.js — Talking to the Android shell (window.Android, see MainActivity.java): home-screen widget numbers,
- * reminders, notification actions, saving files, the recent searches, and the handlers behind the window.tally* hooks.
+ * reminders, notification actions, saving files, the recent searches, and the handlers behind the window.simplecapital* hooks.
  */
 "use strict";
 
@@ -13,10 +13,10 @@ function readLock() {
     if (window.Android && Android.lockState) LOCK = Object.assign({ has: true }, JSON.parse(Android.lockState()));
   } catch (e) {}
 }
-/* What leaves Tally (the widget's balance, names and amounts in notifications) stays private while Hide balances or
-   Lock Tally is on: someone holding the unlocked phone could read them without opening Tally. */
+/* What leaves SimpleCapital (the widget's balance, names and amounts in notifications) stays private while Hide balances or
+   Lock SimpleCapital is on: someone holding the unlocked phone could read them without opening SimpleCapital. */
 const privateOut = () => S.settings.hide === true || LOCK.on === true;
-/* The shell's answer to the Lock Tally switch, after Android's prompt (or a cancel): Settings shows the state as it
+/* The shell's answer to the Lock SimpleCapital switch, after Android's prompt (or a cancel): Settings shows the state as it
    now is. Asked to lock on a phone without a screen lock, it says how to set one. */
 let lockAsked = false;
 function onLockState(o) {
@@ -30,7 +30,7 @@ function onLockState(o) {
 }
 function toggleLock() {
   if (!(window.Android && Android.setLock)) return;
-  /* no screen lock to unlock with: the phone's security settings, where one is set (back in Tally, onAppResume reads
+  /* no screen lock to unlock with: the phone's security settings, where one is set (back in SimpleCapital, onAppResume reads
      the state again) */
   if (!LOCK.on && !LOCK.can) return fixReminders("lock");
   lockAsked = !LOCK.on;
@@ -46,7 +46,7 @@ function setLockAfter(sec) {
   render();
 }
 /* home-screen widget: today's total balance (same number as the Home banner, main currency; dots while privateOut(),
-   whatever the eye shows in Tally) and today's spending */
+   whatever the eye shows in SimpleCapital) and today's spending */
 let lastWidget = "";
 function syncWidget() {
   if (!(window.Android && Android.setWidget)) return;
@@ -132,7 +132,7 @@ function syncReminders() {
           .map(l => ({ l, i: loanInfo(l) }))
           .filter(x => x.i.open)
           .map(({ l, i }) => {
-            // none, or Lock Tally on (no names leave a locked notebook): the shell says "Someone" in the phone's language
+            // none, or Lock SimpleCapital on (no names leave a locked notebook): the shell says "Someone" in the phone's language
             const who = LOCK.on ? "" : l.person || "",
               hide = privateOut(); // what is owed stays off the notification, and so does the whole tab
             if (i.nextDue)
@@ -272,7 +272,7 @@ function permsIntro() {
     "</button></div></div></div>";
   return true;
 }
-/* window.tallyPerms / resume: a permission may have changed; the open dialog's rows and Settings' card follow at once
+/* window.simplecapitalPerms / resume: a permission may have changed; the open dialog's rows and Settings' card follow at once
    (on Android, allowing unrestricted battery also allows alarms & reminders, so that row turns too) */
 function onPerms() {
   const rows = $("#pp-rows"),
@@ -306,7 +306,7 @@ function applyNativeActions() {
 }
 /* ---- daily auto backup (BackupReceiver.java): the shell keeps a copy of S and writes it to the picked folder ---- */
 /* the auto backup's file in the folder picked (BackupReceiver.NAME) */
-const BACKUP_FILE = "Tally backup.json";
+const BACKUP_FILE = "SimpleCapital backup.json";
 const canBackup = () => !!(window.Android && Android.setBackupData && Android.pickBackupFolder);
 let mirrorT = 0;
 /* after every save while auto backup is on, hand the shell the data (debounced: a drag saves many times) */
@@ -315,7 +315,7 @@ function mirrorSoon() {
   clearTimeout(mirrorT);
   mirrorT = setTimeout(mirrorNow, 800);
 }
-/* going to the background (window.tallyPause): hand over only data a save left waiting in the debounce */
+/* going to the background (window.simplecapitalPause): hand over only data a save left waiting in the debounce */
 function flushMirror() {
   if (mirrorT) mirrorNow();
 }
@@ -335,13 +335,13 @@ function syncBackup() {
     Android.setBackup(JSON.stringify(Object.assign({ on: S.settings.backup.on }, hmObj(S.settings.backup.time))));
   } catch (e) {}
 }
-/* a problem the shell reports as a code (no_folder, not_backup, …: BackupReceiver.E_*, MainActivity), said in Tally's
-   language; a sentence an older Tally stored, or one the page made, is shown as it is */
+/* a problem the shell reports as a code (no_folder, not_backup, …: BackupReceiver.E_*, MainActivity), said in SimpleCapital's
+   language; a sentence an older SimpleCapital stored, or one the page made, is shown as it is */
 const nativeErr = x =>
   /^[a-z_]+$/.test(x) && i18nGet("native.err." + x) != null
-    ? T("native.err." + x, { file: x === "saved_temp" ? "Tally backup (new).json" : BACKUP_FILE })
+    ? T("native.err." + x, { file: x === "saved_temp" ? "SimpleCapital backup (new).json" : BACKUP_FILE })
     : String(x);
-/* {on, folder, usable, last, error} from the shell (usable: Tally can still write there), or null in a browser */
+/* {on, folder, usable, last, error} from the shell (usable: SimpleCapital can still write there), or null in a browser */
 function backupStatus() {
   if (!canBackup()) return null;
   try {
@@ -350,7 +350,7 @@ function backupStatus() {
     return {};
   }
 }
-/* The Auto backup switch. Off keeps the folder; on reuses it while Tally can still write there. Only the first time,
+/* The Auto backup switch. Off keeps the folder; on reuses it while SimpleCapital can still write there. Only the first time,
    or once that permission is gone, asks for a folder (the answer comes back in onFolderPicked); "Change" picks
    another one any time. Switching on only schedules it: the first backup comes at the set time (save() hands the
    data over, debounced), so the tap stays instant; Back up now is the one immediate write. */
@@ -379,7 +379,7 @@ function pickBackupFolder() {
     Android.pickBackupFolder();
   } catch (e) {}
 }
-/* window.tallyFolder: null = cancelled (nothing changes), "" = folder saved, else what went wrong */
+/* window.simplecapitalFolder: null = cancelled (nothing changes), "" = folder saved, else what went wrong */
 function onFolderPicked(err) {
   if (err == null) return;
   if (err) return snack(nativeErr(err));
@@ -387,8 +387,8 @@ function onFolderPicked(err) {
   if ((backupStatus() || {}).last > 0) return backupOn();
   folderCheck();
 }
-/* Before auto backup first writes into a folder: a Tally backup already there (after a reinstall, from another phone,
-   or Tally Dev's) is never written over unasked, nor one that can't be read; only an empty folder goes straight on */
+/* Before auto backup first writes into a folder: a SimpleCapital backup already there (after a reinstall, from another phone,
+   or SimpleCapital Dev's) is never written over unasked, nor one that can't be read; only an empty folder goes straight on */
 function folderCheck() {
   readAutoBackup(r => {
     if (r.none) return backupOn();
@@ -443,7 +443,7 @@ function shellAnswer(id, v) {
   delete shellThen[id];
   if (then) then(v);
 }
-/* the auto backup's file (window.tallyAutoBackup): `then` gets {text, when}, or {error}, with none: true when
+/* the auto backup's file (window.simplecapitalAutoBackup): `then` gets {text, when}, or {error}, with none: true when
    the folder holds no backup */
 function readAutoBackup(then) {
   askShell(
@@ -455,7 +455,7 @@ function readAutoBackup(then) {
 function onAutoBackup(r, id) {
   shellAnswer(id, r && typeof r === "object" ? r : {});
 }
-/* "Back up now": the shell writes the latest save into the auto backup's folder (window.tallyBackedUp); `then` gets
+/* "Back up now": the shell writes the latest save into the auto backup's folder (window.simplecapitalBackedUp); `then` gets
    the problem, "" when done */
 function backupNow(then) {
   mirrorNow();
@@ -482,18 +482,18 @@ function reminderHealth() {
 }
 /* an Allow button on the permissions card; "notif": the shell shows Android's prompt while it still can, else the
    settings page; "exact": the Alarms & reminders switch; "battery": Android's battery popup; "lang": Android's
-   language setting for Tally (Settings → Region); and "lock": the phone's security settings (Lock Tally) */
+   language setting for SimpleCapital (Settings → Region); and "lock": the phone's security settings (Lock SimpleCapital) */
 function fixReminders(kind) {
   try {
     Android.openSetting(kind);
   } catch (e) {}
 }
-/* the first-open permissions dialog stays up when Tally was first opened from the widget (it shows once per install) */
+/* the first-open permissions dialog stays up when SimpleCapital was first opened from the widget (it shows once per install) */
 const keepPermsUp = () => {
   if (!$("#pp-rows")) closePop();
 };
 /* "add:out|in|tr" from the widget's quick add, "loan:<id>[:pay|:due]" from a reminder, "check" from the balance check,
-   "backup" from a failed auto backup (window.tallyOpen) */
+   "backup" from a failed auto backup (window.simplecapitalOpen) */
 function openFromNative(s) {
   const [k, id, pay] = String(s || "").split(":");
   if (k === "add") {
@@ -537,7 +537,7 @@ function openFromNative(s) {
   const due = pay === "due" && $("#f-due2");
   if (due) due.click();
 }
-/* the app came back to the foreground (window.tallyResume) */
+/* the app came back to the foreground (window.simplecapitalResume) */
 function onAppResume() {
   readLock(); // the phone's screen lock may have been set or removed meanwhile (Settings redraws in onPerms below)
   applyNativeActions();
@@ -604,7 +604,7 @@ function goBack() {
   }
   return false;
 }
-/* result of Android.saveFile (window.tallySaved) */
+/* result of Android.saveFile (window.simplecapitalSaved) */
 function onFileSaved(ok) {
   if (SAVING_BACKUP && ok) {
     S.settings.savedBackup = Date.now(); // Delete all data then knows a backup exists

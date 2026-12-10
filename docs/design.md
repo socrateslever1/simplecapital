@@ -1,11 +1,11 @@
-# Tally's design
+# SimpleCapital's design
 
-A reference for anyone designing for Tally: the principles behind the interface and how they show in the app today.
+A reference for anyone designing for SimpleCapital: the principles behind the interface and how they show in the app today.
 The reasons for each decision are in [decisions.md](decisions.md) and the notes per feature in [specs/](specs/);
 where this page and a decision disagree, the decision wins and this page is updated. How the code is organised is in
 [CONTRIBUTING.md](../CONTRIBUTING.md).
 
-Tally is a pocket notebook for money. Balances at the top, one tap per expense, the day rolls over to the next.
+SimpleCapital is a pocket notebook for money. Balances at the top, one tap per expense, the day rolls over to the next.
 Everything here follows from that picture: a notebook is quiet, fast and honest, and it never loses a page.
 
 ---
@@ -51,10 +51,10 @@ Frequent actions sit low and in the middle; rare and risky ones sit further away
 *Example:* "Nothing matches these filters" and its Clear all sit in the middle of the window, within the thumb's
 reach, and the Clear all at the top is then left out (one is enough).
 
-**8. The person decides; Tally never guesses about money.**
-Tally never files an entry under a category by itself, never changes a balance silently, and never moves money
+**8. The person decides; SimpleCapital never guesses about money.**
+SimpleCapital never files an entry under a category by itself, never changes a balance silently, and never moves money
 without saying so. Where a choice changes money, the person is asked, in words that say what each answer does.
-*Example:* when someone pays back more than they owed, Tally asks what the extra is: a charge or an extra on that
+*Example:* when someone pays back more than they owed, SimpleCapital asks what the extra is: a charge or an extra on that
 payment, or a new loan or lending the other way (`overpay()` in `loans.js`). Deleting an entry says what Delete
 changes ("Deleting changes the account balance.") and offers Archive instead, which hides the entry from History and
 changes no balance, loan or total.
@@ -251,7 +251,7 @@ links that would need the internet.
   account.
 - **A near miss gets a button, never an automatic change:** "Nothing matches “cofee”" then "Search “coffee” · 19
   entries".
-- **Errors say what happened and what to do, in Tally's language**: the shell sends a code (`BackupReceiver.E_*`),
+- **Errors say what happened and what to do, in SimpleCapital's language**: the shell sends a code (`BackupReceiver.E_*`),
   the page says it (`nativeErr()`).
 - **Warnings before harm, not after:** overdraw ("Not enough in Cash · Cash has $111.10. This would make it
   −$388.90."), a negative opening balance on a non-card account, archiving an account that still holds money.
@@ -305,7 +305,7 @@ links that would need the internet.
   ("Added Jun 16 at 9:03 AM"), not "Yesterday", where precision matters.
 - **No exclamation marks, no blame, no cheerfulness.** "That balance isn't a number", not "Oops!".
 
-## 13. What Tally deliberately does NOT do
+## 13. What SimpleCapital deliberately does NOT do
 
 - **No budgets** (until 1.6.0's planned budgeting/planning work), **no statement import**, no bank connections.
 - **No network, analytics, ads, accounts or sign-up**, ever. No remote content.
@@ -318,5 +318,5 @@ links that would need the internet.
 - **No truncation of words**, no shrinking of labels, no tooltips to reveal cut text.
 - **No automatic chains of permission prompts**; each Allow opens exactly one Android prompt.
 - **No notifications with names or amounts on the lock screen**; nothing sensitive in logs.
-- **No ripples, bouncy motion, confetti or streaks.** Tally is not trying to make money fun, only clear.
+- **No ripples, bouncy motion, confetti or streaks.** SimpleCapital is not trying to make money fun, only clear.
 - **No features that add a step to writing down an expense.**

@@ -117,7 +117,7 @@ and currency.
 ### How each is stored
 
 The rule: **whatever moves money now is an entry; what only changes what is owed is a field on the draw.** Every
-version of Tally adds up balances from entries alone, so an older version that drops a field it doesn't know can lose
+version of SimpleCapital adds up balances from entries alone, so an older version that drops a field it doesn't know can lose
 an amount on top from what is owed, but never a balance.
 
 1. **A charge you pay now** (a transfer's or a loan payment's transfer charge, a purchase's charge) is its own
@@ -148,7 +148,7 @@ an amount on top from what is owed, but never a balance.
 - `onTop`: only on a draw (`principal`).
 
 **Why not fields for everything** (`charge: 100` on the transfer): a field moving money would be dropped by an older
-Tally, which rebuilds entries from the fields it knows, so every balance with a charge would be wrong there. **Why not
+SimpleCapital, which rebuilds entries from the fields it knows, so every balance with a charge would be wrong there. **Why not
 entries for everything:** an amount on top moves no money, and no kind of entry can hold money that doesn't move; a
 field is exactly as safe there, because no balance depends on it.
 
@@ -183,7 +183,7 @@ A lending or loan with no transfer charge and no `onTop` (every loan before vers
    decimals; anything else is dropped (no balance depends on it).
 3. **A purchase's charge** takes its purchase's category (`cat`), which moves nothing.
 4. **The built-in Fees category.** `"fees"` stays in `CATS` with a `retired: true` mark, so `catName()` still says it
-   in Tally's language and Remove hides it (as for any built-in) rather than deleting it. Then:
+   in SimpleCapital's language and Remove hides it (as for any built-in) rather than deleting it. Then:
    - a save older than version 8 gets it back when it is missing, as every older version did (a 1.0 save, which had
      no list of categories, keeps its Fees entries in Fees);
    - from version 8 on, it is never added back: a new notebook (`blank()`, also after Delete all data) starts without
@@ -194,7 +194,7 @@ A lending or loan with no transfer charge and no `onTop` (every loan before vers
 
 ### What older versions do with version 8 data
 
-Restoring a v8 backup in an older Tally shows its existing line "It was made by a newer version of Tally: update Tally
+Restoring a v8 backup in an older SimpleCapital shows its existing line "It was made by a newer version of SimpleCapital: update SimpleCapital
 first so nothing is left out." Then, in 1.4.2–1.4.4 (data v7):
 
 - **Every balance is right**: every add-on that moves money is an ordinary entry there.
@@ -469,7 +469,7 @@ Spending only, as in C-summary:
 ### The widget, the morning check and notifications
 
 - The widget's "spent today" and the morning check's "Yesterday you spent …" include charges and worked-out spending
-  (`spentOn()`); the widget's code (`TallyWidget.java`) doesn't change.
+  (`spentOn()`); the widget's code (`SimpleCapitalWidget.java`) doesn't change.
 - No notification shows spending: the balance check lists balances (which already include every add-on that moves
   money). A due reminder's amount is the due amount `loanInfo()` gives, amounts on top included; the shell's code
   doesn't change.
@@ -681,7 +681,7 @@ previews on the payment card; the loan sheet's lines; the CSV's "lend-extra" and
 
 ## Not in this change
 
-- Interest rates, schedules or interest worked out by Tally: a charge or extra is typed.
+- Interest rates, schedules or interest worked out by SimpleCapital: a charge or extra is typed.
 - A second add-on of the same kind on one entry, or a charge on money received, a balance fix or an asset.
 - Moving the built-in Fees category's plain entries anywhere: they stay in Fees.
 - A "Charges" or "Extras" filter or suggestion in History: they are found through their entries. (Added later, in

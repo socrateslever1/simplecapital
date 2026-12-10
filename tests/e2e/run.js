@@ -13,7 +13,7 @@ const { serve } = require("./serve");
 function runSuite(file, url) {
   return new Promise(resolve => {
     const child = spawn(process.execPath, [file], {
-      env: { ...process.env, TALLY_URL: url },
+      env: { ...process.env, SIMPLECAPITAL_URL: url },
       stdio: ["ignore", "pipe", "pipe"],
     });
     let out = "";

@@ -1,4 +1,4 @@
-package app.tally.expenses;
+package app.simplecapital.expenses;
 
 import android.app.AlarmManager;
 import android.app.NotificationManager;
@@ -30,15 +30,15 @@ import java.util.Arrays;
 import java.util.List;
 
 /**
- * The daily automatic backup: one file, "Tally backup.json", in a folder the user picked once (kept after Tally is
+ * The daily automatic backup: one file, "SimpleCapital backup.json", in a folder the user picked once (kept after SimpleCapital is
  * uninstalled), rewritten at the chosen time whenever the data changed since. The page mirrors its data to
  * files/snapshot.json (Android.setBackupData) after every save while auto backup is on, so the alarm needs no WebView.
  * The file is exactly the manual backup, so Settings → Restore reads it (natively: readAuto, MainActivity's picker).
  * An empty state (after "Delete all data", or a start that couldn't read the saved data) never overwrites it.
  */
 public class BackupReceiver extends BroadcastReceiver {
-    static final String A_BACKUP = "app.tally.expenses.BACKUP";
-    static final String NAME = "Tally backup.json", TEMP = "Tally backup (new).json";
+    static final String A_BACKUP = "app.simplecapital.expenses.BACKUP";
+    static final String NAME = "SimpleCapital backup.json", TEMP = "SimpleCapital backup (new).json";
     /**
      * What went wrong, as a code: kept in prefs and handed to the page, which says it in its language (native.err.*);
      * the notification says it with R.string.bk_err_*. Never a sentence, so a language change finds no stale English.
@@ -48,7 +48,7 @@ public class BackupReceiver extends BroadcastReceiver {
             E_GONE = "folder_gone", E_NO_FILE = "no_file", E_READ = "read_failed";
     /** the problems that need the folder picked again (the notification says so) */
     private static final List<String> FOLDER_ERRORS = Arrays.asList(E_NO_FOLDER, E_UNWRITABLE, E_NO_ACCESS, E_GONE);
-    private static final String PREFS = "tally_backup";
+    private static final String PREFS = "simplecapital_backup";
     private static final int REQ = 3, NOTE_ID = 3;
     /** The largest notebook mirrored or backup read back: at about 130 bytes an entry, far past years of daily
      *  entries (a real one is a few hundred KB); anything larger isn't a notebook. */
@@ -148,7 +148,7 @@ public class BackupReceiver extends BroadcastReceiver {
         schedule(ctx);
     }
 
-    /** Takes away the "Tally couldn't back up" notification. */
+    /** Takes away the "SimpleCapital couldn't back up" notification. */
     private static void clearNotice(Context ctx) {
         NotificationManager nm = (NotificationManager) ctx.getSystemService(Context.NOTIFICATION_SERVICE);
         if (nm != null) nm.cancel(NOTE_ID);
@@ -156,7 +156,7 @@ public class BackupReceiver extends BroadcastReceiver {
 
     /**
      * {on, folder, usable, last (ms, 0 = never), error} for Settings and Restore. The folder is remembered while auto backup is off;
-     * usable = Tally still holds its write permission, so switching auto backup back on needs no new pick.
+     * usable = SimpleCapital still holds its write permission, so switching auto backup back on needs no new pick.
      */
     static String status(Context ctx) {
         SharedPreferences p = prefs(ctx);
@@ -352,7 +352,7 @@ public class BackupReceiver extends BroadcastReceiver {
     }
 
     /**
-     * The folder as Settings names it, in the app's language at the time it's read: "Documents/Tally" for phone
+     * The folder as Settings names it, in the app's language at the time it's read: "Documents/SimpleCapital" for phone
      * storage, "SD card/Backups" for a card, else the folder's own name from its app (remembered when it was picked).
      */
     private static String folderLabel(Context ctx, SharedPreferences p) {
@@ -372,7 +372,7 @@ public class BackupReceiver extends BroadcastReceiver {
             }
         } catch (Exception ignored) { }
         String name = p.getString("label", "");
-        // "Chosen folder": what Tally 1.4.1 and earlier stored when the folder's app gave no name
+        // "Chosen folder": what SimpleCapital 1.4.1 and earlier stored when the folder's app gave no name
         return name.isEmpty() || "Chosen folder".equals(name) ? ctx.getString(R.string.bk_folder_other) : name;
     }
 
@@ -405,7 +405,7 @@ public class BackupReceiver extends BroadcastReceiver {
         } catch (RuntimeException ignored) { } // some ROMs refuse to list notifications
     }
 
-    /** A problem's code said in the app's language; a sentence an older Tally stored is shown as it is. */
+    /** A problem's code said in the app's language; a sentence an older SimpleCapital stored is shown as it is. */
     static String errorText(Context ctx, String code) {
         switch (code) {
             case E_NO_FOLDER: return ctx.getString(R.string.bk_err_no_folder);
@@ -423,7 +423,7 @@ public class BackupReceiver extends BroadcastReceiver {
     }
 
     /**
-     * Whether the page's data is worth writing: a Tally backup (it parses, with accounts and entries lists) holding at
+     * Whether the page's data is worth writing: a SimpleCapital backup (it parses, with accounts and entries lists) holding at
      * least one account, entry, loan or other asset. Anything else never replaces a good backup.
      */
     private static boolean worthKeeping(String data) {

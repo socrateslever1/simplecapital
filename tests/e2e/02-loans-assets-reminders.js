@@ -54,7 +54,7 @@ const ok = (c, m) => {
   await page.evaluate(
     d =>
       localStorage.setItem(
-        "tally:v1",
+        "simplecapital:v1",
         JSON.stringify({
           v: 2,
           settings: { cur: "BDT", lastCheck: d.t },
@@ -75,10 +75,10 @@ const ok = (c, m) => {
     page
       .click(`#sheet [data-act="${a}"]` + (v === undefined ? "" : `[data-v="${v}"]`))
       .then(() => page.waitForTimeout(300));
-  const state = () => page.evaluate(() => JSON.parse(localStorage.getItem("tally:v1")));
+  const state = () => page.evaluate(() => JSON.parse(localStorage.getItem("simplecapital:v1")));
   const bal = () =>
     page.evaluate(() => {
-      const S = JSON.parse(localStorage.getItem("tally:v1")),
+      const S = JSON.parse(localStorage.getItem("simplecapital:v1")),
         b = {};
       S.accounts.forEach(a => (b[a.id] = a.opening));
       S.txns.forEach(t => {
@@ -285,8 +285,8 @@ const ok = (c, m) => {
       })),
     "queued +1 day from notification applied (from today, since overdue)"
   );
-  // tallyOpen from notification
-  await page.evaluate(id => window.tallyOpen("loan:" + id + ":pay"), L2.id);
+  // simplecapitalOpen from notification
+  await page.evaluate(id => window.simplecapitalOpen("loan:" + id + ":pay"), L2.id);
   await settle();
   ok(
     (await page.isVisible('#sheet [data-act="loan-pay"]')) &&
@@ -388,7 +388,7 @@ const ok = (c, m) => {
   await act("home");
   await act("tab", "liabs");
   ok(
-    (await page.evaluate(() => window.tallyBack())) && (await page.isVisible(".plabel")),
+    (await page.evaluate(() => window.simplecapitalBack())) && (await page.isVisible(".plabel")),
     "back from a tab returns home"
   );
   const cover = await page.evaluate(() => {
@@ -523,7 +523,7 @@ const ok = (c, m) => {
   );
   // migration: v3 backup with old default colours + one user colour + emoji custom category
   await page.evaluate(() => {
-    const S = JSON.parse(localStorage.getItem("tally:v1"));
+    const S = JSON.parse(localStorage.getItem("simplecapital:v1"));
     S.v = 3;
     S.cats.forEach(c => {
       delete c.i;
@@ -535,11 +535,11 @@ const ok = (c, m) => {
     h.c = "#123456";
     h.e = "💊";
     S.cats.push({ id: "cpet", name: "Pets", e: "🐶", c: "#4C9F8A", kind: "out" });
-    localStorage.setItem("tally:v1", JSON.stringify(S));
+    localStorage.setItem("simplecapital:v1", JSON.stringify(S));
   });
   await page.reload();
   await settle();
-  await page.evaluate(() => window.tallyBack && 0);
+  await page.evaluate(() => window.simplecapitalBack && 0);
   const mig = await page.evaluate(() => {
     const r = document.querySelector("#ring");
     const q = id => r.querySelector('.cat[data-v="' + id + '"]');

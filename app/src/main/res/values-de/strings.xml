@@ -10,7 +10,7 @@
     <string name="qa_out">Ausgabe</string>
     <string name="qa_in">Einnahme</string>
     <string name="qa_tr">Umbuchung</string>
-    <string name="page_stopped">Tallys Bildschirm stürzt immer wieder ab. Alles Gespeicherte bleibt erhalten.</string>
+    <string name="page_stopped">SimpleCapitals Bildschirm stürzt immer wieder ab. Alles Gespeicherte bleibt erhalten.</string>
     <string name="try_again">Erneut versuchen</string>
     <string name="no_webview">SimpleCapital braucht Android System WebView, das fehlt oder gerade aktualisiert wird. Bitte versuch es gleich noch mal.</string>
 
@@ -50,7 +50,7 @@
     <string name="bk_tap_folder">Tippe, um den Ordner neu zu wählen.</string>
     <string name="bk_tap_settings">Tippe, um die Einstellungen zu öffnen.</string>
     <string name="bk_err_no_folder">Es ist kein Ordner gewählt.</string>
-    <string name="bk_err_not_ready">Tallys Kopie deiner Daten ist noch nicht bereit. Versuch es gleich noch mal.</string>
+    <string name="bk_err_not_ready">SimpleCapitals Kopie deiner Daten ist noch nicht bereit. Versuch es gleich noch mal.</string>
     <string name="bk_err_nothing">Es gibt noch nichts zu sichern.</string>
     <string name="bk_err_unwritable">In den Ordner kann nicht geschrieben werden.</string>
     <string name="bk_err_write_failed">Das Backup konnte nicht geschrieben werden.</string>

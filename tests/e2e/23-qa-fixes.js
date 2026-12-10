@@ -33,7 +33,7 @@ const ok = (c, m) => {
   page.on("pageerror", e => errors.push(e.message));
   await page.goto(appUrl);
   const settle = () => page.waitForTimeout(150);
-  const state = () => page.evaluate(() => JSON.parse(localStorage.getItem("tally:v1")));
+  const state = () => page.evaluate(() => JSON.parse(localStorage.getItem("simplecapital:v1")));
   const t = await page.evaluate(() => today());
   const ago = n => page.evaluate(n => addDays(today(), -n), n);
   const d5 = await ago(5),
@@ -41,7 +41,7 @@ const ok = (c, m) => {
     d1 = await ago(1);
   const seed = async extra => {
     await page.evaluate(
-      o => localStorage.setItem("tally:v1", JSON.stringify(o)),
+      o => localStorage.setItem("simplecapital:v1", JSON.stringify(o)),
       Object.assign(
         {
           v: 6,
@@ -314,7 +314,7 @@ const ok = (c, m) => {
   const de = await browser.newContext({ viewport: { width: 393, height: 852 }, locale: "de-DE" });
   const dp = await de.newPage();
   await dp.goto(appUrl);
-  await dp.evaluate(o => localStorage.setItem("tally:v1", JSON.stringify(o)), {
+  await dp.evaluate(o => localStorage.setItem("simplecapital:v1", JSON.stringify(o)), {
     v: 6,
     settings: { cur: "EUR", lastCheck: t, dragTip: true },
     accounts: [{ id: "a", name: "Bank", type: "bank", currency: "EUR", opening: 1000 }],

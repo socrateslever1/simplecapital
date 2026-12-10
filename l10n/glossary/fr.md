@@ -1,11 +1,11 @@
 # French (fr)
 
-**Status: draft.** Written for Tally 1.4.2 without a native speaker; it awaits a native speaker's review (the
+**Status: draft.** Written for SimpleCapital 1.4.2 without a native speaker; it awaits a native speaker's review (the
 notes at the end list what to check first).
 
 ## Tone and address
 
-Tally addresses the user with “vous”, in standard French meant to read naturally in France, Belgium, Switzerland,
+SimpleCapital addresses the user with “vous”, in standard French meant to read naturally in France, Belgium, Switzerland,
 Canada and Africa. “Vous” is what most well-made everyday French apps use (banking, messaging, to-do apps). It is
 friendly and polite without being formal, and “tu” would feel too familiar for an app about money. Sentences stay
 short and plain (“C’était pour quoi ?”, “Rien de noté pour l’instant.”). Buttons use the infinitive (“Enregistrer”,

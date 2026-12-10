@@ -1,1 +1,1 @@
-- Einstellungen → Über Tally → Spendier mir einen Kaffee öffnet Tallys Ko-fi-Seite im Browser, für alle, die die Entwicklung unterstützen möchten. Tally selbst geht weiterhin nie online.
+- Einstellungen → Über SimpleCapital → Spendier mir einen Kaffee öffnet SimpleCapitals Ko-fi-Seite im Browser, für alle, die die Entwicklung unterstützen möchten. SimpleCapital selbst geht weiterhin nie online.

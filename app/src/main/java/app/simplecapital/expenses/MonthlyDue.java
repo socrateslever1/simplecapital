@@ -1,4 +1,4 @@
-package app.tally.expenses;
+package app.simplecapital.expenses;
 
 import java.text.ParseException;
 import java.text.SimpleDateFormat;
@@ -9,7 +9,7 @@ import java.util.Locale;
  * When a loan with no payback day is next reminded (ReminderReceiver): once a month, on the day of the month it was
  * lent, from a month after. Plain Java (dates as "yyyy-MM-dd"), so app/src/test checks it without a phone.
  * A day it was armed for that passed without showing (the phone off, a battery saver holding the alarm) comes as soon
- * as Tally re-arms (a reboot, the next alarm, the next sync): once, however many months were missed. A day it was never
+ * as SimpleCapital re-arms (a reboot, the next alarm, the next sync): once, however many months were missed. A day it was never
  * armed for doesn't count: a loan written down after today's reminder time waits for its next day.
  */
 final class MonthlyDue {
@@ -33,7 +33,7 @@ final class MonthlyDue {
 
     /**
      * The day to remember as armed for, after arming {@code date}: a missed day stays until the reminder has shown, so
-     * Tally re-arming again meanwhile (a sync, another alarm) still sends it at once rather than at the set time.
+     * SimpleCapital re-arming again meanwhile (a sync, another alarm) still sends it at once rather than at the set time.
      */
     static String mark(String t, String shown, String armed, String date) {
         return missed(t, shown, armed) ? armed : date;

@@ -1,8 +1,8 @@
-/* Tally emblems: a curated subset of Google Material Symbols (Rounded, filled, weight 400),
+/* SimpleCapital emblems: a curated subset of Google Material Symbols (Rounded, filled, weight 400),
    generated from the npm package @material-symbols/svg-400 v0.47.5.
    Material Symbols are licensed under the Apache License, Version 2.0: https://www.apache.org/licenses/LICENSE-2.0
    Format: name: [svg path data for viewBox "0 -960 960 960", "search tags"] */
-window.TALLY_ICONS = {
+window.SIMPLECAPITAL_ICONS = {
   shopping_cart: [
     "M236-102.21q-21-21.21-21-51T236.21-204q21.21-21 51-21T338-203.79q21 21.21 21 51T337.79-102q-21.21 21-51 21T236-102.21Zm400 0q-21-21.21-21-51T636.21-204q21.21-21 51-21T738-203.79q21 21.21 21 51T737.79-102q-21.21 21-51 21T636-102.21ZM205-801h589.07q22.97 0 34.95 21 11.98 21-.02 42L694-495q-11 19-28.56 30.5T627-453H324l-56 104h461q12.75 0 21.38 8.68 8.62 8.67 8.62 21.5 0 12.82-8.62 21.32-8.63 8.5-21.38 8.5H277q-42 0-60.5-28t.5-63l64-118-152-322H81q-12.75 0-21.37-8.68-8.63-8.67-8.63-21.5 0-12.82 8.63-21.32Q68.25-880 81-880h68q9 0 16.2 4.43 7.2 4.44 10.8 12.57l29 62Z",
     "groceries grocery supermarket cart food market",

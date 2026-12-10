@@ -1,4 +1,4 @@
-O Tally funciona como um caderninho de bolso para o seu dinheiro. Toda manhã, seus saldos ficam no alto da página,
+O SimpleCapital funciona como um caderninho de bolso para o seu dinheiro. Toda manhã, seus saldos ficam no alto da página,
 você anota os gastos ao longo do dia com um toque, e tudo passa para o dia seguinte.
 
 UM TOQUE POR GASTO
@@ -15,7 +15,7 @@ Passe dinheiro entre suas próprias contas, até entre moedas diferentes, e adic
 eletrônico, que conta como gasto.
 
 AJUSTE UM SALDO EM SEGUNDOS
-Se uma conta não confere com o que você realmente tem, digite o valor real e o Tally registra a diferença.
+Se uma conta não confere com o que você realmente tem, digite o valor real e o SimpleCapital registra a diferença.
 
 DÍVIDAS E EMPRÉSTIMOS
 Acompanhe o dinheiro que você pegou emprestado ou emprestou: vários valores por pessoa, vencimentos, pagamentos parciais
@@ -36,9 +36,9 @@ Sem cadastro, sem anúncios, sem rastreamento, sem precisar de internet. Tudo fi
 backup em um arquivo quando quiser, restaure em um celular novo ou exporte todos os lançamentos em CSV.
 
 NO SEU IDIOMA
-English, Español, Português (Brasil), Français, Deutsch, Русский, 简体中文, Bahasa Indonesia e Türkçe: o Tally segue o
+English, Español, Português (Brasil), Français, Deutsch, Русский, 简体中文, Bahasa Indonesia e Türkçe: o SimpleCapital segue o
 idioma do seu celular e escreve números, datas e valores do jeito que o seu celular escreve.
 
 Segue as cores do Material You do seu celular, no tema claro e no escuro.
 
-Código aberto (MIT): https://github.com/IamAndelib/Tally-android
+Código aberto (MIT): https://github.com/socrateslever1/simplecapital

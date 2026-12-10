@@ -41,18 +41,18 @@ const ok = (c, m) => {
 
   // ---- fresh install, no data at all: go straight to Settings via a blank state
   await page.goto(appUrl);
-  await page.evaluate(() => localStorage.removeItem("tally:v1"));
+  await page.evaluate(() => localStorage.removeItem("simplecapital:v1"));
   await page.reload();
   await settle();
 
   // ---- 1. calculator caption removed
   // seed one account so quick add / an amount field is reachable
   await page.evaluate(() => {
-    const S = JSON.parse(localStorage.getItem("tally:v1") || "{}");
+    const S = JSON.parse(localStorage.getItem("simplecapital:v1") || "{}");
   });
   await page.evaluate(() =>
     localStorage.setItem(
-      "tally:v1",
+      "simplecapital:v1",
       JSON.stringify({
         v: 6,
         settings: { cur: "BDT" },
@@ -78,7 +78,7 @@ const ok = (c, m) => {
   // ---- 2. wipe button disabled on truly empty state, enabled with data, disabled again after wipe
   await page.evaluate(() =>
     localStorage.setItem(
-      "tally:v1",
+      "simplecapital:v1",
       JSON.stringify({ v: 6, settings: { cur: "BDT" }, accounts: [], txns: [], loans: [], assets: [] })
     )
   );
@@ -92,7 +92,7 @@ const ok = (c, m) => {
   await settle();
   await page.evaluate(() =>
     localStorage.setItem(
-      "tally:v1",
+      "simplecapital:v1",
       JSON.stringify({
         v: 6,
         settings: { cur: "BDT" },
@@ -138,7 +138,7 @@ const ok = (c, m) => {
   ok(
     about &&
       about.hrefs.includes("https://github.com/IamAndelib") &&
-      about.hrefs.includes("https://github.com/IamAndelib/Tally-android"),
+      about.hrefs.includes("https://github.com/socrateslever1/simplecapital"),
     "About links to the GitHub profile and repo: " + JSON.stringify(about && about.hrefs)
   );
 
@@ -179,7 +179,7 @@ const ok = (c, m) => {
   // welcome screen with no .pnav in that case, so reseed an account to reach the normal period-nav bar
   await page.evaluate(() =>
     localStorage.setItem(
-      "tally:v1",
+      "simplecapital:v1",
       JSON.stringify({
         v: 6,
         settings: { cur: "BDT" },
@@ -218,7 +218,7 @@ const ok = (c, m) => {
   await page.evaluate(
     d =>
       localStorage.setItem(
-        "tally:v1",
+        "simplecapital:v1",
         JSON.stringify({
           v: 6,
           settings: { cur: "BDT" },

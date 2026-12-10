@@ -59,7 +59,7 @@ const ok = (c, m) => {
     page.evaluate(
       ([d, loans, txns]) =>
         localStorage.setItem(
-          "tally:v1",
+          "simplecapital:v1",
           JSON.stringify({
             v: 6,
             settings: { cur: "BDT", lastCheck: d.t },
@@ -75,7 +75,7 @@ const ok = (c, m) => {
   const act = (a, v) => page.click(v === undefined ? `[data-act="${a}"]` : `[data-act="${a}"][data-v="${v}"]`);
   // after a tap in a sheet (it may close it): a tap where it was, sooner than 300 ms, counts as a double tap
   const sact = a => page.click(`#sheet [data-act="${a}"]`).then(() => page.waitForTimeout(300));
-  const state = () => page.evaluate(() => JSON.parse(localStorage.getItem("tally:v1")));
+  const state = () => page.evaluate(() => JSON.parse(localStorage.getItem("simplecapital:v1")));
   const rem = () => page.evaluate(() => window.__rem);
   const info = id =>
     page.evaluate(id => {
@@ -253,7 +253,7 @@ const ok = (c, m) => {
   );
   ok(!by("C").id, "a settled tab has no reminder");
   /* "Set a due date" from the notification opens the tab with its payback day picker */
-  await page.evaluate(() => window.tallyOpen("loan:L:due"));
+  await page.evaluate(() => window.simplecapitalOpen("loan:L:due"));
   await settle();
   ok(
     !!(await page.$('#sheet [data-act="loan-pay"]')) && !!(await page.$("#pop .dialog")),

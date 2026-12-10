@@ -170,7 +170,7 @@ const ok = (c, m) => {
       await T("touchEnd");
       await page.waitForTimeout(250);
     };
-    const ids = key => page.evaluate(k => JSON.parse(localStorage.getItem("tally:v1"))[k].map(x => x.id), key);
+    const ids = key => page.evaluate(k => JSON.parse(localStorage.getItem("simplecapital:v1"))[k].map(x => x.id), key);
     await drag('[data-src="acc"] [data-v="s"]', '[data-src="acc"] [data-v="b"]');
     ok(
       (await ids("accounts")).join() === "s,k,b,c,k2",
@@ -279,7 +279,7 @@ const ok = (c, m) => {
       "a chip dragged to the front moves on Home only; Assets keeps its order: " + (await chips())
     );
     ok(
-      (await page.evaluate(() => JSON.parse(localStorage.getItem("tally:v1")).settings.chipOrder.join())) ===
+      (await page.evaluate(() => JSON.parse(localStorage.getItem("simplecapital:v1")).settings.chipOrder.join())) ===
         "b,s,k2,c,k",
       "Home's order is kept as its own"
     );

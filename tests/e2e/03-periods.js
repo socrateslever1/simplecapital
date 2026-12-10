@@ -52,7 +52,7 @@ const ok = (c, m) => {
   await page.evaluate(
     ([d, T]) =>
       localStorage.setItem(
-        "tally:v1",
+        "simplecapital:v1",
         JSON.stringify({
           v: 4,
           settings: { cur: "BDT", lastCheck: d.t },
@@ -263,7 +263,7 @@ const ok = (c, m) => {
   await page.screenshot({ path: OUT + "/home-360-range.png", clip: { x: 0, y: 0, width: 360, height: 140 } });
   // back button: no menu to close, returns home from history
   await act("go", "history");
-  await page.evaluate(() => window.tallyBack());
+  await page.evaluate(() => window.simplecapitalBack());
   ok(await page.isVisible(".pnav"), "back returns to Home");
 
   ok(errors.length === 0, "no page errors " + JSON.stringify(errors));

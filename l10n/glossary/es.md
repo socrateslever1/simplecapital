@@ -1,11 +1,11 @@
 # Spanish (es)
 
-**Status: draft.** Written for Tally 1.4.2 without a native speaker; it awaits a native speaker's review (the
+**Status: draft.** Written for SimpleCapital 1.4.2 without a native speaker; it awaits a native speaker's review (the
 notes at the end list what to check first).
 
 ## Tone and address
 
-Informal “tú” throughout (“Elige una cuenta”, “Ayer gastaste…”), as everyday Spanish apps do: Tally is a personal
+Informal “tú” throughout (“Elige una cuenta”, “Ayer gastaste…”), as everyday Spanish apps do: SimpleCapital is a personal
 notebook, and “usted” would sound distant. The Spanish is neutral and international, meant to read naturally in Spain
 and in Latin America: no regional words (“teléfono”, never “móvil” or “celular”), no vosotros, past events in the
 simple past (“No anotaste nada”), which is natural everywhere. Quotes are “ ”. Amounts and dates come from the phone's

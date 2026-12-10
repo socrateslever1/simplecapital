@@ -1,13 +1,13 @@
 /*
- * i18n.js — Tally's words in the phone's language: which language its texts use and which locale formats numbers and
+ * i18n.js — SimpleCapital's words in the phone's language: which language its texts use and which locale formats numbers and
  * dates (LOC), and the lookup of a text in the catalogues (js/i18n/<code>.js, made from l10n/web/<code>.json by
  * tools/gen_i18n.py): T() for plain text, TH() for HTML, plurals by each language's own rules.
  */
 "use strict";
 
-/* ui: the language of Tally's words, one with a catalogue; fmt: the locale numbers, dates and times are written in
+/* ui: the language of SimpleCapital's words, one with a catalogue; fmt: the locale numbers, dates and times are written in
    (undefined: the web view's own). On Android both come from the shell (Lang.java): ui is the translation Android picked
-   for the app, fmt the per-app language or the phone's first language. Kept apart, so a phone in a language Tally isn't
+   for the app, fmt the per-app language or the phone's first language. Kept apart, so a phone in a language SimpleCapital isn't
    translated into still writes numbers its own way. */
 const LOC = (() => {
   const has = l => Object.prototype.hasOwnProperty.call(window.I18N || {}, l);

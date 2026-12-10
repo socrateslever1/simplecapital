@@ -117,7 +117,7 @@ Each month heading, per currency (several joined with "+"), in words:
 | Extras | `Extras $X`: the extras counted as received |
 
 Transfers, the money loans move and fixes never count as spent or received. A charge is inside Spent, an extra inside
-Received (as everywhere in Tally, docs/specs/charges.md "Counting").
+Received (as everywhere in SimpleCapital, docs/specs/charges.md "Counting").
 
 ## Rules
 

@@ -51,7 +51,7 @@ const ok = (c, m) => {
   await page.evaluate(
     d =>
       localStorage.setItem(
-        "tally:v1",
+        "simplecapital:v1",
         JSON.stringify({
           v: 2,
           settings: { cur: "BDT", lastCheck: d.t },
@@ -78,10 +78,10 @@ const ok = (c, m) => {
       .click(`#sheet [data-act="${a}"]` + (v === undefined ? "" : `[data-v="${v}"]`))
       .then(() => page.waitForTimeout(300));
   const s2act = (a, v) => page.click(`#sheet2 [data-act="${a}"]` + (v === undefined ? "" : `[data-v="${v}"]`));
-  const state = () => page.evaluate(() => JSON.parse(localStorage.getItem("tally:v1")));
+  const state = () => page.evaluate(() => JSON.parse(localStorage.getItem("simplecapital:v1")));
   const bal = () =>
     page.evaluate(() => {
-      const S = JSON.parse(localStorage.getItem("tally:v1")),
+      const S = JSON.parse(localStorage.getItem("simplecapital:v1")),
         b = {};
       S.accounts.forEach(a => (b[a.id] = a.opening));
       S.txns.forEach(t => {

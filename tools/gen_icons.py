@@ -246,10 +246,10 @@ for line in ICONS:
     paths = re.findall(r'<path d="([^"]+)"', svg)
     out[name] = [' '.join(paths), tags]
 if missing: print('MISSING:', missing)
-js = ('/* Tally emblems: a curated subset of Google Material Symbols (Rounded, filled, weight 400),\n'
+js = ('/* SimpleCapital emblems: a curated subset of Google Material Symbols (Rounded, filled, weight 400),\n'
       '   generated from the npm package @material-symbols/svg-400 v0.47.5.\n'
       '   Material Symbols are licensed under the Apache License, Version 2.0: https://www.apache.org/licenses/LICENSE-2.0\n'
       '   Format: name: [svg path data for viewBox "0 -960 960 960", "search tags"] */\n'
-      'window.TALLY_ICONS=' + json.dumps(out, separators=(',', ':')) + ';\n')
+      'window.SIMPLECAPITAL_ICONS=' + json.dumps(out, separators=(',', ':')) + ';\n')
 open(OUT, 'w').write(js)
 print(len(out), 'icons,', len(js) // 1024, 'KB')

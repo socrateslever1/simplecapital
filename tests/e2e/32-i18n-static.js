@@ -231,7 +231,7 @@ ok(
     "due reminders use the page's word for due " + bad
   );
 }
-const javaDir = path.join(ROOT, "app/src/main/java/app/tally/expenses");
+const javaDir = path.join(ROOT, "app/src/main/java/app/simplecapital/expenses");
 const java = fs
   .readdirSync(javaDir)
   .map(f => fs.readFileSync(path.join(javaDir, f), "utf8"))
@@ -250,7 +250,7 @@ ok(!noS.length, "every R.string the Java code uses exists" + (noS.length ? ": " 
 const codes2 = new Set([
   ...[...java.matchAll(/\bE_[A-Z_]+ = "([a-z_]+)"/g)].map(m => m[1]),
   ...[
-    ...read("app/src/main/java/app/tally/expenses/MainActivity.java").matchAll(
+    ...read("app/src/main/java/app/simplecapital/expenses/MainActivity.java").matchAll(
       /(?:folderPicked\(|err = |quote\(|\? |: )"([a-z]+(?:_[a-z]+)+)"/g
     ),
   ].map(m => m[1]),

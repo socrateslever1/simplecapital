@@ -1,4 +1,4 @@
-Tally seperti buku catatan saku untuk uangmu. Setiap pagi saldomu ada di bagian atas halaman, kamu mencatat
+SimpleCapital seperti buku catatan saku untuk uangmu. Setiap pagi saldomu ada di bagian atas halaman, kamu mencatat
 pengeluaran sepanjang hari dengan satu ketukan, dan semuanya berlanjut ke hari berikutnya.
 
 SATU KETUKAN PER PENGELUARAN
@@ -15,7 +15,7 @@ Pindahkan uang antarakunmu sendiri, bahkan antar mata uang, dan tambahkan biaya,
 misalnya biaya ATM atau tarik tunai, yang dihitung sebagai pengeluaran.
 
 KOREKSI SALDO DALAM HITUNGAN DETIK
-Kalau saldo akun tidak cocok dengan yang benar-benar kamu punya, ketik jumlah sebenarnya dan Tally mencatat
+Kalau saldo akun tidak cocok dengan yang benar-benar kamu punya, ketik jumlah sebenarnya dan SimpleCapital mencatat
 selisihnya.
 
 UTANG DAN PIUTANG
@@ -36,9 +36,9 @@ Tanpa perlu daftar, tanpa iklan, tanpa pelacakan, tanpa internet. Semuanya tersi
 saja, pulihkan di ponsel baru, atau ekspor semua transaksi sebagai CSV.
 
 DALAM BAHASAMU
-English, Español, Português (Brasil), Français, Deutsch, Русский, 简体中文, Bahasa Indonesia, dan Türkçe: Tally
+English, Español, Português (Brasil), Français, Deutsch, Русский, 简体中文, Bahasa Indonesia, dan Türkçe: SimpleCapital
 mengikuti bahasa ponselmu, dan menulis angka, tanggal, serta uang sesuai format ponselmu.
 
 Mengikuti warna Material You ponselmu, dalam mode terang dan gelap.
 
-Sumber terbuka (MIT): https://github.com/IamAndelib/Tally-android
+Sumber terbuka (MIT): https://github.com/socrateslever1/simplecapital

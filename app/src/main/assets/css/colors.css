@@ -1,4 +1,4 @@
-/* Material 3 roles. Fallback = baseline scheme from Tally's indigo seed; replaced by the phone's
+/* Material 3 roles. Fallback = baseline scheme from SimpleCapital's indigo seed; replaced by the phone's
    dynamic (wallpaper) palette on Android 12+ via #dyn below. */
 :root {
   --primary: #3a4db8;

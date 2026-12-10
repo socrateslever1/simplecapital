@@ -38,7 +38,7 @@ const ok = (c, m) => {
   page.on("pageerror", e => errors.push(e.message));
   await page.goto(appUrl);
   const settle = () => page.waitForTimeout(150);
-  const state = () => page.evaluate(() => JSON.parse(localStorage.getItem("tally:v1")));
+  const state = () => page.evaluate(() => JSON.parse(localStorage.getItem("simplecapital:v1")));
   const t = await page.evaluate(() => today());
   const y = await page.evaluate(() => addDays(today(), -1));
   /* the reported notebook: the built-in "fees" category turned into "Food" */
@@ -57,7 +57,7 @@ const ok = (c, m) => {
         o.cats.find(c => c.id === "fees"),
         { name: "Food", i: "restaurant", c: "#c98500" }
       );
-      localStorage.setItem("tally:v1", JSON.stringify(o));
+      localStorage.setItem("simplecapital:v1", JSON.stringify(o));
     },
     [t, y]
   );
@@ -352,7 +352,7 @@ const ok = (c, m) => {
     ([o, t]) => {
       o.txns.forEach(x => (x.date = t));
       o.settings.lastCheck = t;
-      localStorage.setItem("tally:v1", JSON.stringify(o));
+      localStorage.setItem("simplecapital:v1", JSON.stringify(o));
     },
     [saved131, t]
   );

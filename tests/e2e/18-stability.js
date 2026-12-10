@@ -51,10 +51,10 @@ const ago = n => {
   page.on("pageerror", e => errors.push(e.message));
   const act = (a, v) => page.click(v === undefined ? `[data-act="${a}"]` : `[data-act="${a}"][data-v="${v}"]`);
   const settle = () => page.waitForTimeout(150);
-  const state = () => page.evaluate(() => JSON.parse(localStorage.getItem("tally:v1")));
+  const state = () => page.evaluate(() => JSON.parse(localStorage.getItem("simplecapital:v1")));
   const snackText = () => page.textContent("#snack");
   const seed = async o => {
-    await page.evaluate(s => localStorage.setItem("tally:v1", s), JSON.stringify(o));
+    await page.evaluate(s => localStorage.setItem("simplecapital:v1", s), JSON.stringify(o));
     await page.reload();
     await settle();
   };
@@ -105,7 +105,7 @@ const ago = n => {
   await page.evaluate(() => closeSheet()); // what tapping the dimmed background does
   await page.click("#ring .cat");
   await settle();
-  const back = await page.evaluate(() => [tallyBack(), !!$("#sheet").innerHTML, CALC]);
+  const back = await page.evaluate(() => [simplecapitalBack(), !!$("#sheet").innerHTML, CALC]);
   ok(
     back[0] === true && back[1] === false && back[2] === null,
     "back after that closes the new sheet: " + JSON.stringify(back)
@@ -545,8 +545,8 @@ const ago = n => {
   const tp = await tctx.newPage();
   await tp.goto(appUrl);
   await tp.evaluate(
-    s => localStorage.setItem("tally:v1", s),
-    await page.evaluate(() => localStorage.getItem("tally:v1"))
+    s => localStorage.setItem("simplecapital:v1", s),
+    await page.evaluate(() => localStorage.getItem("simplecapital:v1"))
   );
   await tp.reload();
   await tp.evaluate(() => {

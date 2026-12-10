@@ -1,4 +1,4 @@
-package app.tally.expenses;
+package app.simplecapital.expenses;
 
 import android.app.AlarmManager;
 import android.app.PendingIntent;
@@ -28,9 +28,9 @@ import java.util.Calendar;
  *   {date:"yyyy-MM-dd", balance:"$1,250.00", spent:"$12.50", zero:"$0.00"}
  * and "spent" only counts for that date, so after midnight the widget shows zero until the app is opened.
  */
-public class TallyWidget extends AppWidgetProvider {
-    static final String A_TICK = "app.tally.expenses.WIDGET_TICK";
-    private static final String PREFS = "tally_widget";
+public class SimpleCapitalWidget extends AppWidgetProvider {
+    static final String A_TICK = "app.simplecapital.expenses.WIDGET_TICK";
+    private static final String PREFS = "simplecapital_widget";
     /** The layout's text sizes (sp): heading, balance, spending line; a line of text is about 1.33 sizes tall. */
     private static final float T_TITLE = 12, T_BALANCE = 22, T_SPENT = 13, LINE = 1.33f;
     /** The layout's vertical padding (dp). */
@@ -44,7 +44,7 @@ public class TallyWidget extends AppWidgetProvider {
     static void refresh(Context ctx) {
         AppWidgetManager m = AppWidgetManager.getInstance(ctx);
         if (m == null) return; // a device without home-screen widgets
-        int[] ids = m.getAppWidgetIds(new ComponentName(ctx, TallyWidget.class));
+        int[] ids = m.getAppWidgetIds(new ComponentName(ctx, SimpleCapitalWidget.class));
         if (ids == null || ids.length == 0) return;
         for (int id : ids) m.updateAppWidget(id, build(ctx, m, id));
         scheduleMidnight(ctx);
@@ -84,7 +84,7 @@ public class TallyWidget extends AppWidgetProvider {
 
     /**
      * The widget for each size the home screen may show it at (Android 12+ picks among them itself), else one for its
-     * landscape height and one for its portrait height (the home screen picks by its own orientation, not Tally's).
+     * landscape height and one for its portrait height (the home screen picks by its own orientation, not SimpleCapital's).
      */
     @SuppressWarnings("deprecation") // getParcelableArrayList(String): its typed form needs Android 13
     private static RemoteViews build(Context ctx, AppWidgetManager m, int id) {
@@ -107,7 +107,7 @@ public class TallyWidget extends AppWidgetProvider {
      * least), instead of being cut off at the top and bottom.
      */
     private static RemoteViews build(Context ctx, float height) {
-        RemoteViews v = new RemoteViews(ctx.getPackageName(), R.layout.widget_tally);
+        RemoteViews v = new RemoteViews(ctx.getPackageName(), R.layout.widget_simplecapital);
         if (height > 0) {
             DisplayMetrics dm = ctx.getResources().getDisplayMetrics();
             float title = dp(dm, T_TITLE), bal = dp(dm, T_BALANCE), spent = dp(dm, T_SPENT), room = height - PAD;
@@ -156,7 +156,7 @@ public class TallyWidget extends AppWidgetProvider {
         if (am == null) return;
         Calendar c = ReminderReceiver.dayAt(1, 0, 0);
         c.add(Calendar.SECOND, 5);
-        Intent i = new Intent(ctx, TallyWidget.class).setAction(A_TICK);
+        Intent i = new Intent(ctx, SimpleCapitalWidget.class).setAction(A_TICK);
         am.set(AlarmManager.RTC, c.getTimeInMillis(), PendingIntent.getBroadcast(ctx, 42, i,
                 PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE));
     }

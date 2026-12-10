@@ -323,7 +323,7 @@ const hfRows = f => listRows(histList(f));
 /* how many rows a choice would leave (no sorting: only the count is wanted) */
 const hfCount = f => listRows(histPick(f)).length;
 /* how often each key comes up among the entries (most used first, then as listed) */
-function hfTally(list, key) {
+function hfSimpleCapital(list, key) {
   const m = new Map();
   list.forEach(t => {
     const k = key(t);
@@ -414,7 +414,7 @@ function hfBody() {
   h += "</div>";
   if (d.kind === "out" || d.kind === "in") {
     const rows = hfRows({ ...d, cat: "" }),
-      cats = hfTally(rows, t => t.cat);
+      cats = hfSimpleCapital(rows, t => t.cat);
     if (d.cat && !cats.some(c => c[0] === d.cat)) cats.push([d.cat, 0]);
     h += '<div class="sec">' + TH("history.category") + '</div><div class="hfrow">';
     h += hfChip("hfs-sub", "", !d.cat, hfName(T("history.all")), null, { k: "cat" });
@@ -424,7 +424,7 @@ function hfBody() {
     });
     h += "</div>";
   } else if (d.kind === "lend" || d.kind === "borrow") {
-    const people = hfTally(hfRows({ ...d, who: "" }), t => t.loan && loan(t.loan) && loanWho(loan(t.loan)));
+    const people = hfSimpleCapital(hfRows({ ...d, who: "" }), t => t.loan && loan(t.loan) && loanWho(loan(t.loan)));
     if (d.who && !people.some(p => p[0] === d.who)) people.push([d.who, 0]);
     h +=
       '<div class="sec">' +

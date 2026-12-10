@@ -34,7 +34,7 @@ const ok = (c, m) => {
   await page.evaluate(
     ([d, L]) =>
       localStorage.setItem(
-        "tally:v1",
+        "simplecapital:v1",
         JSON.stringify({
           v: 4,
           settings: { cur: "BDT", lastCheck: d.t },
@@ -101,7 +101,7 @@ const ok = (c, m) => {
     await page.tap(sel);
     await page.waitForTimeout(60);
   };
-  const state = () => page.evaluate(() => JSON.parse(localStorage.getItem("tally:v1")));
+  const state = () => page.evaluate(() => JSON.parse(localStorage.getItem("simplecapital:v1")));
   const box = async sel => {
     const r = await (await page.$(sel)).boundingBox();
     return [r.x + r.width / 2, r.y + r.height / 2];
@@ -271,7 +271,7 @@ const ok = (c, m) => {
   });
   ok(!rip[0] && !rip[1], "no ripple on press");
   await page.evaluate(() => {
-    const S = JSON.parse(localStorage.getItem("tally:v1"));
+    const S = JSON.parse(localStorage.getItem("simplecapital:v1"));
   });
   await tap('[data-act="add-cat"][data-v="food"]');
   await page.fill("#f-amt", "120");

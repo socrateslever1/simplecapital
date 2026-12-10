@@ -5,14 +5,14 @@
  * the links migrate() keeps (fixLinksCheck), and what opened rows show: a fix's receipt (fixReceipt) and, on an
  * entry, the fixes it is part of (partOfFixes).
  *
- * Stored so that an older Tally shows the same balances: the fix's `amount` is lowered (towards 0, never past it) and
+ * Stored so that an older SimpleCapital shows the same balances: the fix's `amount` is lowered (towards 0, never past it) and
  * its first amount kept in `was`; the entry keeps a link to the fix and what it took, as flat fields (Undo copies
  * entries shallowly): `fromFix`/`fixAmt` for its account, and `fromFix2`/`fixAmt2` for a transfer's To side.
  *
  * One fix per account per day: a second one that day folds into the first (fixFold), which lists each save in
  * `steps` ([{ts, amount}], the first the fix's own ts and first amount; stored only from two on). The steps add up to
  * the fix's first amount (`was`, else `amount`). The array is never changed in place, only replaced, so Undo's shallow
- * copies stay exact; an older Tally ignores it and shows one ordinary fix.
+ * copies stay exact; an older SimpleCapital ignores it and shows one ordinary fix.
  */
 "use strict";
 
@@ -157,7 +157,7 @@ function fixFold(f, x, txns) {
   } else if (w != null && w === f.amount) delete f.was;
   f.steps = steps;
 }
-/* a fix that folds with the others of its account and day: one Tally saved, which has no note or one Tally wrote
+/* a fix that folds with the others of its account and day: one SimpleCapital saved, which has no note or one SimpleCapital wrote
    (autoNote). A one-sided "own transfer" row from version 1 keeps its note (the user's, or "Transfer (not tracked)"),
    so migrate() keeps it as its own row (state.js). */
 const fixFolds = t => t.type === "adjust" && (!t.note || autoNote(t.note));

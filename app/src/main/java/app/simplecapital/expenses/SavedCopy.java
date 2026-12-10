@@ -1,4 +1,4 @@
-package app.tally.expenses;
+package app.simplecapital.expenses;
 
 import android.content.Context;
 import android.os.SystemClock;
@@ -10,7 +10,7 @@ import java.nio.charset.StandardCharsets;
 /**
  * The shell's own copy of the page's saved data: files/saved.json, the save number on its first line and the JSON
  * after it. WebView writes localStorage to disk a few seconds after a change, so a save made just before Android ends
- * Tally (swiped away from Recents) could be missing from it. This copy is on disk moments after each save, and the
+ * SimpleCapital (swiped away from Recents) could be missing from it. This copy is on disk moments after each save, and the
  * page's start-up (state.js loadState) takes whichever copy has the higher save number.
  */
 final class SavedCopy {
@@ -50,7 +50,7 @@ final class SavedCopy {
                     }
                     write(f, s, j);
                 }
-            }, "tally-saved-copy").start();
+            }, "simplecapital-saved-copy").start();
         } catch (Throwable e) { // no thread to be had (out of memory): the next save tries again
             synchronized (LOCK) {
                 writing = false;

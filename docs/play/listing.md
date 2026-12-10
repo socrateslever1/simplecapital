@@ -1,6 +1,6 @@
 # Google Play store listing (copy and paste into Play Console → Grow → Store presence → Main store listing)
 
-**App name** (max 30): Tally: Pocket Money Notebook
+**App name** (max 30): SimpleCapital: Pocket Money Notebook
 
 **Short description** (max 80):
 One tap per expense. Every account, every currency. Private, offline, no ads.

@@ -153,7 +153,7 @@
   "data": {
     "saveFailed": {
       "title": "Speichern auf diesem Handy fehlgeschlagen",
-      "body": "Tallys Speicher auf diesem Handy ist voll oder blockiert, daher geht diese Änderung beim Schließen vielleicht verloren. Speichere jetzt eine Backup-Datei, um alles zu behalten."
+      "body": "SimpleCapitals Speicher auf diesem Handy ist voll oder blockiert, daher geht diese Änderung beim Schließen vielleicht verloren. Speichere jetzt eine Backup-Datei, um alles zu behalten."
     },
     "unreadable": {
       "title": "Deine gespeicherten Daten lassen sich nicht öffnen",
@@ -961,7 +961,7 @@
   "native": {
     "err": {
       "no_folder": "Es ist kein Ordner gewählt.",
-      "not_ready": "Tallys Kopie deiner Daten ist noch nicht bereit. Versuch es gleich noch mal.",
+      "not_ready": "SimpleCapitals Kopie deiner Daten ist noch nicht bereit. Versuch es gleich noch mal.",
       "nothing": "Es gibt noch nichts zu sichern.",
       "unwritable": "In den Ordner kann nicht geschrieben werden.",
       "write_failed": "Das Backup konnte nicht geschrieben werden.",

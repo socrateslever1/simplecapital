@@ -1,26 +1,26 @@
-package app.tally.expenses;
+package app.simplecapital.expenses;
 
 import android.app.KeyguardManager;
 import android.content.Context;
 import android.content.SharedPreferences;
 
 /**
- * App lock (docs/specs/app-lock.md): what Settings → Privacy → Lock Tally keeps, and when coming back locks. The lock
+ * App lock (docs/specs/app-lock.md): what Settings → Privacy → Lock SimpleCapital keeps, and when coming back locks. The lock
  * screen and Android's prompt are in MainActivity. Kept on this phone only (left out of Android's backup and device
  * transfer): a lock set on one phone means nothing on another.
  */
 final class AppLock {
-    static final String PREFS = "tally_lock";
-    /** The "Lock after" choices, in seconds away from Tally: right away, 1 minute, 5 minutes. */
+    static final String PREFS = "simplecapital_lock";
+    /** The "Lock after" choices, in seconds away from SimpleCapital: right away, 1 minute, 5 minutes. */
     static final int[] AFTER = {0, 60, 300};
-    /** Back from one of Tally's own screens (a file picker, a settings page) within this long: no lock. */
+    /** Back from one of SimpleCapital's own screens (a file picker, a settings page) within this long: no lock. */
     static final long OWN_TRIP_MS = 10 * 60 * 1000L;
 
     private AppLock() { }
 
     /**
-     * Whether coming back to Tally locks it. {@code unlocked}: unlocked once since Tally's process started (a fresh
-     * start always locks); {@code leftAt}: when Tally last left the screen (elapsed-realtime ms, -1 = not since
+     * Whether coming back to SimpleCapital locks it. {@code unlocked}: unlocked once since SimpleCapital's process started (a fresh
+     * start always locks); {@code leftAt}: when SimpleCapital last left the screen (elapsed-realtime ms, -1 = not since
      * unlocking); {@code afterSec}: the Lock after choice. The elapsed-realtime clock can't be moved by the person, and
      * never runs back within one process.
      */
@@ -64,7 +64,7 @@ final class AppLock {
     }
 
     /**
-     * The lock in force: switched on, on a phone with a screen lock. Once Tally sees that the phone's screen lock was
+     * The lock in force: switched on, on a phone with a screen lock. Once SimpleCapital sees that the phone's screen lock was
      * removed, the switch turns off (nobody is ever locked out of their own notebook): Settings shows it off, and
      * setting a screen lock again later doesn't bring the lock back by itself while the widget and notifications
      * show what they show with the lock off.

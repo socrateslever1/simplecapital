@@ -5,19 +5,19 @@
      next start) and half-written temporary files. -->
 <data-extraction-rules>
     <cloud-backup disableIfNoEncryptionCapabilities="true">
-        <exclude domain="sharedpref" path="tally_backup.xml" />
-        <exclude domain="sharedpref" path="tally_perms.xml" />
-        <exclude domain="sharedpref" path="tally_recent.xml" />
-        <exclude domain="sharedpref" path="tally_lock.xml" />
+        <exclude domain="sharedpref" path="simplecapital_backup.xml" />
+        <exclude domain="sharedpref" path="simplecapital_perms.xml" />
+        <exclude domain="sharedpref" path="simplecapital_recent.xml" />
+        <exclude domain="sharedpref" path="simplecapital_lock.xml" />
         <exclude domain="file" path="snapshot.json" />
         <exclude domain="file" path="snapshot.json.tmp" />
         <exclude domain="file" path="saved.json.tmp" />
     </cloud-backup>
     <device-transfer>
-        <exclude domain="sharedpref" path="tally_backup.xml" />
-        <exclude domain="sharedpref" path="tally_perms.xml" />
-        <exclude domain="sharedpref" path="tally_recent.xml" />
-        <exclude domain="sharedpref" path="tally_lock.xml" />
+        <exclude domain="sharedpref" path="simplecapital_backup.xml" />
+        <exclude domain="sharedpref" path="simplecapital_perms.xml" />
+        <exclude domain="sharedpref" path="simplecapital_recent.xml" />
+        <exclude domain="sharedpref" path="simplecapital_lock.xml" />
         <exclude domain="file" path="snapshot.json" />
         <exclude domain="file" path="snapshot.json.tmp" />
         <exclude domain="file" path="saved.json.tmp" />

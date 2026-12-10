@@ -6,7 +6,7 @@ The milestones that build this are in docs/roadmap.md. Where this spec and an ol
 
 ## 1. Why
 
-Tally was built on one pain point: keeping track of money should be as easy as a pocket notebook. People chose it
+SimpleCapital was built on one pain point: keeping track of money should be as easy as a pocket notebook. People chose it
 because it is "simple, offline and private" (#34) and because others "were too cumbersome" (#37). Its users' requests
 since 1.5.0 describe the workarounds they use today:
 - a "Reserved" account for a bill they already owe (#44);
@@ -26,7 +26,7 @@ The research found that no app combines these offline and by hand, and three gap
   by itself, and most apps split loans, bills and goals across screens);
 - credit-card bills with instalments, which no open-source app handles.
 
-A fourth is unique to Tally: taking a backdated entry out of a balance fix (§6).
+A fourth is unique to SimpleCapital: taking a backdated entry out of a balance fix (§6).
 
 ## 2. Goals, non-goals, anti-goals
 
@@ -41,7 +41,7 @@ A fourth is unique to Tally: taking a backdated entry out of a balance fix (§6)
 notebooks across phones (impossible without the internet; say so once in the README).
 
 **Anti-goals** (if any of these happen, the feature failed even if it works):
-- Tally writes or moves money by itself (auto-paid bills, guessed payday, guessed categories).
+- SimpleCapital writes or moves money by itself (auto-paid bills, guessed payday, guessed categories).
 - Limits feel like guilt: red on Home, alerts, "failed", streaks, scolding.
 - A lead figure nobody can check, or one that changes when nothing happened.
 - A pile of overdue copies, or a bill typed by hand still showing as due.
@@ -56,7 +56,7 @@ notebooks across phones (impossible without the internet; say so once in the REA
 | 2 Calm | no badges, no alerts for limits, one reminder per day for everything due, "over" in words |
 | 5 Say each thing once | groups replace date words in Plan; a card's bill is counted in its balance, never again |
 | 6 Nothing by colour alone | sign + word + colour: "−$45.00", "$9.50 over", "Overdue" pill |
-| 8 The person decides | ✓ is the person's tap; suggestions open a filled form; Tally asks before changing a fix |
+| 8 The person decides | ✓ is the person's tap; suggestions open a filled form; SimpleCapital asks before changing a fix |
 | 9 Undo and nothing lost | every tick-off, skip, limit change and fix change goes through Undo; past limits are kept |
 | 11 Everyone | any currency (one figure per currency), payday on any day, largest text checked on 360 px |
 
@@ -85,7 +85,7 @@ shows one sentence, one dashed example row ("Rent · Every month, on the 1st · 
 something**.
 
 ### 4.2 Ticking something off
-- **✓ = paid, in one tap (recommended).** Tally writes the entry exactly as planned, dated today. The bar says "Rent
+- **✓ = paid, in one tap (recommended).** SimpleCapital writes the entry exactly as planned, dated today. The bar says "Rent
   paid today · −$1,200.00 · Undo". The person chose the plan and pressed ✓, and Undo covers a mistake.
 - An **"about"** amount (a bill that changes, such as electricity) always opens the filled form instead, because the
   real figure is needed.
@@ -167,7 +167,7 @@ an open question: the entry form says Spent · Received, which reads oddly for m
 - It uses the existing reminders switch and time, so there is no new permission or prompt.
 
 ### 4.8 Suggestions from History (1.6.1)
-- Tally looks for a payee with the same amount, roughly the same day, in at least 3 of the last 4 months (or weeks,
+- SimpleCapital looks for a payee with the same amount, roughly the same day, in at least 3 of the last 4 months (or weeks,
   for weekly items). It shows at most one suggestion, at the end of Plan: "Oak Street Rentals · −$1,200.00 · every
   month, around the 9th · Add · No thanks".
 - **Add** opens the plan form filled in ("From your entries of May 10 and Jun 9"); nothing is saved until Save.
@@ -238,10 +238,10 @@ an open question: the entry form says Spent · Received, which reads oddly for m
 - Settings → Privacy: **Hide balances**. Every balance and total shows as "••••": Home's account chips and Total,
   Assets' and Liabilities' totals and rows, and Plan's figure and limits once they exist.
 - Entry amounts in History stay visible, because #54 asks about balances.
-- An **eye** in the top bar (Home, Assets, Liabilities, Plan) shows them until Tally leaves the screen. They are hidden
-  again every time Tally opens.
+- An **eye** in the top bar (Home, Assets, Liabilities, Plan) shows them until SimpleCapital leaves the screen. They are hidden
+  again every time SimpleCapital opens.
 - **Hiding is for a glance** (maintainer, beta feedback 2026-11-30): tapping an account, a loan or an asset opens its
-  own sheet with its figures shown; the screen behind stays hidden, and closing the sheet or leaving Tally hides them
+  own sheet with its figures shown; the screen behind stays hidden, and closing the sheet or leaving SimpleCapital hides them
   again. A sheet opened any other way (a notification, an entry) keeps hiding.
 - **Making room for the eye** (maintainer, Q13): while Hide balances is on, History and Settings move into a ⋮ menu
   at the bar's end, so the bar fits a 360 px phone at the largest text without cutting a word. With the setting off,
@@ -276,7 +276,7 @@ an open question: the entry form says Spent · Received, which reads oddly for m
   "Not found yet −$7.60" (or "Fully explained"); then the balance Before | After, left out when the fix moved nothing
   or balances are hidden. The entry's own opened row says "Part of the fix on Jun 14". The data stays readable by
   older versions:
-  - the fix's `amount` is lowered, so an older Tally shows the same balances;
+  - the fix's `amount` is lowered, so an older SimpleCapital shows the same balances;
   - the fix keeps its original amount in `was`;
   - the entry keeps a link to the fix (`fromFix`, the fix's id) and what it took (`fixAmt`). These are flat fields,
     so Undo's copies stay exact.
@@ -287,8 +287,8 @@ an open question: the entry form says Spent · Received, which reads oddly for m
   two on), so History shows one fix row whose receipt lists each save with its time ("Fixed at 14:06 −BDT 500.00"),
   then the entries taken out of it. A save that turns the fix to the other side of 0 ends its links (the balance is
   as typed); a step its entries had fully explained before then shows nothing in the receipt. migrate() folds older
-  notebooks' same-day fixes the same way, without changing a balance, but only fixes Tally saved (no note, or one
-  Tally wrote) and only with others archived alike: a version 1 one-sided transfer row keeps its note and stays its own
+  notebooks' same-day fixes the same way, without changing a balance, but only fixes SimpleCapital saved (no note, or one
+  SimpleCapital wrote) and only with others archived alike: a version 1 one-sided transfer row keeps its note and stays its own
   row; a save from before entries had a time is a step without one ("Fixed by"). Older versions ignore `steps` and see one ordinary fix; they also drop a link between an entry and a
   fix on the same day (1.5.2 linked only a fix on a later day), which changes no balance.
 - It is presented as the way to catch up after missing days: "Missed a few days? Fix the balance today and add the
@@ -310,7 +310,7 @@ A credit card lets you buy now and pay the bank later.
 - In some countries (Brazil above all), a purchase can be split into **instalments**: one part on each of the next
   bills, while the whole price is taken off the limit at once.
 
-In Tally the card stays a normal account. Its bills are never stored: they are worked out from the entries every time,
+In SimpleCapital the card stays a normal account. Its bills are never stored: they are worked out from the entries every time,
 as loans are (`loanInfo()`). Paying is a normal transfer the person saves.
 
 ### 7.2 What the person sees
@@ -420,7 +420,7 @@ and banks' pages; details are in the research report. These corrections replace 
 > it usually costs nothing extra. Paying part, even the minimum, leaves the rest owed, and the bank usually adds
 > interest. With instalments, the whole price comes off your limit, and one part goes on each coming bill. Cash taken
 > from a card usually costs a fee and interest from the first day. Your bank's bill is the final word: if a purchase
-> is on another bill there, move it in Tally.
+> is on another bill there, move it in SimpleCapital.
 
 **`cardBills()` tests** (besides §7.5's):
 - **Dates:** closing on the 29th–31st and the last day; across the year end; due the same month, the next or the one
@@ -534,7 +534,7 @@ the lead's calls, made to fit the principles above; the maintainer can overturn 
    - "Kept for your limits" is what's left in each limit's current period, shared out by days up to payday when the
      period runs past it. A yearly limit counts only its days up to payday, and a weekly one each week's share before
      payday.
-   - A category limit and an account limit can overlap, so per currency Tally subtracts the larger of the two sums
+   - A category limit and an account limit can overlap, so per currency SimpleCapital subtracts the larger of the two sums
      (category limits, or account limits), never both. The receipt says "the larger of your category and account
      limits".
 9. **Which payday.**
@@ -554,7 +554,7 @@ the lead's calls, made to fit the principles above; the maintainer can overturn 
 
 ## 11. Where to borrow from (steal like an artist, within the license)
 
-Tally is MIT. Code comes only from permissive sources, with their copyright line kept. From GPL apps, ideas only.
+SimpleCapital is MIT. Code comes only from permissive sources, with their copyright line kept. From GPL apps, ideas only.
 Before copying, check each source's license file in its repository at that moment.
 - **Actual Budget** (actualbudget/actual, MIT, JavaScript/TypeScript), the first place to look for Plan (1.6.0):
   - schedules, the date rules for "every N", "the last day" and "approximately";

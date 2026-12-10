@@ -1,7 +1,7 @@
 {
-  "name": "tally-e2e",
+  "name": "simplecapital-e2e",
   "private": true,
-  "description": "Checks for the Tally web app: end-to-end tests in headless Chromium, lint, type checking and formatting",
+  "description": "Checks for the SimpleCapital web app: end-to-end tests in headless Chromium, lint, type checking and formatting",
   "scripts": {
     "test": "node e2e/run.js",
     "media": "node media.js",

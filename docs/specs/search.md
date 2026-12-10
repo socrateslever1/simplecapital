@@ -32,7 +32,7 @@ Every typed word must be found in the entry (the same rule as today's search):
   Khmer, Myanmar), whose words are not separated by spaces, a word of two characters or more may match anywhere in the
   text, so compounds are found ("スタンド" finds "ガソリンスタンド"), while a single character must start a word, as
   `Intl.Segmenter` finds them in the phone's number and date locale (once per entry in the folded-text cache; Chrome
-  87+, Tally's WebView floor; where it is missing, a single character matches anywhere too). Latin and other scripts
+  87+, SimpleCapital's WebView floor; where it is missing, a single character matches anywhere too). Latin and other scripts
   with spaces: word starts only;
 - a number matches an amount: `45` means 45.00 to 45.99, `45.50` exactly that, read with the phone's separators
   (`evalAmt`, `NUMSEP`);
@@ -102,7 +102,7 @@ never drops it. A month's or a kind's name matches from three letters (the whole
 - **On this phone only**: kept by the native shell (`Android.recentGet` / `recentSet`, at most five texts of at most 100
   characters, checked in Java; the page keeps them in memory where the shell lacks the methods) in its own preferences
   file, left out of Android's backup and device transfer (`backup_rules.xml`, `data_extraction_rules.xml`), never in
-  saved data, Tally's backups, the shell's saved copy, CSV, the widget, notifications or logs. "Erase everything"
+  saved data, SimpleCapital's backups, the shell's saved copy, CSV, the widget, notifications or logs. "Erase everything"
   forgets them too.
 
 ## Retired

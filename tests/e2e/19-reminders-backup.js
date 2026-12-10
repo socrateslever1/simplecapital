@@ -59,19 +59,21 @@ const stub = () => {
     /* both answer later, through the page's hook, like the shell's own threads */
     backupNow(id) {
       rec("now");
-      setTimeout(() => window.tallyBackedUp(window.__cfg.nowErr || "", id));
+      setTimeout(() => window.simplecapitalBackedUp(window.__cfg.nowErr || "", id));
     },
     pickBackupFolder() {
       rec("pick");
     },
     readAutoBackup(id) {
       rec("readAuto");
-      setTimeout(() => window.tallyAutoBackup(window.__cfg.auto || { none: true, error: "No backup there." }, id));
+      setTimeout(() =>
+        window.simplecapitalAutoBackup(window.__cfg.auto || { none: true, error: "No backup there." }, id)
+      );
     },
     pickRestoreFile() {
       rec("pickRestore");
     },
-    /* the shell's "first time on this install" (tally_perms/intro), only when a test asks for it */
+    /* the shell's "first time on this install" (simplecapital_perms/intro), only when a test asks for it */
     permsIntro() {
       if (!window.__cfg.intro || localStorage.getItem("__intro")) return false;
       localStorage.setItem("__intro", "1");
@@ -98,10 +100,10 @@ const stub = () => {
   let page = await newPage();
   const act = (a, v) => page.click(v === undefined ? `[data-act="${a}"]` : `[data-act="${a}"][data-v="${v}"]`);
   const settle = (ms = 150) => page.waitForTimeout(ms);
-  const state = () => page.evaluate(() => JSON.parse(localStorage.getItem("tally:v1")));
+  const state = () => page.evaluate(() => JSON.parse(localStorage.getItem("simplecapital:v1")));
   const calls = k => page.evaluate(k => window.__calls.filter(c => c[0] === k), k);
   const seed = async o => {
-    await page.evaluate(s => localStorage.setItem("tally:v1", s), JSON.stringify(o));
+    await page.evaluate(s => localStorage.setItem("simplecapital:v1", s), JSON.stringify(o));
     await page.reload();
     await settle();
   };
@@ -180,7 +182,7 @@ const stub = () => {
   ok(!(await card()), "Balance check off: no card");
   await page.evaluate(() => {
     S.settings.remind.check = true;
-    window.tallyResume(); // coming back to the app: Home follows without another tap
+    window.simplecapitalResume(); // coming back to the app: Home follows without another tap
   });
   await settle();
   ok(await card(), "on return, once due, the card appears");
@@ -319,22 +321,22 @@ const stub = () => {
 
   // ---- 3. notifications open the right place
   await seed(base());
-  await page.evaluate(() => window.tallyOpen("check"));
+  await page.evaluate(() => window.simplecapitalOpen("check"));
   await settle();
   ok(
     (await page.evaluate(() => V.screen === "home" && V.period === "day")) && (await page.isVisible("#app .check")),
     "the balance check opens today's check on Home"
   );
-  await page.evaluate(() => window.tallyOpen("loan:L1"));
+  await page.evaluate(() => window.simplecapitalOpen("loan:L1"));
   await settle();
   ok(await page.isVisible('#sheet [data-act="loan-pay"]'), "a due reminder opens that lending's page");
-  await page.evaluate(() => window.tallyOpen("loan:L1:pay"));
+  await page.evaluate(() => window.simplecapitalOpen("loan:L1:pay"));
   await settle();
   ok((await page.evaluate(() => document.activeElement.id)) === "f-amt", "Record payment opens the payment form");
-  await page.evaluate(() => window.tallyOpen("loan:gone"));
+  await page.evaluate(() => window.simplecapitalOpen("loan:gone"));
   await settle();
   ok(await page.isVisible('#sheet [data-act="loan-pay"]'), "a reminder for a deleted loan changes nothing");
-  await page.evaluate(() => window.tallyOpen("backup"));
+  await page.evaluate(() => window.simplecapitalOpen("backup"));
   await settle();
   ok(
     (await page.evaluate(() => V.screen)) === "settings" && !(await page.evaluate(() => $("#sheet").innerHTML)),
@@ -392,7 +394,7 @@ const stub = () => {
   // the card follows a permission answer at once, without leaving Settings
   await page.evaluate(() => {
     window.__cfg.health.notif = true;
-    window.tallyPerms();
+    window.simplecapitalPerms();
   });
   await settle();
   ok(
@@ -435,12 +437,12 @@ const stub = () => {
     (await calls("pick")).length === 1 && !(await state()).settings.backup.on,
     "turning it on the first time asks for a folder"
   );
-  await page.evaluate(() => window.tallyFolder(null));
+  await page.evaluate(() => window.simplecapitalFolder(null));
   ok(!(await state()).settings.backup.on, "cancelled: stays off");
   await page.evaluate(() => {
-    window.__cfg.status = { folder: "Documents/Tally", usable: true, last: 0, error: "" };
+    window.__cfg.status = { folder: "Documents/SimpleCapital", usable: true, last: 0, error: "" };
     window.__calls = [];
-    window.tallyFolder("");
+    window.simplecapitalFolder("");
   });
   await settle();
   S = await state();
@@ -459,7 +461,9 @@ const stub = () => {
   });
   const bkText = await page.textContent("#bk");
   ok(
-    bkText.includes("Documents/Tally") && bkText.includes("Last backup: Today") && bkText.includes("Tally backup.json"),
+    bkText.includes("Documents/SimpleCapital") &&
+      bkText.includes("Last backup: Today") &&
+      bkText.includes("SimpleCapital backup.json"),
     "shows the file, its folder and the last backup: " + bkText
   );
   await page.evaluate(() => document.getElementById("bk").scrollIntoView({ block: "center" }));
@@ -494,7 +498,7 @@ const stub = () => {
   ok((await page.textContent("#snack")).includes("can't be found"), "a failed backup says why");
   await page.evaluate(() => {
     window.__cfg.status = {
-      folder: "Documents/Tally",
+      folder: "Documents/SimpleCapital",
       usable: true,
       last: 0,
       error: "The backup folder can't be found.",
@@ -542,7 +546,7 @@ const stub = () => {
   ok((await calls("data")).length === 0, "off: nothing is mirrored");
   // back on: the remembered folder is reused (no new pick), and it's only scheduled
   await page.evaluate(() => {
-    window.__cfg.status = { folder: "Documents/Tally", usable: true, last: Date.now(), error: "" };
+    window.__cfg.status = { folder: "Documents/SimpleCapital", usable: true, last: Date.now(), error: "" };
     window.__cfg.nowErr = "";
     window.__calls = [];
   });
@@ -557,11 +561,11 @@ const stub = () => {
       (await state()).settings.backup.on,
     "switched back on: same folder, no picker, no immediate backup, data handed over"
   );
-  ok((await page.textContent("#bk")).includes("Documents/Tally"), "and it shows that folder");
+  ok((await page.textContent("#bk")).includes("Documents/SimpleCapital"), "and it shows that folder");
   // the folder's permission is gone (e.g. revoked): then it asks again
   await act("bk-auto");
   await page.evaluate(() => {
-    window.__cfg.status = { folder: "Documents/Tally", usable: false, last: 0, error: "" };
+    window.__cfg.status = { folder: "Documents/SimpleCapital", usable: false, last: 0, error: "" };
     window.__calls = [];
   });
   await act("bk-auto");
@@ -612,7 +616,7 @@ const stub = () => {
   full.accounts[0].name = "Restored bank";
   await seed(Object.assign(base(), { settings: { cur: "CAD", backup: { on: true, time: "23:00" } } }));
   await page.evaluate(
-    t => (window.__cfg.auto = { text: t, when: Date.now(), folder: "Documents/Tally" }),
+    t => (window.__cfg.auto = { text: t, when: Date.now(), folder: "Documents/SimpleCapital" }),
     JSON.stringify(full)
   );
   await act("go", "settings");
@@ -626,7 +630,9 @@ const stub = () => {
     "the intro says there's a daily copy"
   );
   // Delete all data, then restore from the auto backup file
-  await page.evaluate(() => (window.__cfg.status = { folder: "Documents/Tally", usable: true, last: Date.now() }));
+  await page.evaluate(
+    () => (window.__cfg.status = { folder: "Documents/SimpleCapital", usable: true, last: Date.now() })
+  );
   // Back up now fails (e.g. the folder is gone): a file is offered instead before the final question
   await page.evaluate(() => {
     window.__cfg.nowErr = "The backup folder can't be found.";
@@ -642,7 +648,7 @@ const stub = () => {
       !(await page.evaluate(() => $("#pop").innerHTML)),
     "a failed Back up now falls back to saving a file (Android's save dialog)"
   );
-  await page.evaluate(() => window.tallySaved(true));
+  await page.evaluate(() => window.simplecapitalSaved(true));
   await settle();
   ok((await page.textContent("#pop")).includes("Delete all data?"), "saved: then the final Yes / No");
   await page.click("#pop .cd-out");
@@ -668,7 +674,7 @@ const stub = () => {
   await settle();
   const dlg = await page.textContent("#pop");
   ok(
-    dlg.includes("Restore Tally backup.json?") &&
+    dlg.includes("Restore SimpleCapital backup.json?") &&
       dlg.includes("2 accounts and 1 entry") &&
       /saved [A-Z][a-z]{2}, [A-Z][a-z]{2} \d+, \d\d:\d\d/.test(dlg) && // a date inside the sentence, not "Today"
       dlg.includes("Choose another file"),
@@ -689,19 +695,19 @@ const stub = () => {
   // the picked file's text comes back from the shell
   const other = base();
   other.accounts = [bank];
-  await page.evaluate(t => window.tallyRestore(t, null), JSON.stringify(other));
+  await page.evaluate(t => window.simplecapitalRestore(t, null), JSON.stringify(other));
   await settle();
   ok((await page.textContent("#pop")).includes("Restore this backup?"), "a picked file asks first");
   await page.click("#pop .cd-keep");
   await settle();
   ok((await state()).accounts.length === 1, "and restores it");
-  await page.evaluate(() => window.tallyRestore(null, null));
+  await page.evaluate(() => window.simplecapitalRestore(null, null));
   await settle();
   ok(!(await page.evaluate(() => $("#pop").innerHTML)), "cancelled picker: nothing happens");
-  await page.evaluate(() => window.tallyRestore(null, "Couldn't read that file"));
+  await page.evaluate(() => window.simplecapitalRestore(null, "Couldn't read that file"));
   ok((await page.textContent("#snack")).includes("Couldn't read that file"), "an unreadable file says so");
-  await page.evaluate(() => window.tallyRestore('{"hello":1}', null));
-  ok((await page.textContent("#snack")).includes("isn't a Tally backup"), "a file that isn't a backup says so");
+  await page.evaluate(() => window.simplecapitalRestore('{"hello":1}', null));
+  ok((await page.textContent("#snack")).includes("isn't a SimpleCapital backup"), "a file that isn't a backup says so");
   // auto backup file missing: straight to the picker
   await page.evaluate(() => {
     window.__cfg.auto = { error: "There's no file" };
@@ -752,7 +758,7 @@ const stub = () => {
   ok(JSON.stringify((await calls("openSetting")).map(c => c[1])) === '["battery"]', "Allow opens just that one");
   await page.evaluate(() => {
     Object.assign(window.__cfg.health, { battery: true, exact: true }); // Android: allowlisted → exact alarms allowed
-    window.tallyPerms();
+    window.simplecapitalPerms();
   });
   await settle();
   ok(
@@ -785,7 +791,7 @@ const stub = () => {
   await page.goto(appUrl);
   await page.evaluate(() => {
     localStorage.removeItem("__intro");
-    localStorage.setItem("tally:v1", "{broken");
+    localStorage.setItem("simplecapital:v1", "{broken");
   });
   await page.reload();
   await settle();
@@ -827,7 +833,7 @@ const stub = () => {
   await page.evaluate(() => {
     S.settings.backupAsk = addDays(today(), -8);
     save();
-    window.tallyResume();
+    window.simplecapitalResume();
   });
   ok((await page.textContent("#pop")).includes("Keep your data safe?"), "a week later: again (on return, too)");
   await act("pd-close");
@@ -847,7 +853,7 @@ const stub = () => {
   await page.click("#pop .cd-keep"); // OK
   await settle();
   ok((await calls("save")).length === 1 && (await calls("save"))[0][1] === "json", "OK saves a backup file");
-  await page.evaluate(() => window.tallySaved(true));
+  await page.evaluate(() => window.simplecapitalSaved(true));
   await settle();
   ok(
     (await page.textContent("#pop")).includes("Delete all data?") &&
@@ -887,14 +893,14 @@ const stub = () => {
     window.__calls = [];
     S.accounts[0].name = "Paused bank";
     save();
-    window.tallyPause();
+    window.simplecapitalPause();
   });
-  ok((await calls("data")).length === 1, "tallyPause hands over the waiting data at once");
+  ok((await calls("data")).length === 1, "simplecapitalPause hands over the waiting data at once");
   ok(
-    (await calls("data"))[0][1] === (await page.evaluate(() => localStorage.getItem("tally:v1"))),
+    (await calls("data"))[0][1] === (await page.evaluate(() => localStorage.getItem("simplecapital:v1"))),
     "the backup gets exactly the text that was saved"
   );
-  await page.evaluate(() => window.tallyPause());
+  await page.evaluate(() => window.simplecapitalPause());
   await settle(1000);
   ok((await calls("data")).length === 1, "and nothing more when nothing is waiting");
 
@@ -956,7 +962,7 @@ const stub = () => {
     await settle(350);
   };
   const FOUND = [
-    "This folder already has a Tally backup",
+    "This folder already has a SimpleCapital backup",
     "Restore it on this phone, or overwrite it with this phone's data?",
   ];
 
@@ -1058,8 +1064,8 @@ const stub = () => {
   // a backup that can't be read: Choose another folder / Overwrite (asks again) / Cancel
   await folder('{"v":6,"accounts":[{"id":"a"');
   await shape(
-    "Tally can't read the backup in this folder",
-    "It may be damaged, or made by a newer version of Tally.",
+    "SimpleCapital can't read the backup in this folder",
+    "It may be damaged, or made by a newer version of SimpleCapital.",
     [
       ["cd-main", "Choose another folder"],
       ["cd-destroy", "Overwrite"],
@@ -1099,7 +1105,7 @@ const stub = () => {
 
   // restoring a file: with the auto backup's file, Restore / Choose another file / Cancel; a picked file, Cancel | Restore
   await page.evaluate(t => {
-    window.__cfg.status = { folder: "Documents/Tally", usable: true, last: Date.now() };
+    window.__cfg.status = { folder: "Documents/SimpleCapital", usable: true, last: Date.now() };
     window.__cfg.auto = { text: t, when: Date.now() };
     S.settings.backup.on = true;
   }, goodFile);
@@ -1108,7 +1114,7 @@ const stub = () => {
   const rd = await cdShape();
   ok(
     rd &&
-      rd.title === "Restore Tally backup.json?" &&
+      rd.title === "Restore SimpleCapital backup.json?" &&
       /^This phone's data will be replaced by the backup's: 1 account and 0 entries, saved .+\.$/.test(rd.text) &&
       JSON.stringify(rd.btns) ===
         JSON.stringify([
@@ -1122,7 +1128,7 @@ const stub = () => {
   );
   await cd("alt");
   ok((await popEmpty()) && (await calls("pickRestore")).length >= 1, "Choose another file opens the file picker");
-  await page.evaluate(t => window.tallyRestore(t, null), goodFile);
+  await page.evaluate(t => window.simplecapitalRestore(t, null), goodFile);
   await settle();
   await shape(
     "Restore this backup?",
@@ -1136,7 +1142,7 @@ const stub = () => {
   );
   await cd("out");
   ok((await popEmpty()) && (await state()).accounts.length === 2, "Cancel restores nothing");
-  await page.evaluate(t => window.tallyRestore(t, null), goodFile);
+  await page.evaluate(t => window.simplecapitalRestore(t, null), goodFile);
   await settle();
   await cd("keep");
   await settle();
@@ -1231,7 +1237,7 @@ const stub = () => {
   await settle();
   await cd("keep");
   ok((await calls("save")).length === 1, "Save backup saves a file first");
-  await page.evaluate(() => window.tallySaved(true));
+  await page.evaluate(() => window.simplecapitalSaved(true));
   await settle();
   await shape(
     "Delete all data?",

@@ -1,4 +1,4 @@
-package app.tally.expenses;
+package app.simplecapital.expenses;
 
 import android.app.LocaleManager;
 import android.content.Context;
@@ -11,9 +11,9 @@ import android.os.LocaleList;
 import java.util.Locale;
 
 /**
- * Tally's two locales, read the same way by the page (Bridge.getLocale) and by notifications:
+ * SimpleCapital's two locales, read the same way by the page (Bridge.getLocale) and by notifications:
  * <ul>
- * <li>{@link #ui}: the language of Tally's words. It is whichever translation Android picked for the app from the
+ * <li>{@link #ui}: the language of SimpleCapital's words. It is whichever translation Android picked for the app from the
  * phone's languages (or the app's own language, Android 13+), named by the {@code lang} string each values folder
  * carries (values/lang.xml, values-es/lang.xml, …).</li>
  * <li>{@link #fmt}: how numbers, dates and times are written: the phone's first language with its regional
@@ -35,7 +35,7 @@ final class Lang {
             try {
                 LocaleManager lm = ctx.getSystemService(LocaleManager.class);
                 LocaleList app = lm == null ? null : lm.getApplicationLocales();
-                // Tally's own language, written the phone's way: the phone's locale when it's the same language and
+                // SimpleCapital's own language, written the phone's way: the phone's locale when it's the same language and
                 // script (a Mexican phone set to Español keeps 1,234.50, regional preferences included), else that
                 // language with the phone's region (a German phone set to English writes en-DE's 1.234,50)
                 if (app != null && !app.isEmpty()) {
@@ -63,12 +63,12 @@ final class Lang {
      */
     static void syncIfChanged(Context ctx) {
         String now = ui(ctx) + "|" + fmt(ctx).toLanguageTag();
-        SharedPreferences p = ctx.getSharedPreferences("tally_lang", Context.MODE_PRIVATE);
+        SharedPreferences p = ctx.getSharedPreferences("simplecapital_lang", Context.MODE_PRIVATE);
         if (now.equals(p.getString("was", null))) return;
         p.edit().putString("was", now).apply();
         ReminderReceiver.channels(ctx);
         ReminderReceiver.refreshShown(ctx);
         BackupReceiver.refreshNotice(ctx);
-        TallyWidget.refresh(ctx);
+        SimpleCapitalWidget.refresh(ctx);
     }
 }

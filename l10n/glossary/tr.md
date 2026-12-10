@@ -1,11 +1,11 @@
 # Türkçe (tr)
 
-**Status: draft.** Written for Tally 1.4.2 without a native speaker; it awaits a native speaker's review (the
+**Status: draft.** Written for SimpleCapital 1.4.2 without a native speaker; it awaits a native speaker's review (the
 notes at the end list what to check first).
 
 ## Tone and address
 
-Tally speaks to the user with the informal “sen” (*ekle*, *seç*, *harcadın*, *borcun var*), as everyday Turkish apps
+SimpleCapital speaks to the user with the informal “sen” (*ekle*, *seç*, *harcadın*, *borcun var*), as everyday Turkish apps
 do (wallet and banking apps and the phone's own settings use it). It fits a personal pocket notebook: friendly, short and calm. Questions to the user are mostly written as polite
 passives (*Bu hesap silinsin mi?*), the usual Turkish way to ask for a confirmation without sounding stiff.
 

@@ -260,7 +260,7 @@ function homeView() {
       '</button><button class="btn" data-act="acc-form">' +
       ic("add") +
       TH("welcome.addFirst") +
-      '</button><div class="gap"></div><button class="btn tonal" data-act="sb-login">Conectar ao CapitalFlow</button></div>'
+      '</button><div class="gap"></div><button class="btn tonal" data-act="sb-login">Entrar no CapitalFlow</button><button class="btn text" data-act="sb-signup">Criar conta</button><button class="btn text" data-act="local-mode">Usar sem criar conta</button></div>'
     );
   }
   const b = balances(),
@@ -329,9 +329,7 @@ function homeView() {
         TH("account.add") +
         "</button>";
     } else if (stab === "cards") {
-      side += cardAccs.length
-        ? zoneList("cards", cardAccs.map(a => accRow(a, b)).join(""))
-        : '<div class="empty">Nenhum cartão sincronizado.</div>';
+      side += cardsBlock(cardAccs, b);
     } else if (stab === "lend") {
       side += loanSection("lend", T("assets.owedToYou"), T("assets.owedHint"), T("assets.lendBtn"));
     } else if (stab === "borrow") {
@@ -898,6 +896,103 @@ function loanSection(kind, title, none, add) {
   }
   return h;
 }
+function cardsBlock(cardAccs, b) {
+  if (!cardAccs.length) return '<div class="empty">Nenhum cartão sincronizado.</div>';
+  const mode = V.cardSub || "faturas",
+    meta = sbLoadCardMeta(),
+    cur0 = (cardAccs[0] && cardAccs[0].currency) || S.settings.cur || "BRL",
+    infoOf = a => {
+      const m = meta[a.id],
+        curBill = m ? m.current : Math.max(0, -(b[a.id] || 0));
+      return {
+        limit: m ? m.limit : 0,
+        current: curBill,
+        future: m ? m.future : 0,
+        committed: m ? m.committed : curBill,
+        available: m ? m.available : 0,
+      };
+    },
+    totCur = rnd(cardAccs.reduce((s, a) => s + infoOf(a).current, 0)),
+    totAvail = rnd(cardAccs.reduce((s, a) => s + infoOf(a).available, 0)),
+    totComm = rnd(cardAccs.reduce((s, a) => s + infoOf(a).committed, 0)),
+    totLim = rnd(cardAccs.reduce((s, a) => s + infoOf(a).limit, 0)),
+    subs = [
+      ["faturas", "Faturas"],
+      ["credito", "Crédito"],
+      ["futuro", "Comprometido"],
+    ];
+  const sumLabel =
+    mode === "credito"
+      ? "Crédito disponível · Limite " + hideFig(money(totLim, cur0))
+      : mode === "futuro"
+        ? "Total comprometido (atual + futuras)"
+        : "Faturas em aberto (mês atual)";
+  const sumVal =
+    mode === "credito"
+      ? hideFig(money(totAvail, cur0))
+      : mode === "futuro"
+        ? hideFig(money(-totComm, cur0))
+        : hideFig(money(-totCur, cur0));
+  const rows = cardAccs
+    .map(a => {
+      const m = infoOf(a);
+      let sub = "",
+        val = 0,
+        bar = "";
+      if (mode === "credito") {
+        const pct = m.limit > 0 ? Math.min(100, Math.round((m.committed / m.limit) * 100)) : 0;
+        sub = "Limite " + hideFig(money(m.limit, a.currency)) + " · Usado " + pct + "%";
+        val = m.available;
+        bar = '<div class="cbar"><span style="width:' + pct + '%"></span></div>';
+      } else if (mode === "futuro") {
+        sub = "Atual " + hideFig(money(m.current, a.currency)) + " · Futuras " + hideFig(money(m.future, a.currency));
+        val = -m.committed;
+      } else {
+        sub = m.limit > 0 ? "Fatura atual · Disp. " + hideFig(money(m.available, a.currency)) : "Fatura atual";
+        val = -m.current;
+      }
+      return (
+        '<button class="tx stk" data-act="acc-open" data-v="' +
+        a.id +
+        '">' +
+        emblem(accEmb(a), "em") +
+        '<span class="mid"><div class="d" dir="auto">' +
+        esc(a.name) +
+        '</div><div class="s">' +
+        esc(sub) +
+        "</div>" +
+        bar +
+        '</span><span class="a' +
+        (mode === "credito" && val > 0 ? " cpos" : "") +
+        '">' +
+        figHTML(money(val, a.currency)) +
+        "</span></button>"
+      );
+    })
+    .join("");
+  return (
+    '<div class="sidetabs" role="tablist">' +
+    subs
+      .map(
+        ([k, lbl]) =>
+          '<button class="stab" role="tab" data-act="card-sub" data-v="' +
+          k +
+          '" aria-selected="' +
+          (mode === k) +
+          '">' +
+          esc(lbl) +
+          "</button>"
+      )
+      .join("") +
+    "</div>" +
+    '<div class="cardsub-sum"><span>' +
+    esc(sumLabel) +
+    "</span><b>" +
+    esc(sumVal) +
+    "</b></div>" +
+    zoneList("cards", rows)
+  );
+}
 function liabsView() {
   const b = balances();
   const accs = activeAccounts().filter(a => a.type !== "card"),
@@ -948,9 +1043,7 @@ function liabsView() {
     dropBox("arch", T("assets.dropArchive"), icArchive()) +
     (arch.length && V.showArchived ? zoneList("arch", arch.map(a => accRow(a, b)).join("")) + dragTip() : "");
   let right = '<div class="sumcard soft"><div class="t">' + TH("liabs.owe") + "</div>" + curLines(owed) + "</div>";
-  if (cards.length)
-    right +=
-      '<div class="sec">' + TH("liabs.cards") + "</div>" + zoneList("cards", cards.map(a => accRow(a, b)).join(""));
+  if (cards.length) right += '<div class="sec">' + TH("liabs.cards") + "</div>" + cardsBlock(cards, b);
   right += loanSection("borrow", T("liabs.loans"), T("liabs.loansHint"), T("liabs.borrowBtn"));
   right +=
     '<div class="sec">' +
@@ -1719,7 +1812,7 @@ function settingsView() {
     TH(key) +
     '"></button></div>';
   const swRow = (act, key, hint, on) => '<div class="list">' + swLine(act, key, hint, on) + "</div>";
-  /* one card: Lock Tally and its Lock after (bridge.js, LOCK; only where the shell has it), then Hide balances
+  /* one card: Lock SimpleCapital and its Lock after (bridge.js, LOCK; only where the shell has it), then Hide balances
      (core.js, hidden()): two switches, each usable alone (docs/specs/app-lock.md) */
   h +=
     sec(TH("privacy.title")) +
@@ -1870,16 +1963,16 @@ function settingsView() {
     (ver ? " · " + TH("settings.version", { version: ver }) : "") +
     "<br>" +
     TH("settings.by", { name: { html: '<a href="https://github.com/IamAndelib">IamAndelib</a>' } }) +
-    '<br><a href="https://github.com/IamAndelib/Tally-android">' +
+    '<br><a href="https://github.com/socrateslever1/simplecapital">' +
     TH("settings.source") +
     "</a></p>";
   return '<div class="hpin">' + subBar(T("settings.title")) + "</div>" + h + "</div>";
 }
-/* where "Buy me a coffee" (Settings → About) leads: Tally's Ko-fi page, opened in the browser (MainActivity sends web
-   links there), so Tally itself stays offline; the repository's Sponsor button (.github/FUNDING.yml) leads there too */
+/* where "Buy me a coffee" (Settings → About) leads: SimpleCapital's Ko-fi page, opened in the browser (MainActivity sends web
+   links there), so SimpleCapital itself stays offline; the repository's Sponsor button (.github/FUNDING.yml) leads there too */
 const DONATE_URL = "https://ko-fi.com/iamandelib";
-/* Settings → Region → Language, where Android has a language setting for each app (13+): the language Tally shows,
-   and the way to Android's screen to change it. Elsewhere Tally simply follows the phone's language. */
+/* Settings → Region → Language, where Android has a language setting for each app (13+): the language SimpleCapital shows,
+   and the way to Android's screen to change it. Elsewhere SimpleCapital simply follows the phone's language. */
 function langRow() {
   let on = false;
   try {
@@ -1899,7 +1992,7 @@ function langRow() {
   );
 }
 /* Settings → Reminders: the permissions Android was denied, one row each with Allow (only while a reminder or the
-   daily backup is on). A row goes as soon as its permission is allowed (tallyPerms / resume re-render). */
+   daily backup is on). A row goes as soon as its permission is allowed (simplecapitalPerms / resume re-render). */
 function healthCard() {
   const r = S.settings.remind,
     hh = (r.daily || r.check || r.dues || S.settings.backup.on) && reminderHealth();

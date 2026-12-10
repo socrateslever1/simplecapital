@@ -1,11 +1,11 @@
 # Português (Brasil): term choices
 
-**Status: draft.** Written for Tally 1.4.2 without a native speaker; it awaits a native speaker's review (the
+**Status: draft.** Written for SimpleCapital 1.4.2 without a native speaker; it awaits a native speaker's review (the
 notes at the end list what to check first).
 
 ## Tone and address
 
-Tally speaks to the user as **“você”**, in Brazilian Portuguese, the way well-made everyday apps in Brazil do
+SimpleCapital speaks to the user as **“você”**, in Brazilian Portuguese, the way well-made everyday apps in Brazil do
 (Nubank, Google, Android itself): friendly, direct, short sentences, no “o senhor”, no “tu”. Verbs are in the
 imperative of “você” (“Toque”, “Escolha”, “Digite”). Words follow Android’s own pt-BR wording where it exists
 (“Salvar”, “Excluir”, “Configurações”, “Alarmes e lembretes”, “arquivo”, “celular”).
@@ -46,7 +46,7 @@ The same text is shown in Portugal, so slang that only works in Brazil is avoide
 
 ## Notes for reviewers
 
-- **Loan direction.** Portuguese “empréstimo” works both ways, so Tally keeps the two apart with two nouns:
+- **Loan direction.** Portuguese “empréstimo” works both ways, so SimpleCapital keeps the two apart with two nouns:
   **empréstimo** is always money the user lent (they owe the user), **dívida** is always money the user borrowed
   (the user owes it). Every loan and lending text was written with that split; please check it holds.
 - **Gender.** “dívida” is feminine and “empréstimo” masculine, but some texts are shared by both kinds. Those use

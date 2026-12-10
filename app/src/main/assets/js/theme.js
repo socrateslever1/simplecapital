@@ -149,7 +149,7 @@ function applyTheme() {
     if (window.Android && Android.setBars) Android.setBars(bg, dark);
   } catch (e) {}
 }
-/* the phone's light/dark mode or wallpaper palette changed (window.tallyTheme, from MainActivity) */
+/* the phone's light/dark mode or wallpaper palette changed (window.simplecapitalTheme, from MainActivity) */
 function onSystemTheme(p) {
   try {
     SYS = typeof p === "string" ? JSON.parse(p) : p;

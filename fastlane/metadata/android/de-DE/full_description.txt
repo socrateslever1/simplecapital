@@ -1,4 +1,4 @@
-Tally ist wie ein Notizbuch für dein Geld, das in die Hosentasche passt. Jeden Morgen stehen deine Kontostände oben
+SimpleCapital ist wie ein Notizbuch für dein Geld, das in die Hosentasche passt. Jeden Morgen stehen deine Kontostände oben
 auf der Seite, über den Tag notierst du Ausgaben mit einem Tipp, und alles wird auf morgen übertragen.
 
 EIN TIPP PRO AUSGABE
@@ -14,7 +14,7 @@ Schieb Geld zwischen deinen eigenen Konten hin und her, auch zwischen Währungen
 Geldautomat oder Auszahlung; sie zählt als Ausgabe.
 
 KONTOSTAND IN SEKUNDEN KORRIGIEREN
-Wenn ein Konto nicht zu dem passt, was du wirklich hast, gib den echten Betrag ein, und Tally bucht den Unterschied.
+Wenn ein Konto nicht zu dem passt, was du wirklich hast, gib den echten Betrag ein, und SimpleCapital bucht den Unterschied.
 
 GELIEHEN UND VERLIEHEN
 Behalte im Blick, was du dir geliehen oder an andere verliehen hast: mehrere Beträge pro Person, Fälligkeiten,
@@ -35,9 +35,9 @@ Kein Benutzerkonto, keine Werbung, kein Tracking, kein Internet nötig. Alles wi
 Sichere jederzeit in eine Datei, stell sie auf einem neuen Handy wieder her oder exportiere alle Einträge als CSV.
 
 IN DEINER SPRACHE
-English, Español, Português (Brasil), Français, Deutsch, Русский, 简体中文, Bahasa Indonesia und Türkçe: Tally folgt
+English, Español, Português (Brasil), Français, Deutsch, Русский, 简体中文, Bahasa Indonesia und Türkçe: SimpleCapital folgt
 der Sprache deines Handys und schreibt Zahlen, Daten und Beträge so, wie dein Handy es tut.
 
 Passt sich an die Material-You-Farben deines Handys an, hell und dunkel.
 
-Open Source (MIT): https://github.com/IamAndelib/Tally-android
+Open Source (MIT): https://github.com/socrateslever1/simplecapital

@@ -2,4 +2,4 @@
 - New daily balance check reminder.
 - Each reminder at your own time, on time, with a scroll-wheel time picker.
 - Settings shows what could hold reminders back, with a fix for each.
-- Security: the app only loads its own files, Android backups of Tally are encrypted-only, and the lock screen shows no amounts.
+- Security: the app only loads its own files, Android backups of SimpleCapital are encrypted-only, and the lock screen shows no amounts.

@@ -495,7 +495,7 @@ const ok = (c, m) => {
       const c = await browser.newContext({ viewport: { width: 393, height: 852 }, locale });
       await c.addInitScript(s => {
         window.Android = { getColors: () => null, setBars() {} };
-        if (!localStorage.getItem("tally:v1")) localStorage.setItem("tally:v1", s);
+        if (!localStorage.getItem("simplecapital:v1")) localStorage.setItem("simplecapital:v1", s);
       }, JSON.stringify(demo));
       const p = await c.newPage();
       p.on("pageerror", e => errors.push(e.message));
