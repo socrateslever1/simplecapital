@@ -10,8 +10,14 @@ const SB_ANON_KEY =
 const SB_LS = "sc_supabase_session";
 const SB_CLIENTS_LS = "sc_cf_clients";
 const SB_CARDS_META_LS = "sc_cf_cards_meta";
+const SB_IP_HANDLE_LS = "sc_cf_infinitepay_handle";
+const SB_PARCELAS_LS = "sc_cf_parcelas";
+const SB_OUTBOX_LS = "sc_cf_offline_outbox";
 
 let sbBusy = false;
+let sbSyncTimer = null;
+let sbAutoSyncBound = false;
+let sbOutboxBusy = false;
 
 function sbLoadSession() {
   try {
@@ -28,6 +34,184 @@ function sbSaveSession(sess) {
     else localStorage.removeItem(SB_LS);
   } catch (e) {
     /* ignore storage errors */
+  }
+}
+
+/* Logout is a device wipe: the next login starts from a fresh CapitalFlow snapshot. */
+function sbClearLocalData() {
+  S = blank();
+  [SB_CLIENTS_LS, SB_CARDS_META_LS, SB_IP_HANDLE_LS, SB_PARCELAS_LS, SB_OUTBOX_LS, LS, "sc_use_local"].forEach(key => {
+    try {
+      localStorage.removeItem(key);
+    } catch (e) {
+      /* ignore storage errors */
+    }
+  });
+  save();
+}
+
+function sbLoadOutbox() {
+  try {
+    const raw = localStorage.getItem(SB_OUTBOX_LS);
+    const list = raw ? JSON.parse(raw) : [];
+    return Array.isArray(list) ? list : [];
+  } catch (e) {
+    return [];
+  }
+}
+
+function sbSaveOutbox(list) {
+  try {
+    if (list.length) localStorage.setItem(SB_OUTBOX_LS, JSON.stringify(list));
+    else localStorage.removeItem(SB_OUTBOX_LS);
+  } catch (e) {
+    /* ignore storage errors */
+  }
+}
+
+function sbQueueItem(t) {
+  if (!t || !t.id || String(t.id).startsWith("cf-") || t.type === "loan") return null;
+  const type =
+    t.type === "transfer" ? "TRANSFER" : t.type === "income" ? "INCOME" : t.type === "expense" ? "EXPENSE" : "";
+  if (!type || !(Number(t.amount) > 0)) return null;
+  const account = String(t.account || "");
+  const to = String(t.to || "");
+  const desc = String(t.note || (type === "INCOME" ? "Receita" : type === "TRANSFER" ? "Transferência" : "Despesa"))
+    .trim()
+    .slice(0, 240);
+  const category = typeof catName === "function" ? String(catName(t.cat) || "Outros").slice(0, 100) : "Outros";
+  if (type === "TRANSFER") {
+    if (!account.startsWith("cf-acc-") || !to.startsWith("cf-acc-")) return null;
+    return {
+      id: t.id,
+      requestId: sbUuid(),
+      kind: "operation",
+      type,
+      fromAccount: account.slice(7),
+      toAccount: to.slice(7),
+      amount: rnd(Number(t.amount)),
+      description: desc || "Transferência",
+      category,
+      date: t.date || today(),
+    };
+  }
+  if (type === "INCOME" && account.startsWith("cf-acc-")) {
+    return {
+      id: t.id,
+      requestId: sbUuid(),
+      kind: "operation",
+      type,
+      fromAccount: null,
+      toAccount: account.slice(7),
+      amount: rnd(Number(t.amount)),
+      description: desc || "Receita",
+      category,
+      date: t.date || today(),
+    };
+  }
+  if (type === "EXPENSE" && account.startsWith("cf-acc-")) {
+    return {
+      id: t.id,
+      requestId: sbUuid(),
+      kind: "operation",
+      type,
+      fromAccount: account.slice(7),
+      toAccount: null,
+      amount: rnd(Number(t.amount)),
+      description: desc || "Despesa",
+      category,
+      date: t.date || today(),
+    };
+  }
+  if (type === "EXPENSE" && account.startsWith("cf-card-")) {
+    return {
+      id: t.id,
+      requestId: sbUuid(),
+      kind: "expense",
+      cardId: account.slice(8),
+      amount: rnd(Number(t.amount)),
+      description: desc || "Despesa no cartão",
+      category,
+      date: t.date || today(),
+    };
+  }
+  return null;
+}
+
+function sbQueueLocalChanges() {
+  if (!sbIsConnected()) return;
+  const outbox = sbLoadOutbox();
+  const known = new Set(outbox.map(item => item.id));
+  (S.txns || []).forEach(t => {
+    if (known.has(t.id)) return;
+    const item = sbQueueItem(t);
+    if (item) {
+      outbox.push(item);
+      known.add(item.id);
+    }
+  });
+  sbSaveOutbox(outbox);
+  if (outbox.length && !sbOutboxBusy) setTimeout(() => sbFlushOfflineQueue({ silent: true }), 0);
+}
+
+async function sbFlushOfflineQueue(opts) {
+  if (sbOutboxBusy || !sbIsConnected()) return;
+  const silent = !!(opts && opts.silent);
+  let outbox = sbLoadOutbox();
+  if (!outbox.length) return;
+  sbOutboxBusy = true;
+  try {
+    const sess = await sbEnsureSession();
+    const remaining = [];
+    for (const item of outbox) {
+      try {
+        if (item.kind === "expense") {
+          await sbRpc(
+            "personal_wallet_create_expense",
+            {
+              p_description: item.description,
+              p_amount: item.amount,
+              p_category: item.category,
+              p_expense_date: item.date,
+              p_due_date: null,
+              p_account_id: null,
+              p_card_id: item.cardId,
+              p_status: "PENDING",
+              p_installment_count: 1,
+              p_recurrence: null,
+              p_notes: null,
+              p_request_id: item.requestId,
+            },
+            sess.access_token
+          );
+        } else {
+          await sbRpc(
+            "personal_wallet_record_account_operation",
+            {
+              p_type: item.type,
+              p_from_account: item.fromAccount,
+              p_to_account: item.toAccount,
+              p_amount: item.amount,
+              p_description: item.description,
+              p_category: item.category,
+              p_operation_date: item.date,
+              p_request_id: item.requestId,
+            },
+            sess.access_token
+          );
+        }
+      } catch (e) {
+        remaining.push(item);
+        console.warn("[SimpleCapital][Supabase] offline outbox", e && e.message ? e.message : e);
+      }
+    }
+    outbox = remaining;
+    sbSaveOutbox(outbox);
+    if (!silent && !outbox.length) snack(T("capitalflow.offlineSynced"));
+  } catch (e) {
+    console.warn("[SimpleCapital][Supabase] offline sync", e && e.message ? e.message : e);
+  } finally {
+    sbOutboxBusy = false;
   }
 }
 
@@ -65,6 +249,56 @@ function sbLoadCardMeta() {
   }
 }
 
+function sbSaveIpHandle(h) {
+  try {
+    const clean = String(h || "")
+      .trim()
+      .replace(/^[@$]+/, "");
+    if (clean) localStorage.setItem(SB_IP_HANDLE_LS, clean);
+  } catch (e) {
+    /* ignore */
+  }
+}
+
+function sbLoadIpHandle() {
+  try {
+    return localStorage.getItem(SB_IP_HANDLE_LS) || "";
+  } catch (e) {
+    return "";
+  }
+}
+
+function sbSaveParcelas(list) {
+  try {
+    const slim = (list || [])
+      .filter(p => p && p.id && p.loan_id && String(p.status || "").toUpperCase() !== "PAID")
+      .map(p => ({
+        id: p.id,
+        loan_id: p.loan_id,
+        n: Number(p.numero_parcela || 1),
+        due: sbIsoDate(p.due_date || p.data_vencimento),
+        amt: rnd(Number(p.amount || p.valor_parcela || 0)),
+        pRem: rnd(Number(p.principal_remaining ?? p.scheduled_principal ?? 0)),
+        iRem: rnd(Number(p.interest_remaining ?? p.scheduled_interest ?? 0)),
+        late: rnd(Number(p.late_fee_accrued || 0)),
+        st: String(p.status || "PENDING"),
+      }));
+    localStorage.setItem(SB_PARCELAS_LS, JSON.stringify(slim));
+  } catch (e) {
+    /* ignore */
+  }
+}
+
+function sbLoadParcelas(cfLoanUuid) {
+  try {
+    const raw = localStorage.getItem(SB_PARCELAS_LS);
+    const list = raw ? JSON.parse(raw) : [];
+    return list.filter(p => p.loan_id === cfLoanUuid).sort((a, b) => a.n - b.n);
+  } catch (e) {
+    return [];
+  }
+}
+
 function sbHeaders(token) {
   const h = {
     apikey: SB_ANON_KEY,
@@ -82,7 +316,7 @@ async function sbSignIn(email, password) {
   });
   const data = await res.json().catch(() => ({}));
   if (!res.ok || !data.access_token) {
-    throw new Error(data.error_description || data.msg || data.message || "Falha ao entrar no Supabase.");
+    throw new Error(data.error_description || data.msg || data.message || T("capitalflow.loginError"));
   }
   const sess = {
     access_token: data.access_token,
@@ -95,6 +329,7 @@ async function sbSignIn(email, password) {
     lastSync: null,
   };
   sbSaveSession(sess);
+  localStorage.removeItem("sc_use_local");
   return sess;
 }
 
@@ -117,6 +352,7 @@ async function sbEnsureSession() {
   if (sess.expires_at && sess.expires_at > nowSec + 60) return sess;
   if (!sess.refresh_token) {
     sbSaveSession(null);
+    sbClearLocalData();
     throw new Error("Sessão expirada. Entre novamente.");
   }
   const res = await fetch(SB_URL + "/auth/v1/token?grant_type=refresh_token", {
@@ -127,6 +363,7 @@ async function sbEnsureSession() {
   const data = await res.json().catch(() => ({}));
   if (!res.ok || !data.access_token) {
     sbSaveSession(null);
+    sbClearLocalData();
     throw new Error("Sessão expirada. Entre novamente.");
   }
   const next = {
@@ -141,8 +378,10 @@ async function sbEnsureSession() {
 }
 
 async function sbSignOut() {
+  if (typeof confirm === "function" && !confirm(T("capitalflow.logoutQ"))) return;
   const sess = sbLoadSession();
   sbSaveSession(null);
+  sbClearLocalData();
   if (sess && sess.access_token) {
     try {
       await fetch(SB_URL + "/auth/v1/logout", {
@@ -154,7 +393,7 @@ async function sbSignOut() {
     }
   }
   render();
-  snack("Desconectado do CapitalFlow.");
+  snack(T("capitalflow.loggedOut"));
 }
 
 async function sbRest(table, query, token) {
@@ -164,7 +403,7 @@ async function sbRest(table, query, token) {
   });
   if (!res.ok) {
     const err = await res.json().catch(() => ({}));
-    throw new Error(err.message || "Erro ao ler " + table + " (HTTP " + res.status + ")");
+    throw new Error(err.message || T("capitalflow.readError", { table }));
   }
   return res.json();
 }
@@ -177,9 +416,7 @@ async function sbRpc(name, params, token) {
   });
   const data = await res.json().catch(() => null);
   if (!res.ok) {
-    throw new Error(
-      (data && (data.message || data.details || data.hint)) || "Erro RPC " + name + " (HTTP " + res.status + ")"
-    );
+    throw new Error((data && (data.message || data.details || data.hint)) || T("capitalflow.rpcError"));
   }
   return data;
 }
@@ -527,11 +764,11 @@ async function sbSubmitContract() {
   const dailyInt = Number(($("#cf-daily") && $("#cf-daily").value) || d.dailyInt || 0);
   const originRaw = ($("#cf-origin") && $("#cf-origin").value) || d.originVal || "DEFAULT:";
   if (!name) {
-    snack("Informe ou selecione o devedor.");
+    snack(T("capitalflow.contractDebtor"));
     return;
   }
   if (!(principal > 0)) {
-    snack("Informe um valor principal maior que zero.");
+    snack(T("capitalflow.contractAmount"));
     return;
   }
   sbBusy = true;
@@ -598,14 +835,14 @@ async function sbSubmitContract() {
     closeSheet();
     sbBusy = false;
     await sbPullWallet({ silent: true });
-    snack("Contrato emitido no CapitalFlow (" + name + " · " + money(sch.totalToReceive, "BRL") + ").");
+    snack(T("capitalflow.contractCreated", { name, amount: money(sch.totalToReceive, "BRL") }));
   } catch (e) {
     sbBusy = false;
     if (btn) {
       btn.disabled = false;
       btn.textContent = "Emitir Contrato";
     }
-    snack(String((e && e.message) || e || "Erro ao emitir contrato."));
+    snack(String((e && e.message) || e || T("capitalflow.contractError")));
   }
 }
 
@@ -694,6 +931,7 @@ async function sbPullWallet(opts) {
       contratos,
       parcelas,
       rawPayables,
+      ipCfgRows,
     ] = await Promise.all([
       safeRest(
         "personal_wallet_reset_archives",
@@ -708,7 +946,12 @@ async function sbPullWallet(opts) {
       safeRest("contratos", "select=*&order=created_at.desc&limit=500"),
       safeRest("parcelas", "select=*&limit=2000"),
       safeRest("personal_wallet_payables", "select=*&order=due_date.asc&limit=500"),
+      safeRest("perfis_config_infinitepay", "select=infinitepay_handle&limit=1"),
     ]);
+
+    if (Array.isArray(ipCfgRows) && ipCfgRows[0] && ipCfgRows[0].infinitepay_handle) {
+      sbSaveIpHandle(ipCfgRows[0].infinitepay_handle);
+    }
 
     const walletReset = Array.isArray(resetRows) && resetRows.length ? resetRows[0] : null;
     const accounts = sbFilterReset(rawAccounts, walletReset, "accounts").filter(a => !a.archived_at);
@@ -724,6 +967,7 @@ async function sbPullWallet(opts) {
 
     if (!S.settings.cur) S.settings.cur = "BRL";
     sbSaveClients(clients || []);
+    sbSaveParcelas(parcelas || []);
 
     const accColors = ["#082F6B", "#0E7490", "#059669", "#2563EB", "#7C3AED", "#D97706"];
     const cardColors = ["#0F172A", "#4F46E5", "#BE123C", "#0D9488"];
@@ -1055,7 +1299,7 @@ async function sbPullWallet(opts) {
           " empr."
       );
   } catch (e) {
-    if (!silent) snack(String((e && e.message) || e || "Erro ao sincronizar com CapitalFlow."));
+    if (!silent) snack(String((e && e.message) || e || T("capitalflow.syncError")));
   } finally {
     sbBusy = false;
     render();
@@ -1063,8 +1307,351 @@ async function sbPullWallet(opts) {
 }
 
 function sbAutoSync() {
-  const sess = sbLoadSession();
-  if (sess && sess.access_token) sbPullWallet({ silent: true });
+  const sync = () => {
+    if (document.visibilityState === "hidden") return;
+    const sess = sbLoadSession();
+    if (sess && sess.access_token) {
+      sbFlushOfflineQueue({ silent: true })
+        .then(() => sbPullWallet({ silent: true }))
+        .catch(e => console.warn("[SimpleCapital][Supabase] automatic sync", e && e.message ? e.message : e));
+    }
+  };
+
+  if (sbSyncTimer) clearInterval(sbSyncTimer);
+  if (!sbAutoSyncBound) {
+    document.addEventListener("visibilitychange", sync);
+    window.addEventListener("focus", sync);
+    sbAutoSyncBound = true;
+  }
+  sync();
+  sbSyncTimer = setInterval(sync, 5 * 60 * 1000);
+}
+
+let DONATE_AMT = 10;
+let DONATE_CUSTOM = false;
+
+function sbOpenDonateSheet() {
+  DONATE_AMT = 10;
+  DONATE_CUSTOM = false;
+  const handle = sbLoadIpHandle();
+  const presets = [5, 10, 20];
+  showSheet(
+    "#sheet",
+    "sheet",
+    "sheet-bg",
+    "close",
+    "Apoiar o SimpleCapital",
+    '<p class="muted small" style="margin:0 0 12px">Escolha um valor para apoiar o desenvolvimento do SimpleCapital com checkout seguro pela InfinitePay.</p>' +
+      '<div class="sidetabs" id="dn-opts">' +
+      presets
+        .map(
+          v =>
+            '<button type="button" class="stab" data-act="dn-pick" data-v="' +
+            v +
+            '" aria-selected="' +
+            (!DONATE_CUSTOM && DONATE_AMT === v) +
+            '">R$ ' +
+            v +
+            "</button>"
+        )
+        .join("") +
+      '<button type="button" class="stab" data-act="dn-pick" data-v="custom" aria-selected="false">Personalizado</button></div>' +
+      '<div class="field" id="dn-custom-wrap" hidden><label for="dn-val">Outro valor (R$)</label><input id="dn-val" type="number" step="0.01" min="1" placeholder="25,00"></div>' +
+      '<div class="field"><label for="dn-handle">InfiniteTag (InfinitePay)</label><input id="dn-handle" type="text" placeholder="suatag" value="' +
+      esc(handle) +
+      '"></div>' +
+      '<div id="dn-sum" class="cardsub-sum"><span>Doação via InfinitePay</span><b>' +
+      esc(money(DONATE_AMT, "BRL")) +
+      "</b></div>" +
+      '<div class="gap"></div>' +
+      '<button class="btn" id="dn-go" data-act="dn-submit">Pagar com InfinitePay</button>'
+  );
+}
+
+function sbPickDonate(v) {
+  const wrap = $("#dn-custom-wrap");
+  if (v === "custom") {
+    DONATE_CUSTOM = true;
+    if (wrap) wrap.hidden = false;
+    const inp = $("#dn-val");
+    if (inp) inp.focus();
+  } else {
+    DONATE_CUSTOM = false;
+    DONATE_AMT = Number(v) || 10;
+    if (wrap) wrap.hidden = true;
+  }
+  const opts = $("#dn-opts");
+  if (opts)
+    opts.querySelectorAll("[data-act='dn-pick']").forEach(btn => {
+      btn.setAttribute("aria-selected", String(btn.getAttribute("data-v") === String(v)));
+    });
+  sbUpdateDonateSum();
+}
+
+function sbUpdateDonateSum() {
+  const amt = DONATE_CUSTOM ? rnd(Number(($("#dn-val") && $("#dn-val").value) || 0)) : DONATE_AMT;
+  const el = $("#dn-sum");
+  if (el) el.innerHTML = "<span>Doação via InfinitePay</span><b>" + esc(money(amt > 0 ? amt : 0, "BRL")) + "</b>";
+}
+
+async function sbSubmitDonate() {
+  const amt = DONATE_CUSTOM ? rnd(Number(($("#dn-val") && $("#dn-val").value) || 0)) : DONATE_AMT;
+  const handle = String(($("#dn-handle") && $("#dn-handle").value) || sbLoadIpHandle() || "")
+    .trim()
+    .replace(/^[@$]+/, "");
+  if (!(amt >= 1)) {
+    snack(T("capitalflow.donationMin"));
+    return;
+  }
+  if (!handle) {
+    snack(T("capitalflow.donationHandle"));
+    return;
+  }
+  sbSaveIpHandle(handle);
+  const btn = $("#dn-go");
+  if (btn) {
+    btn.disabled = true;
+    btn.textContent = "Gerando link InfinitePay...";
+  }
+  const cents = Math.round(amt * 100);
+  const orderNsu = "sc-doacao-" + Date.now();
+  const redirectUrl = typeof location !== "undefined" ? location.href : "";
+  const webhookUrl = SB_URL + "/functions/v1/infinitepay-webhook";
+  const items = [{ quantity: 1, price: cents, description: "Apoio SimpleCapital" }];
+  let checkoutUrl = "";
+  try {
+    const res = await fetch("https://api.checkout.infinitepay.io/links", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ handle, order_nsu: orderNsu, redirect_url: redirectUrl, webhook_url: webhookUrl, items }),
+    });
+    const data = await res.json().catch(() => null);
+    if (res.ok && data && data.url) checkoutUrl = String(data.url);
+  } catch (e) {
+    /* fallback to direct InfinitePay checkout URL if CORS blocks API */
+  }
+  if (!checkoutUrl) {
+    const q = new URLSearchParams({
+      items: JSON.stringify(items.map(i => ({ name: i.description, price: i.price, quantity: i.quantity }))),
+      order_nsu: orderNsu,
+      redirect_url: redirectUrl,
+    });
+    checkoutUrl = "https://checkout.infinitepay.io/" + encodeURIComponent(handle) + "?" + q.toString();
+  }
+  if (btn) {
+    btn.disabled = false;
+    btn.textContent = "Pagar com InfinitePay";
+  }
+  closeSheet();
+  window.open(checkoutUrl, "_blank", "noopener");
+  snack(T("capitalflow.checkoutOpened", { amount: money(amt, "BRL") }));
+}
+
+let CF_RECV = null;
+
+function sbReceiveInstallmentChips(list, selected) {
+  if (!list.length)
+    return '<div class="chips cf-recv-chips"><span class="muted">Nenhuma parcela pendente encontrada</span></div>';
+  return (
+    '<div class="chips cf-recv-chips" role="group" aria-label="Parcela">' +
+    list
+      .map(p => {
+        const rem = rnd(p.pRem + p.iRem + p.late) || p.amt;
+        return (
+          '<button class="chip cf-recv-installment" data-act="cf-recv-inst" data-v="' +
+          esc(p.id) +
+          '" aria-pressed="' +
+          (p.id === selected) +
+          '"><span class="chn">Parcela ' +
+          p.n +
+          " · Venc. " +
+          esc(dayLabel(p.due)) +
+          " · " +
+          esc(money(rem, "BRL")) +
+          "</span></button>"
+        );
+      })
+      .join("") +
+    "</div>"
+  );
+}
+
+function sbReceiveDestinationChips(list, selected) {
+  const choices = list.filter(a => a.type !== "card" && String(a.id).startsWith("cf-acc-"));
+  return (
+    '<div class="chips cf-recv-chips" role="group" aria-label="Conta de destino">' +
+    '<button class="chip" data-act="cf-recv-dest" data-v="" aria-pressed="' +
+    !selected +
+    '"><span class="chn">Padrão do CapitalFlow</span></button>' +
+    choices
+      .map(
+        a =>
+          '<button class="chip lead acchip" data-act="cf-recv-dest" data-v="' +
+          esc(a.id.slice("cf-acc-".length)) +
+          '" aria-pressed="' +
+          (a.id.slice("cf-acc-".length) === selected) +
+          '"' +
+          accVar(a) +
+          ">" +
+          chipEmb(accEmb(a)) +
+          '<span class="chn" dir="auto">' +
+          esc(a.name) +
+          "</span></button>"
+      )
+      .join("") +
+    "</div>"
+  );
+}
+
+function sbOpenReceiveSheet(loanId) {
+  const l = loan(loanId);
+  if (!l) return;
+  if (!String(loanId).startsWith("cf-loan-") || !sbIsConnected()) {
+    loanOpen(loanId);
+    return;
+  }
+  const cfLoanId = String(loanId).slice("cf-loan-".length);
+  const plist = sbLoadParcelas(cfLoanId);
+  const info = loanInfo(l);
+  const first = plist[0] || null;
+  const defAmt = first ? rnd(first.pRem + first.iRem + first.late) || first.amt : info.left;
+  CF_RECV = {
+    requestId: sbUuid(),
+    loanId,
+    cfLoanId,
+    person: loanWho(l),
+    plist,
+    instId: first ? first.id : "",
+    amount: defAmt > 0 ? String(defAmt) : "",
+    date: today(),
+    destAcc: "",
+  };
+  showSheet(
+    "#sheet",
+    "sheet",
+    "sheet-bg",
+    "close",
+    "Receber · " + CF_RECV.person,
+    '<div class="lbl cf-recv-label">Parcela</div>' +
+      sbReceiveInstallmentChips(plist, CF_RECV.instId) +
+      '<div class="cfrow2"><div class="field"><label for="rc-amt">Valor recebido (R$)</label><input id="rc-amt" type="number" step="0.01" min="0.01" value="' +
+      esc(CF_RECV.amount) +
+      '"></div><div class="field"><label for="rc-date">Data</label><input id="rc-date" type="date" value="' +
+      esc(CF_RECV.date) +
+      '"></div></div>' +
+      '<div class="lbl cf-recv-label">Conta de destino <span>(opcional)</span></div>' +
+      sbReceiveDestinationChips(activeAccounts(), CF_RECV.destAcc) +
+      '<div class="gap"></div>' +
+      '<button class="btn" id="rc-go" data-act="cf-recv-submit"' +
+      (plist.length ? "" : " disabled") +
+      ">Confirmar recebimento</button>"
+  );
+}
+
+function sbOnRecvChange(id, val) {
+  if (!CF_RECV) return;
+  if (id === "rc-inst") {
+    CF_RECV.instId = val;
+    const p = CF_RECV.plist.find(x => x.id === val);
+    if (p) {
+      const rem = rnd(p.pRem + p.iRem + p.late) || p.amt;
+      CF_RECV.amount = String(rem);
+      if ($("#rc-amt")) $("#rc-amt").value = CF_RECV.amount;
+    }
+  } else if (id === "rc-amt") CF_RECV.amount = val;
+  else if (id === "rc-date") CF_RECV.date = val;
+  else if (id === "rc-dest") CF_RECV.destAcc = val;
+}
+
+function sbPickReceiveInstallment(id) {
+  sbOnRecvChange("rc-inst", id);
+  document
+    .querySelectorAll('[data-act="cf-recv-inst"]')
+    .forEach(b => b.setAttribute("aria-pressed", String(b.getAttribute("data-v") === id)));
+}
+
+function sbPickReceiveDestination(id) {
+  if (!CF_RECV) return;
+  CF_RECV.destAcc = id || "";
+  document
+    .querySelectorAll('[data-act="cf-recv-dest"]')
+    .forEach(b => b.setAttribute("aria-pressed", String(b.getAttribute("data-v") === (id || ""))));
+}
+
+async function sbSubmitReceive() {
+  if (sbBusy || !CF_RECV) return;
+  const r = CF_RECV;
+  const instId = r.instId;
+  const paid = rnd(Number(($("#rc-amt") && $("#rc-amt").value) || r.amount || 0));
+  const payDate = ($("#rc-date") && $("#rc-date").value) || r.date || today();
+  const destAcc = r.destAcc || "";
+  if (!instId) {
+    snack(T("capitalflow.installmentPick"));
+    return;
+  }
+  if (!(paid > 0)) {
+    snack(T("capitalflow.positiveAmount"));
+    return;
+  }
+  const p = r.plist.find(x => x.id === instId) || { pRem: paid, iRem: 0, late: 0 };
+  let rem = paid;
+  const latePaid = rnd(Math.min(rem, p.late || 0));
+  rem = rnd(rem - latePaid);
+  const intPaid = rnd(Math.min(rem, p.iRem || 0));
+  rem = rnd(rem - intPaid);
+  const prinPaid = rnd(rem);
+
+  sbBusy = true;
+  const btn = $("#rc-go");
+  if (btn) {
+    btn.disabled = true;
+    btn.textContent = "Recebendo...";
+  }
+  try {
+    const sess = await sbEnsureSession();
+    const token = sess.access_token;
+    const pid = await sbProfileId(token, sess);
+    const opId = (sess.user && sess.user.id) || pid;
+    if (destAcc) {
+      await sbRpc(
+        "personal_wallet_set_receipt_destination",
+        {
+          p_idempotency_key: r.requestId,
+          p_loan_id: r.cfLoanId,
+          p_account_id: destAcc,
+          p_destination_source_id: null,
+        },
+        token
+      ).catch(() => null);
+    }
+    await sbRpc(
+      "process_payment_atomic_v2",
+      {
+        p_idempotency_key: r.requestId,
+        p_installment_id: instId,
+        p_interest_amount: intPaid,
+        p_late_fee_amount: latePaid,
+        p_loan_id: r.cfLoanId,
+        p_operator_id: opId,
+        p_payment_date: payDate,
+        p_principal_amount: prinPaid,
+        p_profile_id: pid,
+      },
+      token
+    );
+    CF_RECV = null;
+    closeSheet();
+    sbBusy = false;
+    await sbPullWallet({ silent: true });
+    snack(T("capitalflow.receiptCreated", { amount: money(paid, "BRL") }));
+  } catch (e) {
+    sbBusy = false;
+    if (btn) {
+      btn.disabled = false;
+      btn.textContent = "Confirmar recebimento";
+    }
+    snack(String((e && e.message) || e || T("capitalflow.receiptError")));
+  }
 }
 
 let SB_AUTH_MODE = "login";
@@ -1104,7 +1691,7 @@ async function sbSubmitLogin() {
   const email = ($("#sb-email") && $("#sb-email").value) || "";
   const pass = ($("#sb-pass") && $("#sb-pass").value) || "";
   if (!email.trim() || !pass) {
-    snack("Informe e-mail e senha.");
+    snack(T("capitalflow.emailPassword"));
     return;
   }
   sbBusy = true;
@@ -1112,7 +1699,7 @@ async function sbSubmitLogin() {
     const result = SB_AUTH_MODE === "signup" ? await sbSignUp(email, pass) : await sbSignIn(email, pass);
     if (result && result.confirmation) {
       sbBusy = false;
-      snack("Conta criada. Confirme seu e-mail e depois entre.");
+      snack(T("capitalflow.accountCreated"));
       SB_AUTH_MODE = "login";
       sbOpenSheet("login");
       return;
@@ -1122,7 +1709,11 @@ async function sbSubmitLogin() {
     await sbPullWallet();
   } catch (e) {
     sbBusy = false;
-    snack(String((e && e.message) || e || (SB_AUTH_MODE === "signup" ? "Falha ao criar a conta." : "Falha no login.")));
+    snack(
+      String(
+        (e && e.message) || e || T(SB_AUTH_MODE === "signup" ? "capitalflow.signupError" : "capitalflow.loginError")
+      )
+    );
   }
 }
 
@@ -1141,14 +1732,9 @@ function sbSettingsHtml() {
         '<p class="muted small" style="margin:0 0 12px">' +
         (when
           ? "Última sincronização: " + esc(when) + (nClients ? " · " + nClients + " clientes em cache" : "")
-          : "Pronto para sincronizar contas, cartões, clientes e empréstimos.") +
+          : "Sincronização automática ativa para contas, cartões, clientes e empréstimos.") +
         "</p>" +
         '<div class="row">' +
-        '<button class="btn" data-act="sb-sync"' +
-        (sbBusy ? " disabled" : "") +
-        ">" +
-        (sbBusy ? "Sincronizando..." : "Sincronizar agora") +
-        "</button>" +
         '<button class="btn tonal" data-act="sb-logout"' +
         (sbBusy ? " disabled" : "") +
         ">Desconectar</button>" +

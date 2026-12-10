@@ -20,7 +20,7 @@ const calcBtn = (id, label, cls = "calcbtn") =>
   '" aria-expanded="false">' +
   CALC_ICON +
   "</button>";
-const CALC_KEYS = ["7", "8", "9", "÷", "4", "5", "6", "×", "1", "2", "3", "−", "⌫", "0", ".", "+"];
+const CALC_KEYS = ["7", "8", "9", "%", "4", "5", "6", "÷", "1", "2", "3", "×", "⌫", "0", ".", "−", "=", "+"];
 /* the keypad; its top bar shows the live result (after the field's name while a card is open: calcMirrorSync) and the
    button back to the system keyboard */
 const calcPanelHtml = id =>
@@ -38,7 +38,7 @@ const calcPanelHtml = id =>
   CALC_KEYS.map(
     k =>
       '<button type="button" class="' +
-      (k === "⌫" ? "del" : /[+−×÷]/.test(k) ? "op" : "") +
+      (k === "⌫" ? "del" : k === "=" ? "equals" : /[+−×÷%]/.test(k) ? "op" : "") +
       '" data-act="calc-key" data-v="' +
       esc(k) +
       '"' +
@@ -107,7 +107,7 @@ function calcEval(expr) {
     .split(NUMSEP.dec)
     .join(".")
     .replace(/−/g, "-")
-    .match(/\d+\.?\d*|\.\d+|[+\-×÷]/g);
+    .match(/\d+\.?\d*|\.\d+|[+\-×÷%]/g);
   if (!m || !m.length) return null;
   let i = 0,
     sign = 1;
@@ -117,28 +117,38 @@ function calcEval(expr) {
   } else if (m[i] === "+") {
     i++;
   }
-  if (i >= m.length || !/^[\d.]/.test(m[i])) return null;
-  let val = parseFloat(m[i]);
-  if (isNaN(val)) return null;
-  i++;
+  const readNumber = () => {
+    if (i >= m.length || !/^[\d.]/.test(m[i])) return null;
+    const n = parseFloat(m[i++]);
+    if (isNaN(n)) return null;
+    const isPercent = m[i] === "%";
+    if (m[i] === "%") {
+      i++;
+    }
+    return { value: isPercent ? n / 100 : n, percent: isPercent };
+  };
+  const first = readNumber();
+  if (first == null) return null;
+  let val = first.value;
   const terms = [];
   while (i < m.length) {
     const op = m[i];
+    if (!/[+\-×÷]/.test(op)) return null;
+    i++;
+    const next = readNumber();
+    if (next == null) return null;
+    let n = next.value;
+    if (next.percent && (op === "+" || op === "-")) n = val * n;
     if (op === "×" || op === "÷") {
-      const n = parseFloat(m[i + 1]);
-      if (isNaN(n)) return null;
       if (op === "÷") {
         if (!n) return null;
         val /= n;
       } else val *= n;
-      i += 2;
     } else if (op === "+" || op === "-") {
       terms.push(sign * val);
       sign = op === "-" ? -1 : 1;
-      val = parseFloat(m[i + 1]);
-      if (isNaN(val)) return null;
-      i += 2;
-    } else return null;
+      val = n;
+    }
   }
   terms.push(sign * val);
   const tot = terms.reduce((a, b) => a + b, 0);
@@ -179,7 +189,7 @@ function calcMirrorSync(id) {
   calcCaretIntoView(mirror);
   const res = $("#cr-" + id);
   if (res) {
-    const v = /[+−×÷]/.test(CALC.expr.slice(1)) ? calcEval(CALC.expr) : null,
+    const v = /[+−×÷%]/.test(CALC.expr.slice(1)) ? calcEval(CALC.expr) : null,
       eq = v == null ? "" : "= " + v.toLocaleString(LOC.fmt, { maximumFractionDigits: 3 }),
       name = calcName(CALC.inp);
     /* while a card is open the bar names its field, the result right after the name (under it when they don't fit) */
@@ -372,10 +382,19 @@ function calcKey(k) {
   const before = CALC.expr.slice(0, CALC.pos),
     after = CALC.expr.slice(CALC.pos),
     OP = /[+−×÷]/;
-  if (k === "⌫") {
+  if (k === "=") {
+    const result = calcEval(CALC.expr);
+    if (result == null) return;
+    CALC.expr = String(result).replace(".", NUMSEP.dec);
+    CALC.pos = CALC.expr.length;
+  } else if (k === "⌫") {
     if (!before) return;
     CALC.expr = before.slice(0, -1) + after;
     CALC.pos--;
+  } else if (k === "%") {
+    if (!before || !/\d/.test(before.slice(-1)) || before.slice(-1) === "%") return;
+    CALC.expr = before + k + after;
+    CALC.pos++;
   } else if (OP.test(k)) {
     if (!CALC.expr && hintFill(CALC.inp, k)) return; // the sum starts from the field's hint
     if (!before && k !== "−") return;

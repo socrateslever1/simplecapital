@@ -240,7 +240,7 @@ function loanRow(l, i = loanInfo(l)) {
         : T("loan.noDue")
       : T(lend ? "loan.lentOn" : "loan.borrowedOn", { date }),
     sub = accTag(acc(l.account)) + " · " + esc(when);
-  return (
+  const rowBtn =
     '<button class="tx stk' +
     (FX.row === l.id ? " flash" : "") +
     '" data-act="loan-open" data-v="' +
@@ -260,7 +260,14 @@ function loanRow(l, i = loanInfo(l)) {
     i.st +
     '">' +
     esc(stLabel(l, i.st)) +
-    "</span></small></span></button>"
+    "</span></small></span></button>";
+  if (!lend || !i.open) return rowBtn;
+  return (
+    '<div class="loanrow">' +
+    rowBtn +
+    '<button type="button" class="recvbtn" data-act="cf-recv-open" data-v="' +
+    l.id +
+    '">Receber</button></div>'
   );
 }
 /* people you already have an open loan/lending of the same kind + currency with (most recently drawn on first); with

@@ -375,6 +375,8 @@ function txSheet(id, type, catId, draft) {
   if (id)
     h += '<div class="gap"></div><button class="btn danger" data-act="tx-del">' + TH("common.delete") + "</button>";
   openSheet(T(id ? (inc ? "entry.editIn" : "entry.editOut") : inc ? "entry.newIn" : "entry.newOut"), h);
+  const entryLayer = $("#sheet").firstElementChild;
+  if (entryLayer) entryLayer.classList.add("entry-sheet");
   if (d) $("#f-amt").value = d.amt; // as it was shown (grouped the phone's way, or a sum like 12+3)
   txPreview();
   if (!id && F.cat) focusAmt();
@@ -852,6 +854,8 @@ function trSheet(id) {
   if (id)
     h += '<div class="gap"></div><button class="btn danger" data-act="tr-del">' + TH("common.delete") + "</button>";
   openSheet(T(id ? "transfer.edit" : "transfer.title"), h);
+  const transferLayer = $("#sheet").firstElementChild;
+  if (transferLayer) transferLayer.classList.add("transfer-sheet");
   trSync();
   if (!id) focusAmt();
 }

@@ -758,8 +758,8 @@
   },
   "nav": {
     "home": "Início",
-    "assets": "Empréstimos",
-    "liabs": "Carteira"
+    "assets": "Capital",
+    "liabs": "A pagar"
   },
   "assets": {
     "dragTip": "Dica: segure uma linha e arraste até o espaço vazio para trazê-la de volta.",
@@ -783,7 +783,7 @@
   },
   "liabs": {
     "owe": "Você deve",
-    "loans": "Dívidas",
+    "loans": "Dívidas a pagar",
     "loansHint": "O dinheiro que você pega emprestado aparece aqui até ser devolvido.",
     "borrowBtn": "Pegar dinheiro emprestado",
     "cards": "Cartões de crédito"
@@ -1015,6 +1015,30 @@
   },
   "lang": {
     "name": "Português (Brasil)"
+  },
+  "capitalflow": {
+    "localMode": "Modo local ativado. Seus dados ficam neste dispositivo.",
+    "offlineSynced": "Lançamentos offline sincronizados.",
+    "logoutQ": "Sair da conta e apagar todos os dados deste aparelho?",
+    "loggedOut": "Desconectado do CapitalFlow.",
+    "contractDebtor": "Informe ou selecione o devedor.",
+    "contractAmount": "Informe um valor principal maior que zero.",
+    "contractCreated": "Contrato emitido no CapitalFlow ({{name}} · {{amount}}).",
+    "contractError": "Erro ao emitir contrato.",
+    "donationMin": "Informe um valor a partir de R$ 1,00.",
+    "donationHandle": "Informe sua InfiniteTag da InfinitePay.",
+    "checkoutOpened": "Checkout InfinitePay aberto ({{amount}}).",
+    "installmentPick": "Selecione uma parcela em aberto.",
+    "positiveAmount": "Informe um valor maior que zero.",
+    "receiptCreated": "Recebimento registrado no CapitalFlow ({{amount}}).",
+    "emailPassword": "Informe e-mail e senha.",
+    "accountCreated": "Conta criada. Confirme seu e-mail e depois entre."
+    ,"loginError": "Não foi possível entrar. Confira o e-mail e a senha."
+    ,"signupError": "Não foi possível criar a conta."
+    ,"readError": "Não foi possível ler {{table}}."
+    ,"rpcError": "Não foi possível concluir a operação."
+    ,"syncError": "Não foi possível sincronizar com o CapitalFlow."
+    ,"receiptError": "Não foi possível registrar o recebimento."
   },
   "suggest": {
     "removeName": "Remover “{{name}}” das sugestões",

@@ -318,6 +318,7 @@ function ringHTML(cats, o) {
         (o.got ? '<div class="g">+' + esc(money(o.got, o.cur, true)) + "</div>" : "") +
         big(o.spent, "") +
         (!o.spent && !o.got ? '<div class="hint">' + TH("ring.tapCat") + "</div>" : "");
+    const desc = TH("donut." + mode);
     center =
       '<button class="dwrap" data-act="summary" aria-label="' +
       TH(
@@ -340,6 +341,9 @@ function ringHTML(cats, o) {
       donut +
       '<div class="dcenter">' +
       mid +
+      '<div class="dlabel">' +
+      desc +
+      "</div>" +
       (cs.length > 1 ? '<span class="curbtn" data-act="cur-next" aria-hidden="true">' + esc(o.cur) + " ⇄</span>" : "") +
       "</div></button>" +
       /* the same switch for screen readers and keyboards, as a button of its own (not one inside the donut's) */

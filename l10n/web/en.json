@@ -617,7 +617,6 @@
     "support": "Buy me a coffee",
     "version": "Version {{version}}",
     "by": "By {{name}}",
-    "source": "Source on GitHub",
     "language": "Language"
   },
   "privacy": {
@@ -747,8 +746,8 @@
   },
   "nav": {
     "home": "Home",
-    "assets": "Loans",
-    "liabs": "Wallet"
+    "assets": "Capital",
+    "liabs": "Payable"
   },
   "assets": {
     "dragTip": "Tip: hold a row and drag it up to the empty slot to bring it back.",
@@ -772,7 +771,7 @@
   },
   "liabs": {
     "owe": "You owe",
-    "loans": "Loans",
+    "loans": "Debts to pay",
     "loansHint": "Money you borrow shows here until it’s paid back.",
     "borrowBtn": "Borrow money",
     "cards": "Credit cards"
@@ -997,6 +996,30 @@
   },
   "lang": {
     "name": "English"
+  },
+  "capitalflow": {
+    "localMode": "Local mode enabled. Your data stays on this device.",
+    "offlineSynced": "Offline entries synchronized.",
+    "logoutQ": "Sign out and delete all data from this device?",
+    "loggedOut": "Disconnected from CapitalFlow.",
+    "contractDebtor": "Enter or select the debtor.",
+    "contractAmount": "Enter a principal amount greater than zero.",
+    "contractCreated": "Contract created in CapitalFlow ({{name}} · {{amount}}).",
+    "contractError": "Could not create the contract.",
+    "donationMin": "Enter an amount of at least R$ 1.00.",
+    "donationHandle": "Enter your InfinitePay InfiniteTag.",
+    "checkoutOpened": "InfinitePay checkout opened ({{amount}}).",
+    "installmentPick": "Select an open installment.",
+    "positiveAmount": "Enter an amount greater than zero.",
+    "receiptCreated": "Receipt recorded in CapitalFlow ({{amount}}).",
+    "emailPassword": "Enter your email and password.",
+    "accountCreated": "Account created. Confirm your email, then sign in."
+    ,"loginError": "Could not sign in. Check your email and password."
+    ,"signupError": "Could not create the account."
+    ,"readError": "Could not read {{table}}."
+    ,"rpcError": "Could not complete the operation."
+    ,"syncError": "Could not synchronize with CapitalFlow."
+    ,"receiptError": "Could not record the receipt."
   },
   "suggest": {
     "removeName": "Remove “{{name}}” from suggestions",

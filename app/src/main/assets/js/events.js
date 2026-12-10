@@ -125,6 +125,12 @@ document.addEventListener(
       case "cf-contract-submit":
         sbSubmitContract();
         break;
+      case "cf-recv-inst":
+        sbPickReceiveInstallment(v);
+        break;
+      case "cf-recv-dest":
+        sbPickReceiveDestination(v);
+        break;
       case "loan-save":
         saveLoan();
         break;
@@ -231,17 +237,30 @@ document.addEventListener(
         sbOpenSheet(SB_AUTH_MODE === "signup" ? "login" : "signup");
         break;
       case "local-mode":
-        localStorage.setItem("sc_use_local", "1");
-        snack("Modo local ativado. Seus dados ficam neste dispositivo.");
+        localStorage.setItem("sc_use_local", "2");
+        snack(T("capitalflow.localMode"));
+        render();
         break;
       case "sb-login-submit":
         sbSubmitLogin();
         break;
-      case "sb-sync":
-        sbPullWallet();
-        break;
       case "sb-logout":
         sbSignOut();
+        break;
+      case "donate-open":
+        sbOpenDonateSheet();
+        break;
+      case "dn-pick":
+        sbPickDonate(v);
+        break;
+      case "dn-submit":
+        sbSubmitDonate();
+        break;
+      case "cf-recv-open":
+        sbOpenReceiveSheet(v);
+        break;
+      case "cf-recv-submit":
+        sbSubmitReceive();
         break;
       /* Settings → History: search finds archived entries too (stored only when on) */
       case "search-arch":
@@ -925,7 +944,9 @@ document.addEventListener(
     else if (id === "loan-q") {
       V.loanQ = ev.target.value;
       renderLoansPane();
-    } else if (id && id.startsWith("cf-")) sbOnContractInput(id, ev.target.value);
+    } else if (id === "dn-val") sbUpdateDonateSum();
+    else if (id && id.startsWith("rc-")) sbOnRecvChange(id, ev.target.value);
+    else if (id && id.startsWith("cf-")) sbOnContractInput(id, ev.target.value);
     else if (id === "find-q") findInput(ev.target.value);
     else if (id === "hx-in") hexPreview();
     else if (id === "f-person" && F && F.kind === "loanf") {
@@ -944,7 +965,10 @@ document.addEventListener(
 document.addEventListener(
   "change",
   /** @param {Event & {target: HTMLInputElement}} ev */ ev => {
-    if (ev.target.id === "restore-file") restoreFile(ev.target);
+    const id = ev.target.id;
+    if (id === "restore-file") restoreFile(ev.target);
+    else if (ev.target.tagName === "SELECT" && id && id.startsWith("rc-")) sbOnRecvChange(id, ev.target.value);
+    else if (ev.target.tagName === "SELECT" && id && id.startsWith("cf-")) sbOnContractInput(id, ev.target.value);
   }
 );
 document.addEventListener(

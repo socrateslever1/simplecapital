@@ -22,7 +22,7 @@ function blank() {
     settings: {
       /* the main currency, chosen when the notebook starts ("" until then); weeks start on Monday (0 = Sunday) and
          times show as 24-hour (ISO 8601) until changed in Settings → Region */
-      cur: "",
+      cur: "BRL",
       week: 1,
       clock: "24",
       home: "day", // what Home opens on: "day" (today), "month" (this month) or "year" (this year)
@@ -538,6 +538,7 @@ function whenKept(seq, tries) {
 function commit() {
   dropUndo(); // an Undo still on screen would restore its snapshot over this newer change
   save();
+  if (typeof sbQueueLocalChanges === "function") sbQueueLocalChanges();
   render();
   syncReminders();
   syncWidget();

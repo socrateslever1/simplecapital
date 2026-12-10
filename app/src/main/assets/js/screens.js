@@ -240,6 +240,9 @@ function homeView() {
       "</button></div>"
     );
   if (!act.length) {
+    const localMode = localStorage.getItem("sc_use_local") === "2";
+    const connected = typeof sbIsConnected === "function" && sbIsConnected();
+    const canManage = localMode || connected;
     return (
       '<header class="appbar"><img class="brandmark" src="favicon.svg" alt="" width="28" height="28"><h1>SimpleCapital</h1>' +
       settingsBtn() +
@@ -248,19 +251,21 @@ function homeView() {
       TH("welcome.title") +
       "</h2><p>" +
       TH("welcome.body") +
-      '</p><button class="fieldbtn" data-act="pick-maincur" aria-label="' +
-      TH("common.labelValue", {
-        label: T("common.currency"),
-        value: S.settings.cur ? curLabel(S.settings.cur) : T("welcome.notChosen"),
-      }) +
-      '"><span>' +
-      esc(S.settings.cur ? curLabel(S.settings.cur) : T("welcome.chooseCur")) +
-      "</span>" +
-      ic("down") +
-      '</button><button class="btn" data-act="acc-form">' +
-      ic("add") +
-      TH("welcome.addFirst") +
-      '</button><div class="gap"></div><button class="btn tonal" data-act="sb-login">Entrar no CapitalFlow</button><button class="btn text" data-act="sb-signup">Criar conta</button><button class="btn text" data-act="local-mode">Usar sem criar conta</button></div>'
+      "</p>" +
+      (canManage
+        ? '<button class="fieldbtn" data-act="pick-maincur" aria-label="' +
+          TH("common.labelValue", {
+            label: T("common.currency"),
+            value: S.settings.cur ? curLabel(S.settings.cur) : T("welcome.notChosen"),
+          }) +
+          '"><span>' +
+          esc(S.settings.cur ? curLabel(S.settings.cur) : T("welcome.chooseCur")) +
+          "</span>" +
+          ic("down") +
+          "</button>"
+        : "") +
+      (canManage ? '<button class="btn" data-act="acc-form">' + ic("add") + TH("welcome.addFirst") + "</button>" : "") +
+      '<div class="gap"></div><button class="btn tonal" data-act="sb-login">Entrar no CapitalFlow</button><button class="btn text" data-act="sb-signup">Criar conta</button><button class="btn text" data-act="local-mode">Usar sem criar conta</button></div>'
     );
   }
   const b = balances(),
@@ -298,8 +303,8 @@ function homeView() {
       tabs = [
         ["accounts", "Contas", bankAccs.length],
         ["cards", "Cartões", cardAccs.length],
-        ["lend", "Empréstimos", S.loans.filter(l => l.kind === "lend" && loanInfo(l).open).length],
-        ["borrow", "Dívidas", S.loans.filter(l => l.kind === "borrow" && loanInfo(l).open).length],
+        ["lend", "A receber", S.loans.filter(l => l.kind === "lend" && loanInfo(l).open).length],
+        ["borrow", "A pagar", S.loans.filter(l => l.kind === "borrow" && loanInfo(l).open).length],
         ["txns", "Lançamentos", histRows(list).length],
       ];
     side =
@@ -1699,6 +1704,7 @@ function settingsView() {
   };
   const th = S.settings.theme || "system";
   h +=
+    sbSettingsHtml() +
     sec(TH("settings.theme")) +
     '<div class="seg">' +
     ["system", "light", "dark"]
@@ -1905,7 +1911,6 @@ function settingsView() {
   /* with auto backup on, Back up now replaces Save backup */
   const autoOn = canBackup() && S.settings.backup.on;
   h +=
-    sbSettingsHtml() +
     sec(TH("settings.data")) +
     '<p class="muted small" style="margin:0 4px 12px">' +
     TH(autoOn ? "settings.dataAuto" : "settings.dataLocal") +
@@ -1952,25 +1957,24 @@ function settingsView() {
         })()
       : "";
   h +=
-    sec(TH("settings.about"), "center") +
-    '<a class="btn kofi" href="' +
-    DONATE_URL +
-    '"><svg viewBox="0 -960 960 960" class="ic" aria-hidden="true"><path d="' +
+    sec(TH("settings.about")) +
+    '<div class="card">' +
+    '<div class="abouthead"><img class="aboutlogo" src="favicon.svg" alt="SimpleCapital" width="40" height="40"><div>' +
+    "<h3>SimpleCapital" +
+    (ver ? ' <span class="muted small">· ' + TH("settings.version", { version: ver }) + "</span>" : "") +
+    "</h3>" +
+    '<p class="muted small" style="margin:2px 0 0">Finanças rápidas e simples · ' +
+    TH("settings.by", { name: "socrateslever1" }) +
+    "</p></div></div>" +
+    '<div class="gap"></div>' +
+    '<div class="row">' +
+    '<button class="btn" data-act="donate-open"><svg viewBox="0 -960 960 960" class="ic" aria-hidden="true"><path d="' +
     ICONS.local_cafe[0] +
     '"/></svg>' +
     TH("settings.support") +
-    '</a><div class="gap"></div><p class="muted small" style="margin:0 4px;text-align:center">SimpleCapital' +
-    (ver ? " · " + TH("settings.version", { version: ver }) : "") +
-    "<br>" +
-    TH("settings.by", { name: { html: '<a href="https://github.com/IamAndelib">IamAndelib</a>' } }) +
-    '<br><a href="https://github.com/socrateslever1/simplecapital">' +
-    TH("settings.source") +
-    "</a></p>";
+    "</button></div></div>";
   return '<div class="hpin">' + subBar(T("settings.title")) + "</div>" + h + "</div>";
 }
-/* where "Buy me a coffee" (Settings → About) leads: SimpleCapital's Ko-fi page, opened in the browser (MainActivity sends web
-   links there), so SimpleCapital itself stays offline; the repository's Sponsor button (.github/FUNDING.yml) leads there too */
-const DONATE_URL = "https://ko-fi.com/iamandelib";
 /* Settings → Region → Language, where Android has a language setting for each app (13+): the language SimpleCapital shows,
    and the way to Android's screen to change it. Elsewhere SimpleCapital simply follows the phone's language. */
 function langRow() {
