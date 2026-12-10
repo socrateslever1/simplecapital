@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="SimpleCapital">
+  <defs>
+    <linearGradient id="sc-navy" x1="0" y1="0" x2="1" y2="1">
+      <stop stop-color="#082f6b"/>
+      <stop offset="1" stop-color="#061e49"/>
+    </linearGradient>
+    <linearGradient id="sc-flow" x1="0" y1="0" x2="1" y2="1">
+      <stop stop-color="#18edaf"/>
+      <stop offset="1" stop-color="#03d8bf"/>
+    </linearGradient>
+  </defs>
+  <rect width="512" height="512" rx="112" fill="url(#sc-navy)"/>
+  <!-- S monogram (white base + turquoise flow highlight inspired by CapitalFlow) -->
+  <path fill="#fff" d="M168 124C116 124 80 156 80 198C80 242 114 264 166 276C202 284 214 294 214 314C214 334 196 346 164 346C136 346 114 336 96 322L78 364C100 382 132 394 168 394C226 394 264 360 264 312C264 264 228 242 174 230C140 222 128 214 128 196C128 178 144 168 172 168C194 168 214 175 230 186L248 144C226 131 198 124 168 124Z"/>
+  <path fill="url(#sc-flow)" d="M172 124C202 124 228 132 248 144L230 186C214 175 194 168 172 168C152 168 138 174 132 184C135 148 150 124 172 124Z"/>
+  <!-- C monogram (continuous geometric arc matching CapitalFlow) -->
+  <path fill="#fff" d="M432 152C408 133 380 124 348 124C276 124 226 182 226 259C226 336 276 394 348 394C380 394 408 384 432 365L412 324C394 338 374 346 350 346C305 346 276 310 276 259C276 208 305 172 350 172C374 172 394 180 412 194Z"/>
+  <!-- Turquoise flow accent bar -->
+  <path fill="url(#sc-flow)" d="M434 152H366C334 152 308 168 294 194C312 178 331 172 356 172H412Z"/>
+</svg>

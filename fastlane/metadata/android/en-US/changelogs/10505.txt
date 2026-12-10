@@ -1,0 +1,3 @@
+- CapitalFlow sync for accounts, cards, expenses and loans.
+- Separate account, card, lending and debt views.
+- Correct Portuguese card and wallet type mapping.

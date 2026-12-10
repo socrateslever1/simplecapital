@@ -1,0 +1,71 @@
+# SimpleCapital — Arquivo de Continuação para IAs (Handoff)
+
+> **Última atualização:** 2026-12-09  
+> **Repositório:** `C:\Users\socra\Documents\Github\simplecapital`  
+> **Projeto irmão (referência de marca, logos de bancos e Supabase):** `C:\Users\socra\Documents\Github\CapitalFlow`
+
+---
+
+## 1. Contexto e Arquitetura
+
+O **SimpleCapital** é um fork/evolução do app open-source **Tally** (shell Android nativo com `WebView` + interface 100% em HTML, CSS e JavaScript puro em `app/src/main/assets`, sem bundler nem framework).
+
+- **Princípio de produto:** SimpleCapital = interface rápida (1–3 toques) usando o **contrato de dados oficial do CapitalFlow** (mesmas tabelas e RPCs atômicos). Recursos complexos (jurídico, assinaturas, acordos, cobrança WhatsApp, portal do cliente, cofre de cartões, equipes) ficam exclusivamente no CapitalFlow.
+- **Comandos principais:**
+  - Web dev server: `npm run dev` (`tools/dev-server.js` → `http://localhost:8000`)
+  - Lint / dead-code / tipos / formatação: `npm run lint` e `npm run format`
+  - Testes E2E (Playwright): `npm test`
+  - APK Android debug: `.\gradlew.bat assembleDebug`
+  - Regenerar catálogos i18n web: `python tools/gen_i18n.py`
+
+---
+
+## 2. O que já foi implementado
+
+### 2.1. Rebrand e Identidade Visual SimpleCapital
+- Renomeação para **SimpleCapital** em `index.html`, `js/screens.js`, `l10n/web/*.json`, `js/i18n/*.js` e `app/src/main/res/values*/strings.xml`.
+- Ícone vetorial **SC** inspirado no CapitalFlow (`#082F6B` → `#061E49` + turquesa `#18EDAF` → `#03D8BF`) em `favicon.svg`, `docs/logo.svg`, drawables Android (`ic_logo.xml`, `ic_launcher_fg.xml`, `ic_launcher_mono.xml`, `splash_icon.xml`) e `@color/brand`.
+- Tela inicial atualizada com logo **SC**, texto *"Organize seu capital"* e atalho direto **Conectar ao CapitalFlow**.
+
+### 2.2. Logos dos 24 Bancos Brasileiros (importados do CapitalFlow)
+- **24 SVGs recortados** em `app/src/main/assets/img/banks/`:
+  `amazonia`, `bb`, `bmg`, `bradesco`, `btg`, `bv`, `c6`, `caixa`, `infinitepay`, `inter`, `itau`, `jota`, `mercadopago`, `neon`, `nubank`, `original`, `pagbank`, `pan`, `picpay`, `recargapay`, `santander`, `sicoob`, `sicredi`, `stone`.
+- Registrados em `js/emblems.js` (`BANK_LOGOS`, `bankLogo()`, `findBankBrand()`) com chave `bank:<id>`, aceitos por `migrate()` em `js/state.js` e exibidos:
+  1. **Automaticamente** nas contas e cartões sincronizados do CapitalFlow.
+  2. **No topo do seletor "Escolha um ícone"** (`iconPicker`) com busca por nome/apelido do banco.
+
+### 2.3. Integração Supabase — Etapa 1 concluída (Leitura Fiel)
+- **Arquivo:** `app/src/main/assets/js/supabase.js` (REST direto em `https://hzchchbxkhryextaymkn.supabase.co`, sem CDN).
+- **CSP e permissões:** `connect-src https://hzchchbxkhryextaymkn.supabase.co` em `index.html` e `INTERNET` em `AndroidManifest.xml`.
+- **Mapeamento implementado (pull idempotente com prefixo `cf-`):**
+
+| Tabela Supabase (CapitalFlow) | Destino no SimpleCapital | Regra aplicada |
+| --- | --- | --- |
+| `personal_wallet_accounts` | `S.accounts` (`cf-acc-<id>`) | Saldo alinhado a `balance`, logo automático via `findBankBrand()`, moeda `BRL`. |
+| `personal_wallet_cards` + `personal_wallet_expense_installments` | `S.accounts` (`cf-card-<id>`, `type: "card"`) | Saldo calculado pela soma das parcelas `PENDING` (`amount - paid_amount`), com fallback para `current_bill`/`used_limit`; logo automático. |
+| `personal_wallet_account_operations` | `S.txns` (`cf-op-<id>`) | Até 500 operações não anuladas (`transfer`, `income`, `expense`). |
+| `personal_wallet_expenses` | `S.txns` (`cf-exp-<id>`) | Até 500 compras de cartão não canceladas (`expense`). |
+| `clientes` | `localStorage["sc_cf_clients"]` (`sbLoadClients()`) | Base de clientes (`id, name, phone, document, cpf, cnpj, email`) pronta para o seletor de empréstimo. |
+| `contratos` + `parcelas` | `S.loans` (`cf-loan-<id>`, `kind: "lend"`) + `S.txns` | Contratos ativos não arquivados com `principal`, `onTop` (juros), `paid_total` e próximo vencimento. |
+| `personal_wallet_payables` | `S.loans` (`cf-pay-<id>`, `kind: "borrow"`) + `S.txns` | Contas a pagar pessoais em aberto (`PENDING`/`PARTIAL`/`OVERDUE`). |
+
+---
+
+## 3. Próximas Etapas (Contrato Oficial de Escrita)
+
+### Etapa 2 — Base de Clientes + Novo Empréstimo compatível com CapitalFlow
+- No formulário de **Emprestar** (`js/sheets.js` / `js/loans.js`), trocar o campo de texto livre por seletor com busca alimentado por `sbLoadClients()` (+ opção de criar cliente rápido em `clientes`).
+- Herdar modalidades oficiais do CapitalFlow (`MONTHLY`, `INSTALLMENT_FIXED`, `BIWEEKLY`, `WEEKLY`, `DAILY_FIXED_TERM`), taxa de juros, nº de parcelas e 1º vencimento.
+- Gravar empréstimo **exclusivamente** via RPC `create_contract_atomic_v2` (consultando origens com `list_capital_advance_origins_v1`).
+
+### Etapa 3 — Escrita Bidirecional (Carteira e Recebimentos)
+- **Despesa / Receita / Transferência em conta:** chamar RPC `personal_wallet_record_account_operation` com `p_request_id`.
+- **Compra no cartão:** chamar RPC `personal_wallet_create_expense` (1x padrão ou seletor de parcelas).
+- **Receber parcela de empréstimo:** chamar RPC `process_payment_atomic_v2` / `process_payment_v3_selective` (+ `personal_wallet_set_receipt_destination` se cair em conta da carteira).
+- **Pagar dívida pessoal:** chamar RPC `personal_wallet_pay_payable`.
+
+### O que FICA DE FORA (exclusivo do CapitalFlow)
+- `documentos_juridicos`, `assinaturas_documento`, `acordos_inadimplencia`, `campaigns`, `portal_sessions`, `cardVault`, `equipes`, `team_members`.
+
+### Decisões mantidas intencionalmente
+- `applicationId 'app.tally.expenses'` (Gradle) e `LS = "tally:v1"` (`localStorage`) preservados até a fase de publicação do APK próprio.

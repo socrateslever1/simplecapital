@@ -218,6 +218,14 @@ a {
   flex: 1;
   letter-spacing: -0.01em;
 }
+.brandmark {
+  width: 28px;
+  height: 28px;
+  margin-left: 8px;
+  margin-right: 4px;
+  border-radius: 7px;
+  flex: 0 0 auto;
+}
 .icon {
   width: 48px;
   height: 48px;
@@ -762,18 +770,8 @@ html[dir="rtl"] .strip.fade {
   color: var(--plus-fg);
 }
 .fab.xfer {
-  width: 76px;
-  height: 64px;
-  border-radius: 20px;
   background: var(--surface-high);
   color: var(--on-surface-variant);
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 2px;
-  font-size: 0.72rem;
-  font-weight: 600;
 }
 .fab.xfer .ic {
   width: 26px;
@@ -2416,6 +2414,33 @@ mark.hl {
 .welcome .big {
   font-size: 3rem;
 }
+.brandlogo {
+  width: 76px;
+  height: 76px;
+  display: block;
+  margin: 0 auto 14px;
+  border-radius: 18px;
+  box-shadow: 0 10px 26px rgba(6, 30, 73, 0.35);
+}
+.emb.bank-emb {
+  overflow: hidden;
+  padding: 0;
+  box-sizing: border-box;
+  position: relative;
+}
+.emb.bank-emb .bank-img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  display: block;
+}
+.emb.bank-emb.pad .bank-img {
+  inset: 14%;
+  width: 72%;
+  height: 72%;
+}
 .welcome h2 {
   font-size: 1.4rem;
   margin: 12px 0 6px;
@@ -3641,6 +3666,39 @@ html.lock {
   width: auto;
 }
 
+/* Mobile portrait: fit Home (accounts strip + ring + balance bar + actions + loan buttons) cleanly above bottom nav */
+@media (max-width: 599px) {
+  body:not(.rail) .appbar {
+    height: 52px;
+  }
+  body:not(.rail) .strip {
+    padding: 2px 0 6px;
+  }
+  body:not(.rail) .ring {
+    max-width: min(100%, calc(100dvh - 385px));
+    margin: 0 auto;
+  }
+  body:not(.rail) .balbar {
+    margin-top: 8px;
+    padding: 10px 14px;
+  }
+  body:not(.rail) .fabs {
+    margin-top: 10px;
+  }
+  body:not(.rail) .fab {
+    width: 70px;
+    height: 62px;
+    border-radius: 22px;
+  }
+  body:not(.rail) .fab .ic {
+    width: 30px;
+    height: 30px;
+  }
+  body:not(.rail) .loanbtns {
+    margin-top: 10px;
+  }
+}
+
 /* Larger screens, by Material 3 window size class (the widths are RAIL_AT and PANES_AT in js/screens.js).
    Medium, 600px+ (unfolded foldables, tablets upright): a wider column. */
 @media (min-width: 600px) {
@@ -3653,28 +3711,228 @@ html.lock {
 body.rail.hasnav {
   padding-left: 80px;
 }
-body.rail.hasnav main {
-  padding-bottom: 24px;
+/* Desktop / wide screens: fixed top navigation bar, non-scrolling viewport, and internal scroll per tall pane */
+body.rail:not(.land) {
+  height: 100dvh;
+  overflow: hidden;
+  padding-left: 0;
+}
+body.rail.hasnav:not(.land) {
+  padding-left: 0;
+  padding-top: 56px;
+}
+body.rail.hasnav:not(.land) main {
+  padding-bottom: 12px;
 }
 body.rail.hasnav .snack {
   bottom: calc(16px + env(safe-area-inset-bottom, 0px));
 }
-body.rail .nav {
+body.rail:not(.land) .nav {
   top: 0;
-  right: auto;
-  width: 80px;
-  padding: env(safe-area-inset-top, 0px) 0 env(safe-area-inset-bottom, 0px);
+  left: 0;
+  right: 0;
+  bottom: auto;
+  width: auto;
+  height: 56px;
+  padding: 0 24px;
+  border-top: none;
+  border-bottom: 1px solid var(--outline-variant);
+  z-index: 5;
 }
-body.rail .nav .in {
+body.rail:not(.land) .nav .in {
   height: 100%;
-  max-width: none;
+  max-width: 1120px;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+body.rail:not(.land) .nav button {
+  height: 40px;
+  width: auto;
+  flex-direction: row;
+  gap: 8px;
+  padding: 0 18px;
+  border-radius: 999px;
+  font-size: 0.9rem;
+}
+body.rail:not(.land) .nav .ind {
+  width: auto;
+  height: auto;
+  border-radius: 0;
+  background: transparent;
+}
+body.rail:not(.land) .nav button[aria-current="page"] {
+  background: var(--secondary-container);
+  color: var(--on-secondary-container);
+}
+body.rail:not(.land) .nav button[aria-current="page"] .ind {
+  background: transparent;
+}
+body.rail:not(.land) main {
+  height: 100%;
+  max-width: 1120px;
   display: flex;
   flex-direction: column;
-  justify-content: center;
-  gap: 12px;
+  overflow-y: auto;
+  overflow-x: hidden;
+  scrollbar-width: thin;
 }
-body.rail .nav button {
-  height: 64px;
+body.rail:not(.land) main > * {
+  flex-shrink: 0;
+}
+body.rail:not(.land) main > .appbar,
+body.rail:not(.land) main > .hpin {
+  flex: 0 0 auto;
+}
+body.rail:not(.land) .panes {
+  flex: 1 1 0;
+  min-height: 0;
+  height: 100%;
+  align-items: stretch;
+  overflow: hidden;
+}
+body.rail:not(.land) .panes > .pane {
+  min-height: 0;
+  height: 100%;
+  overflow-y: auto;
+  overflow-x: hidden;
+  padding-right: 6px;
+  padding-bottom: 16px;
+  scrollbar-width: thin;
+}
+body.rail:not(.land) main > .appbar {
+  height: 52px;
+}
+body.rail:not(.land) .ring {
+  max-width: min(100%, calc(100dvh - 335px));
+  margin: 0 auto;
+}
+body.rail:not(.land) .balbar {
+  margin-top: 8px;
+  padding: 10px 14px;
+}
+body.rail:not(.land) .fabs {
+  margin-top: 10px;
+}
+body.rail:not(.land) .fab {
+  width: 68px;
+  height: 60px;
+  border-radius: 22px;
+}
+body.rail:not(.land) .loanbtns {
+  margin-top: 10px;
+}
+.sidetabs {
+  position: sticky;
+  top: 0;
+  z-index: 3;
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: 4px;
+  width: 100%;
+  box-sizing: border-box;
+  padding: 4px;
+  margin-bottom: 12px;
+  border: 1px solid var(--outline-variant);
+  border-radius: 16px;
+  background: var(--surface-container);
+  overflow-x: auto;
+  overflow-y: hidden;
+  scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
+}
+.sidetabs::-webkit-scrollbar {
+  display: none;
+}
+.stab {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: 34px;
+  padding: 0 12px;
+  border: none;
+  border-radius: 12px;
+  background: transparent;
+  color: var(--on-surface-variant);
+  font: inherit;
+  font-size: 0.82rem;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    background 0.15s,
+    color 0.15s;
+}
+.stab:hover {
+  color: var(--on-surface);
+}
+.stab[aria-selected="true"] {
+  background: var(--secondary-container);
+  color: var(--on-secondary-container);
+}
+.stcnt {
+  font-size: 0.72rem;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.08);
+  opacity: 0.9;
+}
+.lstats {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  margin-top: 10px;
+}
+.lstat {
+  padding: 10px 12px;
+  border-radius: 14px;
+  background: var(--surface-container);
+  border: 1px solid var(--outline-variant);
+}
+.lstat .k {
+  font-size: 0.74rem;
+  color: var(--on-surface-variant);
+}
+.lstat .v {
+  font-size: 1rem;
+  font-weight: 700;
+  margin-top: 2px;
+}
+.lstat.late .v {
+  color: var(--error);
+}
+.lstat.soon .v {
+  color: #e5a93c;
+}
+.lsearch {
+  width: 100%;
+  box-sizing: border-box;
+  height: 42px;
+  padding: 0 14px;
+  margin: 12px 0 8px;
+  border: 1px solid var(--outline-variant);
+  border-radius: 14px;
+  background: var(--surface-container);
+  color: var(--on-surface);
+  font: inherit;
+}
+.lgroup {
+  margin-bottom: 12px;
+}
+.lgroup-h {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 6px 4px;
+  font-size: 0.85rem;
+  font-weight: 700;
+  color: var(--on-surface-variant);
 }
 /* two panes (only rendered when wanted: 840px+, or a phone held sideways) */
 body.wide main {
@@ -3699,7 +3957,8 @@ body.wide main {
   }
   .sheet .p {
     border-radius: 28px;
-    max-height: 100%;
+    max-height: calc(100dvh - 48px);
+    scrollbar-width: thin;
   }
   .sheet .handle {
     display: none;

@@ -124,14 +124,14 @@
     "at": "Täglich sichern um",
     "on": "Auto-Backup an · täglich um {{time}}",
     "found": {
-      "title": "In diesem Ordner liegt schon ein Tally-Backup",
+      "title": "In diesem Ordner liegt schon ein SimpleCapital-Backup",
       "body": "Auf diesem Handy wiederherstellen oder mit den Daten dieses Handys überschreiben?",
       "overwriteQ": "Dieses Backup überschreiben?",
       "overwriteBody": "Die Daten dieses Backups gehen verloren und werden durch die dieses Handys ersetzt."
     },
     "badFile": {
-      "title": "Tally kann das Backup in diesem Ordner nicht lesen",
-      "cantRead": "Es ist vielleicht beschädigt oder stammt aus einer neueren Tally-Version.",
+      "title": "SimpleCapital kann das Backup in diesem Ordner nicht lesen",
+      "cantRead": "Es ist vielleicht beschädigt oder stammt aus einer neueren SimpleCapital-Version.",
       "other": "Anderen Ordner wählen",
       "overwriteBody": "Es lässt sich nicht lesen, also geht alles darin verloren."
     },
@@ -145,7 +145,7 @@
     },
     "nudge": {
       "title": "Deine Daten absichern?",
-      "body": "Schalte das tägliche Backup ein: Tally legt eine Kopie in einem Ordner deiner Wahl ab, damit mit dem Handy nichts verloren geht.",
+      "body": "Schalte das tägliche Backup ein: SimpleCapital legt eine Kopie in einem Ordner deiner Wahl ab, damit mit dem Handy nichts verloren geht.",
       "ok": "Einschalten"
     },
     "overwrite": "Überschreiben"
@@ -162,7 +162,7 @@
     },
     "kept": {
       "title": "Unlesbare Daten aufbewahrt",
-      "body": "Gespeicherte Daten, die Tally nicht öffnen konnte, liegen auf diesem Handy. Speichere sie als Datei oder lösche sie.",
+      "body": "Gespeicherte Daten, die SimpleCapital nicht öffnen konnte, liegen auf diesem Handy. Speichere sie als Datei oder lösche sie.",
       "delete": "Löschen",
       "deleteQ": "Aufbewahrte Daten löschen?",
       "deleteBody": "Tu das erst, wenn sie als Datei gespeichert sind oder du sicher bist, dass du sie nicht brauchst."
@@ -549,7 +549,7 @@
   },
   "fix": {
     "title": "Korrektur",
-    "about": "Eine Korrektur, damit Tally zu dem passt, was du wirklich hattest. Sie zählt nicht als Ausgabe oder Einnahme.",
+    "about": "Eine Korrektur, damit SimpleCapital zu dem passt, was du wirklich hattest. Sie zählt nicht als Ausgabe oder Einnahme.",
     "delete": "Diese Korrektur löschen",
     "deleted": "Korrektur gelöscht",
     "setBy": "Korrigiert um",
@@ -613,7 +613,7 @@
     "dataLocal": "Alles bleibt auf diesem Handy. Beim Deinstallieren wird es gelöscht, also mach ein Backup.",
     "export": "Einträge exportieren (CSV)",
     "wipe": "Alle Daten löschen",
-    "about": "Über Tally",
+    "about": "Über SimpleCapital",
     "support": "Spendier mir einen Kaffee",
     "version": "Version {{version}}",
     "by": "Von {{name}}",
@@ -622,7 +622,7 @@
   },
   "privacy": {
     "title": "Datenschutz",
-    "lock": "Tally sperren",
+    "lock": "SimpleCapital sperren",
     "lockHint": "Fingerabdruck, Gesicht oder Displaysperre",
     "lockNeedsScreen": "Richte zuerst in den Einstellungen deines Handys eine Displaysperre ein",
     "lockAfter": "Sperren nach",
@@ -914,7 +914,7 @@
   },
   "restore": {
     "btn": "Aus Backup wiederherstellen",
-    "notBackup": "Das ist keine Tally-Backup-Datei",
+    "notBackup": "Das ist keine SimpleCapital-Backup-Datei",
     "unreadable": "Das Backup konnte nicht gelesen werden",
     "accounts_one": "{{count}} Konto",
     "accounts_other": "{{count}} Konten",
@@ -926,7 +926,7 @@
     "bodySaved": "Die Daten dieses Handys werden durch die des Backups ersetzt: {{accounts}} und {{entries}}, gespeichert {{when}}.",
     "lost_one": "{{count}} Element darin ist nicht lesbar und wird weggelassen.",
     "lost_other": "{{count}} Elemente darin sind nicht lesbar und werden weggelassen.",
-    "newer": "Es stammt aus einer neueren Tally-Version: Aktualisiere Tally zuerst, damit nichts fehlt.",
+    "newer": "Es stammt aus einer neueren SimpleCapital-Version: Aktualisiere SimpleCapital zuerst, damit nichts fehlt.",
     "ok": "Wiederherstellen",
     "done": "Backup wiederhergestellt",
     "other": "Andere Datei wählen",
@@ -966,13 +966,13 @@
       "unwritable": "In den Ordner kann nicht geschrieben werden.",
       "write_failed": "Das Backup konnte nicht geschrieben werden.",
       "saved_temp": "Das Backup wurde als „{{file}}“ gespeichert.",
-      "no_access": "Tally kann den Backup-Ordner nicht mehr öffnen.",
+      "no_access": "SimpleCapital kann den Backup-Ordner nicht mehr öffnen.",
       "folder_gone": "Der Backup-Ordner ist nicht auffindbar.",
       "no_file": "„{{file}}“ fehlt im Backup-Ordner.",
       "read_failed": "Die Backup-Datei kann nicht gelesen werden.",
-      "keep_access": "Tally kann den Zugriff auf diesen Ordner nicht behalten. Wähle einen anderen.",
-      "not_backup": "Das ist keine Tally-Backup-Datei",
-      "too_big": "Die Datei ist zu groß für ein Tally-Backup",
+      "keep_access": "SimpleCapital kann den Zugriff auf diesen Ordner nicht behalten. Wähle einen anderen.",
+      "not_backup": "Das ist keine SimpleCapital-Backup-Datei",
+      "too_big": "Die Datei ist zu groß für ein SimpleCapital-Backup",
       "cant_read": "Die Datei konnte nicht gelesen werden",
       "no_picker": "Keine Dateiauswahl auf diesem Handy",
       "no_folder_picker": "Dieses Handy hat keine Ordnerauswahl, daher lässt sich kein Auto-Backup einrichten."

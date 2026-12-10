@@ -124,14 +124,14 @@
     "at": "Sauvegarder chaque jour à",
     "on": "Sauvegarde auto activée · chaque jour à {{time}}",
     "found": {
-      "title": "Ce dossier contient déjà une sauvegarde Tally",
+      "title": "Ce dossier contient déjà une sauvegarde SimpleCapital",
       "body": "La restaurer sur ce téléphone, ou l'écraser avec les données de ce téléphone ?",
       "overwriteQ": "Écraser cette sauvegarde ?",
       "overwriteBody": "Les données de cette sauvegarde seront perdues, remplacées par celles de ce téléphone."
     },
     "badFile": {
-      "title": "Tally ne peut pas lire la sauvegarde de ce dossier",
-      "cantRead": "Elle est peut-être endommagée, ou créée par une version plus récente de Tally.",
+      "title": "SimpleCapital ne peut pas lire la sauvegarde de ce dossier",
+      "cantRead": "Elle est peut-être endommagée, ou créée par une version plus récente de SimpleCapital.",
       "other": "Choisir un autre dossier",
       "overwriteBody": "Elle est illisible, donc tout ce qu'elle contient sera perdu."
     },
@@ -145,7 +145,7 @@
     },
     "nudge": {
       "title": "Mettre vos données à l’abri ?",
-      "body": "Activez la sauvegarde quotidienne : Tally garde une copie dans un dossier de votre choix, pour ne rien perdre si vous perdez le téléphone.",
+      "body": "Activez la sauvegarde quotidienne : SimpleCapital garde une copie dans un dossier de votre choix, pour ne rien perdre si vous perdez le téléphone.",
       "ok": "Activer"
     },
     "overwrite": "Écraser"
@@ -153,7 +153,7 @@
   "data": {
     "saveFailed": {
       "title": "Impossible d’enregistrer sur ce téléphone",
-      "body": "L’espace de Tally sur ce téléphone est plein ou bloqué : cette modification risque d’être perdue à la fermeture de Tally. Enregistrez maintenant un fichier de sauvegarde pour tout garder."
+      "body": "L’espace de SimpleCapital sur ce téléphone est plein ou bloqué : cette modification risque d’être perdue à la fermeture de SimpleCapital. Enregistrez maintenant un fichier de sauvegarde pour tout garder."
     },
     "unreadable": {
       "title": "Impossible d’ouvrir vos données enregistrées",
@@ -162,7 +162,7 @@
     },
     "kept": {
       "title": "Données illisibles conservées",
-      "body": "Des données que Tally n’a pas pu ouvrir sont gardées sur ce téléphone. Enregistrez-les dans un fichier pour les garder, ou supprimez-les.",
+      "body": "Des données que SimpleCapital n’a pas pu ouvrir sont gardées sur ce téléphone. Enregistrez-les dans un fichier pour les garder, ou supprimez-les.",
       "delete": "Les supprimer",
       "deleteQ": "Supprimer les données conservées ?",
       "deleteBody": "Ne le faites qu’une fois qu’elles sont enregistrées dans un fichier, ou si vous n’en avez vraiment pas besoin."
@@ -554,7 +554,7 @@
   },
   "fix": {
     "title": "Correction de solde",
-    "about": "Une correction pour que Tally corresponde à ce que vous aviez vraiment. Elle ne compte ni comme dépense ni comme rentrée.",
+    "about": "Une correction pour que SimpleCapital corresponde à ce que vous aviez vraiment. Elle ne compte ni comme dépense ni comme rentrée.",
     "delete": "Supprimer cette correction",
     "deleted": "Correction supprimée",
     "setBy": "Corrigé de",
@@ -616,7 +616,7 @@
     "removedCats": "Retirées · touchez pour rétablir",
     "data": "Vos données",
     "dataAuto": "Tout reste sur ce téléphone, avec une copie quotidienne dans votre dossier de sauvegarde.",
-    "dataLocal": "Tout reste sur ce téléphone. Désinstaller Tally efface tout : gardez une sauvegarde.",
+    "dataLocal": "Tout reste sur ce téléphone. Désinstaller SimpleCapital efface tout : gardez une sauvegarde.",
     "export": "Exporter les opérations (CSV)",
     "wipe": "Supprimer toutes les données",
     "about": "À propos",
@@ -628,7 +628,7 @@
   },
   "privacy": {
     "title": "Confidentialité",
-    "lock": "Verrouiller Tally",
+    "lock": "Verrouiller SimpleCapital",
     "lockHint": "Empreinte, visage ou verrouillage de l’écran",
     "lockNeedsScreen": "Configurez d’abord un verrouillage de l’écran dans les paramètres du téléphone",
     "lockAfter": "Verrouiller après",
@@ -929,7 +929,7 @@
   },
   "restore": {
     "btn": "Restaurer une sauvegarde",
-    "notBackup": "Ce n’est pas un fichier de sauvegarde Tally",
+    "notBackup": "Ce n’est pas un fichier de sauvegarde SimpleCapital",
     "unreadable": "Impossible de lire cette sauvegarde",
     "accounts_one": "{{count}} compte",
     "accounts_many": "{{count}} de comptes",
@@ -944,7 +944,7 @@
     "lost_one": "{{count}} élément illisible sera laissé de côté.",
     "lost_many": "{{count}} d’éléments illisibles seront laissés de côté.",
     "lost_other": "{{count}} éléments illisibles seront laissés de côté.",
-    "newer": "Elle a été créée par une version plus récente de Tally : mettez d’abord Tally à jour pour ne rien perdre.",
+    "newer": "Elle a été créée par une version plus récente de SimpleCapital : mettez d’abord SimpleCapital à jour pour ne rien perdre.",
     "ok": "Restaurer",
     "done": "Sauvegarde restaurée",
     "other": "Choisir un autre fichier",
@@ -979,18 +979,18 @@
   "native": {
     "err": {
       "no_folder": "Aucun dossier n’est choisi.",
-      "not_ready": "La copie de vos données dans Tally n’est pas encore prête. Réessayez dans un instant.",
+      "not_ready": "La copie de vos données dans SimpleCapital n’est pas encore prête. Réessayez dans un instant.",
       "nothing": "Il n’y a encore rien à sauvegarder.",
       "unwritable": "Impossible d’écrire dans ce dossier.",
       "write_failed": "La sauvegarde n’a pas pu être écrite.",
       "saved_temp": "La sauvegarde a été enregistrée sous « {{file}} ».",
-      "no_access": "Tally ne peut plus ouvrir le dossier de sauvegarde.",
+      "no_access": "SimpleCapital ne peut plus ouvrir le dossier de sauvegarde.",
       "folder_gone": "Le dossier de sauvegarde est introuvable.",
       "no_file": "Aucun fichier « {{file}} » dans le dossier de sauvegarde.",
       "read_failed": "Le fichier de sauvegarde est illisible.",
-      "keep_access": "Tally ne peut pas garder l’accès à ce dossier. Choisissez-en un autre.",
-      "not_backup": "Ce n’est pas un fichier de sauvegarde Tally",
-      "too_big": "Ce fichier est trop gros pour être une sauvegarde Tally",
+      "keep_access": "SimpleCapital ne peut pas garder l’accès à ce dossier. Choisissez-en un autre.",
+      "not_backup": "Ce n’est pas un fichier de sauvegarde SimpleCapital",
+      "too_big": "Ce fichier est trop gros pour être une sauvegarde SimpleCapital",
       "cant_read": "Impossible de lire ce fichier",
       "no_picker": "Aucun sélecteur de fichiers sur ce téléphone",
       "no_folder_picker": "Ce téléphone n’a pas de sélecteur de dossiers : impossible de configurer la sauvegarde auto."

@@ -16,6 +16,16 @@ const layersUp = () => ["#sheet", "#sheet2", "#pop"].filter(id => $(id).innerHTM
    shrinks the sheet), and that must not close the form and lose what was typed */
 let tapFrom = null;
 ["pointerdown", "mousedown"].forEach(t => document.addEventListener(t, ev => (tapFrom = ev.target), true));
+document.addEventListener(
+  "wheel",
+  ev => {
+    const bar = ev.target instanceof Element ? ev.target.closest(".sidetabs") : null;
+    if (!bar || !ev.deltaY || bar.scrollWidth <= bar.clientWidth) return;
+    bar.scrollLeft += ev.deltaY;
+    ev.preventDefault();
+  },
+  { passive: false }
+);
 const bgTap = (ev, el) => ev.target === el && (!ev.detail || tapFrom === el);
 document.addEventListener(
   "click",
@@ -81,6 +91,18 @@ document.addEventListener(
         FLIP = v;
         render();
         scrollTo(0, 0);
+        break;
+      case "side-tab":
+        V.sideTab = v;
+        render();
+        break;
+      case "loan-flt":
+        V.loanFlt = v;
+        render();
+        break;
+      case "loan-grp":
+        V.loanGrp = !V.loanGrp;
+        render();
         break;
       case "toggle-cleared":
         V.showCleared = !V.showCleared;
@@ -184,6 +206,18 @@ document.addEventListener(
         break;
       case "more":
         moreMenu(el);
+        break;
+      case "sb-login":
+        sbOpenSheet();
+        break;
+      case "sb-login-submit":
+        sbSubmitLogin();
+        break;
+      case "sb-sync":
+        sbPullWallet();
+        break;
+      case "sb-logout":
+        sbSignOut();
         break;
       /* Settings → History: search finds archived entries too (stored only when on) */
       case "search-arch":
@@ -864,7 +898,10 @@ document.addEventListener(
     else if (id === "f-actual") fixPreview();
     else if (id === "cur-q") curList(ev.target.value);
     else if (id === "ic-q") icList(ev.target.value);
-    else if (id === "find-q") findInput(ev.target.value);
+    else if (id === "loan-q") {
+      V.loanQ = ev.target.value;
+      renderLoansPane();
+    } else if (id === "find-q") findInput(ev.target.value);
     else if (id === "hx-in") hexPreview();
     else if (id === "f-person" && F && F.kind === "loanf") {
       /* a name typed out in full that has an open tab (same kind and currency) adds to it, as picking it would: the

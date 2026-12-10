@@ -16,6 +16,7 @@ syncReminders();
 syncWidget();
 syncBackup();
 mirrorNow();
+sbAutoSync();
 if (unreadable)
   askDialog(
     T("data.unreadable.title"),

@@ -96,6 +96,7 @@ function migrate(o) {
     },
     hex = v => typeof v === "string" && /^#[0-9a-f]{6}$/i.test(v),
     isCur = v => /^[A-Z]{3}$/.test(v),
+    isIcon = k => own(ICONS, k) || (typeof k === "string" && /^bank:[a-z0-9_]+$/.test(k)),
     curOf = v => {
       const c = str(v).trim().toUpperCase();
       return isCur(c) ? c : s.settings.cur || "USD";
@@ -179,7 +180,7 @@ function migrate(o) {
     .map(t => ({
       id: sid(t.id),
       name: str(t.name).slice(0, 20),
-      i: own(ICONS, t.i) ? t.i : "account_balance_wallet",
+      i: isIcon(t.i) ? t.i : "account_balance_wallet",
       c: hex(t.c) ? t.c : "#5f7389",
     }));
   uniq(s.types);
@@ -194,7 +195,7 @@ function migrate(o) {
         currency: curOf(a.currency),
         opening: num(a.opening),
         archived: !!a.archived,
-        i: own(ICONS, a.i) ? a.i : "",
+        i: isIcon(a.i) ? a.i : "",
         e: a.i ? "" : str(a.e),
         c: hex(a.c) ? a.c : "",
       };
@@ -210,7 +211,7 @@ function migrate(o) {
         name: str(c.name),
         e: str(c.e) || "🏷️",
         c: hex(c.c) ? c.c : "#9AA3B2",
-        i: own(ICONS, c.i) ? c.i : "",
+        i: isIcon(c.i) ? c.i : "",
         kind: c.kind === "in" ? "in" : "out",
         hidden: !!c.hidden,
       }));
@@ -402,7 +403,7 @@ function migrate(o) {
       id: sid(x.id),
       name: str(x.name) || T("asset.fallbackName"),
       e: x.e && x.e !== "💎" ? str(x.e) : "",
-      i: own(ICONS, x.i) ? x.i : !x.e || x.e === "💎" ? "diamond" : "",
+      i: isIcon(x.i) ? x.i : !x.e || x.e === "💎" ? "diamond" : "",
       c: hex(x.c) ? x.c : "#a646c9",
       value: num(x.value),
       currency: curOf(x.currency),

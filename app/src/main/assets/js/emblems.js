@@ -43,7 +43,130 @@ const glyphOn = bg => {
   const L = lumOf(bg);
   return 1.05 / (L + 0.05) >= (L + 0.05) / (lumOf("#1b1b1f") + 0.05) ? "#ffffff" : "#1b1b1f";
 };
+const BANK_LOGOS = [
+  {
+    id: "nubank",
+    name: "Nubank",
+    col: "#820ad1",
+    bg: "#ffffff",
+    tile: false,
+    aliases: ["nubank", "nu", "nu pagamentos", "roxinho"],
+  },
+  {
+    id: "bradesco",
+    name: "Bradesco",
+    col: "#cc092f",
+    bg: "#c4237f",
+    tile: true,
+    aliases: ["bradesco", "banco bradesco"],
+  },
+  { id: "itau", name: "Itaú", col: "#000066", bg: "#000066", tile: true, aliases: ["itau", "itau unibanco"] },
+  { id: "bb", name: "Banco do Brasil", col: "#465eff", bg: "#fcfc30", tile: true, aliases: ["banco do brasil", "bb"] },
+  { id: "caixa", name: "Caixa", col: "#0066b3", bg: "#0066b3", tile: true, aliases: ["caixa", "caixa economica"] },
+  {
+    id: "santander",
+    name: "Santander",
+    col: "#ec0000",
+    bg: "#ffffff",
+    tile: true,
+    aliases: ["santander", "banco santander"],
+  },
+  { id: "inter", name: "Inter", col: "#ea7100", bg: "#ea7100", tile: true, aliases: ["inter", "banco inter"] },
+  { id: "c6", name: "C6 Bank", col: "#242424", bg: "#ffffff", tile: false, aliases: ["c6", "c6 bank", "banco c6"] },
+  { id: "picpay", name: "PicPay", col: "#11c76f", bg: "#11c76f", tile: true, aliases: ["picpay", "pic pay"] },
+  {
+    id: "mercadopago",
+    name: "Mercado Pago",
+    col: "#00bcff",
+    bg: "#ffffff",
+    tile: false,
+    aliases: ["mercado pago", "mercadopago", "mp"],
+  },
+  {
+    id: "recargapay",
+    name: "RecargaPay",
+    col: "#fd8832",
+    bg: "#ffffff",
+    tile: false,
+    aliases: ["recargapay", "recarga pay"],
+  },
+  { id: "jota", name: "Jota", col: "#f5e240", bg: "#f5e240", tile: true, aliases: ["jota", "banco jota"] },
+  { id: "bmg", name: "BMG", col: "#ff6a00", bg: "#ffffff", tile: false, aliases: ["bmg", "banco bmg"] },
+  { id: "bv", name: "BV", col: "#2a78d6", bg: "#ffffff", tile: false, aliases: ["bv", "banco bv", "votorantim"] },
+  { id: "pagbank", name: "PagBank", col: "#00a868", bg: "#dde05b", tile: true, aliases: ["pagbank", "pagseguro"] },
+  { id: "neon", name: "Neon", col: "#008fff", bg: "#008fff", tile: true, aliases: ["neon", "neon pagamentos"] },
+  { id: "pan", name: "Banco Pan", col: "#00bce7", bg: "#00bce7", tile: true, aliases: ["pan", "banco pan"] },
+  { id: "btg", name: "BTG Pactual", col: "#195ab4", bg: "#195ab4", tile: true, aliases: ["btg", "btg pactual"] },
+  { id: "sicredi", name: "Sicredi", col: "#3fa110", bg: "#ffffff", tile: true, aliases: ["sicredi"] },
+  { id: "sicoob", name: "Sicoob", col: "#003641", bg: "#ffffff", tile: false, aliases: ["sicoob"] },
+  { id: "stone", name: "Stone", col: "#00a868", bg: "#00a868", tile: true, aliases: ["stone", "stone pagamentos"] },
+  {
+    id: "infinitepay",
+    name: "InfinitePay",
+    col: "#171527",
+    bg: "#171527",
+    tile: true,
+    aliases: ["infinitepay", "infinite pay", "cloudwalk"],
+  },
+  {
+    id: "original",
+    name: "Banco Original",
+    col: "#00a859",
+    bg: "#ffffff",
+    tile: false,
+    aliases: ["original", "banco original"],
+  },
+  {
+    id: "amazonia",
+    name: "Banco da Amazônia",
+    col: "#008542",
+    bg: "#ffffff",
+    tile: false,
+    aliases: ["amazonia", "banco da amazonia", "basa"],
+  },
+];
+const BANK_LOGO_MAP = Object.fromEntries(BANK_LOGOS.map(b => ["bank:" + b.id, b]));
+const bankLogo = key => (typeof key === "string" ? BANK_LOGO_MAP[key] || null : null);
+function findBankBrand(...names) {
+  for (const raw of names) {
+    const norm = String(raw || "")
+      .normalize("NFD")
+      .replace(/[\u0300-\u036f]/g, "")
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, " ")
+      .trim();
+    if (!norm) continue;
+    const direct = BANK_LOGOS.find(b => b.id === norm || b.aliases.includes(norm));
+    if (direct) return direct;
+    const partial = BANK_LOGOS.find(b =>
+      b.aliases.some(
+        a => a.length >= 2 && (norm.startsWith(a + " ") || norm.endsWith(" " + a) || norm.includes(" " + a + " "))
+      )
+    );
+    if (partial) return partial;
+  }
+  return null;
+}
 function emblem(o, cls, extra) {
+  const b = o && o.i ? bankLogo(o.i) : null;
+  if (b) {
+    const c = (o && o.c) || b.col;
+    return (
+      '<span class="' +
+      (cls ? cls + " " : "") +
+      "emb bank-emb" +
+      (b.tile ? "" : " pad") +
+      '" style="background:' +
+      b.bg +
+      ";--ec:" +
+      c +
+      '"><img class="bank-img" src="img/banks/' +
+      b.id +
+      '.svg" alt="">' +
+      (extra || "") +
+      "</span>"
+    );
+  }
   const c = (o && o.c) || "#7a8190",
     fg = glyphOn(c),
     p = o && o.i && ICONS[o.i];
@@ -141,14 +264,23 @@ const XFER_EMB = { i: "swap_horiz", c: "#5f7389" }; // a transfer, and a transfe
 /* search: every word must match the start of a word in the name or tags; whole-word matches rank first */
 function iconSearch(q) {
   const words = q
+      .normalize("NFD")
+      .replace(/[\u0300-\u036f]/g, "")
       .toLowerCase()
-      .split(/[^\p{L}\p{N}]+/u) // a word in another script matches no (English) name, rather than none being typed
+      .split(/[^\p{L}\p{N}]+/u)
       .filter(Boolean),
-    names = Object.keys(ICONS);
+    bankKeys = BANK_LOGOS.map(b => "bank:" + b.id),
+    names = bankKeys.concat(Object.keys(ICONS));
   if (!words.length) return names;
   const scored = [];
   names.forEach((n, idx) => {
-    const toks = (n.replace(/_/g, " ") + " " + ICONS[n][1]).toLowerCase().split(/\s+/);
+    const b = bankLogo(n);
+    const hay = b
+      ? (b.id + " " + b.name + " " + b.aliases.join(" ") + " banco bank")
+          .normalize("NFD")
+          .replace(/[\u0300-\u036f]/g, "")
+      : n.replace(/_/g, " ") + " " + ICONS[n][1];
+    const toks = hay.toLowerCase().split(/\s+/);
     let s = 0;
     for (const w of words) {
       let best = 0;
@@ -193,18 +325,20 @@ function icList(q) {
   const res = iconSearch(q);
   box.innerHTML = res.length
     ? res
-        .map(
-          n =>
+        .map(n => {
+          const b = bankLogo(n);
+          return (
             '<button class="icbtn" data-act="ic-pick" data-v="' +
             n +
             '" aria-pressed="' +
             (n === ICPICK.cur) +
             '" aria-label="' +
-            esc(n.replace(/_/g, " ")) +
+            esc(b ? b.name : n.replace(/_/g, " ")) +
             '">' +
-            emblem({ i: n, c: ICPICK.color }) +
+            emblem({ i: n, c: b ? b.col : ICPICK.color }) +
             "</button>"
-        )
+          );
+        })
         .join("")
     : '<div class="empty" style="grid-column:1/-1">' + TH("icon.none", { query: q }) + "</div>";
 }

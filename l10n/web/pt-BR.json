@@ -124,14 +124,14 @@
     "at": "Fazer backup todo dia às",
     "on": "Backup automático ativo · todo dia às {{time}}",
     "found": {
-      "title": "Esta pasta já tem um backup do Tally",
+      "title": "Esta pasta já tem um backup do SimpleCapital",
       "body": "Restaurar neste celular ou sobrescrever com os dados deste celular?",
       "overwriteQ": "Sobrescrever este backup?",
       "overwriteBody": "Os dados deste backup serão perdidos, substituídos pelos deste celular."
     },
     "badFile": {
-      "title": "O Tally não consegue ler o backup desta pasta",
-      "cantRead": "Pode estar danificado ou ter sido feito por uma versão mais nova do Tally.",
+      "title": "O SimpleCapital não consegue ler o backup desta pasta",
+      "cantRead": "Pode estar danificado ou ter sido feito por uma versão mais nova do SimpleCapital.",
       "other": "Escolher outra pasta",
       "overwriteBody": "Não dá para ler, então tudo o que ele contém será perdido."
     },
@@ -140,12 +140,12 @@
     "done": "Backup feito",
     "lostAsk": {
       "title": "O backup automático perdeu o acesso à pasta",
-      "body": "Em um celular novo, ou depois de reinstalar, o Tally precisa que a pasta de backup seja escolhida de novo. Até lá, nenhum backup é feito.",
+      "body": "Em um celular novo, ou depois de reinstalar, o SimpleCapital precisa que a pasta de backup seja escolhida de novo. Até lá, nenhum backup é feito.",
       "ok": "Escolher pasta"
     },
     "nudge": {
       "title": "Proteger seus dados?",
-      "body": "Ative o backup diário: o Tally guarda uma cópia em uma pasta que você escolher, para nada se perder junto com o celular.",
+      "body": "Ative o backup diário: o SimpleCapital guarda uma cópia em uma pasta que você escolher, para nada se perder junto com o celular.",
       "ok": "Ativar"
     },
     "overwrite": "Sobrescrever"
@@ -153,7 +153,7 @@
   "data": {
     "saveFailed": {
       "title": "Não foi possível salvar neste celular",
-      "body": "O armazenamento do Tally neste celular está cheio ou bloqueado, então esta alteração pode se perder quando o Tally fechar. Salve um arquivo de backup agora para manter tudo."
+      "body": "O armazenamento do SimpleCapital neste celular está cheio ou bloqueado, então esta alteração pode se perder quando o SimpleCapital fechar. Salve um arquivo de backup agora para manter tudo."
     },
     "unreadable": {
       "title": "Não foi possível abrir seus dados salvos",
@@ -162,7 +162,7 @@
     },
     "kept": {
       "title": "Dados ilegíveis guardados",
-      "body": "Dados salvos que o Tally não conseguiu abrir estão guardados neste celular. Salve-os como arquivo para mantê-los, ou exclua.",
+      "body": "Dados salvos que o SimpleCapital não conseguiu abrir estão guardados neste celular. Salve-os como arquivo para mantê-los, ou exclua.",
       "delete": "Excluir",
       "deleteQ": "Excluir os dados guardados?",
       "deleteBody": "Faça isso só depois de salvar como arquivo, ou se tiver certeza de que não precisa deles."
@@ -554,7 +554,7 @@
   },
   "fix": {
     "title": "Ajuste de saldo",
-    "about": "Uma correção para o Tally bater com o que você realmente tinha. Não conta como gasto nem como entrada.",
+    "about": "Uma correção para o SimpleCapital bater com o que você realmente tinha. Não conta como gasto nem como entrada.",
     "delete": "Excluir este ajuste",
     "deleted": "Ajuste excluído",
     "setBy": "Ajustado em",
@@ -628,7 +628,7 @@
   },
   "privacy": {
     "title": "Privacidade",
-    "lock": "Bloquear o Tally",
+    "lock": "Bloquear o SimpleCapital",
     "lockHint": "Digital, rosto ou bloqueio de tela",
     "lockNeedsScreen": "Primeiro configure um bloqueio de tela nas configurações do celular",
     "lockAfter": "Bloquear após",
@@ -645,8 +645,8 @@
   },
   "welcome": {
     "yourCur": "Sua moeda",
-    "title": "Comece seu caderno",
-    "body": "Adicione cada conta com quanto ela tem agora.",
+    "title": "Organize seu capital",
+    "body": "Adicione suas contas com o saldo atual ou conecte ao CapitalFlow.",
     "notChosen": "ainda não escolhida",
     "chooseCur": "Escolha sua moeda",
     "addFirst": "Adicionar primeira conta"
@@ -758,8 +758,8 @@
   },
   "nav": {
     "home": "Início",
-    "assets": "Ativos",
-    "liabs": "Passivos"
+    "assets": "Empréstimos",
+    "liabs": "Carteira"
   },
   "assets": {
     "dragTip": "Dica: segure uma linha e arraste até o espaço vazio para trazê-la de volta.",
@@ -929,7 +929,7 @@
   },
   "restore": {
     "btn": "Restaurar backup",
-    "notBackup": "Esse não é um arquivo de backup do Tally",
+    "notBackup": "Esse não é um arquivo de backup do SimpleCapital",
     "unreadable": "Não foi possível ler esse backup",
     "accounts_one": "{{count}} conta",
     "accounts_many": "{{count}} contas",
@@ -944,7 +944,7 @@
     "lost_one": "{{count}} item não pode ser lido e ficará de fora.",
     "lost_many": "{{count}} itens não podem ser lidos e ficarão de fora.",
     "lost_other": "{{count}} itens não podem ser lidos e ficarão de fora.",
-    "newer": "Ele foi feito por uma versão mais nova do Tally: atualize o Tally primeiro para nada ficar de fora.",
+    "newer": "Ele foi feito por uma versão mais nova do SimpleCapital: atualize o SimpleCapital primeiro para nada ficar de fora.",
     "ok": "Restaurar",
     "done": "Backup restaurado",
     "other": "Escolher outro arquivo",
@@ -979,18 +979,18 @@
   "native": {
     "err": {
       "no_folder": "Nenhuma pasta foi escolhida.",
-      "not_ready": "A cópia dos seus dados no Tally ainda não está pronta. Tente de novo daqui a pouco.",
+      "not_ready": "A cópia dos seus dados no SimpleCapital ainda não está pronta. Tente de novo daqui a pouco.",
       "nothing": "Ainda não há nada para fazer backup.",
       "unwritable": "Não é possível gravar na pasta.",
       "write_failed": "Não foi possível gravar o backup.",
       "saved_temp": "O backup foi salvo como “{{file}}”.",
-      "no_access": "O Tally não consegue mais abrir a pasta de backup.",
+      "no_access": "O SimpleCapital não consegue mais abrir a pasta de backup.",
       "folder_gone": "A pasta de backup não foi encontrada.",
       "no_file": "Não há “{{file}}” na pasta de backup.",
       "read_failed": "Não é possível ler o arquivo de backup.",
-      "keep_access": "O Tally não consegue manter o acesso a essa pasta. Escolha outra.",
-      "not_backup": "Esse não é um arquivo de backup do Tally",
-      "too_big": "Esse arquivo é grande demais para ser um backup do Tally",
+      "keep_access": "O SimpleCapital não consegue manter o acesso a essa pasta. Escolha outra.",
+      "not_backup": "Esse não é um arquivo de backup do SimpleCapital",
+      "too_big": "Esse arquivo é grande demais para ser um backup do SimpleCapital",
       "cant_read": "Não foi possível ler esse arquivo",
       "no_picker": "Nenhum seletor de arquivos neste celular",
       "no_folder_picker": "Este celular não tem seletor de pastas, então não dá para configurar o backup automático."

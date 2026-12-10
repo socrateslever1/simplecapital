@@ -124,14 +124,14 @@
     "at": "Günlük yedek saati",
     "on": "Otomatik yedek açık · her gün {{time}}",
     "found": {
-      "title": "Bu klasörde zaten bir Tally yedeği var",
+      "title": "Bu klasörde zaten bir SimpleCapital yedeği var",
       "body": "Bu telefona geri yüklensin mi, yoksa bu telefonun verileriyle üzerine mi yazılsın?",
       "overwriteQ": "Bu yedeğin üzerine yazılsın mı?",
       "overwriteBody": "Bu yedekteki veriler kaybolacak, yerine bu telefonun verileri gelecek."
     },
     "badFile": {
-      "title": "Tally bu klasördeki yedeği okuyamıyor",
-      "cantRead": "Hasarlı olabilir ya da Tally'nin daha yeni bir sürümüyle yapılmış olabilir.",
+      "title": "SimpleCapital bu klasördeki yedeği okuyamıyor",
+      "cantRead": "Hasarlı olabilir ya da SimpleCapital'nin daha yeni bir sürümüyle yapılmış olabilir.",
       "other": "Başka klasör seç",
       "overwriteBody": "Okunamıyor, bu yüzden içindeki her şey kaybolacak."
     },
@@ -140,12 +140,12 @@
     "done": "Yedeklendi",
     "lostAsk": {
       "title": "Otomatik yedek klasörüne ulaşamıyor",
-      "body": "Yeni bir telefonda ya da uygulamayı yeniden yükledikten sonra yedek klasörünü Tally için yeniden seçmen gerekir. O zamana kadar hiçbir şey yedeklenmez.",
+      "body": "Yeni bir telefonda ya da uygulamayı yeniden yükledikten sonra yedek klasörünü SimpleCapital için yeniden seçmen gerekir. O zamana kadar hiçbir şey yedeklenmez.",
       "ok": "Klasör seç"
     },
     "nudge": {
       "title": "Verilerin güvende olsun mu?",
-      "body": "Günlük yedeği aç: Tally seçtiğin bir klasörde bir kopya tutar, telefon gitse de hiçbir şey kaybolmaz.",
+      "body": "Günlük yedeği aç: SimpleCapital seçtiğin bir klasörde bir kopya tutar, telefon gitse de hiçbir şey kaybolmaz.",
       "ok": "Aç"
     },
     "overwrite": "Üzerine yaz"
@@ -153,7 +153,7 @@
   "data": {
     "saveFailed": {
       "title": "Bu telefona kaydedilemedi",
-      "body": "Tally’nin bu telefondaki depolama alanı dolu ya da engellenmiş, bu yüzden bu değişiklik Tally kapanınca kaybolabilir. Her şeyi korumak için şimdi bir yedek dosyası kaydet."
+      "body": "SimpleCapital’nin bu telefondaki depolama alanı dolu ya da engellenmiş, bu yüzden bu değişiklik SimpleCapital kapanınca kaybolabilir. Her şeyi korumak için şimdi bir yedek dosyası kaydet."
     },
     "unreadable": {
       "title": "Kayıtlı verilerin açılamadı",
@@ -162,7 +162,7 @@
     },
     "kept": {
       "title": "Okunamayan veriler saklandı",
-      "body": "Tally’nin açamadığı kayıtlı veriler bu telefonda saklanıyor. Korumak için dosya olarak kaydet ya da sil.",
+      "body": "SimpleCapital’nin açamadığı kayıtlı veriler bu telefonda saklanıyor. Korumak için dosya olarak kaydet ya da sil.",
       "delete": "Sil",
       "deleteQ": "Saklanan veriler silinsin mi?",
       "deleteBody": "Bunu yalnızca dosya olarak kaydettikten sonra ya da gerekmediğinden eminsen yap."
@@ -549,7 +549,7 @@
   },
   "fix": {
     "title": "Bakiye düzeltme",
-    "about": "Tally gerçekte elinde olanla tutsun diye yapılan bir düzeltme. Harcama ya da gelir sayılmaz.",
+    "about": "SimpleCapital gerçekte elinde olanla tutsun diye yapılan bir düzeltme. Harcama ya da gelir sayılmaz.",
     "delete": "Bu düzeltmeyi sil",
     "deleted": "Düzeltme silindi",
     "setBy": "Düzeltme",
@@ -622,7 +622,7 @@
   },
   "privacy": {
     "title": "Gizlilik",
-    "lock": "Tally’yi kilitle",
+    "lock": "SimpleCapital’yi kilitle",
     "lockHint": "Parmak izi, yüz veya ekran kilidi",
     "lockNeedsScreen": "Önce telefonun ayarlarından bir ekran kilidi ayarla",
     "lockAfter": "Kilitleme süresi",
@@ -914,7 +914,7 @@
   },
   "restore": {
     "btn": "Yedekten geri yükle",
-    "notBackup": "Bu bir Tally yedek dosyası değil",
+    "notBackup": "Bu bir SimpleCapital yedek dosyası değil",
     "unreadable": "Bu yedek okunamadı",
     "accounts_one": "{{count}} hesap",
     "accounts_other": "{{count}} hesap",
@@ -926,7 +926,7 @@
     "bodySaved": "Bu telefonun verileri yedekteki verilerle değiştirilecek: {{accounts}} ve {{entries}}, kaydedilme zamanı: {{when}}.",
     "lost_one": "İçindeki {{count}} öğe okunamıyor ve dışarıda kalacak.",
     "lost_other": "İçindeki {{count}} öğe okunamıyor ve dışarıda kalacak.",
-    "newer": "Tally’nin daha yeni bir sürümüyle yapılmış: hiçbir şey dışarıda kalmasın diye önce Tally’yi güncelle.",
+    "newer": "SimpleCapital’nin daha yeni bir sürümüyle yapılmış: hiçbir şey dışarıda kalmasın diye önce SimpleCapital’yi güncelle.",
     "ok": "Geri yükle",
     "done": "Yedek geri yüklendi",
     "other": "Başka dosya seç",
@@ -961,18 +961,18 @@
   "native": {
     "err": {
       "no_folder": "Klasör seçilmedi.",
-      "not_ready": "Tally’nin veri kopyası henüz hazır değil. Birazdan tekrar dene.",
+      "not_ready": "SimpleCapital’nin veri kopyası henüz hazır değil. Birazdan tekrar dene.",
       "nothing": "Henüz yedeklenecek bir şey yok.",
       "unwritable": "Klasöre yazılamıyor.",
       "write_failed": "Yedek yazılamadı.",
       "saved_temp": "Yedek “{{file}}” olarak kaydedildi.",
-      "no_access": "Tally artık yedek klasörünü açamıyor.",
+      "no_access": "SimpleCapital artık yedek klasörünü açamıyor.",
       "folder_gone": "Yedek klasörü bulunamıyor.",
       "no_file": "Yedek klasöründe “{{file}}” yok.",
       "read_failed": "Yedek dosyası okunamıyor.",
-      "keep_access": "Tally bu klasöre erişimi koruyamıyor. Başka bir klasör seç.",
-      "not_backup": "Bu bir Tally yedek dosyası değil",
-      "too_big": "Bu dosya Tally yedeği olamayacak kadar büyük",
+      "keep_access": "SimpleCapital bu klasöre erişimi koruyamıyor. Başka bir klasör seç.",
+      "not_backup": "Bu bir SimpleCapital yedek dosyası değil",
+      "too_big": "Bu dosya SimpleCapital yedeği olamayacak kadar büyük",
       "cant_read": "Bu dosya okunamadı",
       "no_picker": "Bu telefonda dosya seçici yok",
       "no_folder_picker": "Bu telefonda klasör seçici yok, bu yüzden otomatik yedek kurulamıyor."

@@ -62,6 +62,15 @@ const ok = (c, m) => {
   };
   const snackText = () => page.textContent("#snack").catch(() => "");
 
+  // ---- CapitalFlow account types: Portuguese "Cartão" must be a credit card, not cash
+  const importedTypes = await page.evaluate(() =>
+    ["Cartão de crédito", "Conta corrente", "Carteira"].map(x => sbMapAccType(x))
+  );
+  ok(
+    importedTypes.join(",") === "card,bank,wallet",
+    "CapitalFlow account types map correctly: " + importedTypes.join(",")
+  );
+
   // ---- 1. money in the currency's own decimals; amounts keep 3 decimals; never "−0"
   await seed({});
   const m = await page.evaluate(() => ({

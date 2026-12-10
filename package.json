@@ -1,0 +1,13 @@
+{
+  "name": "simplecapital",
+  "private": true,
+  "scripts": {
+    "dev": "node tools/dev-server.js",
+    "test": "npm --prefix tests test",
+    "lint": "npm --prefix tests run lint",
+    "format": "npm --prefix tests run format"
+  },
+  "devDependencies": {
+    "http-server": "^14.1.1"
+  }
+}

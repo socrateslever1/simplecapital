@@ -124,14 +124,14 @@
     "at": "每天备份时间",
     "on": "自动备份已开启 · 每天{{time}}",
     "found": {
-      "title": "这个文件夹里已有 Tally 备份",
+      "title": "这个文件夹里已有 SimpleCapital 备份",
       "body": "要在这部手机上恢复它，还是用这部手机的数据覆盖它？",
       "overwriteQ": "覆盖这个备份？",
       "overwriteBody": "这个备份中的数据将丢失，被这部手机的数据替换。"
     },
     "badFile": {
-      "title": "Tally 无法读取这个文件夹里的备份",
-      "cantRead": "它可能已损坏，或由更新版本的 Tally 创建。",
+      "title": "SimpleCapital 无法读取这个文件夹里的备份",
+      "cantRead": "它可能已损坏，或由更新版本的 SimpleCapital 创建。",
       "other": "选择其他文件夹",
       "overwriteBody": "它无法读取，所以其中的所有内容都会丢失。"
     },
@@ -140,12 +140,12 @@
     "done": "已备份",
     "lostAsk": {
       "title": "自动备份找不到文件夹",
-      "body": "换了新手机或重新安装后，Tally 需要你重新选择备份文件夹。在那之前不会进行任何备份。",
+      "body": "换了新手机或重新安装后，SimpleCapital 需要你重新选择备份文件夹。在那之前不会进行任何备份。",
       "ok": "选择文件夹"
     },
     "nudge": {
       "title": "要保护好你的数据吗？",
-      "body": "开启每日备份：Tally 会在你选的文件夹里保存一份副本，手机丢了数据也不会丢。",
+      "body": "开启每日备份：SimpleCapital 会在你选的文件夹里保存一份副本，手机丢了数据也不会丢。",
       "ok": "开启"
     },
     "overwrite": "覆盖"
@@ -153,7 +153,7 @@
   "data": {
     "saveFailed": {
       "title": "无法在这部手机上保存",
-      "body": "Tally 在这部手机上的存储空间已满或被阻止，关闭 Tally 后这次修改可能会丢失。请现在保存一份备份文件，以保留所有数据。"
+      "body": "SimpleCapital 在这部手机上的存储空间已满或被阻止，关闭 SimpleCapital 后这次修改可能会丢失。请现在保存一份备份文件，以保留所有数据。"
     },
     "unreadable": {
       "title": "无法打开你保存的数据",
@@ -162,7 +162,7 @@
     },
     "kept": {
       "title": "已保留无法读取的数据",
-      "body": "Tally 无法打开的已保存数据仍保留在这部手机上。可以把它保存为文件，或者删除。",
+      "body": "SimpleCapital 无法打开的已保存数据仍保留在这部手机上。可以把它保存为文件，或者删除。",
       "delete": "删除它",
       "deleteQ": "删除保留的数据？",
       "deleteBody": "请确认已经保存为文件，或者确定不再需要它，再删除。"
@@ -544,7 +544,7 @@
   },
   "fix": {
     "title": "余额校正",
-    "about": "让 Tally 和你实际有的金额保持一致的更正，不计入支出或收入。",
+    "about": "让 SimpleCapital 和你实际有的金额保持一致的更正，不计入支出或收入。",
     "delete": "删除这笔校正",
     "deleted": "校正已删除",
     "setBy": "校正金额",
@@ -616,7 +616,7 @@
   },
   "privacy": {
     "title": "隐私",
-    "lock": "锁定 Tally",
+    "lock": "锁定 SimpleCapital",
     "lockHint": "指纹、面容或屏幕锁定",
     "lockNeedsScreen": "请先在手机设置中设置屏幕锁定",
     "lockAfter": "锁定时间",
@@ -899,7 +899,7 @@
   },
   "restore": {
     "btn": "从备份恢复",
-    "notBackup": "这不是 Tally 备份文件",
+    "notBackup": "这不是 SimpleCapital 备份文件",
     "unreadable": "无法读取这个备份",
     "accounts_other": "{{count}}个账户",
     "entries_other": "{{count}}条记录",
@@ -908,7 +908,7 @@
     "body": "这部手机的数据将被备份中的数据替换：{{accounts}}和{{entries}}。",
     "bodySaved": "这部手机的数据将被备份中的数据替换：{{accounts}}和{{entries}}，保存于{{when}}。",
     "lost_other": "其中有{{count}}项无法读取，将被略过。",
-    "newer": "这个备份来自更新版本的 Tally：请先更新 Tally，以免遗漏内容。",
+    "newer": "这个备份来自更新版本的 SimpleCapital：请先更新 SimpleCapital，以免遗漏内容。",
     "ok": "恢复",
     "done": "备份已恢复",
     "other": "选择其他文件",
@@ -943,18 +943,18 @@
   "native": {
     "err": {
       "no_folder": "未选择文件夹。",
-      "not_ready": "Tally 的数据副本还没准备好，请稍后再试。",
+      "not_ready": "SimpleCapital 的数据副本还没准备好，请稍后再试。",
       "nothing": "还没有可以备份的内容。",
       "unwritable": "无法写入这个文件夹。",
       "write_failed": "备份无法写入。",
       "saved_temp": "备份已另存为“{{file}}”。",
-      "no_access": "Tally 已无法打开备份文件夹。",
+      "no_access": "SimpleCapital 已无法打开备份文件夹。",
       "folder_gone": "找不到备份文件夹。",
       "no_file": "备份文件夹里没有“{{file}}”。",
       "read_failed": "备份文件无法读取。",
-      "keep_access": "Tally 无法保留对这个文件夹的访问权限，请换一个文件夹。",
-      "not_backup": "这不是 Tally 备份文件",
-      "too_big": "文件太大，不会是 Tally 备份",
+      "keep_access": "SimpleCapital 无法保留对这个文件夹的访问权限，请换一个文件夹。",
+      "not_backup": "这不是 SimpleCapital 备份文件",
+      "too_big": "文件太大，不会是 SimpleCapital 备份",
       "cant_read": "无法读取这个文件",
       "no_picker": "这部手机上没有文件选择器",
       "no_folder_picker": "这部手机没有文件夹选择器，无法设置自动备份。"

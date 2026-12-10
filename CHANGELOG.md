@@ -5,6 +5,19 @@ and versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [1.5.5] — 2026-12-09
+
+### Added
+
+- SimpleCapital branding and updated Android/web assets.
+- CapitalFlow synchronization for accounts, cards, expenses and loans.
+- Separate account, card, lending and debt views in the desktop layout.
+
+### Fixed
+
+- Portuguese account types now distinguish Cartão from Carteira during synchronization, keeping card activity in the card ledger.
+- Added a regression check for imported account type mapping.
+
 ## [1.5.4] — 2026-12-05
 
 ### Added

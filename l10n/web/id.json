@@ -124,14 +124,14 @@
     "at": "Cadangkan setiap hari pukul",
     "on": "Cadangan otomatis aktif · tiap hari pukul {{time}}",
     "found": {
-      "title": "Folder ini sudah berisi cadangan Tally",
+      "title": "Folder ini sudah berisi cadangan SimpleCapital",
       "body": "Pulihkan di ponsel ini, atau timpa dengan data ponsel ini?",
       "overwriteQ": "Timpa cadangan ini?",
       "overwriteBody": "Data cadangan ini akan hilang, diganti dengan data ponsel ini."
     },
     "badFile": {
-      "title": "Tally tidak bisa membaca cadangan di folder ini",
-      "cantRead": "Mungkin rusak, atau dibuat oleh Tally versi yang lebih baru.",
+      "title": "SimpleCapital tidak bisa membaca cadangan di folder ini",
+      "cantRead": "Mungkin rusak, atau dibuat oleh SimpleCapital versi yang lebih baru.",
       "other": "Pilih folder lain",
       "overwriteBody": "Tidak bisa dibaca, jadi apa pun isinya akan hilang."
     },
@@ -145,7 +145,7 @@
     },
     "nudge": {
       "title": "Amankan datamu?",
-      "body": "Nyalakan cadangan harian: Tally menyimpan salinan di folder pilihanmu, jadi datamu tidak ikut hilang bersama ponsel.",
+      "body": "Nyalakan cadangan harian: SimpleCapital menyimpan salinan di folder pilihanmu, jadi datamu tidak ikut hilang bersama ponsel.",
       "ok": "Nyalakan"
     },
     "overwrite": "Timpa"
@@ -153,7 +153,7 @@
   "data": {
     "saveFailed": {
       "title": "Tidak bisa menyimpan di ponsel ini",
-      "body": "Penyimpanan Tally di ponsel ini penuh atau terblokir, jadi perubahan ini bisa hilang saat Tally ditutup. Simpan file cadangan sekarang agar semuanya aman."
+      "body": "Penyimpanan SimpleCapital di ponsel ini penuh atau terblokir, jadi perubahan ini bisa hilang saat SimpleCapital ditutup. Simpan file cadangan sekarang agar semuanya aman."
     },
     "unreadable": {
       "title": "Data tersimpanmu tidak bisa dibuka",
@@ -162,7 +162,7 @@
     },
     "kept": {
       "title": "Data yang tak terbaca disimpan",
-      "body": "Data yang tidak bisa dibuka Tally masih ada di ponsel ini. Simpan sebagai file, atau hapus saja.",
+      "body": "Data yang tidak bisa dibuka SimpleCapital masih ada di ponsel ini. Simpan sebagai file, atau hapus saja.",
       "delete": "Hapus",
       "deleteQ": "Hapus data yang disimpan ini?",
       "deleteBody": "Lakukan ini hanya setelah datanya disimpan sebagai file, atau kalau kamu yakin tidak memerlukannya."
@@ -544,7 +544,7 @@
   },
   "fix": {
     "title": "Koreksi saldo",
-    "about": "Koreksi agar Tally sesuai dengan yang benar-benar kamu punya. Tidak dihitung sebagai pengeluaran atau pemasukan.",
+    "about": "Koreksi agar SimpleCapital sesuai dengan yang benar-benar kamu punya. Tidak dihitung sebagai pengeluaran atau pemasukan.",
     "delete": "Hapus koreksi ini",
     "deleted": "Koreksi dihapus",
     "setBy": "Dikoreksi",
@@ -616,7 +616,7 @@
   },
   "privacy": {
     "title": "Privasi",
-    "lock": "Kunci Tally",
+    "lock": "Kunci SimpleCapital",
     "lockHint": "Sidik jari, wajah, atau kunci layar",
     "lockNeedsScreen": "Atur kunci layar di setelan ponsel terlebih dahulu",
     "lockAfter": "Kunci setelah",
@@ -899,7 +899,7 @@
   },
   "restore": {
     "btn": "Pulihkan dari cadangan",
-    "notBackup": "Itu bukan file cadangan Tally",
+    "notBackup": "Itu bukan file cadangan SimpleCapital",
     "unreadable": "Cadangan itu tidak bisa dibaca",
     "accounts_other": "{{count}} akun",
     "entries_other": "{{count}} transaksi",
@@ -908,7 +908,7 @@
     "body": "Data ponsel ini akan diganti dengan data cadangan: {{accounts}} dan {{entries}}.",
     "bodySaved": "Data ponsel ini akan diganti dengan data cadangan: {{accounts}} dan {{entries}}, disimpan {{when}}.",
     "lost_other": "{{count}} item di dalamnya tidak bisa dibaca dan akan dilewati.",
-    "newer": "Cadangan ini dibuat oleh versi Tally yang lebih baru: perbarui Tally dulu agar tidak ada yang terlewat.",
+    "newer": "Cadangan ini dibuat oleh versi SimpleCapital yang lebih baru: perbarui SimpleCapital dulu agar tidak ada yang terlewat.",
     "ok": "Pulihkan",
     "done": "Cadangan dipulihkan",
     "other": "Pilih file lain",
@@ -943,18 +943,18 @@
   "native": {
     "err": {
       "no_folder": "Belum ada folder yang dipilih.",
-      "not_ready": "Salinan data Tally belum siap. Coba lagi sebentar lagi.",
+      "not_ready": "Salinan data SimpleCapital belum siap. Coba lagi sebentar lagi.",
       "nothing": "Belum ada yang bisa dicadangkan.",
       "unwritable": "Folder itu tidak bisa ditulisi.",
       "write_failed": "Cadangan tidak bisa ditulis.",
       "saved_temp": "Cadangan disimpan sebagai “{{file}}”.",
-      "no_access": "Tally tidak bisa membuka folder cadangan lagi.",
+      "no_access": "SimpleCapital tidak bisa membuka folder cadangan lagi.",
       "folder_gone": "Folder cadangan tidak ditemukan.",
       "no_file": "Tidak ada “{{file}}” di folder cadangan.",
       "read_failed": "File cadangan tidak bisa dibaca.",
-      "keep_access": "Tally tidak bisa mempertahankan akses ke folder itu. Pilih folder lain.",
-      "not_backup": "Itu bukan file cadangan Tally",
-      "too_big": "File itu terlalu besar untuk cadangan Tally",
+      "keep_access": "SimpleCapital tidak bisa mempertahankan akses ke folder itu. Pilih folder lain.",
+      "not_backup": "Itu bukan file cadangan SimpleCapital",
+      "too_big": "File itu terlalu besar untuk cadangan SimpleCapital",
       "cant_read": "File itu tidak bisa dibaca",
       "no_picker": "Tidak ada pemilih file di ponsel ini",
       "no_folder_picker": "Ponsel ini tidak punya pemilih folder, jadi cadangan otomatis tidak bisa diatur."

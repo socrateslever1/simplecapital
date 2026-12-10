@@ -226,7 +226,7 @@ function homeView() {
   /* every account archived: not a new notebook, so a way back to them */
   if (!act.length && S.accounts.length)
     return (
-      tabBar("Tally") +
+      tabBar("SimpleCapital") +
       '<div class="welcome"><div class="big">🗄️</div><h2>' +
       TH("home.allArchived") +
       "</h2><p>" +
@@ -241,10 +241,10 @@ function homeView() {
     );
   if (!act.length) {
     return (
-      '<header class="appbar"><h1>Tally</h1>' +
+      '<header class="appbar"><img class="brandmark" src="favicon.svg" alt="" width="28" height="28"><h1>SimpleCapital</h1>' +
       settingsBtn() +
-      "</header>" + // a new notebook: only Settings is of use
-      '<div class="welcome"><div class="big">📒</div><h2>' +
+      "</header>" + // a new workspace: Settings and CapitalFlow connect
+      '<div class="welcome"><img class="brandlogo" src="favicon.svg" alt="SimpleCapital" width="76" height="76"><h2>' +
       TH("welcome.title") +
       "</h2><p>" +
       TH("welcome.body") +
@@ -260,7 +260,7 @@ function homeView() {
       '</button><button class="btn" data-act="acc-form">' +
       ic("add") +
       TH("welcome.addFirst") +
-      "</button></div>"
+      '</button><div class="gap"></div><button class="btn tonal" data-act="sb-login">Conectar ao CapitalFlow</button></div>'
     );
   }
   const b = balances(),
@@ -290,48 +290,80 @@ function homeView() {
 
   const wide = twoPane();
   let side = "";
-  if (checkDue()) side = checkCard(b, cur);
-  else if (wide)
+  if (wide) {
+    const stab = V.sideTab || "accounts";
+    const bankAccs = act.filter(a => a.type !== "card"),
+      cardAccs = act.filter(a => a.type === "card"),
+      list = periodTxns().sort(byNewest),
+      tabs = [
+        ["accounts", "Contas", bankAccs.length],
+        ["cards", "Cartões", cardAccs.length],
+        ["lend", "Empréstimos", S.loans.filter(l => l.kind === "lend" && loanInfo(l).open).length],
+        ["borrow", "Dívidas", S.loans.filter(l => l.kind === "borrow" && loanInfo(l).open).length],
+        ["txns", "Lançamentos", histRows(list).length],
+      ];
     side =
-      '<div class="sec">' +
-      TH("home.accounts") +
-      "</div>" +
-      zoneList("home", act.map(a => accRow(a, b)).join("")) +
-      '<button class="btn text" data-act="acc-form" style="margin-top:4px">' +
-      ic("add") +
-      TH("account.add") +
-      "</button>";
-  else
-    side =
-      '<div class="strip">' +
-      act
+      '<div class="sidetabs" role="tablist">' +
+      tabs
         .map(
-          a =>
-            '<button class="acc" data-act="acc-open" data-v="' +
-            a.id +
-            '"><span class="n">' +
-            emblem(accEmb(a), "sm") +
-            '<span dir="auto">' +
-            esc(a.name) +
-            '</span></span><span class="b">' +
-            figHTML(money(b[a.id], a.currency)) +
-            "</span></button>"
+          ([k, lbl, cnt]) =>
+            '<button class="stab" role="tab" data-act="side-tab" data-v="' +
+            k +
+            '" aria-selected="' +
+            (stab === k) +
+            '">' +
+            esc(lbl) +
+            (cnt ? '<span class="stcnt">' + cnt + "</span>" : "") +
+            "</button>"
         )
         .join("") +
-      '<button class="acc add" data-act="acc-form" aria-label="' +
-      TH("account.add") +
-      '">' +
-      ic("add") +
-      "</button></div>";
-  /* one column: the balances (or the balance card) above the ring; two panes: beside it, with the period's entries */
-  if (!wide) h += side;
-  else {
-    const list = periodTxns().sort(byNewest);
-    side +=
-      '<div class="sec">' +
-      esc(periodLabel()) +
-      "</div>" +
-      dayList(list, "#app", DRAWAT ? drawTo(list, DRAWAT.ids, DRAWAT.pane) : 0);
+      "</div>";
+    if (stab === "accounts") {
+      if (checkDue()) side += checkCard(b, cur);
+      side +=
+        (bankAccs.length
+          ? zoneList("home", bankAccs.map(a => accRow(a, b)).join(""))
+          : '<div class="empty">' + TH("assets.noAccounts") + "</div>") +
+        '<button class="btn text" data-act="acc-form" style="margin-top:4px">' +
+        ic("add") +
+        TH("account.add") +
+        "</button>";
+    } else if (stab === "cards") {
+      side += cardAccs.length
+        ? zoneList("cards", cardAccs.map(a => accRow(a, b)).join(""))
+        : '<div class="empty">Nenhum cartão sincronizado.</div>';
+    } else if (stab === "lend") {
+      side += loanSection("lend", T("assets.owedToYou"), T("assets.owedHint"), T("assets.lendBtn"));
+    } else if (stab === "borrow") {
+      side += loanSection("borrow", T("liabs.loans"), T("liabs.loansHint"), T("liabs.borrowBtn"));
+    } else {
+      side += dayList(list, "#app", DRAWAT ? drawTo(list, DRAWAT.ids, DRAWAT.pane) : 0);
+    }
+  } else {
+    if (checkDue()) side = checkCard(b, cur);
+    else
+      side =
+        '<div class="strip">' +
+        act
+          .map(
+            a =>
+              '<button class="acc" data-act="acc-open" data-v="' +
+              a.id +
+              '"><span class="n">' +
+              emblem(accEmb(a), "sm") +
+              '<span dir="auto">' +
+              esc(a.name) +
+              '</span></span><span class="b">' +
+              figHTML(money(b[a.id], a.currency)) +
+              "</span></button>"
+          )
+          .join("") +
+        '<button class="acc add" data-act="acc-form" aria-label="' +
+        TH("account.add") +
+        '">' +
+        ic("add") +
+        "</button></div>";
+    h += side;
   }
   const top = h;
   h = "";
@@ -369,11 +401,11 @@ function homeView() {
     "</button>" +
     '<button class="fab xfer" data-act="tr-new" aria-label="' +
     TH("home.transferLabel") +
+    '" title="' +
+    TH("home.transfer") +
     '">' +
     ic("swap") +
-    "<span>" +
-    TH("home.transfer") +
-    "</span></button>" +
+    "</button>" +
     '<button class="fab plus" data-act="add-in" aria-label="' +
     TH("home.addIn") +
     '">' +
@@ -681,63 +713,160 @@ const dropBox = (z, label, icon) =>
 const zoneList = (z, rows) => '<div class="list" data-src="' + z + '">' + rows + "</div>";
 const dragTip = () =>
   S.settings.dragTip ? "" : '<p class="hint" style="margin:8px 4px 0">' + TH("assets.dragTip") + "</p>";
-function assetsView() {
-  const b = balances();
+function loanBucket(info, todayKey, weekCut) {
+  if (!info.open) return "done";
+  if (info.nextDue && info.nextDue < todayKey) return "late";
+  if (info.nextDue && info.nextDue <= weekCut) return "soon";
+  return "ok";
+}
+function loansListHtml() {
+  const todayKey = today(),
+    weekCut = addDays(todayKey, 7),
+    q = String(V.loanQ || "")
+      .normalize("NFD")
+      .replace(/[\u0300-\u036f]/g, "")
+      .toLowerCase()
+      .trim(),
+    flt = V.loanFlt || "all",
+    grp = !!V.loanGrp;
+  const mine = S.loans.filter(l => l.kind === "lend").map(l => [l, loanInfo(l)]);
+  const open = mine
+    .filter(([, i]) => i.open)
+    .filter(([l, i]) => {
+      if (q) {
+        const hay = (loanWho(l) + " " + (l.note || ""))
+          .normalize("NFD")
+          .replace(/[\u0300-\u036f]/g, "")
+          .toLowerCase();
+        if (!hay.includes(q)) return false;
+      }
+      const bkt = loanBucket(i, todayKey, weekCut);
+      if (flt === "late") return bkt === "late";
+      if (flt === "soon") return bkt === "soon";
+      if (flt === "part") return i.paid > 0 && i.left > 0;
+      return true;
+    })
+    .sort((a, b) => {
+      const ba = loanBucket(a[1], todayKey, weekCut),
+        bb = loanBucket(b[1], todayKey, weekCut),
+        rank = { late: 0, soon: 1, ok: 2, done: 3 };
+      if (rank[ba] !== rank[bb]) return rank[ba] - rank[bb];
+      const da = a[1].nextDue || "9999-12-31",
+        db = b[1].nextDue || "9999-12-31";
+      return cmpDay(da, db) || b[1].left - a[1].left;
+    });
+  const done = mine.filter(([, i]) => !i.open);
   let h = "";
-  h += '<div class="sumcard soft"><div class="t">' + TH("assets.netWorth") + "</div>" + curLines(netWorth()) + "</div>";
-  const accs = activeAccounts().filter(a => a.type !== "card"),
-    arch = S.accounts.filter(a => a.archived);
-  h +=
-    '<div class="sec">' +
-    TH("home.accounts") +
-    "</div>" +
-    (accs.length
-      ? zoneList("acc", accs.map(a => accRow(a, b)).join(""))
-      : '<div class="empty">' + TH("assets.noAccounts") + "</div>") +
-    dropBox("acc", T("assets.dropShow"), icUnarchive()) +
-    '<button class="btn text" data-act="acc-form" style="margin-top:4px">' +
-    ic("add") +
-    TH("account.add") +
-    "</button>";
-  if (arch.length)
+  if (!open.length) {
     h +=
-      '<button class="btn text" data-act="toggle-arch">' +
-      TH(V.showArchived ? "assets.hideArchived" : "assets.showArchived", { count: arch.length }) +
+      '<div class="empty">' +
+      (q || flt !== "all" ? "Nenhum empréstimo nesse filtro." : TH("assets.owedHint")) +
+      "</div>";
+  } else if (grp) {
+    const byPerson = new Map();
+    open.forEach(pair => {
+      const who = loanWho(pair[0]) || "Cliente";
+      if (!byPerson.has(who)) byPerson.set(who, []);
+      byPerson.get(who).push(pair);
+    });
+    byPerson.forEach((items, who) => {
+      const sum = rnd(items.reduce((s, [, i]) => s + i.left, 0)),
+        cur = items[0][1].cur;
+      h +=
+        '<div class="lgroup"><div class="lgroup-h"><span>' +
+        esc(who) +
+        " · " +
+        items.length +
+        "</span><span>" +
+        esc(hideFig(money(sum, cur))) +
+        "</span></div>" +
+        zoneList("lend-open", items.map(([l, i]) => loanRow(l, i)).join("")) +
+        "</div>";
+    });
+  } else {
+    h += zoneList("lend-open", open.map(([l, i]) => loanRow(l, i)).join(""));
+  }
+  if (done.length) {
+    h +=
+      '<button class="btn text" data-act="toggle-cleared">' +
+      TH(V.showCleared ? "loans.hideCleared" : "loans.showCleared", { count: done.length }) +
       "</button>";
-  h +=
-    dropBox("arch", T("assets.dropArchive"), icArchive()) +
-    (arch.length && V.showArchived ? zoneList("arch", arch.map(a => accRow(a, b)).join("")) + dragTip() : "");
-  const left = h; // two panes: net worth and accounts | what you're owed and other assets
-  h = loanSection("lend", T("assets.owedToYou"), T("assets.owedHint"), T("assets.lendBtn"));
-  h +=
-    '<div class="sec">' +
-    TH("assets.other") +
+    if (V.showCleared) h += zoneList("lend-done", done.map(([l, i]) => loanRow(l, i)).join(""));
+  }
+  return h;
+}
+function renderLoansPane() {
+  const el = $("#loans-list");
+  if (el) el.innerHTML = loansListHtml();
+}
+function assetsView() {
+  const todayKey = today(),
+    weekCut = addDays(todayKey, 7),
+    allOpen = S.loans
+      .filter(l => l.kind === "lend")
+      .map(loanInfo)
+      .filter(i => i.open),
+    tot = perCur(add => allOpen.forEach(i => add(i.cur, i.left))),
+    late = allOpen.filter(i => loanBucket(i, todayKey, weekCut) === "late"),
+    soon = allOpen.filter(i => loanBucket(i, todayKey, weekCut) === "soon"),
+    part = allOpen.filter(i => i.paid > 0 && i.left > 0),
+    cur0 = S.settings.cur || "BRL",
+    sumOf = list => hideFig(money(rnd(list.reduce((s, i) => s + i.left, 0)), cur0)),
+    flt = V.loanFlt || "all",
+    grp = !!V.loanGrp,
+    flts = [
+      ["all", "Todos", allOpen.length],
+      ["late", "Em atraso", late.length],
+      ["soon", "7 dias", soon.length],
+      ["part", "Parciais", part.length],
+    ];
+  const left =
+    '<div class="sumcard soft"><div class="t">' +
+    TH("assets.owedToYou") +
     "</div>" +
-    (S.assets.length
-      ? '<div class="list" data-src="assets">' +
-        S.assets
-          .map(
-            x =>
-              '<button class="tx stk" data-act="asset-edit" data-v="' +
-              x.id +
-              '" data-drag="asset:' +
-              x.id +
-              '">' +
-              emblem(x, "em") +
-              '<span class="mid"><div class="d" dir="auto">' +
-              esc(x.name) +
-              '</div></span><span class="a">' +
-              figHTML(money(x.value, x.currency)) +
-              "</span></button>"
-          )
-          .join("") +
-        "</div>"
-      : '<p class="hint" style="margin:0 4px">' + TH("assets.otherHint") + "</p>") +
-    '<button class="btn text" data-act="asset-edit" style="margin-top:4px">' +
+    curLines(tot) +
+    "</div>" +
+    '<div class="lstats">' +
+    '<div class="lstat late"><div class="k">Em atraso (' +
+    late.length +
+    ')</div><div class="v">' +
+    esc(sumOf(late)) +
+    "</div></div>" +
+    '<div class="lstat soon"><div class="k">Vence 7d (' +
+    soon.length +
+    ')</div><div class="v">' +
+    esc(sumOf(soon)) +
+    "</div></div>" +
+    '<div class="lstat"><div class="k">Ativos</div><div class="v">' +
+    allOpen.length +
+    "</div></div></div>" +
+    '<input id="loan-q" class="lsearch" type="search" placeholder="Buscar cliente..." value="' +
+    esc(V.loanQ || "") +
+    '">' +
+    '<div class="sidetabs">' +
+    flts
+      .map(
+        ([k, lbl, cnt]) =>
+          '<button class="stab" data-act="loan-flt" data-v="' +
+          k +
+          '" aria-selected="' +
+          (flt === k) +
+          '">' +
+          esc(lbl) +
+          '<span class="stcnt">' +
+          cnt +
+          "</span></button>"
+      )
+      .join("") +
+    '<button class="stab" data-act="loan-grp" aria-selected="' +
+    grp +
+    '">Por cliente</button></div>' +
+    '<button class="btn" data-act="loan-new" data-v="lend">' +
     ic("add") +
-    TH("asset.add") +
+    TH("assets.lendBtn") +
     "</button>";
-  return tabBar(T("nav.assets"), true) + panes(left, h);
+  const right = '<div id="loans-list">' + loansListHtml() + "</div>";
+  return tabBar(T("nav.assets"), true) + panes(left, right);
 }
 /* one kind of loan on Assets (lend) or Liabilities (borrow): the open ones (or a hint) and a button for a new one, then
    the cleared ones behind "Show cleared"; open and cleared are drop zones, to drag a loan between them */
@@ -771,25 +900,87 @@ function loanSection(kind, title, none, add) {
 }
 function liabsView() {
   const b = balances();
-  let h = "";
-  const open = S.loans
-    .filter(l => l.kind === "borrow")
-    .map(loanInfo)
-    .filter(i => i.open);
-  const cards = activeAccounts().filter(a => a.type === "card");
-  const owed = perCur(add => {
-    open.forEach(i => add(i.cur, i.left));
-    cards.forEach(a => {
-      if (b[a.id] < 0) add(a.currency, -b[a.id]);
+  const accs = activeAccounts().filter(a => a.type !== "card"),
+    arch = S.accounts.filter(a => a.archived),
+    cards = activeAccounts().filter(a => a.type === "card"),
+    cashTot = perCur(add => accs.forEach(a => add(a.currency, b[a.id] || 0))),
+    openBorrow = S.loans
+      .filter(l => l.kind === "borrow")
+      .map(loanInfo)
+      .filter(i => i.open),
+    owed = perCur(add => {
+      openBorrow.forEach(i => add(i.cur, i.left));
+      cards.forEach(a => {
+        if (b[a.id] < 0) add(a.currency, -b[a.id]);
+      });
     });
-  });
-  h += '<div class="sumcard soft"><div class="t">' + TH("liabs.owe") + "</div>" + curLines(owed) + "</div>";
-  h += loanSection("borrow", T("liabs.loans"), T("liabs.loansHint"), T("liabs.borrowBtn"));
-  /* two panes: what you owe and the loans | credit cards */
-  const right = cards.length
-    ? '<div class="sec">' + TH("liabs.cards") + "</div>" + zoneList("cards", cards.map(a => accRow(a, b)).join(""))
-    : "";
-  return tabBar(T("nav.liabs"), true) + panes(h, right);
+  let left =
+    '<div class="sumcard soft"><div class="t">' +
+    TH("home.accounts") +
+    "</div>" +
+    curLines(cashTot) +
+    '<div class="muted small" style="margin-top:6px">' +
+    TH("assets.netWorth") +
+    ": " +
+    esc(
+      netWorth()
+        .map(([c, v]) => hideFig(money(v, c)))
+        .join(" · ")
+    ) +
+    "</div></div>" +
+    '<div class="sec">' +
+    TH("home.accounts") +
+    "</div>" +
+    (accs.length
+      ? zoneList("acc", accs.map(a => accRow(a, b)).join(""))
+      : '<div class="empty">' + TH("assets.noAccounts") + "</div>") +
+    dropBox("acc", T("assets.dropShow"), icUnarchive()) +
+    '<button class="btn text" data-act="acc-form" style="margin-top:4px">' +
+    ic("add") +
+    TH("account.add") +
+    "</button>";
+  if (arch.length)
+    left +=
+      '<button class="btn text" data-act="toggle-arch">' +
+      TH(V.showArchived ? "assets.hideArchived" : "assets.showArchived", { count: arch.length }) +
+      "</button>";
+  left +=
+    dropBox("arch", T("assets.dropArchive"), icArchive()) +
+    (arch.length && V.showArchived ? zoneList("arch", arch.map(a => accRow(a, b)).join("")) + dragTip() : "");
+  let right = '<div class="sumcard soft"><div class="t">' + TH("liabs.owe") + "</div>" + curLines(owed) + "</div>";
+  if (cards.length)
+    right +=
+      '<div class="sec">' + TH("liabs.cards") + "</div>" + zoneList("cards", cards.map(a => accRow(a, b)).join(""));
+  right += loanSection("borrow", T("liabs.loans"), T("liabs.loansHint"), T("liabs.borrowBtn"));
+  right +=
+    '<div class="sec">' +
+    TH("assets.other") +
+    "</div>" +
+    (S.assets.length
+      ? '<div class="list" data-src="assets">' +
+        S.assets
+          .map(
+            x =>
+              '<button class="tx stk" data-act="asset-edit" data-v="' +
+              x.id +
+              '" data-drag="asset:' +
+              x.id +
+              '">' +
+              emblem(x, "em") +
+              '<span class="mid"><div class="d" dir="auto">' +
+              esc(x.name) +
+              '</div></span><span class="a">' +
+              figHTML(money(x.value, x.currency)) +
+              "</span></button>"
+          )
+          .join("") +
+        "</div>"
+      : '<p class="hint" style="margin:0 4px">' + TH("assets.otherHint") + "</p>") +
+    '<button class="btn text" data-act="asset-edit" style="margin-top:4px">' +
+    ic("add") +
+    TH("asset.add") +
+    "</button>";
+  return tabBar(T("nav.liabs"), true) + panes(left, right);
 }
 /* Home's balance bar: what a tap opens ("4 entries ›") on the left, the totals on the right: with one currency "Total in
    USD" over the figure, with several one "Total", then a line each (its code in one column, the figures right-aligned in
@@ -797,7 +988,13 @@ function liabsView() {
    gets one sentence. */
 function balBar(b, n) {
   const cs = currencies().sort(mainFirst),
-    say = cs.map(c => hideFig(money(balanceIn(c, b), c))),
+    cashIn = c =>
+      rnd(
+        activeAccounts()
+          .filter(a => a.currency === c && a.type !== "card")
+          .reduce((s, a) => s + (b[a.id] || 0), 0)
+      ),
+    say = cs.map(c => hideFig(money(cashIn(c), c))),
     one = cs.length < 2,
     cap = one ? T("home.totalIn", { cur: cs[0] }) : T("home.total"),
     entries = T("home.entries", { count: n }),
@@ -1615,6 +1812,7 @@ function settingsView() {
   /* with auto backup on, Back up now replaces Save backup */
   const autoOn = canBackup() && S.settings.backup.on;
   h +=
+    sbSettingsHtml() +
     sec(TH("settings.data")) +
     '<p class="muted small" style="margin:0 4px 12px">' +
     TH(autoOn ? "settings.dataAuto" : "settings.dataLocal") +
@@ -1668,7 +1866,7 @@ function settingsView() {
     ICONS.local_cafe[0] +
     '"/></svg>' +
     TH("settings.support") +
-    '</a><div class="gap"></div><p class="muted small" style="margin:0 4px;text-align:center">Tally' +
+    '</a><div class="gap"></div><p class="muted small" style="margin:0 4px;text-align:center">SimpleCapital' +
     (ver ? " · " + TH("settings.version", { version: ver }) : "") +
     "<br>" +
     TH("settings.by", { name: { html: '<a href="https://github.com/IamAndelib">IamAndelib</a>' } }) +
