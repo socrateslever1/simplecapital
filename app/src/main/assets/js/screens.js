@@ -923,7 +923,7 @@ function liabsView() {
     TH("assets.netWorth") +
     ": " +
     esc(
-      netWorth()
+      Object.entries(netWorth())
         .map(([c, v]) => hideFig(money(v, c)))
         .join(" · ")
     ) +

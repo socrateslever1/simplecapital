@@ -153,7 +153,10 @@ jobs:
   fdroid:
     name: F-Droid reproducible build
     needs: [build, release]
-    if: always() && needs.build.result == 'success'
+    # The fork is not the upstream repository referenced by the accepted F-Droid recipe.
+    # Keep this reproducibility job for the canonical project only; APK compilation and
+    # release checks still run for forks.
+    if: github.repository == 'IamAndelib/Tally-android' && always() && needs.build.result == 'success'
     runs-on: ubuntu-latest
     container: registry.gitlab.com/fdroid/fdroidserver:buildserver-trixie
     steps:
