@@ -9,20 +9,22 @@
 </p>
 
 <p align="center">
-  <a href="https://f-droid.org/packages/app.simplecapital.expenses"><img src="https://fdroid.gitlab.io/artwork/badge/get-it-on.png" alt="Get it on F-Droid" height="80" align="middle"></a>
+  <a href="https://github.com/socrateslever1/simplecapital/releases"><img src="https://img.shields.io/badge/Downloads-GitHub%20Releases-2ea44f?logo=github&logoColor=white" alt="Download from GitHub Releases" height="28" align="middle"></a>
   <a href="https://ko-fi.com/iamandelib"><img src="https://storage.ko-fi.com/cdn/kofi2.png?v=6" alt="Buy Me a Coffee at ko-fi.com" height="54" align="middle"></a>
 </p>
 
 <p align="center">
-  <a href="https://github.com/socrateslever1/simplecapital/releases/latest"><img alt="Latest release" src="https://img.shields.io/github/v/release/socrateslever1/simplecapital?label=release"></a>
-  <a href="https://github.com/socrateslever1/simplecapital/actions/workflows/build-apk.yml"><img alt="Build" src="https://github.com/socrateslever1/simplecapital/actions/workflows/build-apk.yml/badge.svg"></a>
+  <img alt="Version" src="https://img.shields.io/badge/version-1.5.5-blue">
   <img alt="Android 7.0+" src="https://img.shields.io/badge/Android-7.0%2B-3ddc84?logo=android&logoColor=white">
+  <a href="https://github.com/socrateslever1/simplecapital/actions/workflows/build-apk.yml"><img alt="Build APK workflow" src="https://img.shields.io/badge/build-GitHub%20Actions-2088ff?logo=githubactions&logoColor=white"></a>
   <a href="LICENSE"><img alt="MIT License" src="https://img.shields.io/badge/license-MIT-blue"></a>
 </p>
 
-SimpleCapital works like a paper notebook: each morning the balance of every money source sits at the top of the page, spending
-is written down through the day by category and account, and the balances roll over to the next day. It's built to be
-small, calm and fast — no budgets, no charts you have to study, no sign-up.
+SimpleCapital is a calm, offline-first money notebook. Record spending, income, transfers, loans and debts in one place,
+then optionally connect to CapitalFlow to synchronize accounts, cards, clients and lending data across devices.
+
+The original open-source work was created by [IamAndelib](https://github.com/IamAndelib). SimpleCapital is an independent
+continuation of that work, maintained under the SimpleCapital name.
 
 ## Highlights
 
@@ -65,6 +67,12 @@ small, calm and fast — no budgets, no charts you have to study, no sign-up.
 - **Assets and Liabilities** tabs with net worth per currency, other assets (a laptop, gold, …), cleared loans and
   archived accounts. Hold and drag a row to reorder its list (Home's balance chips too), or onto another section to
   archive it, mark it cleared or reopen it.
+
+**CapitalFlow connection**
+
+- **Optional login.** Sign in or create a CapitalFlow account to download your accounts, cards, clients, loans and debts.
+- **Automatic synchronization.** The app refreshes in the background and sends queued offline entries when the connection returns.
+- **Local mode.** Use SimpleCapital without an account; local data stays on the device until you choose to remove it.
 
 **Looking back**
 
@@ -109,7 +117,8 @@ small, calm and fast — no budgets, no charts you have to study, no sign-up.
 
 **Your data**
 
-- Everything stays on the phone. No account, no ads, no analytics, **no network requests**.
+- Without a CapitalFlow login, everything stays on the phone. There are no ads or analytics.
+- When CapitalFlow is connected, only the data required for synchronization is sent to the CapitalFlow Supabase service.
 - **Backup and restore** (a JSON file you keep anywhere) and **CSV export** of every entry, with its payee, for a
   spreadsheet or an accounting app; a charge or an extra is its own line after its entry.
 - **Daily auto backup** into one file, "SimpleCapital backup.json", in a folder you pick; it stays there even if SimpleCapital is
@@ -123,7 +132,7 @@ small, calm and fast — no budgets, no charts you have to study, no sign-up.
 | **Android** | 7.0 (API 24) or newer |
 | **Android System WebView** | version 87 or newer — kept up to date through Google Play on almost every phone |
 | **Storage** | about 2 MB for the app, plus your data |
-| **Internet** | not needed (SimpleCapital doesn't even ask for the permission) |
+| **Internet** | optional; required only for CapitalFlow login and synchronization |
 | **Material You colours** | Android 12 or newer (older versions use SimpleCapital's own colours) |
 | **Notifications** | optional; SimpleCapital asks on first open (Android 13+), and you can allow it later in Settings |
 
@@ -131,26 +140,23 @@ SimpleCapital is made for phones and runs on tablets and foldables too, with a s
 
 ## Install
 
-**From F-Droid** (recommended): [get SimpleCapital on F-Droid](https://f-droid.org/packages/app.simplecapital.expenses) with the
-F-Droid app, which brings every update by itself.
-
 **From GitHub:**
 
-1. On your phone, open the [latest release](https://github.com/socrateslever1/simplecapital/releases/latest) and download
-   `SimpleCapital-vX.Y.Z.apk`.
-2. Open the file. If Android asks, allow your browser or file manager to *install unknown apps*.
-3. Open SimpleCapital, add the places your money lives with what each holds right now, and you're set.
+1. Open the [Releases page](https://github.com/socrateslever1/simplecapital/releases) on your phone.
+2. Download the APK attached to the desired version.
+3. Open the file. If Android asks, allow your browser or file manager to *install unknown apps*.
+4. Open SimpleCapital and choose CapitalFlow login or local mode.
 
-Both are the same APK with the same signature, so either one updates the other and keeps your data.
+F-Droid publication is planned and will be linked here after the repository is accepted and the first build is indexed.
 
 <details>
 <summary>Verify your download (optional)</summary>
 
-Every release lists the APK's SHA-256 next to it (`SimpleCapital-vX.Y.Z.apk.sha256`). Release APKs are signed with this
-certificate — Android will also refuse an update that isn't:
+Every official release will list the APK's SHA-256 next to it (`SimpleCapital-vX.Y.Z.apk.sha256`). The release certificate
+will be published with the first production release.
 
 ```
-SHA-256: 9D:B8:C8:9C:59:48:0E:D9:C6:73:D9:B9:6E:C3:F0:82:B2:83:6B:1C:ED:0E:07:A7:DD:41:8B:D1:8D:2F:AC:88
+SHA-256: published with the official release
 ```
 
 Check it with `apksigner verify --print-certs SimpleCapital-vX.Y.Z.apk` (Android SDK build-tools).
@@ -217,4 +223,5 @@ SimpleCapital is released under the [MIT License](LICENSE). It includes Material
 (SIL Open Font License 1.1) and Unicode CLDR data (Unicode License v3) — see
 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
 
-Made by [IamAndelib](https://github.com/IamAndelib).
+Maintained by [socrateslever1](https://github.com/socrateslever1), building on the original work by
+[IamAndelib](https://github.com/IamAndelib).

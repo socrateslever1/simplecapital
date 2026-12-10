@@ -16,7 +16,8 @@ AutoName: SimpleCapital
 
 RepoType: git
 Repo: https://github.com/socrateslever1/simplecapital.git
-Binaries: https://github.com/socrateslever1/simplecapital/releases/download/v%v/SimpleCapital-v%v.apk
+Binaries:
+  - https://github.com/socrateslever1/simplecapital/releases/download/v%v/SimpleCapital-v%v.apk
 
 Builds:
   - versionName: 1.3.1
