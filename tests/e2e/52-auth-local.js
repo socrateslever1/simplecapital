@@ -25,6 +25,7 @@ const ok = (c, m) => {
     await page.evaluate(() => localStorage.getItem("sc_use_local") === "1"),
     "local mode is remembered on this device"
   );
+  ok((await page.locator("#sheet #f-name").count()) === 1, "local mode opens the first account form");
   ok(!errors.length, "no page errors");
   await browser.close();
   process.exit(fails ? 1 : 0);

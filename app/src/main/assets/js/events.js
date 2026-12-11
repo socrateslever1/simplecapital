@@ -273,9 +273,11 @@ document.addEventListener(
         if (!S.settings.cur) {
           S.settings.cur = "BRL";
           commit();
+        } else {
+          render();
         }
         snack(T("capitalflow.localMode"));
-        render();
+        accForm();
         break;
       case "sb-login-submit":
         sbSubmitLogin();
