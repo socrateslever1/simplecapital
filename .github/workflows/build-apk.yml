@@ -214,6 +214,10 @@ jobs:
             exit 1
           fi
           if gh release view "v$version" > /dev/null 2>&1; then
+            if [ "$(gh release view "v$version" --json isPrerelease,isDraft --jq '(.isPrerelease or .isDraft)' )" = true ]; then
+              echo "::error::Existing test release v$version; bump the production version and preserve the previous test asset."
+              exit 1
+            fi
             echo "v$version is already released; nothing to do"
             echo "publish=false" >> "$GITHUB_OUTPUT"
             exit 0

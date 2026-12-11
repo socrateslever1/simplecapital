@@ -18,6 +18,7 @@ let sbBusy = false;
 let sbSyncTimer = null;
 let sbAutoSyncBound = false;
 let sbOutboxBusy = false;
+let sbSessionRefresh = null;
 
 function sbLoadSession() {
   try {
@@ -151,19 +152,19 @@ function sbQueueLocalChanges() {
     }
   });
   sbSaveOutbox(outbox);
-  if (outbox.length && !sbOutboxBusy) setTimeout(() => sbFlushOfflineQueue({ silent: true }), 0);
+  if (outbox.some(item => !item.sent) && !sbOutboxBusy) setTimeout(() => sbFlushOfflineQueue({ silent: true }), 0);
 }
 
 async function sbFlushOfflineQueue(opts) {
   if (sbOutboxBusy || !sbIsConnected()) return;
   const silent = !!(opts && opts.silent);
-  let outbox = sbLoadOutbox();
+  const outbox = sbLoadOutbox().filter(item => !item.sent);
   if (!outbox.length) return;
   sbOutboxBusy = true;
   try {
     const sess = await sbEnsureSession();
-    const remaining = [];
     for (const item of outbox) {
+      if (sbLoadSession()?.user?.id !== sess.user.id) break;
       try {
         if (item.kind === "expense") {
           await sbRpc(
@@ -200,14 +201,14 @@ async function sbFlushOfflineQueue(opts) {
             sess.access_token
           );
         }
+        if (sbLoadSession()?.user?.id !== sess.user.id) break;
+        // Keep the original request ID until the server snapshot confirms the operation.
+        sbSaveOutbox(sbLoadOutbox().map(q => (q.id === item.id ? { ...q, sent: true } : q)));
       } catch (e) {
-        remaining.push(item);
         console.warn("[SimpleCapital][Supabase] offline outbox", e && e.message ? e.message : e);
       }
     }
-    outbox = remaining;
-    sbSaveOutbox(outbox);
-    if (!silent && !outbox.length) snack(T("capitalflow.offlineSynced"));
+    if (!silent && sbLoadOutbox().every(item => item.sent)) snack(T("capitalflow.offlineSynced"));
   } catch (e) {
     console.warn("[SimpleCapital][Supabase] offline sync", e && e.message ? e.message : e);
   } finally {
@@ -328,6 +329,11 @@ async function sbSignIn(email, password) {
     },
     lastSync: null,
   };
+  const previous = sbLoadSession();
+  if (previous && previous.user.id !== sess.user.id) {
+    if (sbLoadOutbox().some(item => !item.sent)) throw new Error("Existem lançamentos pendentes da conta anterior. Sincronize antes de trocar de usuário.");
+    sbClearLocalData();
+  }
   sbSaveSession(sess);
   localStorage.removeItem("sc_use_local");
   return sess;
@@ -346,14 +352,22 @@ async function sbSignUp(email, password) {
 }
 
 async function sbEnsureSession() {
+  if (sbSessionRefresh) return sbSessionRefresh;
+  sbSessionRefresh = sbRefreshSession();
+  try {
+    return await sbSessionRefresh;
+  } finally {
+    sbSessionRefresh = null;
+  }
+}
+
+async function sbRefreshSession() {
   const sess = sbLoadSession();
   if (!sess || !sess.access_token) throw new Error("Conecte sua conta CapitalFlow primeiro.");
   const nowSec = Math.floor(Date.now() / 1000);
   if (sess.expires_at && sess.expires_at > nowSec + 60) return sess;
   if (!sess.refresh_token) {
-    sbSaveSession(null);
-    sbClearLocalData();
-    throw new Error("Sessão expirada. Entre novamente.");
+    throw new Error("Sessão expirada. Entre novamente; os dados locais foram preservados.");
   }
   const res = await fetch(SB_URL + "/auth/v1/token?grant_type=refresh_token", {
     method: "POST",
@@ -362,9 +376,7 @@ async function sbEnsureSession() {
   });
   const data = await res.json().catch(() => ({}));
   if (!res.ok || !data.access_token) {
-    sbSaveSession(null);
-    sbClearLocalData();
-    throw new Error("Sessão expirada. Entre novamente.");
+    throw new Error("Não foi possível renovar a sessão. Entre novamente; os dados locais foram preservados.");
   }
   const next = {
     access_token: data.access_token,
@@ -373,11 +385,16 @@ async function sbEnsureSession() {
     user: sess.user,
     lastSync: sess.lastSync || null,
   };
+  if (sbLoadSession()?.user?.id !== sess.user.id) throw new Error("A sessão mudou durante a sincronização.");
   sbSaveSession(next);
   return next;
 }
 
 async function sbSignOut() {
+  if (sbOutboxBusy || sbBusy || sbLoadOutbox().some(item => !item.sent)) {
+    snack("Sincronize os lançamentos pendentes antes de sair.");
+    return;
+  }
   if (typeof confirm === "function" && !confirm(T("capitalflow.logoutQ"))) return;
   const sess = sbLoadSession();
   sbSaveSession(null);
@@ -914,11 +931,8 @@ async function sbPullWallet(opts) {
     const sess = await sbEnsureSession();
     const token = sess.access_token;
 
-    const safeRest = (table, query) =>
-      sbRest(table, query, token).catch(err => {
-        console.warn("[SimpleCapital][Supabase]", table, err && err.message ? err.message : err);
-        return [];
-      });
+    // Abort the entire snapshot on any failed collection instead of replacing valid data with empty arrays.
+    const safeRest = (table, query) => sbRest(table, query, token);
 
     const [
       resetRows,
@@ -949,6 +963,7 @@ async function sbPullWallet(opts) {
       safeRest("perfis_config_infinitepay", "select=infinitepay_handle&limit=1"),
     ]);
 
+    if (sbLoadSession()?.user?.id !== sess.user.id) throw new Error("A sessão mudou durante a sincronização.");
     if (Array.isArray(ipCfgRows) && ipCfgRows[0] && ipCfgRows[0].infinitepay_handle) {
       sbSaveIpHandle(ipCfgRows[0].infinitepay_handle);
     }
@@ -1052,7 +1067,9 @@ async function sbPullWallet(opts) {
     sbSaveCardMeta(cardMeta);
 
     /* Remove stale cf- transactions and loans before re-upserting clean state */
-    S.txns = S.txns.filter(t => !String(t.id).startsWith("cf-"));
+    const remoteRequests = new Set([...ops, ...expenses].map(row => row.request_id).filter(Boolean));
+    const reconciled = new Set(sbLoadOutbox().filter(item => remoteRequests.has(item.requestId)).map(item => item.id));
+    S.txns = S.txns.filter(t => !String(t.id).startsWith("cf-") && !reconciled.has(t.id));
     S.loans = S.loans.filter(l => !String(l.id).startsWith("cf-"));
 
     let importedTxns = 0;
@@ -1145,7 +1162,7 @@ async function sbPullWallet(opts) {
       (contratos || []).forEach(ct => {
         if (ct.is_archived) return;
         const st = String(ct.status || "").toUpperCase();
-        if (st === "CANCELADO" || st === "QUITADO" || st === "PAGO") return;
+        if (["CANCELADO", "CANCELED", "QUITADO", "QUITADA", "PAGO", "PAID", "RENEGOCIADO"].includes(st)) return;
         const principal = rnd(Math.abs(Number(ct.principal || 0)));
         if (!principal) return;
         const plist = parcelasByLoan.get(ct.id) || [];
@@ -1299,7 +1316,7 @@ async function sbPullWallet(opts) {
           " empr."
       );
   } catch (e) {
-    if (!silent) snack(String((e && e.message) || e || T("capitalflow.syncError")));
+    snack(String((e && e.message) || e || T("capitalflow.syncError")));
   } finally {
     sbBusy = false;
     render();
@@ -1593,7 +1610,11 @@ async function sbSubmitReceive() {
     snack(T("capitalflow.positiveAmount"));
     return;
   }
-  const p = r.plist.find(x => x.id === instId) || { pRem: paid, iRem: 0, late: 0 };
+  const p = r.plist.find(x => x.id === instId);
+  if (!p || paid > rnd(p.pRem + p.iRem + p.late)) {
+    snack("Valor superior ao saldo da parcela ou parcela indisponível. Sincronize e confira.");
+    return;
+  }
   let rem = paid;
   const latePaid = rnd(Math.min(rem, p.late || 0));
   rem = rnd(rem - latePaid);
@@ -1622,7 +1643,7 @@ async function sbSubmitReceive() {
           p_destination_source_id: null,
         },
         token
-      ).catch(() => null);
+      );
     }
     await sbRpc(
       "process_payment_atomic_v2",
