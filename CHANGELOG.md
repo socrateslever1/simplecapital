@@ -17,6 +17,15 @@ SimpleCapital is an independent evolution of the original open-source work by [I
 - The Android package, website, documentation and release metadata now use the SimpleCapital identity.
 - The local data store migrates existing device data to the SimpleCapital storage key.
 
+## [1.5.6] — 2026-12-11
+
+### Fixed
+
+- Preserve local data when session refresh fails and reconcile offline operations by request ID.
+- Require successful destination selection before recording a receipt; exclude consolidated legacy contracts.
+- Paginate financial collections instead of silently truncating history.
+- Keep scheduled income and expenses separate from actual balances until confirmation.
+
 ## [1.5.5] — 2026-12-09
 
 ### Added

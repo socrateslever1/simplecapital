@@ -272,7 +272,9 @@ function sbLoadIpHandle() {
 function sbSaveParcelas(list) {
   try {
     const slim = (list || [])
-      .filter(p => p && p.id && p.loan_id && String(p.status || "").toUpperCase() !== "PAID")
+      .filter(
+        p => p && p.id && p.loan_id && !["PAID", "PAGO", "QUITADO", "QUITADA", "CANCELADO", "CANCELED", "RENEGOCIADO"].includes(String(p.status || "").toUpperCase())
+      )
       .map(p => ({
         id: p.id,
         loan_id: p.loan_id,
@@ -423,6 +425,21 @@ async function sbRest(table, query, token) {
     throw new Error(err.message || T("capitalflow.readError", { table }));
   }
   return res.json();
+}
+
+/* Keyset pagination avoids the fixed REST row limit and offset drift when rows are inserted. */
+async function sbRestAll(table, query, token) {
+  const rows = [];
+  let cursor = "";
+  for (;;) {
+    const page = await sbRest(table, query + "&order=id.asc&limit=500" + (cursor ? "&id=gt." + encodeURIComponent(cursor) : ""), token);
+    if (!Array.isArray(page)) throw new Error("Resposta inválida de " + table);
+    if (!page.length) return rows;
+    rows.push(...page);
+    const last = String(page[page.length - 1].id || "");
+    if (!last || last === cursor) throw new Error("Paginação inválida de " + table);
+    cursor = last;
+  }
 }
 
 async function sbRpc(name, params, token) {
@@ -951,19 +968,22 @@ async function sbPullWallet(opts) {
         "personal_wallet_reset_archives",
         "select=archived_at,hidden_ids,restored_at&restored_at=is.null&limit=1"
       ),
-      sbRest("personal_wallet_accounts", "select=*&order=created_at.asc", token),
-      safeRest("personal_wallet_cards", "select=*&order=created_at.asc"),
-      safeRest("personal_wallet_account_operations", "select=*&voided_at=is.null&order=operation_date.desc&limit=500"),
-      safeRest("personal_wallet_expenses", "select=*&status=neq.CANCELED&order=expense_date.desc&limit=500"),
-      safeRest("personal_wallet_expense_installments", "select=*&status=eq.PENDING&limit=2000"),
-      safeRest("clientes", "select=*&order=name.asc&limit=1000"),
-      safeRest("contratos", "select=*&order=created_at.desc&limit=500"),
-      safeRest("parcelas", "select=*&limit=2000"),
-      safeRest("personal_wallet_payables", "select=*&order=due_date.asc&limit=500"),
+      sbRestAll("personal_wallet_accounts", "select=*", token),
+      sbRestAll("personal_wallet_cards", "select=*", token),
+      sbRestAll("personal_wallet_account_operations", "select=*&voided_at=is.null", token),
+      sbRestAll("personal_wallet_expenses", "select=*&status=neq.CANCELED", token),
+      sbRestAll("personal_wallet_expense_installments", "select=*&status=eq.PENDING", token),
+      sbRestAll("clientes", "select=*", token),
+      sbRestAll("contratos", "select=*", token),
+      sbRestAll("parcelas", "select=*", token),
+      sbRestAll("personal_wallet_payables", "select=*", token),
       safeRest("perfis_config_infinitepay", "select=infinitepay_handle&limit=1"),
     ]);
 
     if (sbLoadSession()?.user?.id !== sess.user.id) throw new Error("A sessão mudou durante a sincronização.");
+    rawAccounts.sort((a, b) => String(a.created_at || "").localeCompare(String(b.created_at || "")));
+    rawCards.sort((a, b) => String(a.created_at || "").localeCompare(String(b.created_at || "")));
+    clients.sort((a, b) => String(a.name || "").localeCompare(String(b.name || "")));
     if (Array.isArray(ipCfgRows) && ipCfgRows[0] && ipCfgRows[0].infinitepay_handle) {
       sbSaveIpHandle(ipCfgRows[0].infinitepay_handle);
     }

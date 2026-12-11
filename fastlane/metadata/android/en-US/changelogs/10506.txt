@@ -1,0 +1,1 @@
+Correções de sincronização, preservação de dados locais, histórico paginado e confirmação de receitas e despesas previstas.
