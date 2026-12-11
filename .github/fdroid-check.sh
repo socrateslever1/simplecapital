@@ -76,10 +76,10 @@ t = re.sub(r"(?m)^(\s*commit: ).*$", r"\g<1>" + commit, t)
 t = re.sub(r"(?m)^CurrentVersion: .*$", "CurrentVersion: " + name, t)
 t = re.sub(r"(?m)^CurrentVersionCode: .*$", "CurrentVersionCode: " + code, t)
 if binaries:
-    t = re.sub(r"(?m)^Binaries: .*$", "Binaries: " + binaries, t)
+    t = re.sub(r"(?m)^Binaries:[^\n]*(?:\n[ \t]+[^\n]*)*\n", "Binaries: " + binaries + "\n", t)
     t = re.sub(r"(?m)^AllowedAPKSigningKeys: .*$", "AllowedAPKSigningKeys: " + signer, t)
 else:
-    t = re.sub(r"(?m)^(Binaries|AllowedAPKSigningKeys): .*\n", "", t)
+    t = re.sub(r"(?m)^(?:Binaries|AllowedAPKSigningKeys):[^\n]*(?:\n[ \t]+[^\n]*)*\n", "", t)
 open(dst, "w").write(t)
 EOF
 cat "$build/metadata/app.simplecapital.expenses.yml"
