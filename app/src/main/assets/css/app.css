@@ -876,6 +876,17 @@ html[dir="rtl"] .strip.fade {
   gap: 8px;
   flex-wrap: wrap;
 }
+.chips.accstrip {
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  overflow-y: hidden;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: thin;
+  padding-bottom: 4px;
+}
+.chips.accstrip > .chip {
+  flex: 0 0 auto;
+}
 #f-person-sug {
   margin-top: 8px;
 }

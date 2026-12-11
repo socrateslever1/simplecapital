@@ -101,7 +101,7 @@ function deleteAsset() {
 }
 /* account chips; the picked one is tinted in its account's colour (.acchip); addAct: a dashed "Add account" chip at the end */
 const accChips = (act, sel, disabled, list, addAct) =>
-  '<div class="chips">' +
+  '<div class="chips accstrip">' +
   (list || activeAccounts())
     .map(
       a =>

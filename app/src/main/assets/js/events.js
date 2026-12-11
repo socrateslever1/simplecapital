@@ -19,7 +19,7 @@ let tapFrom = null;
 document.addEventListener(
   "wheel",
   ev => {
-    const bar = ev.target instanceof Element ? ev.target.closest(".sidetabs") : null;
+    const bar = ev.target instanceof Element ? ev.target.closest(".sidetabs, .accstrip") : null;
     if (!bar || !ev.deltaY || bar.scrollWidth <= bar.clientWidth) return;
     bar.scrollLeft += ev.deltaY;
     ev.preventDefault();
