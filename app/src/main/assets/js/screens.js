@@ -176,6 +176,7 @@ function drawScreen() {
     app.innerHTML = settingsView();
     fitWeekSeg();
   } else app.innerHTML = homeView();
+  updateBell();
   dayWatch("#app"); // Home's pane: its period's rows past the first chunk
   fitFigures(app);
   histCenter(app);

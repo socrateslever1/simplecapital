@@ -71,6 +71,15 @@ document.addEventListener(
     /* every tap clicks (the keypad's buttons already did, on touch-down; a time wheel ticks as its rows pass) */
     if (!el.closest(".calc, .wheel")) buzz("tap");
     switch (act) {
+      case "update-panel":
+        openUpdatePanel();
+        break;
+      case "update-check":
+        updateCheck();
+        break;
+      case "update-install":
+        updateInstall();
+        break;
       case "home":
         V.screen = "home";
         render();

@@ -4741,3 +4741,25 @@ body.land .hmon .hcol {
   background: var(--secondary-container);
   color: var(--on-secondary-container);
 }
+
+.update-bell {
+  position: relative;
+  flex-shrink: 0;
+}
+.update-dot {
+  position: absolute;
+  top: 2px;
+  right: 2px;
+  min-width: 18px;
+  height: 18px;
+  border-radius: 12px;
+  background: var(--primary);
+  color: var(--on-primary);
+  font-size: 11px;
+  line-height: 18px;
+  text-align: center;
+  font-weight: 700;
+}
+.update-dot[hidden] {
+  display: none;
+}

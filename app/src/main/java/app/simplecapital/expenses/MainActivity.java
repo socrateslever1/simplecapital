@@ -284,6 +284,8 @@ public class MainActivity extends Activity {
     @Override
     protected void onResume() {
         super.onResume();
+        UpdateJob.schedule(this);
+        UpdateJob.checkSoon(this, false);
         paused = false;
         // a screen SimpleCapital opened that came and went without SimpleCapital leaving the screen (a permission prompt, a popup):
         // no trip to excuse a later lock (onStart, which reads it, runs before this)
@@ -973,6 +975,19 @@ public class MainActivity extends Activity {
     }
 
     private class Bridge {
+        @JavascriptInterface
+        public String updateStatus() { return UpdateJob.status(MainActivity.this); }
+
+        @JavascriptInterface
+        public void checkUpdate() { UpdateJob.checkSoon(MainActivity.this, true); }
+
+        @JavascriptInterface
+        public void installUpdate() {
+            runOnUiThread(() -> {
+                if (!locked && !isFinishing() && started) UpdateJob.install(MainActivity.this);
+            });
+        }
+
         /**
          * Haptic feedback on the vibrator directly (performHapticFeedback follows the phone's touch-feedback switch,
          * often off, so it was never felt). {@code level} is Settings → Feel → Strength, 1 (the phone's lightest tick)

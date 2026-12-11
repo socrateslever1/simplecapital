@@ -496,6 +496,11 @@ const keepPermsUp = () => {
    "backup" from a failed auto backup (window.simplecapitalOpen) */
 function openFromNative(s) {
   const [k, id, pay] = String(s || "").split(":");
+  if (k === "updates") {
+    closeSheet();
+    openUpdatePanel();
+    return;
+  }
   if (k === "add") {
     /* from the widget's quick add: today, on Home */
     applyNativeActions();
@@ -635,4 +640,77 @@ function backupNudge() {
     askDialog(T("backup.nudge.title"), T("backup.nudge.body"), T("backup.nudge.ok"), toggleAutoBackup, {
       cancel: T("common.notNow"),
     });
+}
+
+/* The Android service prepares signed releases before installation. */
+function updateStatus() {
+  try {
+    if (window.Android && Android.updateStatus) return JSON.parse(Android.updateStatus());
+  } catch (e) {}
+  return null;
+}
+function updateBell() {
+  const state = updateStatus();
+  const bar = $("#app .appbar");
+  if (!state || !bar) return;
+  let bell = bar.querySelector(".update-bell");
+  if (!bell) {
+    bell = document.createElement("button");
+    bell.className = "icon update-bell";
+    bell.setAttribute("data-act", "update-panel");
+    bell.setAttribute("aria-label", "Notificações");
+    bell.innerHTML =
+      '<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4"/></svg><span class="update-dot" hidden>1</span>';
+    bar.appendChild(bell);
+  }
+  bell.querySelector(".update-dot").toggleAttribute("hidden", !["ready", "permission"].includes(state.stage));
+}
+function updatePanelHtml(state) {
+  if (!state) return '<p class="hint">Atualizador indisponível neste dispositivo.</p>';
+  const labels = {
+    ready: "Atualização baixada e pronta para instalar",
+    downloading: "Baixando atualização…",
+    checking: "Verificando novas versões…",
+    current: "Você está usando a versão mais recente.",
+    error: "Não foi possível preparar a atualização.",
+    debug: "Versão de teste: instale a versão oficial assinada para receber atualizações.",
+    permission: "Autorize a instalação nas configurações do Android e toque novamente em Instalar.",
+  };
+  return (
+    '<div class="sumcard soft"><div class="t">' +
+    esc(labels[state.stage] || "Nenhuma atualização disponível.") +
+    '</div><p class="hint">' +
+    esc(state.version || "") +
+    (state.message ? " · " + esc(state.message) : "") +
+    "</p>" +
+    (state.stage === "ready" || state.stage === "permission"
+      ? '<button class="btn" data-act="update-install">Instalar atualização</button>'
+      : "") +
+    '</div><div class="gap"></div><button class="btn text" data-act="update-check">Verificar agora</button>'
+  );
+}
+function openUpdatePanel() {
+  openSheet("Notificações", '<div id="update-content">' + updatePanelHtml(updateStatus()) + "</div>");
+}
+function updateRefresh() {
+  updateBell();
+  const panel = $("#update-content");
+  if (!panel) return;
+  const html = updatePanelHtml(updateStatus());
+  if (panel.innerHTML !== html) panel.innerHTML = html;
+}
+function updateCheck() {
+  if (window.Android && Android.checkUpdate) Android.checkUpdate();
+  updateRefresh();
+}
+function updateInstall() {
+  if (window.Android && Android.installUpdate) Android.installUpdate();
+}
+function updateStart() {
+  if (!updateStatus()) return;
+  updateRefresh();
+  setInterval(updateRefresh, 3000);
+  setInterval(() => {
+    if (!document.hidden && window.Android && Android.checkUpdate) Android.checkUpdate();
+  }, 60000);
 }

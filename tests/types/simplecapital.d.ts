@@ -14,6 +14,9 @@ interface SimpleCapitalBridge {
   getColors(): string | null;
   getLocale(): string;
   getVersion(): string;
+  updateStatus(): string;
+  checkUpdate(): void;
+  installUpdate(): void;
   haptic(kind: string, level: number): void;
   is24h(): boolean;
   keepState(seq: number, json: string): void;
