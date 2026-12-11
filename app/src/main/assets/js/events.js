@@ -269,7 +269,11 @@ document.addEventListener(
         sbOpenSheet(SB_AUTH_MODE === "signup" ? "login" : "signup");
         break;
       case "local-mode":
-        localStorage.setItem("sc_use_local", "2");
+        localStorage.setItem("sc_use_local", "1");
+        if (!S.settings.cur) {
+          S.settings.cur = "BRL";
+          commit();
+        }
         snack(T("capitalflow.localMode"));
         render();
         break;

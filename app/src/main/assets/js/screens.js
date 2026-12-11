@@ -241,7 +241,7 @@ function homeView() {
       "</button></div>"
     );
   if (!act.length) {
-    const localMode = localStorage.getItem("sc_use_local") === "2";
+    const localMode = ["1", "2"].includes(localStorage.getItem("sc_use_local"));
     const connected = typeof sbIsConnected === "function" && sbIsConnected();
     const canManage = localMode || connected;
     return (
