@@ -215,7 +215,9 @@ function capitalView() {
                   esc(p.id) +
                   '">Confirmar realização</button>'
                 : "") +
-              '<button class="btn text" data-act="capital-toggle" data-v="' + esc(p.id) + '">' +
+              '<button class="btn text" data-act="capital-toggle" data-v="' +
+              esc(p.id) +
+              '">' +
               (p.active ? "Pausar" : "Reativar") +
               "</button></div>"
             );

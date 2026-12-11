@@ -975,7 +975,10 @@ async function sbPullWallet(opts) {
       rawPayables,
       ipCfgRows,
     ] = await Promise.all([
-      safeRest("personal_wallet_reset_archives", "select=archived_at,hidden_ids,restored_at&restored_at=is.null&limit=1"),
+      safeRest(
+        "personal_wallet_reset_archives",
+        "select=archived_at,hidden_ids,restored_at&restored_at=is.null&limit=1"
+      ),
       sbRestAll("personal_wallet_accounts", "select=*", token),
       sbRestAll("personal_wallet_cards", "select=*", token),
       sbRestAll("personal_wallet_account_operations", "select=*&voided_at=is.null", token),
@@ -1096,7 +1099,11 @@ async function sbPullWallet(opts) {
 
     /* Remove stale cf- transactions and loans before re-upserting clean state */
     const remoteRequests = new Set([...ops, ...expenses].map(row => row.request_id).filter(Boolean));
-    const reconciled = new Set(sbLoadOutbox().filter(item => remoteRequests.has(item.requestId)).map(item => item.id));
+    const reconciled = new Set(
+      sbLoadOutbox()
+        .filter(item => remoteRequests.has(item.requestId))
+        .map(item => item.id)
+    );
     S.txns = S.txns.filter(t => !String(t.id).startsWith("cf-") && !reconciled.has(t.id));
     S.loans = S.loans.filter(l => !String(l.id).startsWith("cf-"));
 
