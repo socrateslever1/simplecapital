@@ -106,6 +106,18 @@ document.addEventListener(
       case "capital-save":
         capitalSavePlan();
         break;
+      case "capital-confirm":
+        capitalConfirmDue(v);
+        break;
+      case "capital-toggle":
+        withUndo("Planejamento atualizado", () => {
+          const plan = S.plans.find(p => p.id === v);
+          if (plan) plan.active = !plan.active;
+        });
+        break;
+      case "capital-list":
+        openSheet("Planejamento", capitalView());
+        break;
       case "capital-del":
         withUndo("Planejamento excluído", () => {
           S.plans = S.plans.filter(p => p.id !== v);

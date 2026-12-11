@@ -15,7 +15,9 @@ const ok = (condition, message) => {
   await page.goto(appUrl);
   const date = await page.evaluate(() => {
     const d = new Date();
-    return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
+    return (
+      d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0")
+    );
   });
   await page.evaluate(
     ({ date }) =>
@@ -54,12 +56,13 @@ const ok = (condition, message) => {
   await page.reload();
   const state = () => page.evaluate(() => JSON.parse(localStorage.getItem("simplecapital:v1")));
   let saved = await state();
-  ok(
-    saved.txns.filter(t => t.id === "plan-salary:" + t.date).length === 1,
-    "recorrência gera um lançamento de entrada " + JSON.stringify({ date, plans: saved.plans, txns: saved.txns })
-  );
+  ok(saved.txns.length === 0, "previsão não modifica saldo automaticamente");
   await page.click('[data-act="side-tab"][data-v="capital"]');
   ok((await page.textContent("#app")).includes("Salário"), "planejamento aparece na aba Planejado");
+  page.on("dialog", dialog => dialog.accept());
+  await page.click('[data-act="capital-confirm"][data-v="plan-salary"]');
+  saved = await state();
+  ok(saved.txns.length === 1, "confirmação registra a ocorrência");
   await page.reload();
   saved = await state();
   ok(

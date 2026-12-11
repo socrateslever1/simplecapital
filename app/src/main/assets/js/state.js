@@ -378,7 +378,7 @@ function migrate(o) {
       count: Math.max(0, Math.min(120, Math.floor(num(p.count)))),
       nextDate: isDay(p.nextDate) ? day(p.nextDate) : isDay(p.start) ? day(p.start) : today(),
       active: p.active !== false,
-      generated: Array.isArray(p.generated) ? p.generated.filter(x => typeof x === "string").slice(-240) : [],
+      generated: Array.isArray(p.generated) ? p.generated.filter(x => typeof x === "string") : [],
     }));
   uniq(s.plans);
   /* An entry and its add-on point at each other (feeId on the entry, feeOf on the add-on), and only the pairs

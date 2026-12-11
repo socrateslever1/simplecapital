@@ -871,7 +871,7 @@ function assetsView() {
     ic("add") +
     TH("assets.lendBtn") +
     "</button>";
-  const right = '<div id="loans-list">' + loansListHtml() + "</div>";
+  const right = '<button class="btn text" data-act="capital-list">Planejamento</button><div id="loans-list">' + loansListHtml() + "</div>";
   return tabBar(T("nav.assets"), true) + panes(left, right);
 }
 /* one kind of loan on Assets (lend) or Liabilities (borrow): the open ones (or a hint) and a button for a new one, then

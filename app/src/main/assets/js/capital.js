@@ -13,7 +13,9 @@ function capitalDate(value) {
   const s = String(value || "");
   if (!/^\d{4}-\d{2}-\d{2}$/.test(s)) throw new Error("Invalid capital date");
   const [y, m, d] = s.split("-").map(Number);
-  return new Date(Date.UTC(y, m - 1, d));
+  const date = new Date(Date.UTC(y, m - 1, d));
+  if (capitalIso(date) !== s) throw new Error("Invalid capital date");
+  return date;
 }
 
 function capitalIso(date) {
@@ -45,7 +47,7 @@ function capitalDueOccurrences(plan, until) {
   const max = Math.max(0, Math.min(120, Number(plan.count || 0)));
   const out = [];
   let cursor = start;
-  for (let i = 0; cursor <= end && i < (max || 240); i++) {
+  for (let i = 0; cursor <= end && (!max || i < max); i++) {
     out.push(capitalIso(cursor));
     const step = CAPITAL_CADENCES[plan.cadence] || CAPITAL_CADENCES.MONTHLY;
     cursor = step === "month" ? capitalMonthly(cursor, start.getUTCDate()) : capitalDays(cursor, step);
@@ -74,7 +76,8 @@ function capitalPlanOptions() {
 }
 
 function capitalPlanPending(plan) {
-  return capitalDueOccurrences(plan, today()).filter(d => !(plan.generated || []).includes(d)).length;
+  const generated = new Set(plan.generated || []);
+  return capitalDueOccurrences(plan, today()).filter(d => !generated.has(d)).length;
 }
 
 function capitalPendingCount() {
@@ -138,43 +141,38 @@ function capitalSavePlan() {
   });
 }
 
-function capitalGenerateDue() {
-  const until = today();
-  let changed = false;
-  (S.plans || []).forEach(plan => {
-    if (!plan.active || !plan.account) return;
-    const dates = capitalDueOccurrences(plan, until),
-      generated = new Set(plan.generated || []);
-    dates.forEach(date => {
-      if (generated.has(date)) return;
-      const id = plan.id + ":" + date;
-      if (!S.txns.some(t => t.id === id)) {
-        const tx = {
-          id,
-          type: plan.kind,
-          amount: plan.amount,
-          account: plan.account,
-          date,
-          note: plan.title,
-          ts: Date.now(),
-        };
-        if (plan.kind === "income") tx.cat = "income";
-        if (plan.kind === "expense") tx.cat = plan.category || "other";
-        if (plan.kind === "transfer") {
-          tx.to = plan.to;
-          tx.toAmount = plan.amount;
-        }
-        S.txns.push(tx);
-      }
-      generated.add(date);
-      changed = true;
-    });
-    plan.generated = [...generated].slice(-240);
-    const future = capitalDueOccurrences(plan, "9999-12-31").find(d => !generated.has(d));
-    plan.nextDate = future || plan.nextDate;
-  });
-  if (changed) commit();
-  return changed;
+/* Planning never changes real balances until the user confirms a specific occurrence. */
+function capitalConfirmDue(planId) {
+  const plan = (S.plans || []).find(p => p.id === planId && p.active);
+  if (!plan) return;
+  const generated = new Set(plan.generated || []);
+  const date = capitalDueOccurrences(plan, today()).find(d => !generated.has(d));
+  if (!date) return snack("Nenhum vencimento pendente.");
+  const from = acc(plan.account),
+    to = plan.kind === "transfer" ? acc(plan.to) : null;
+  if (!from || from.archived || (plan.kind === "transfer" && (!to || to.archived || to.currency !== from.currency)))
+    return snack("Confira as contas e moedas do planejamento.");
+  const id = plan.id + ":" + date;
+  if (typeof confirm === "function" && !confirm("Confirmar realização de " + plan.title + " em " + date + "?")) return;
+  if (!S.txns.some(t => t.id === id)) {
+    const tx = {
+      id,
+      type: plan.kind,
+      amount: plan.amount,
+      account: plan.account,
+      date,
+      note: plan.title,
+      ts: Date.now(),
+      ...(plan.kind === "transfer" ? { to: plan.to, toAmount: plan.amount } : {}),
+      ...(plan.kind === "income" ? { cat: "income" } : {}),
+      ...(plan.kind === "expense" ? { cat: plan.category || "other" } : {}),
+    };
+    S.txns.push(tx);
+  }
+  generated.add(date);
+  plan.generated = [...generated];
+  commit();
+  snack("Lançamento confirmado.");
 }
 
 function capitalView() {
@@ -211,13 +209,19 @@ function capitalView() {
               ic("delete") +
               '</button><span class="s">' +
               pending +
-              " pendente(s)</span></div>"
+              " pendente(s)</span>" +
+              (p.active && pending
+                ? '<button class="btn text" data-act="capital-confirm" data-v="' + esc(p.id) + '">Confirmar realização</button>'
+                : "") +
+              '<button class="btn text" data-act="capital-toggle" data-v="' + esc(p.id) + '">' +
+              (p.active ? "Pausar" : "Reativar") +
+              "</button></div>"
             );
           })
           .join("")
       : '<div class="empty">Nenhum recebimento, saída ou transferência planejado.</div>';
   return (
-    '<div class="sec">Capital planejado</div><p class="hint">Vencimentos recorrentes entram no mesmo histórico de contas, cartões e transferências.</p><button class="btn" data-act="capital-open">' +
+    '<div class="sec">Capital planejado</div><p class="hint">Vencimentos previstos não alteram o saldo. Confirme a realização para registrar no histórico.</p><button class="btn" data-act="capital-open">' +
     ic("add") +
     'Adicionar planejamento</button><div class="list">' +
     rows +

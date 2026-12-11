@@ -45,7 +45,7 @@ declare var Android: SimpleCapitalBridge | undefined;
 
 declare function capitalPlanForm(): void;
 declare function capitalSavePlan(): void;
-declare function capitalGenerateDue(): boolean;
+declare function capitalConfirmDue(planId: string): void;
 declare function capitalPendingCount(): number;
 declare function capitalView(): string;
 
