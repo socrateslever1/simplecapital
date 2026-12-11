@@ -56,7 +56,9 @@ fi
 signer=$("$ANDROID_HOME/build-tools/31.0.0/apksigner" verify --print-certs "${ref}/SimpleCapital-v$version.apk" 2> /dev/null \
   | sed -n 's/.*SHA-256 digest: //p' | head -1 || true)
 if [ -z "$signer" ]; then # published release: read its signer from the recipe
-  signer=$(sed -n 's/^AllowedAPKSigningKeys: //p' "$recipe")
+  signer="${RELEASE_CERT_SHA256:-}"
+  if [ -z "$signer" ]; then signer=$(sed -n 's/^AllowedAPKSigningKeys: //p' "$recipe"); fi
+  [[ "$signer" =~ ^[0-9a-f]{64}$ ]] || { echo "::error::Invalid release certificate fingerprint"; exit 1; }
 fi
 
 # 3. a recipe for exactly this commit and version, with that reference

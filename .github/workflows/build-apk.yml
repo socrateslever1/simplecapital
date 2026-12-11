@@ -172,6 +172,7 @@ jobs:
         shell: bash
         env:
           GH_REPO: ${{ github.repository }}
+          RELEASE_CERT_SHA256: ${{ vars.RELEASE_CERT_SHA256 }}
         run: .github/fdroid-check.sh
 
   # Publishes a GitHub Release, signed with the private release key, whenever main (or a pushed tag vX.Y.Z) carries a
@@ -194,7 +195,7 @@ jobs:
       cancel-in-progress: false
     env:
       # SHA-256 of the release signing certificate (public; also in README.md so people can verify their download)
-      RELEASE_CERT_SHA256: 9db8c89c59480ed9c673d9b96ec3f082b2836b1ced0e07a7dd418bd18d2fac88
+      RELEASE_CERT_SHA256: ${{ vars.RELEASE_CERT_SHA256 }}
     permissions:
       contents: write # creates the release and its tag, or the preview draft
     steps:
@@ -268,6 +269,10 @@ jobs:
         run: |
           if [ -z "$KEYSTORE_BASE64" ] || [ -z "$SIMPLECAPITAL_KEYSTORE_PASSWORD" ]; then
             echo "::error::Add the RELEASE_KEYSTORE_BASE64 and RELEASE_KEYSTORE_PASSWORD repository secrets"
+            exit 1
+          fi
+          if [[ ! "$RELEASE_CERT_SHA256" =~ ^[0-9a-f]{64}$ ]]; then
+            echo "::error::Configure RELEASE_CERT_SHA256 with the permanent signing certificate fingerprint"
             exit 1
           fi
           export SIMPLECAPITAL_KEYSTORE="$RUNNER_TEMP/release.jks"
