@@ -273,7 +273,13 @@ function sbSaveParcelas(list) {
   try {
     const slim = (list || [])
       .filter(
-        p => p && p.id && p.loan_id && !["PAID", "PAGO", "QUITADO", "QUITADA", "CANCELADO", "CANCELED", "RENEGOCIADO"].includes(String(p.status || "").toUpperCase())
+        p =>
+          p &&
+          p.id &&
+          p.loan_id &&
+          !["PAID", "PAGO", "QUITADO", "QUITADA", "CANCELADO", "CANCELED", "RENEGOCIADO"].includes(
+            String(p.status || "").toUpperCase()
+          )
       )
       .map(p => ({
         id: p.id,
@@ -333,7 +339,8 @@ async function sbSignIn(email, password) {
   };
   const previous = sbLoadSession();
   if (previous && previous.user.id !== sess.user.id) {
-    if (sbLoadOutbox().some(item => !item.sent)) throw new Error("Existem lançamentos pendentes da conta anterior. Sincronize antes de trocar de usuário.");
+    if (sbLoadOutbox().some(item => !item.sent))
+      throw new Error("Existem lançamentos pendentes da conta anterior. Sincronize antes de trocar de usuário.");
     sbClearLocalData();
   }
   sbSaveSession(sess);
@@ -432,7 +439,11 @@ async function sbRestAll(table, query, token) {
   const rows = [];
   let cursor = "";
   for (;;) {
-    const page = await sbRest(table, query + "&order=id.asc&limit=500" + (cursor ? "&id=gt." + encodeURIComponent(cursor) : ""), token);
+    const page = await sbRest(
+      table,
+      query + "&order=id.asc&limit=500" + (cursor ? "&id=gt." + encodeURIComponent(cursor) : ""),
+      token
+    );
     if (!Array.isArray(page)) throw new Error("Resposta inválida de " + table);
     if (!page.length) return rows;
     rows.push(...page);
@@ -964,10 +975,7 @@ async function sbPullWallet(opts) {
       rawPayables,
       ipCfgRows,
     ] = await Promise.all([
-      safeRest(
-        "personal_wallet_reset_archives",
-        "select=archived_at,hidden_ids,restored_at&restored_at=is.null&limit=1"
-      ),
+      safeRest("personal_wallet_reset_archives", "select=archived_at,hidden_ids,restored_at&restored_at=is.null&limit=1"),
       sbRestAll("personal_wallet_accounts", "select=*", token),
       sbRestAll("personal_wallet_cards", "select=*", token),
       sbRestAll("personal_wallet_account_operations", "select=*&voided_at=is.null", token),

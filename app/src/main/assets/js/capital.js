@@ -211,7 +211,9 @@ function capitalView() {
               pending +
               " pendente(s)</span>" +
               (p.active && pending
-                ? '<button class="btn text" data-act="capital-confirm" data-v="' + esc(p.id) + '">Confirmar realização</button>'
+                ? '<button class="btn text" data-act="capital-confirm" data-v="' +
+                  esc(p.id) +
+                  '">Confirmar realização</button>'
                 : "") +
               '<button class="btn text" data-act="capital-toggle" data-v="' + esc(p.id) + '">' +
               (p.active ? "Pausar" : "Reativar") +
