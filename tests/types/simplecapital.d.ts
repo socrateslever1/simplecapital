@@ -43,6 +43,12 @@ interface SimpleCapitalBridge {
 
 declare var Android: SimpleCapitalBridge | undefined;
 
+declare function capitalPlanForm(): void;
+declare function capitalSavePlan(): void;
+declare function capitalGenerateDue(): boolean;
+declare function capitalPendingCount(): number;
+declare function capitalView(): string;
+
 interface Window {
   Android?: SimpleCapitalBridge;
   /** the texts of each language, filled by js/i18n/<code>.js */

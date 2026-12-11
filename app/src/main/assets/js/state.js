@@ -41,6 +41,7 @@ function blank() {
     cats: /** @type {any[]} */ (CATS.filter(c => !c.retired).map(c => ({ ...catCopy(c), hidden: false }))),
     txns: [],
     loans: [],
+    plans: [],
     assets: [],
   };
 }
@@ -361,6 +362,25 @@ function migrate(o) {
     })
     .filter(Boolean);
   uniq(s.loans);
+  /* CapitalFlow-compatible local plans: recurring entries and due dates are optional, so older notebooks stay valid. */
+  s.plans = (Array.isArray(o.plans) ? o.plans : [])
+    .filter(p => p && p.id && (p.kind === "income" || p.kind === "expense" || p.kind === "transfer"))
+    .map(p => ({
+      id: sid(p.id),
+      kind: p.kind,
+      title: str(p.title) || (p.kind === "income" ? "Recebimento" : p.kind === "expense" ? "Saída" : "Transferência"),
+      amount: rnd(Math.max(0, num(p.amount))),
+      account: okAcc.has(sid(p.account)) ? sid(p.account) : "",
+      to: p.kind === "transfer" && okAcc.has(sid(p.to)) ? sid(p.to) : "",
+      category: str(p.category) || (p.kind === "income" ? "income" : "other"),
+      start: isDay(p.start) ? day(p.start) : today(),
+      cadence: ["DAILY", "WEEKLY", "BIWEEKLY", "MONTHLY"].includes(p.cadence) ? p.cadence : "MONTHLY",
+      count: Math.max(0, Math.min(120, Math.floor(num(p.count)))),
+      nextDate: isDay(p.nextDate) ? day(p.nextDate) : isDay(p.start) ? day(p.start) : today(),
+      active: p.active !== false,
+      generated: Array.isArray(p.generated) ? p.generated.filter(x => typeof x === "string").slice(-240) : [],
+    }));
+  uniq(s.plans);
   /* An entry and its add-on point at each other (feeId on the entry, feeOf on the add-on), and only the pairs
      addOnFits() allows are kept; an add-on never carries one of its own (in a chain, every link after the first goes).
      Any other link is dropped from both ends and the former add-on stands as what it is: a plain expense or income in
@@ -503,7 +523,8 @@ function loadState() {
 function save() {
   /* while the saved data can't be read, the blank stand-in isn't stored over it: the text found stays as it was, so
      the next start asks again (Undo of a restore leads back here too), until something is added: a new notebook */
-  const standIn = unreadable && !S.accounts.length && !S.txns.length && !S.loans.length && !S.assets.length;
+  const standIn =
+    unreadable && !S.accounts.length && !S.txns.length && !S.loans.length && !S.plans.length && !S.assets.length;
   savedJson = standIn ? unreadable : JSON.stringify(S);
   saveSeq++;
   const shell = !!(window.Android && Android.keepState);
@@ -831,7 +852,13 @@ const mainFirst = (a, b) => (a === S.settings.cur ? -1 : b === S.settings.cur ? 
 function withUndo(msg, change, fx, after) {
   applyNativeActions(); // a +1 day tapped meanwhile goes in first, so this Undo can't take it back
   const copy = list => list.map(x => ({ ...x })), // flat objects: a deep copy
-    before = { txns: copy(S.txns), loans: copy(S.loans), accounts: copy(S.accounts), assets: copy(S.assets) },
+    before = {
+      txns: copy(S.txns),
+      loans: copy(S.loans),
+      plans: copy(S.plans),
+      accounts: copy(S.accounts),
+      assets: copy(S.assets),
+    },
     row = fx && fx.row,
     drawn = () => !!$("#app").querySelector('.tx.en[data-v="' + CSS.escape(row) + '"]'),
     hist = V.screen === "history",

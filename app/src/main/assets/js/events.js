@@ -100,6 +100,17 @@ document.addEventListener(
         V.cardSub = v;
         render();
         break;
+      case "capital-open":
+        capitalPlanForm();
+        break;
+      case "capital-save":
+        capitalSavePlan();
+        break;
+      case "capital-del":
+        withUndo("Planejamento excluído", () => {
+          S.plans = S.plans.filter(p => p.id !== v);
+        });
+        break;
       case "loan-flt":
         V.loanFlt = v;
         render();

@@ -4,6 +4,7 @@
 "use strict";
 
 loadState();
+capitalGenerateDue();
 homePeriod();
 applyTextScale();
 readSys();

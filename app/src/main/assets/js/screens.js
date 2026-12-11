@@ -303,6 +303,7 @@ function homeView() {
       tabs = [
         ["accounts", "Contas", bankAccs.length],
         ["cards", "Cartões", cardAccs.length],
+        ["capital", "Planejado", capitalPendingCount()],
         ["lend", "A receber", S.loans.filter(l => l.kind === "lend" && loanInfo(l).open).length],
         ["borrow", "A pagar", S.loans.filter(l => l.kind === "borrow" && loanInfo(l).open).length],
         ["txns", "Lançamentos", histRows(list).length],
@@ -335,6 +336,8 @@ function homeView() {
         "</button>";
     } else if (stab === "cards") {
       side += cardsBlock(cardAccs, b);
+    } else if (stab === "capital") {
+      side += capitalView();
     } else if (stab === "lend") {
       side += loanSection("lend", T("assets.owedToYou"), T("assets.owedHint"), T("assets.lendBtn"));
     } else if (stab === "borrow") {
