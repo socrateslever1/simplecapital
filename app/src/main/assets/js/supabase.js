@@ -41,7 +41,17 @@ function sbSaveSession(sess) {
 /* Logout is a device wipe: the next login starts from a fresh CapitalFlow snapshot. */
 function sbClearLocalData() {
   S = blank();
-  [SB_CLIENTS_LS, SB_CARDS_META_LS, SB_IP_HANDLE_LS, SB_PARCELAS_LS, "sc_cf_parcelas_v2", "sc_cf_parcelas", SB_OUTBOX_LS, LS, "sc_use_local"].forEach(key => {
+  [
+    SB_CLIENTS_LS,
+    SB_CARDS_META_LS,
+    SB_IP_HANDLE_LS,
+    SB_PARCELAS_LS,
+    "sc_cf_parcelas_v2",
+    "sc_cf_parcelas",
+    SB_OUTBOX_LS,
+    LS,
+    "sc_use_local",
+  ].forEach(key => {
     try {
       localStorage.removeItem(key);
     } catch (e) {
@@ -288,7 +298,9 @@ const SB_CLOSED_DEBT = new Set([
 ]);
 
 function sbDebtStatus(value) {
-  return String(value || "").trim().toUpperCase();
+  return String(value || "")
+    .trim()
+    .toUpperCase();
 }
 
 function sbIsCollectibleInstallment(contract, installment) {
@@ -323,21 +335,38 @@ function sbBuildContractSchedules(list, contracts, agreements, agreementInstallm
     if (contract.is_archived || contract.archived_at) continue;
     if (SB_CLOSED_DEBT.has(status) && status !== "RENEGOCIADO") continue;
     const agreement = agreementById.get(contract.acordo_ativo_id);
-    const active = agreement && agreement.loan_id === contract.id && ["ACTIVE", "ATIVO"].includes(sbDebtStatus(agreement.status));
+    const active =
+      agreement && agreement.loan_id === contract.id && ["ACTIVE", "ATIVO"].includes(sbDebtStatus(agreement.status));
     if (!active && (contract.acordo_ativo_id || status === "EM_ACORDO" || status === "RENEGOCIADO")) continue;
     const rows = active ? byAgreement.get(agreement.id) || [] : byLoan.get(contract.id) || [];
     const schedule = [];
     for (const row of rows) {
       const st = sbDebtStatus(row.status);
-      if (["RENEGOCIADO", "RENEGOTIATED", "CANCELADO", "CANCELED", "CANCELLED", "ARCHIVED", "ARQUIVADO", "ENCERRADO"].includes(st)) continue;
+      if (
+        [
+          "RENEGOCIADO",
+          "RENEGOTIATED",
+          "CANCELADO",
+          "CANCELED",
+          "CANCELLED",
+          "ARCHIVED",
+          "ARQUIVADO",
+          "ENCERRADO",
+        ].includes(st)
+      )
+        continue;
       const rawDate = String(row.due_date || row.data_vencimento || "").slice(0, 10);
       if (!row.id || !/^\d{4}-\d{2}-\d{2}$/.test(rawDate)) continue;
       const amount = Number(row.amount ?? row.valor_parcela ?? row.valor ?? 0);
-      const rawPaid = active ? Number(row.paid_amount ?? row.valor_pago ?? 0) : Math.max(Number(row.paid_total ?? 0), Number(row.paid_amount ?? 0));
+      const rawPaid = active
+        ? Number(row.paid_amount ?? row.valor_pago ?? 0)
+        : Math.max(Number(row.paid_total ?? 0), Number(row.paid_amount ?? 0));
       if (!Number.isFinite(amount) || !Number.isFinite(rawPaid) || amount < 0 || rawPaid < 0) continue;
       const closed = SB_CLOSED_DEBT.has(st);
       const paid = closed ? Math.max(amount, rawPaid) : rawPaid;
-      const principal = active ? Math.max(0, amount - paid) : Number(row.principal_remaining ?? row.scheduled_principal ?? 0);
+      const principal = active
+        ? Math.max(0, amount - paid)
+        : Number(row.principal_remaining ?? row.scheduled_principal ?? 0);
       const interest = active ? 0 : Number(row.interest_remaining ?? row.scheduled_interest ?? 0);
       const late = active ? 0 : Number(row.late_fee_accrued ?? 0);
       if (![principal, interest, late].every(n => Number.isFinite(n) && n >= 0)) continue;
@@ -355,7 +384,9 @@ function sbBuildContractSchedules(list, contracts, agreements, agreementInstallm
         st,
         collectible,
         agreementId: active ? agreement.id : null,
-        modality: String(active ? agreement.periodicidade || "ACORDO" : contract.billing_cycle || contract.modalidade || ""),
+        modality: String(
+          active ? agreement.periodicidade || "ACORDO" : contract.billing_cycle || contract.modalidade || ""
+        ),
       });
     }
     schedules.push(...schedule);
@@ -393,7 +424,9 @@ function sbContractScheduleSummary(schedule, day) {
     paid: rnd(schedule.reduce((sum, p) => sum + p.paid, 0)),
     left: rnd(pending.reduce((sum, p) => sum + remaining(p), 0)),
     overdue: rnd(pending.filter(p => p.due < day).reduce((sum, p) => sum + remaining(p), 0)),
-    dueAmt: rnd(pending.filter(p => p.due <= (next && next.due > day ? next.due : day)).reduce((sum, p) => sum + remaining(p), 0)),
+    dueAmt: rnd(
+      pending.filter(p => p.due <= (next && next.due > day ? next.due : day)).reduce((sum, p) => sum + remaining(p), 0)
+    ),
     nextDue: next ? next.due : "",
     count: schedule.length,
     closedCount: schedule.length - pending.length,
@@ -1293,7 +1326,12 @@ async function sbPullWallet(opts) {
     let importedLoans = 0;
     if (defaultLoanAcc) {
       (contratos || []).forEach(ct => {
-        if (ct.is_archived || ct.archived_at || (SB_CLOSED_DEBT.has(sbDebtStatus(ct.status)) && sbDebtStatus(ct.status) !== "RENEGOCIADO")) return;
+        if (
+          ct.is_archived ||
+          ct.archived_at ||
+          (SB_CLOSED_DEBT.has(sbDebtStatus(ct.status)) && sbDebtStatus(ct.status) !== "RENEGOCIADO")
+        )
+          return;
         const principal = rnd(Math.abs(Number(ct.principal || 0)));
         if (!principal) return;
         const plist = parcelasByLoan.get(ct.id) || [];
@@ -1779,25 +1817,39 @@ async function sbSubmitReceive() {
     if (p.agreementId) {
       if (!destAcc) throw new Error("Selecione a conta de destino do acordo.");
       const [contracts, agreements, installments] = await Promise.all([
-        sbRest("contratos", "select=id,status,is_archived,archived_at,acordo_ativo_id&id=eq." + encodeURIComponent(r.cfLoanId), token),
-        sbRest("acordos_inadimplencia", "select=id,loan_id,status,periodicidade&id=eq." + encodeURIComponent(p.agreementId), token),
+        sbRest(
+          "contratos",
+          "select=id,status,is_archived,archived_at,acordo_ativo_id&id=eq." + encodeURIComponent(r.cfLoanId),
+          token
+        ),
+        sbRest(
+          "acordos_inadimplencia",
+          "select=id,loan_id,status,periodicidade&id=eq." + encodeURIComponent(p.agreementId),
+          token
+        ),
         sbRest("acordo_parcelas", "select=*&id=eq." + encodeURIComponent(instId), token),
       ]);
-      const current = sbBuildContractSchedules([], contracts, agreements, installments).find(x => x.id === instId && x.collectible);
+      const current = sbBuildContractSchedules([], contracts, agreements, installments).find(
+        x => x.id === instId && x.collectible
+      );
       if (sbLoadSession()?.user?.id !== sess.user.id || !current || current.pRem !== p.pRem) {
         throw new Error("O acordo mudou. Sincronize e abra novamente o recebimento.");
       }
       // This RPC must be installed by CapitalFlow. Never fall back to the old agreement RPC.
-      await sbRpc("process_agreement_payment_routed", {
-        p_idempotency_key: r.requestId,
-        p_agreement_id: p.agreementId,
-        p_installment_id: instId,
-        p_amount: paid,
-        p_destination_account_id: destAcc,
-        p_destination_source_id: null,
-        p_forgive_late_fee: false,
-        p_payment_date: payDate,
-      }, token);
+      await sbRpc(
+        "process_agreement_payment_routed",
+        {
+          p_idempotency_key: r.requestId,
+          p_agreement_id: p.agreementId,
+          p_installment_id: instId,
+          p_amount: paid,
+          p_destination_account_id: destAcc,
+          p_destination_source_id: null,
+          p_forgive_late_fee: false,
+          p_payment_date: payDate,
+        },
+        token
+      );
       CF_RECV = null;
       closeSheet();
       sbBusy = false;
@@ -1806,16 +1858,25 @@ async function sbSubmitReceive() {
       return;
     }
     const [currentContracts, currentInstallments] = await Promise.all([
-      sbRest("contratos", "select=id,status,is_archived,archived_at,acordo_ativo_id&id=eq." + encodeURIComponent(r.cfLoanId), token),
+      sbRest(
+        "contratos",
+        "select=id,status,is_archived,archived_at,acordo_ativo_id&id=eq." + encodeURIComponent(r.cfLoanId),
+        token
+      ),
       sbRest("parcelas", "select=*&id=eq." + encodeURIComponent(instId), token),
     ]);
-    if (sbLoadSession()?.user?.id !== sess.user.id || !sbIsCollectibleInstallment(currentContracts[0], currentInstallments[0])) {
+    if (
+      sbLoadSession()?.user?.id !== sess.user.id ||
+      !sbIsCollectibleInstallment(currentContracts[0], currentInstallments[0])
+    ) {
       throw new Error("Contrato ou parcela encerrada, substituída ou indisponível. Sincronize antes de receber.");
     }
     const fresh = currentInstallments[0];
-    if (rnd(Number(fresh.principal_remaining ?? fresh.scheduled_principal ?? 0)) !== p.pRem ||
-        rnd(Number(fresh.interest_remaining ?? fresh.scheduled_interest ?? 0)) !== p.iRem ||
-        rnd(Number(fresh.late_fee_accrued ?? 0)) !== p.late) {
+    if (
+      rnd(Number(fresh.principal_remaining ?? fresh.scheduled_principal ?? 0)) !== p.pRem ||
+      rnd(Number(fresh.interest_remaining ?? fresh.scheduled_interest ?? 0)) !== p.iRem ||
+      rnd(Number(fresh.late_fee_accrued ?? 0)) !== p.late
+    ) {
       throw new Error("O saldo da parcela mudou. Sincronize e abra novamente o recebimento.");
     }
     if (destAcc) {
