@@ -270,8 +270,21 @@ function sbLoadIpHandle() {
 }
 
 const SB_CLOSED_DEBT = new Set([
-  "PAID", "PAGO", "QUITADO", "QUITADA", "FINALIZADO", "CANCELADO", "CANCELED", "CANCELLED",
-  "RENEGOCIADO", "RENEGOTIATED", "ARCHIVED", "ARQUIVADO", "ENCERRADO", "SETTLED", "CLOSED",
+  "PAID",
+  "PAGO",
+  "QUITADO",
+  "QUITADA",
+  "FINALIZADO",
+  "CANCELADO",
+  "CANCELED",
+  "CANCELLED",
+  "RENEGOCIADO",
+  "RENEGOTIATED",
+  "ARCHIVED",
+  "ARQUIVADO",
+  "ENCERRADO",
+  "SETTLED",
+  "CLOSED",
 ]);
 
 function sbDebtStatus(value) {
@@ -283,12 +296,15 @@ function sbIsCollectibleInstallment(contract, installment) {
   if (contract.is_archived || contract.archived_at || SB_CLOSED_DEBT.has(sbDebtStatus(contract.status))) return false;
   if (sbDebtStatus(contract.status) === "EM_ACORDO" || contract.acordo_ativo_id) return false;
   if (SB_CLOSED_DEBT.has(sbDebtStatus(installment.status))) return false;
-  const buckets = [installment.principal_remaining ?? installment.scheduled_principal ?? 0,
-    installment.interest_remaining ?? installment.scheduled_interest ?? 0, installment.late_fee_accrued ?? 0].map(Number);
-  return buckets.every(n => Number.isFinite(n) && n >= 0) && Math.round(buckets.reduce((a,b)=>a+b,0)*100)>0;
+  const buckets = [
+    installment.principal_remaining ?? installment.scheduled_principal ?? 0,
+    installment.interest_remaining ?? installment.scheduled_interest ?? 0,
+    installment.late_fee_accrued ?? 0,
+  ].map(Number);
+  return buckets.every(n => Number.isFinite(n) && n >= 0) && Math.round(buckets.reduce((a, b) => a + b, 0) * 100) > 0;
 }
 
-function sbSaveParcelas(list, contracts) {
+function sbSaveParcelas(list, contracts, agreements, agreementInstallments) {
   const byId = new Map((contracts || []).map(c => [c.id, c]));
   try {
     const slim = (list || [])
@@ -304,6 +320,22 @@ function sbSaveParcelas(list, contracts) {
         late: rnd(Number(p.late_fee_accrued || 0)),
         st: String(p.status || "PENDING"),
       }));
+    const active = new Map((agreements || []).filter(a => ["ACTIVE", "ATIVO"].includes(sbDebtStatus(a.status))).map(a => [a.id, a]));
+    for (const p of agreementInstallments || []) {
+      const agreement = active.get(p.acordo_id);
+      const contract = agreement && byId.get(agreement.loan_id);
+      if (!contract || contract.is_archived || contract.archived_at || contract.acordo_ativo_id !== agreement.id ||
+          (SB_CLOSED_DEBT.has(sbDebtStatus(contract.status)) && sbDebtStatus(contract.status) !== "RENEGOCIADO") ||
+          SB_CLOSED_DEBT.has(sbDebtStatus(p.status))) continue;
+      const amount = Number(p.amount ?? p.valor ?? 0);
+      const paid = Number(p.paid_amount ?? p.valor_pago ?? 0);
+      if (!Number.isFinite(amount) || !Number.isFinite(paid) || amount <= paid || paid < 0) continue;
+      slim.push({
+        id: p.id, loan_id: contract.id, n: Number(p.numero || 1),
+        due: sbIsoDate(p.due_date || p.data_vencimento), amt: rnd(amount),
+        pRem: rnd(amount - paid), iRem: 0, late: 0, st: "AGREEMENT",
+      });
+    }
     localStorage.setItem(SB_PARCELAS_LS, JSON.stringify(slim));
   } catch (e) {
     /* ignore */
@@ -984,6 +1016,8 @@ async function sbPullWallet(opts) {
       clients,
       contratos,
       parcelas,
+      agreements,
+      agreementInstallments,
       rawPayables,
       ipCfgRows,
     ] = await Promise.all([
@@ -999,6 +1033,8 @@ async function sbPullWallet(opts) {
       sbRestAll("clientes", "select=*", token),
       sbRestAll("contratos", "select=*", token),
       sbRestAll("parcelas", "select=*", token),
+      sbRestAll("acordos_inadimplencia", "select=id,loan_id,status", token),
+      sbRestAll("acordo_parcelas", "select=id,acordo_id,numero,due_date,amount,paid_amount,status", token),
       sbRestAll("personal_wallet_payables", "select=*", token),
       safeRest("perfis_config_infinitepay", "select=infinitepay_handle&limit=1"),
     ]);
@@ -1025,7 +1061,7 @@ async function sbPullWallet(opts) {
 
     if (!S.settings.cur) S.settings.cur = "BRL";
     sbSaveClients(clients || []);
-    sbSaveParcelas(parcelas || [], contratos || []);
+    sbSaveParcelas(parcelas || [], contratos || [], agreements || [], agreementInstallments || []);
 
     const accColors = ["#082F6B", "#0E7490", "#059669", "#2563EB", "#7C3AED", "#D97706"];
     const cardColors = ["#0F172A", "#4F46E5", "#BE123C", "#0D9488"];
@@ -1207,16 +1243,16 @@ async function sbPullWallet(opts) {
     let importedLoans = 0;
     if (defaultLoanAcc) {
       (contratos || []).forEach(ct => {
-        if (ct.is_archived || ct.archived_at || SB_CLOSED_DEBT.has(sbDebtStatus(ct.status))) return;
+        if (ct.is_archived || ct.archived_at || (SB_CLOSED_DEBT.has(sbDebtStatus(ct.status)) && sbDebtStatus(ct.status) !== "RENEGOCIADO")) return;
         const principal = rnd(Math.abs(Number(ct.principal || 0)));
         if (!principal) return;
         const plist = parcelasByLoan.get(ct.id) || [];
         const totalRecv = rnd(Number(ct.total_to_receive || 0));
         const paidSum = rnd(plist.reduce((s, p) => s + Number(p.paid_total || 0), 0));
-        const pending = plist.filter(p => sbIsCollectibleInstallment(ct, p));
-        if (!pending.length && !ct.acordo_ativo_id && sbDebtStatus(ct.status) !== "EM_ACORDO") return;
+        const pending = sbLoadParcelas(ct.id);
+        if (!pending.length) return;
         const pendingDates = pending
-          .map(p => sbIsoDate(p.due_date || p.data_vencimento))
+          .map(p => p.due)
           .filter(Boolean)
           .sort();
         const due = pendingDates[0] || "";
@@ -1347,6 +1383,7 @@ async function sbPullWallet(opts) {
     sess.lastSync = Date.now();
     sbSaveSession(sess);
     save();
+    syncReminders();
     if (!silent)
       snack(
         "Sincronizado: " +
@@ -1582,6 +1619,10 @@ function sbOpenReceiveSheet(loanId) {
   if (!plist.length) {
     snack("Sem parcela vigente confirmada. Sincronize ou consulte o acordo no CapitalFlow.");
     void sbPullWallet({ silent: true });
+    return;
+  }
+  if (plist.some(p => p.st === "AGREEMENT")) {
+    snack("Recebimentos de acordos devem ser registrados no CapitalFlow.");
     return;
   }
   const info = loanInfo(l);
