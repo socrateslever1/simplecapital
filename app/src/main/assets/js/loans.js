@@ -131,7 +131,7 @@ function loanInfo(l) {
     feeLeft = {};
   if (st === "writeoff" && l.kind === "lend")
     draws.forEach(t => fee[t.id] && (feeLeft[t.id] = owed(Math.min(fee[t.id].amount, mRem[t.id]))));
-  return {
+  const result = {
     draws,
     pays,
     total,
@@ -154,6 +154,25 @@ function loanInfo(l) {
     dueAmt,
     st,
     open: st !== "cleared" && st !== "writeoff",
+  };
+  if (!String(l.id).startsWith("cf-loan-")) return result;
+  const schedule = sbLoadParcelas(String(l.id).slice("cf-loan-".length));
+  if (!schedule.length) return result;
+  // The imported ledger is historical; it is not a reliable reconstruction
+  // of current balances after renewals, consolidation or renegotiation.
+  const ordered = schedule.slice().sort((a, b) => String(a.due).localeCompare(String(b.due)));
+  const remaining = p => rnd(p.pRem + p.iRem + p.late);
+  const left = rnd(ordered.reduce((sum, p) => sum + remaining(p), 0));
+  const due = ordered[0].due;
+  const dueThrough = due > today() ? due : today();
+  return {
+    ...result,
+    left,
+    unpaid: left,
+    nextDue: due,
+    dueAmt: rnd(ordered.filter(p => p.due <= dueThrough).reduce((sum, p) => sum + remaining(p), 0)),
+    st: left <= 0 ? "cleared" : due < today() ? "overdue" : paid > 0 ? "partly" : "active",
+    open: left > 0,
   };
 }
 /* under the loan sheet's figure, the tab's own parts as chips (docs/specs/charges.md, "The loan sheet"): Lent or
@@ -422,6 +441,12 @@ function loanOpen(id, focusPay) {
     snack(T("loan.gone"));
     return;
   }
+  const remote = String(id).startsWith("cf-loan-");
+  if (remote && !sbLoadParcelas(String(id).slice("cf-loan-".length)).length) {
+    snack("Sincronize para consultar o contrato vigente no CapitalFlow.");
+    if (sbIsConnected()) void sbPullWallet({ silent: true });
+    return;
+  }
   const i = loanInfo(l),
     lend = l.kind === "lend",
     pct = i.total ? Math.min(100, Math.round((i.paid / i.total) * 100)) : 0,
@@ -468,7 +493,13 @@ function loanOpen(id, focusPay) {
       '"><span style="width:' +
       pct +
       '%"></span></div>';
-  if (i.open) {
+  if (remote && i.open) {
+    h += '<div class="card out"><h3>Saldo e vencimento confirmados</h3><p class="muted small">' +
+      esc(i.nextDue ? dayLabel(i.nextDue) : T("loan.noDue")) +
+      '</p><button type="button" class="btn" data-act="cf-recv-open" data-v="' +
+      esc(id) + '">Receber pelo CapitalFlow</button></div>';
+  }
+  if (i.open && !remote) {
     // the draw whose due date the card changes: the one due next, else the newest still (or ever) out
     const dueDraw = i.dueDraw || i.draws.filter(t => i.rem[t.id] > 0).pop() || i.draws[i.draws.length - 1] || null;
     F.dueDraw = dueDraw ? dueDraw.id : null;
@@ -577,7 +608,7 @@ function loanOpen(id, focusPay) {
           "</span></button>" +
           '<div class="more">' +
           more +
-          '<div class="medit"><button class="btn text" data-act="loandraw-edit" data-v="' +
+          (remote ? "" : '<div class="medit"><button class="btn text" data-act="loandraw-edit" data-v="' +
           t.id +
           '">' +
           ic("edit") +
@@ -591,25 +622,25 @@ function loanOpen(id, focusPay) {
               TH(t.principal ? "loan.delEntry" : "loan.delPayment") +
               "</button>"
             : "") +
-          "</div></div></div>"
+          "</div>") + "</div></div>"
         );
       })
       .join("") +
     "</div>";
   if (l.note) h += '<p class="muted small" style="margin:12px 4px 0">' + esc(l.note) + "</p>";
   h += '<div class="gap"></div><div class="gap"></div>';
-  if (i.st === "cleared" && i.pays.length)
+  if (!remote && i.st === "cleared" && i.pays.length)
     h +=
       '<button class="btn tonal" data-act="loan-reopen">' +
       ic("reset") +
       TH("loan.reopenUndo") +
       '</button><div class="gap"></div>';
-  if (i.st !== "cleared")
+  if (!remote && i.st !== "cleared")
     h +=
       '<button class="btn tonal" data-act="loan-writeoff">' +
       TH(l.status === "writeoff" ? "loan.reopen" : lend ? "loan.writeOffRest" : "loan.forgive") +
       '</button><div class="gap"></div>';
-  h += '<button class="btn danger" data-act="loan-del">' + TH(lend ? "loan.delLend" : "loan.delBorrow") + "</button>";
+  if (!remote) h += '<button class="btn danger" data-act="loan-del">' + TH(lend ? "loan.delLend" : "loan.delBorrow") + "</button>";
   openSheet(loanWho(l), h);
   loanPreviews();
   if (focusPay)
@@ -993,6 +1024,10 @@ function loanPreview(l, sc, pre, accId, t) {
 function payLoan() {
   const l = loan(F.id);
   if (!l) return;
+  if (String(l.id).startsWith("cf-loan-")) {
+    sbOpenReceiveSheet(l.id);
+    return;
+  }
   const i = loanInfo(l),
     v = readVals(),
     amt = evalAmt(v.amount),
