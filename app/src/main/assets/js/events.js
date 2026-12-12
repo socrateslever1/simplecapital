@@ -74,9 +74,6 @@ document.addEventListener(
       case "update-panel":
         openUpdatePanel();
         break;
-      case "update-check":
-        updateCheck();
-        break;
       case "update-install":
         updateInstall();
         break;
