@@ -437,11 +437,21 @@ function loanForm(kind) {
 }
 function sbModalityLabel(modality) {
   const labels = {
-    MONTHLY: "Mensal", MENSAL: "Mensal", WEEKLY: "Semanal", SEMANAL: "Semanal",
-    BIWEEKLY: "Quinzenal", QUINZENAL: "Quinzenal", INSTALLMENT_FIXED: "Parcelado",
-    DAILY_FREE: "Diária livre", DAILY_FIXED_TERM: "Prazo fixo",
-    DAILY_30_INTEREST: "Diária 30 — juros", DAILY_30_CAPITAL: "Diária 30 — capital",
-    DAILY: "Diária", DIARIO: "Diária", DIARIA: "Diária", ACORDO: "Acordo",
+    MONTHLY: "Mensal",
+    MENSAL: "Mensal",
+    WEEKLY: "Semanal",
+    SEMANAL: "Semanal",
+    BIWEEKLY: "Quinzenal",
+    QUINZENAL: "Quinzenal",
+    INSTALLMENT_FIXED: "Parcelado",
+    DAILY_FREE: "Diária livre",
+    DAILY_FIXED_TERM: "Prazo fixo",
+    DAILY_30_INTEREST: "Diária 30 — juros",
+    DAILY_30_CAPITAL: "Diária 30 — capital",
+    DAILY: "Diária",
+    DIARIO: "Diária",
+    DIARIA: "Diária",
+    ACORDO: "Acordo",
   };
   return labels[String(modality || "").toUpperCase()] || String(modality || "Não informada");
 }
@@ -451,7 +461,7 @@ function sbScheduleHero(summary, cur, own) {
   return (
     '<div class="card out"><div class="t">Total do cronograma · ' +
     summary.count +
-    ' parcelas</div><p> ' +
+    " parcelas</div><p> " +
     display(summary.total) +
     '</p><div class="t">Recebido: ' +
     display(summary.paid) +
@@ -484,7 +494,7 @@ function sbScheduleHTML(id, schedule, cur, own) {
         figHTML(money(p.paid, cur), own) +
         '</span></span><span class="a">' +
         figHTML(money(remaining, cur), own) +
-        (p.collectible ? '<small>Receber</small>' : '<small>Quitada</small>') +
+        (p.collectible ? "<small>Receber</small>" : "<small>Quitada</small>") +
         "</span>";
       return p.collectible
         ? '<button type="button" class="tx stk" data-act="cf-recv-open" data-v="' +
@@ -618,85 +628,89 @@ function loanOpen(id, focusPay) {
   }
   /* a lend's transfer charge is part of its draw: on the draw's line, never a line of its own */
   const hist = S.txns.filter(t => t.type === "loan" && t.loan === l.id && !isAddOn(t)).sort(byNewest);
-  if (!remote) h +=
-    '<div class="sec">' +
-    TH("common.history") +
-    '</div><div class="list">' +
-    hist
-      .map(t => {
-        const a = acc(t.account),
-          f = t.feeId && entry(t.feeId);
-        const r = runBal()[t.id] || {},
-          canDel = !t.principal || i.draws.length > 1,
-          name = { html: accTag(a) },
-          amt = n => ({ amount: money(n, i.cur) }),
-          top = t.principal ? 0 : topPaidOf(t.id),
-          /* what a line adds (docs/specs/charges.md, "The loan sheet"): a draw's transfer charge and what it owes on
+  if (!remote)
+    h +=
+      '<div class="sec">' +
+      TH("common.history") +
+      '</div><div class="list">' +
+      hist
+        .map(t => {
+          const a = acc(t.account),
+            f = t.feeId && entry(t.feeId);
+          const r = runBal()[t.id] || {},
+            canDel = !t.principal || i.draws.length > 1,
+            name = { html: accTag(a) },
+            amt = n => ({ amount: money(n, i.cur) }),
+            top = t.principal ? 0 : topPaidOf(t.id),
+            /* what a line adds (docs/specs/charges.md, "The loan sheet"): a draw's transfer charge and what it owes on
              top; what a payment carries (its transfer charge, a tip, an older paid fee) or covered on top */
-          more = (
-            t.principal
-              ? [
-                  TH(lend ? "loan.drawLent" : "loan.drawBorrowed", { account: name, date: dayLabel(t.date) }),
-                  f && f.type === "loan" && TH("loan.xchargeAmt", amt(f.amount)),
-                  t.onTop > 0 && TH(lend ? "loan.extraAmt" : "loan.chargesAmt", amt(t.onTop)),
-                  t.due && TH("loan.dueOn", { date: dayLabel(t.due) }),
-                  i.open &&
-                    (i.rem[t.id] > 0
-                      ? !hidden(own) && TH("loan.leftAmt", { amount: money(i.rem[t.id], i.cur) })
-                      : TH("loan.paidOff")),
-                  t.note && esc(t.note),
-                ]
-              : [
-                  esc(dayLabel(t.date)),
-                  TH(lend ? "loan.intoAcc" : "loan.fromAcc", { account: name }),
-                  f && f.type === "expense" && TH(lend ? "loan.chargeAmt" : "loan.xchargeAmt", amt(f.amount)),
-                  top > 0 && TH(lend ? "loan.extraIncl" : "loan.chargesIncl", amt(top)),
-                  f && f.type === "income" && TH("loan.tipAmt", amt(f.amount)),
-                  r.ls === "cleared"
-                    ? TH(lend ? "loan.clearedLend" : "loan.clearedBorrow")
-                    : !hidden(own) && TH("loan.leftAfter", { amount: money(r.left || 0, i.cur) }),
-                ]
-          )
-            .filter(Boolean)
-            .join(" · ");
-        return (
-          /* the row's head is the button that opens its details (they hold buttons of their own) */
-          '<div class="tx exp"><button class="txh" data-act="row-exp" aria-expanded="false">' +
-          emblem(t.principal ? LOAN_EMB[l.kind] : { i: "paid", c: "#15a06f" }, "em") +
-          '<span class="mid"><div class="d" dir="auto">' +
-          TH("loan.row." + (t.principal ? (lend ? "lent" : "borrowed") : lend ? "gotBack" : "paidBack")) +
-          "</div>" +
-          (t.principal ? "" : '<div class="s">' + loanPill(t) + "</div>") +
-          "</span>" +
-          '<span class="a ' +
-          (t.dir === "in" ? "got" : "spent") +
-          '">' +
-          esc(money(t.amount, i.cur)) +
-          "</span>" +
-          '<span class="chev">' +
-          ic("down") +
-          "</span></button>" +
-          '<div class="more">' +
-          more +
-          (remote ? "" : '<div class="medit"><button class="btn text" data-act="loandraw-edit" data-v="' +
-          t.id +
-          '">' +
-          ic("edit") +
-          TH("common.edit") +
-          "</button>" +
-          (canDel
-            ? '<button class="btn text dng" data-act="loanpay-del" data-v="' +
-              t.id +
-              '">' +
-              ic("delete") +
-              TH(t.principal ? "loan.delEntry" : "loan.delPayment") +
-              "</button>"
-            : "") +
-          "</div>") + "</div></div>"
-        );
-      })
-      .join("") +
-    "</div>";
+            more = (
+              t.principal
+                ? [
+                    TH(lend ? "loan.drawLent" : "loan.drawBorrowed", { account: name, date: dayLabel(t.date) }),
+                    f && f.type === "loan" && TH("loan.xchargeAmt", amt(f.amount)),
+                    t.onTop > 0 && TH(lend ? "loan.extraAmt" : "loan.chargesAmt", amt(t.onTop)),
+                    t.due && TH("loan.dueOn", { date: dayLabel(t.due) }),
+                    i.open &&
+                      (i.rem[t.id] > 0
+                        ? !hidden(own) && TH("loan.leftAmt", { amount: money(i.rem[t.id], i.cur) })
+                        : TH("loan.paidOff")),
+                    t.note && esc(t.note),
+                  ]
+                : [
+                    esc(dayLabel(t.date)),
+                    TH(lend ? "loan.intoAcc" : "loan.fromAcc", { account: name }),
+                    f && f.type === "expense" && TH(lend ? "loan.chargeAmt" : "loan.xchargeAmt", amt(f.amount)),
+                    top > 0 && TH(lend ? "loan.extraIncl" : "loan.chargesIncl", amt(top)),
+                    f && f.type === "income" && TH("loan.tipAmt", amt(f.amount)),
+                    r.ls === "cleared"
+                      ? TH(lend ? "loan.clearedLend" : "loan.clearedBorrow")
+                      : !hidden(own) && TH("loan.leftAfter", { amount: money(r.left || 0, i.cur) }),
+                  ]
+            )
+              .filter(Boolean)
+              .join(" · ");
+          return (
+            /* the row's head is the button that opens its details (they hold buttons of their own) */
+            '<div class="tx exp"><button class="txh" data-act="row-exp" aria-expanded="false">' +
+            emblem(t.principal ? LOAN_EMB[l.kind] : { i: "paid", c: "#15a06f" }, "em") +
+            '<span class="mid"><div class="d" dir="auto">' +
+            TH("loan.row." + (t.principal ? (lend ? "lent" : "borrowed") : lend ? "gotBack" : "paidBack")) +
+            "</div>" +
+            (t.principal ? "" : '<div class="s">' + loanPill(t) + "</div>") +
+            "</span>" +
+            '<span class="a ' +
+            (t.dir === "in" ? "got" : "spent") +
+            '">' +
+            esc(money(t.amount, i.cur)) +
+            "</span>" +
+            '<span class="chev">' +
+            ic("down") +
+            "</span></button>" +
+            '<div class="more">' +
+            more +
+            (remote
+              ? ""
+              : '<div class="medit"><button class="btn text" data-act="loandraw-edit" data-v="' +
+                t.id +
+                '">' +
+                ic("edit") +
+                TH("common.edit") +
+                "</button>" +
+                (canDel
+                  ? '<button class="btn text dng" data-act="loanpay-del" data-v="' +
+                    t.id +
+                    '">' +
+                    ic("delete") +
+                    TH(t.principal ? "loan.delEntry" : "loan.delPayment") +
+                    "</button>"
+                  : "") +
+                "</div>") +
+            "</div></div>"
+          );
+        })
+        .join("") +
+      "</div>";
   if (l.note) h += '<p class="muted small" style="margin:12px 4px 0">' + esc(l.note) + "</p>";
   h += '<div class="gap"></div><div class="gap"></div>';
   if (!remote && i.st === "cleared" && i.pays.length)
@@ -710,7 +724,8 @@ function loanOpen(id, focusPay) {
       '<button class="btn tonal" data-act="loan-writeoff">' +
       TH(l.status === "writeoff" ? "loan.reopen" : lend ? "loan.writeOffRest" : "loan.forgive") +
       '</button><div class="gap"></div>';
-  if (!remote) h += '<button class="btn danger" data-act="loan-del">' + TH(lend ? "loan.delLend" : "loan.delBorrow") + "</button>";
+  if (!remote)
+    h += '<button class="btn danger" data-act="loan-del">' + TH(lend ? "loan.delLend" : "loan.delBorrow") + "</button>";
   openSheet(loanWho(l), h);
   loanPreviews();
   if (focusPay)
