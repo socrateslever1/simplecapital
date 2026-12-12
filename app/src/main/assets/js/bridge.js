@@ -130,7 +130,12 @@ function syncReminders() {
       ? []
       : S.loans
           .map(l => ({ l, i: loanInfo(l) }))
-          .filter(x => x.i.open && (!String(x.l.id).startsWith("cf-loan-") || (sbIsConnected() && sbLoadParcelas(String(x.l.id).slice("cf-loan-".length)).length > 0)))
+          .filter(
+            x =>
+              x.i.open &&
+              (!String(x.l.id).startsWith("cf-loan-") ||
+                (sbIsConnected() && sbLoadParcelas(String(x.l.id).slice("cf-loan-".length)).length > 0))
+          )
           .map(({ l, i }) => {
             // none, or Lock SimpleCapital on (no names leave a locked notebook): the shell says "Someone" in the phone's language
             const who = LOCK.on ? "" : l.person || "",
