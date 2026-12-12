@@ -1,0 +1,33 @@
+name: Debt schedule format and focused regression
+on:
+  push:
+    branches:
+      - fix/legacy-debt-alerts-20261212
+    paths:
+      - '.github/workflows/debt-format-check.yml'
+permissions:
+  contents: read
+jobs:
+  format:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm ci --prefix tests --ignore-scripts
+      - name: Format only changed files
+        working-directory: tests
+        run: |
+          npx --no-install prettier --write --ignore-path ../.prettierignore ../app/src/main/assets/js/bridge.js ../app/src/main/assets/js/loans.js ../app/src/main/assets/js/supabase.js legacy-debt-alerts.unit.js
+      - name: Formatting patch
+        run: |
+          echo DEBT_FORMAT_PATCH_START
+          git diff --no-color -- app/src/main/assets/js/bridge.js app/src/main/assets/js/loans.js app/src/main/assets/js/supabase.js tests/legacy-debt-alerts.unit.js
+          echo DEBT_FORMAT_PATCH_END
+      - name: Focused regression
+        run: node tests/legacy-debt-alerts.unit.js
+      - name: Static checks
+        run: npm --prefix tests run lint
