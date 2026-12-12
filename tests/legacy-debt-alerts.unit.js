@@ -9,7 +9,16 @@ vm.runInContext(fs.readFileSync(path.join(__dirname, "../app/src/main/assets/js/
 const check = (contract, installment) => context.sbIsCollectibleInstallment(contract, installment);
 const active = { id: "current", status: "PENDING" };
 const open = { id: "p", loan_id: "current", status: "PARTIAL", principal_remaining: 1700, interest_remaining: 510 };
-for (const status of ["RENEGOCIADO", " RENEGOTIATED ", "PAID", "QUITADO", "FINALIZADO", "CANCELED", "ARCHIVED", "ENCERRADO"]) {
+for (const status of [
+  "RENEGOCIADO",
+  " RENEGOTIATED ",
+  "PAID",
+  "QUITADO",
+  "FINALIZADO",
+  "CANCELED",
+  "ARCHIVED",
+  "ENCERRADO",
+]) {
   assert.equal(check({ ...active, status }, open), false, status);
 }
 assert.equal(check({ ...active, is_archived: true }, open), false);
@@ -24,7 +33,15 @@ assert.equal(check(active, open), true);
 assert.equal(check(active, { ...open, principal_remaining: "NaN" }), false);
 console.log("legacy-debt-alerts: all eligibility checks passed");
 
-const original = { id: "original", loan_id: "current", due_date: "2026-04-30", amount: 13650, status: "LATE", principal_remaining: 10500, interest_remaining: 3150 };
+const original = {
+  id: "original",
+  loan_id: "current",
+  due_date: "2026-04-30",
+  amount: 13650,
+  status: "LATE",
+  principal_remaining: 10500,
+  interest_remaining: 3150,
+};
 const contract = { ...active, acordo_ativo_id: "agreement", billing_cycle: "MONTHLY" };
 const agreement = { id: "agreement", loan_id: "current", status: "ATIVO", periodicidade: "MENSAL" };
 const paidAmounts = [400, 300, 300, 400, 100];
@@ -39,7 +56,10 @@ const rows = Array.from({ length: 39 }, (_, i) => ({
 }));
 const schedule = context.sbBuildContractSchedules([original], [contract], [agreement], rows);
 assert.equal(schedule.length, 39);
-assert.equal(schedule.some(p => p.id === original.id), false);
+assert.equal(
+  schedule.some(p => p.id === original.id),
+  false
+);
 const summary = context.sbContractScheduleSummary(schedule, "2026-12-12");
 assert.equal(summary.total, 15600);
 assert.equal(summary.paid, 1500);
