@@ -671,13 +671,11 @@ function updateBell() {
   bell.querySelector(".update-dot").toggleAttribute("hidden", !["ready", "permission"].includes(state.stage));
 }
 function updatePanelHtml(state) {
-  if (!state) return '<p class="hint">Atualizador indisponível neste dispositivo.</p>';
+  if (!state || !["ready", "permission", "downloading", "debug"].includes(state.stage))
+    return '<p class="hint">Nenhuma atualização disponível.</p>';
   const labels = {
     ready: "Atualização baixada e pronta para instalar",
     downloading: "Baixando atualização…",
-    checking: "Verificando novas versões…",
-    current: "Você está usando a versão mais recente.",
-    error: "Não foi possível preparar a atualização.",
     debug: "Versão de teste: instale a versão oficial assinada para receber atualizações.",
     permission: "Autorize a instalação nas configurações do Android e toque novamente em Instalar.",
   };
@@ -691,7 +689,7 @@ function updatePanelHtml(state) {
     (state.stage === "ready" || state.stage === "permission"
       ? '<button class="btn" data-act="update-install">Instalar atualização</button>'
       : "") +
-    '</div><div class="gap"></div><button class="btn text" data-act="update-check">Verificar agora</button>'
+    "</div>"
   );
 }
 function openUpdatePanel() {
@@ -703,10 +701,6 @@ function updateRefresh() {
   if (!panel) return;
   const html = updatePanelHtml(updateStatus());
   if (panel.innerHTML !== html) panel.innerHTML = html;
-}
-function updateCheck() {
-  if (window.Android && Android.checkUpdate) Android.checkUpdate();
-  updateRefresh();
 }
 function updateInstall() {
   if (window.Android && Android.installUpdate) Android.installUpdate();
