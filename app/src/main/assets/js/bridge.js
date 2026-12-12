@@ -130,7 +130,12 @@ function syncReminders() {
       ? []
       : S.loans
           .map(l => ({ l, i: loanInfo(l) }))
-          .filter(x => x.i.open)
+          .filter(
+            x =>
+              x.i.open &&
+              (!String(x.l.id).startsWith("cf-loan-") ||
+                (sbIsConnected() && sbLoadParcelas(String(x.l.id).slice("cf-loan-".length)).length > 0))
+          )
           .map(({ l, i }) => {
             // none, or Lock SimpleCapital on (no names leave a locked notebook): the shell says "Someone" in the phone's language
             const who = LOCK.on ? "" : l.person || "",
@@ -293,7 +298,7 @@ function applyNativeActions() {
   let changed = false;
   list.forEach(x => {
     const l = x && loan(x.id);
-    if (x.type === "extend" && l && loanInfo(l).open) {
+    if (x.type === "extend" && l && !String(l.id).startsWith("cf-loan-") && loanInfo(l).open) {
       extendLoan(l, +x.days || 1, /^\d{4}-\d{2}-\d{2}$/.test(x.on) && x.on <= today() ? x.on : "");
       changed = true;
     }
