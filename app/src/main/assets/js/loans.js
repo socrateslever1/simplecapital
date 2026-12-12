@@ -169,8 +169,8 @@ function loanInfo(l) {
     unpaid: summary.left,
     nextDue: summary.nextDue,
     dueAmt: summary.dueAmt,
-    moneyLeft: summary.agreement ? 0 : rnd(schedule.reduce((sum, p) => sum + p.pRem, 0)),
-    topLeft: summary.agreement ? 0 : rnd(schedule.reduce((sum, p) => sum + p.iRem, 0)),
+    moneyLeft: summary.agreement ? 0 : rnd(schedule.reduce((subtotal, p) => subtotal + p.pRem, 0)),
+    topLeft: summary.agreement ? 0 : rnd(schedule.reduce((subtotal, p) => subtotal + p.iRem, 0)),
     st: summary.left <= 0 ? "cleared" : summary.overdue > 0 ? "overdue" : summary.paid > 0 ? "partly" : "active",
     open: summary.left > 0,
   };
@@ -585,7 +585,7 @@ function loanOpen(id, focusPay) {
       "</button></div>";
   }
   /* a lend's transfer charge is part of its draw: on the draw's line, never a line of its own */
-  const hist = remote ? [] : S.txns.filter(t => t.type === "loan" && t.loan === l.id && !isAddOn(t)).sort(byNewest);
+  const hist = S.txns.filter(t => t.type === "loan" && t.loan === l.id && !isAddOn(t)).sort(byNewest);
   if (!remote) h +=
     '<div class="sec">' +
     TH("common.history") +
