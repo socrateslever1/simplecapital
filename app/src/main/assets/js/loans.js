@@ -448,28 +448,60 @@ function sbModalityLabel(modality) {
 
 function sbScheduleHero(summary, cur, own) {
   const display = n => figHTML(money(n, cur), own);
-  return '<div class="card out"><div class="t">Total do cronograma · ' + summary.count +
-    ' parcelas</div><div class="v">' + display(summary.total) +
-    '</div><div class="t">Recebido: ' + display(summary.paid) +
-    '</div><div class="t">Vencido: ' + display(summary.overdue) +
-    '</div><div class="t">' + summary.closedCount + ' encerradas de ' + summary.count +
-    '</div></div>';
+  return (
+    '<div class="card out"><div class="t">Total do cronograma · ' +
+    summary.count +
+    ' parcelas</div><p> ' +
+    display(summary.total) +
+    '</p><div class="t">Recebido: ' +
+    display(summary.paid) +
+    '</div><div class="t">Vencido: ' +
+    display(summary.overdue) +
+    '</div><div class="t">' +
+    summary.closedCount +
+    " encerradas de " +
+    summary.count +
+    "</div></div>"
+  );
 }
 
 function sbScheduleHTML(id, schedule, cur, own) {
-  const now = today();
-  const rows = schedule.map(p => {
-    const remaining = rnd(p.pRem + p.iRem + p.late);
-    const status = !p.collectible ? "Quitada" : p.due < now ? "Em atraso" : p.paid > 0 ? "Parcial" : "Pendente";
-    return '<div class="card out"><h3>Parcela ' + esc(String(p.n)) + ' · ' +
-      esc(dayLabel(p.due)) + '</h3><p class="muted small">' + esc(status) +
-      ' · Valor: ' + figHTML(money(p.amt, cur), own) +
-      ' · Recebido: ' + figHTML(money(p.paid, cur), own) + '</p><p>Saldo: ' +
-      figHTML(money(remaining, cur), own) + '</p>' +
-      (p.collectible ? '<button type="button" class="btn tonal" data-act="cf-recv-open" data-v="' +
-        esc(id + "|" + p.id) + '">Receber parcela</button>' : "") + '</div>';
-  }).join("");
-  return '<div class="sec">Parcelas · ' + schedule.length + '</div>' + rows;
+  const currentDay = today();
+  const rows = schedule
+    .map(p => {
+      const remaining = rnd(p.pRem + p.iRem + p.late);
+      const label = !p.collectible ? "Quitada" : p.due < currentDay ? "Em atraso" : p.paid > 0 ? "Parcial" : "Pendente";
+      const inner =
+        '<span class="mid"><span class="d">Parcela ' +
+        esc(String(p.n)) +
+        '</span><span class="s">' +
+        esc(dayLabel(p.due)) +
+        " · " +
+        esc(label) +
+        '</span><span class="s">Valor: ' +
+        figHTML(money(p.amt, cur), own) +
+        " · Recebido: " +
+        figHTML(money(p.paid, cur), own) +
+        '</span></span><span class="a">' +
+        figHTML(money(remaining, cur), own) +
+        (p.collectible ? '<small>Receber</small>' : '<small>Quitada</small>') +
+        "</span>";
+      return p.collectible
+        ? '<button type="button" class="tx stk" data-act="cf-recv-open" data-v="' +
+            esc(id + "|" + p.id) +
+            '">' +
+            inner +
+            "</button>"
+        : '<div class="tx stk">' + inner + "</div>";
+    })
+    .join("");
+  return (
+    '<div class="sec">Parcelas · ' +
+    schedule.length +
+    '</div><p class="muted small">Saldo das parcelas; encargos de atraso podem ser recalculados no recebimento.</p><div class="list">' +
+    rows +
+    "</div>"
+  );
 }
 
 function loanOpen(id, focusPay) {
