@@ -795,15 +795,27 @@ function inspect() {
       if (open) await open();
       await page.waitForTimeout(80);
       /* measured settled: a finite animation still running (the Filters row sliding back under the bar) is a
-         state on its way somewhere, not the layout; the caret's endless blink doesn't count */
+         state on its way somewhere, not the layout; the caret's endless blink doesn't count. The row comes
+         back from a scroll handler a frame or two after the scroll itself, so stillness is three frames in a
+         row with no such animation and the page not moving, not one quiet instant */
       await page
-        .waitForFunction(
+        .evaluate(
           () =>
-            !document
-              .getAnimations()
-              .some(a => a.playState === "running" && a.effect && a.effect.getTiming().iterations !== Infinity),
-          null,
-          { timeout: 2000 }
+            new Promise(resolve => {
+              let still = 0,
+                y = scrollY,
+                frames = 0;
+              const tick = () => {
+                const busy = document
+                  .getAnimations()
+                  .some(a => a.playState === "running" && a.effect && a.effect.getTiming().iterations !== Infinity);
+                still = !busy && scrollY === y ? still + 1 : 0;
+                y = scrollY;
+                if (still >= 3 || ++frames > 120) resolve();
+                else requestAnimationFrame(tick);
+              };
+              requestAnimationFrame(tick);
+            })
         )
         .catch(() => {});
       const probs = await page.evaluate(inspect);
