@@ -580,6 +580,13 @@ const seed = () => ({
       render();
     });
     await pause();
+    /* wide Home defaults to the accounts side-tab; the entries list is under the txns side-tab */
+    await page.click('#app [data-act="side-tab"][data-v="txns"]');
+    await pause();
+    ok(
+      (await page.getAttribute('#app [data-act="side-tab"][data-v="txns"]', "aria-selected")) === "true",
+      "the txns side-tab is selected"
+    );
     const wide = await page.evaluate(() => ({
       panes: !!document.querySelector("#app .panes"),
       rows: [...document.querySelectorAll("#app .tx[data-v]")].filter(e => entry(e.dataset.v)).length, // entries, not loans
@@ -1173,7 +1180,7 @@ const seed = () => ({
         return e && e.querySelector("path") ? e.querySelector("path").getAttribute("d") : null;
       };
       const out = { arch: path(icArchive()), unarch: path(icUnarchive()), old: "archive" in P };
-      V.screen = "assets";
+      V.screen = "liabs"; // accounts + archived drop slots moved to liabs in the redesign
       render();
       out.dropAcc = of('.dropbox[data-zone="acc"]');
       out.dropArch = of('.dropbox[data-zone="arch"]');

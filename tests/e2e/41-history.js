@@ -1873,9 +1873,18 @@ const ok = (c, m) => {
       ok(g === want, (panes ? "two panes: " : "phone: ") + what + ": " + g);
     };
     if (panes) {
+      /* wide Home defaults to the accounts side-tab; entries live under the txns side-tab */
+      const showTxns = async () => {
+        await tap('#app [data-act="side-tab"][data-v="txns"]');
+        ok(
+          (await page.getAttribute('#app [data-act="side-tab"][data-v="txns"]', "aria-selected")) === "true",
+          "two panes: the txns side-tab is selected"
+        );
+      };
       // a row opened in the right pane → Edit → Delete or Archive instead in its own sheet: the next row
       for (const alt of [false, true]) {
         await seed();
+        await showTxns();
         ok(await page.evaluate(() => !!$('#app .tx.en[data-v="e2"]')), "two panes: the entries are in the pane");
         await tap('#app .tx[data-v="e2"]');
         await tap('#app .txo [data-act="tx-open"]');
@@ -1885,6 +1894,7 @@ const ok = (c, m) => {
       }
       // Edit → Save moving it out of the period: the next row
       await seed();
+      await showTxns();
       await tap('#app .tx[data-v="e2"]');
       await tap('#app .txo [data-act="tx-open"]');
       await page.evaluate(() => {
@@ -2497,14 +2507,29 @@ const ok = (c, m) => {
         "and Undo puts the row back where it sat " + JSON.stringify(undone)
       );
       await page.evaluate(() => closeSheet());
-      // the tablet's Year pane
+      // the tablet's Year pane (entries under the txns side-tab; the pane/main scrolls internally, not the window)
       await page.setViewportSize({ width: 1000, height: 800 });
       await page.evaluate(() => render());
       await page.waitForTimeout(200);
+      await page.click('#app [data-act="side-tab"][data-v="txns"]');
+      await page.waitForTimeout(200);
+      ok(
+        (await page.getAttribute('#app [data-act="side-tab"][data-v="txns"]', "aria-selected")) === "true",
+        "the tablet's Year pane: the txns side-tab is selected"
+      );
       const pane = await rowsIn(page, "#app");
       ok(pane > 0 && pane <= 400, "the tablet's Year pane draws its first chunk: " + pane + " of " + total);
       for (let k = 0; k < 4; k++) {
-        await page.evaluate(() => scrollTo(0, document.documentElement.scrollHeight));
+        await page.evaluate(() => {
+          const row = document.querySelector("#app .tx.en[data-v]"),
+            scroller =
+              (row && row.closest(".pane")) ||
+              (/auto|scroll/.test(getComputedStyle(document.querySelector("main")).overflowY)
+                ? document.querySelector("main")
+                : null);
+          if (scroller) scroller.scrollTop = scroller.scrollHeight;
+          else scrollTo(0, document.documentElement.scrollHeight);
+        });
         await page.waitForTimeout(80);
       }
       ok((await rowsIn(page, "#app")) > pane, "scrolling the pane draws more");
@@ -2520,8 +2545,15 @@ const ok = (c, m) => {
       });
       await page.waitForTimeout(400);
       pd.top = await page.evaluate(id => {
-        const r = document.querySelector('#app .tx[data-v="' + id + '"]');
-        scrollBy(0, r.getBoundingClientRect().top - innerHeight / 2 + 20); // the row in the middle: rowAnchor's
+        const r = document.querySelector('#app .tx[data-v="' + id + '"]'),
+          d = r.getBoundingClientRect().top - innerHeight / 2 + 20, // the row in the middle: rowAnchor's
+          scroller =
+            r.closest(".pane") ||
+            (/auto|scroll/.test(getComputedStyle(document.querySelector("main")).overflowY)
+              ? document.querySelector("main")
+              : null);
+        if (scroller) scroller.scrollTop += d;
+        else scrollBy(0, d);
         return r.getBoundingClientRect().top;
       }, pd.id);
       await page.click('#app .txo [data-act="tx-del"]');
