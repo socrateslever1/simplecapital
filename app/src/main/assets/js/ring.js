@@ -82,7 +82,13 @@ function ringNamesFit(L, cats, d, f, share) {
 }
 function ringHTML(cats, o) {
   const home = o.mode === "home",
-    W = Math.max(240, RINGW || $("#app").clientWidth - 24),
+    W = Math.max(
+      240,
+      Math.min(
+        RINGW || $("#app").clientWidth - 24,
+        home && innerWidth < 600 ? Math.max(240, innerHeight - 385) : Infinity
+      )
+    ),
     L = ringLayout(Math.max(cats.length, 1), W);
   const { u, D, cx, cy, H } = L,
     rows = home ? 1.3 + 1.1 : 1.3, // line heights under the icon: the name, and on Home its % (see .rt .cn / .cp)

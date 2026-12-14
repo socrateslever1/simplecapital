@@ -195,10 +195,12 @@ function pressEnd(x, y) {
         shiftPeriod(-1);
         render();
         buzz("tick");
+        swallowNextClick(); // the swipe's own click must not land on what the redraw put under the finger
       } else if (canNext()) {
         shiftPeriod(1);
         render();
         buzz("tick");
+        swallowNextClick();
       }
     }
   }
@@ -244,17 +246,21 @@ function pressEnd(x, y) {
     LP = null;
   }
 }
+/* a lend row's draggable unit: the .loanrow wrapper (row + Receber), else the row itself */
+const dragUnit = el => el.closest(".loanrow") || el;
 function dragBegin() {
   const el = LP.el,
-    r = el.getBoundingClientRect(),
-    g = el.cloneNode(true);
+    unit = LP.kind === "move" ? dragUnit(el) : el,
+    r = unit.getBoundingClientRect(),
+    g = unit.cloneNode(true);
   g.classList.add("ghost");
   g.classList.remove("pressed");
   g.removeAttribute("data-act");
   Object.assign(g.style, { left: r.left + "px", top: r.top + "px", width: r.width + "px", height: r.height + "px" });
   document.body.appendChild(g);
-  el.classList.add("placeholder");
+  unit.classList.add("placeholder");
   Object.assign(LP, {
+    unit,
     ghost: g,
     dx: LP.cx - r.left,
     dy: LP.cy - r.top,
@@ -286,7 +292,7 @@ function rowDrop() {
   const L = LP,
     ok = !!L.over;
   document.querySelectorAll(".dropok,.dropover").forEach(z => z.classList.remove("dropok", "dropover"));
-  L.el.classList.remove("placeholder");
+  (L.unit || L.el).classList.remove("placeholder");
   L.ghost.remove();
   if (ok) {
     const [type, id] = L.el.dataset.drag.split(":");
@@ -298,7 +304,10 @@ function rowDrop() {
     return;
   }
   if (!L.moved) return;
-  const sib = [...L.el.parentNode.children].filter(e => e.matches("[data-drag], .acc[data-v]")),
+  const unit = L.unit || L.el,
+    sib = [...unit.parentNode.children]
+      .map(e => (e.matches("[data-drag], .acc[data-v]") ? e : e.querySelector("[data-drag]")))
+      .filter(Boolean),
     ids = sib.map(e => (e.dataset.drag ? e.dataset.drag.split(":")[1] : e.dataset.v));
   /* Home (its chips, or its account list on a wide screen) keeps an order of its own; elsewhere the kept lists' order */
   if (L.kind === "chip" || L.el.closest('[data-src="home"]')) S.settings.chipOrder = ids;
@@ -368,13 +377,15 @@ function dragMove(x, y) {
     L.over = ok;
     L.overEl = ok ? z : null;
     /* over another row of the same list: the held row takes its place (above it in its top half, below in its bottom) */
-    const t = !ok && hit && hit.closest(".tx[data-drag]");
-    if (t && t !== L.el && t.parentNode === L.el.parentNode) {
-      const r = t.getBoundingClientRect(),
+    const t = !ok && hit && hit.closest(".tx[data-drag]"),
+      tu = t && dragUnit(t),
+      unit = L.unit || L.el;
+    if (tu && tu !== unit && tu.parentNode === unit.parentNode) {
+      const r = tu.getBoundingClientRect(),
         above = y < r.top + r.height / 2;
-      if (above ? t.previousElementSibling !== L.el : t.nextElementSibling !== L.el) {
-        if (above) t.before(L.el);
-        else t.after(L.el);
+      if (above ? tu.previousElementSibling !== unit : tu.nextElementSibling !== unit) {
+        if (above) tu.before(unit);
+        else tu.after(unit);
         L.moved = true;
         buzz("tick");
       }
