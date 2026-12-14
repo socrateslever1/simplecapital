@@ -3032,7 +3032,7 @@ body.hasnav .snack {
   margin: 10px 0 -4px;
 }
 .todaychip {
-  height: 32px;
+  min-height: 48px;
   padding: 0 12px 0 8px;
   border-radius: 16px;
   display: inline-flex;

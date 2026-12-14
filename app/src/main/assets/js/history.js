@@ -1064,10 +1064,13 @@ function histPinSet() {
 function secHeld() {
   for (const s of document.querySelectorAll("#app .ssec")) {
     const h = s.firstElementChild;
-    /* the heading's margin collapses through its section, so unpinned the two tops are the same: held is the
-       heading's top below its section's (adding the margin would leave the first margin's worth of pinning
-       without the line) */
-    h.classList.toggle("held", h.getBoundingClientRect().top > s.getBoundingClientRect().top + 0.5);
+    /* unpinned, the heading sits its margin below the section's top where the margin does not collapse
+       (desktop: main is a flex scroller) and level with it where it does (window scroll): held is the
+       heading further below its section than that natural offset */
+    const app = $("#app"),
+      internal = app && /auto|scroll/.test(getComputedStyle(app).overflowY),
+      natural = internal ? parseFloat(getComputedStyle(h).marginTop) || 0 : 0;
+    h.classList.toggle("held", h.getBoundingClientRect().top > s.getBoundingClientRect().top + natural + 0.5);
   }
 }
 /* sideways, the Filters row comes back on the way up and goes on the way down (once a frame, on a change of way). The
