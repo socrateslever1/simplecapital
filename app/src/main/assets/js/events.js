@@ -267,12 +267,7 @@ document.addEventListener(
         break;
       case "local-mode":
         localStorage.setItem("sc_use_local", "1");
-        if (!S.settings.cur) {
-          S.settings.cur = "BRL";
-          commit();
-        } else {
-          render();
-        }
+        render();
         snack(T("capitalflow.localMode"));
         accForm();
         break;
@@ -581,6 +576,7 @@ document.addEventListener(
         scrollTo(0, 0);
         break;
       case "acc-form":
+        if (!v && !S.accounts.length && !sbIsConnected()) localStorage.setItem("sc_use_local", "1");
         accForm(v);
         break;
       case "f-type":

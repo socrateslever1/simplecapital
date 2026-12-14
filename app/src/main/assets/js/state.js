@@ -22,7 +22,7 @@ function blank() {
     settings: {
       /* the main currency, chosen when the notebook starts ("" until then); weeks start on Monday (0 = Sunday) and
          times show as 24-hour (ISO 8601) until changed in Settings → Region */
-      cur: "BRL",
+      cur: "",
       week: 1,
       clock: "24",
       home: "day", // what Home opens on: "day" (today), "month" (this month) or "year" (this year)

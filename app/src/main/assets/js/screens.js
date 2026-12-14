@@ -241,9 +241,6 @@ function homeView() {
       "</button></div>"
     );
   if (!act.length) {
-    const localMode = ["1", "2"].includes(localStorage.getItem("sc_use_local"));
-    const connected = typeof sbIsConnected === "function" && sbIsConnected();
-    const canManage = localMode || connected;
     return (
       '<header class="appbar"><img class="brandmark" src="favicon.svg" alt="" width="28" height="28"><h1>SimpleCapital</h1>' +
       settingsBtn() +
@@ -253,19 +250,20 @@ function homeView() {
       "</h2><p>" +
       TH("welcome.body") +
       "</p>" +
-      (canManage
-        ? '<button class="fieldbtn" data-act="pick-maincur" aria-label="' +
-          TH("common.labelValue", {
-            label: T("common.currency"),
-            value: S.settings.cur ? curLabel(S.settings.cur) : T("welcome.notChosen"),
-          }) +
-          '"><span>' +
-          esc(S.settings.cur ? curLabel(S.settings.cur) : T("welcome.chooseCur")) +
-          "</span>" +
-          ic("down") +
-          "</button>"
-        : "") +
-      (canManage ? '<button class="btn" data-act="acc-form">' + ic("add") + TH("welcome.addFirst") + "</button>" : "") +
+      '<button class="fieldbtn" data-act="pick-maincur" aria-label="' +
+      TH("common.labelValue", {
+        label: T("common.currency"),
+        value: S.settings.cur ? curLabel(S.settings.cur) : T("welcome.notChosen"),
+      }) +
+      '"><span>' +
+      esc(S.settings.cur ? curLabel(S.settings.cur) : T("welcome.chooseCur")) +
+      "</span>" +
+      ic("down") +
+      "</button>" +
+      '<button class="btn" data-act="acc-form">' +
+      ic("add") +
+      TH("welcome.addFirst") +
+      "</button>" +
       '<div class="gap"></div><button class="btn tonal" data-act="sb-login">Entrar no CapitalFlow</button><button class="btn text" data-act="sb-signup">Criar conta</button><button class="btn text" data-act="local-mode">Usar sem criar conta</button></div>'
     );
   }

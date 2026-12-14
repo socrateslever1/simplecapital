@@ -81,6 +81,7 @@ const ok = (c, m) => {
   ok(await page.isVisible("#f-name"), "then the account form opens");
   ok((await page.textContent("#f-cur")).includes("EUR"), "in the chosen currency");
   ok((await state()).settings.cur === "EUR", "and it is the main currency");
+  ok((await page.evaluate(() => localStorage.getItem("sc_use_local"))) === "1", "first account works in local mode");
   ok(!/RBC|bKash/.test(await page.getAttribute("#f-name", "placeholder")), "the name example names no bank or service");
   await page.click('#sheet [data-act="close"]');
   // a new asset asks the same way, once
