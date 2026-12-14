@@ -74,3 +74,45 @@ O **SimpleCapital** é um fork/evolução do app open-source **SimpleCapital** (
 
 ### Decisões mantidas intencionalmente
 - `applicationId 'app.simplecapital.expenses'` (Gradle) e `LS = "simplecapital:v1"` (`localStorage`) preservados até a fase de publicação do APK próprio.
+
+---
+
+## 4. Paridade CapitalFlow × SimpleCapital (2026-12-14, branch `fix/paridade-capitalflow-20261214`)
+
+Ordem do Sócrates: "tudo casar perfeitamente, um seja a cópia do outro mas
+dentro de outro layout". CapitalFlow é a fonte da verdade (motor conferido
+em `origin/main` 03a7aead). Motor portado em `js/cf-engine.js` (puro,
+testável em Node); sync guarda metadados estruturados em
+`sc_cf_contratos`/`sc_cf_parcelas`/`sc_cf_acordos` (slim, reescritos a cada
+pull; Supabase segue fonte única, loans locais intactos).
+
+### Matriz divergência → conserto
+
+| Divergência | Conserto |
+| --- | --- |
+| Saldo = `total_to_receive − Σ paid_total`, sem encargos (faltavam R$ 135,20 no exemplo real) | `left` = Σ dívida exibida do motor; exemplo trava em teste: 1.019,20 / 676,00 / **2.475,20** |
+| Sync descartava cliente_id, modalidade, taxas, status, acordos, ofertas | Metadados completos cacheados (incl. `policies_snapshot` slim, capital-only, interest-free, `acordo_ativo_id`, source/owner) + busca de `acordos_inadimplencia`/`acordo_parcelas`; `cliente_id` gravado p/ a frente de agrupamento |
+| Status só open/overdue do aparelho, sem dias/crítico/renegociado; nextDue incluía CANCELADO | Classificação CF (ARQUIVADO→QUITADO→CRITICO≥30d→ATRASADO→RENEGOCIADO→EM_DIA), dias de atraso e selos na linha, nextDue = menor vencimento não pago |
+| Encargos = `late_fee_accrued` gravado (defasado) | Recálculo por modalidade (multa recorrente/30d + mora sobre principal+juros; DAILY_30_CAPITAL só principal; DAILY_FREE sem multa/mora; INSTALLMENT_FIXED/DAILY_FIXED_TERM juros gravados; MONTHLY/WEEKLY/BIWEEKLY juros contratados quando zerados), exceções MONTHLY (parcial registrado = saldos gravados; renovação = max(gravado, recalculado)); nunca soma gravado + recalculado |
+| Totais/filtros somavam `left` sem encargos | Em aberto = Σleft ativos; Em atraso = Σleft ATRASADO+CRITICO (CF não tem esse cartão — derivação documentada em `cfTotals`); Vence 7d por nextDue em [hoje Manaus, +7]; busca/contagens sobre os mesmos valores |
+| Receber: 1ª parcela por número, valor gravado, teto igual, rateio encargos→juros→capital, fallback `\|\| amt` | Parcelas por vencimento (grade do acordo quando ativo); sugerido/teto = oferta ativa ou dívida do motor; decomposição Capital/Juros/Encargos; rateio **juros→encargos→capital**; sem fallback quebrado; erro visível se o pull pós-baixa falhar |
+| Oferta/acordo nem buscados | Oferta ativa (ACTIVE, validade ≥ hoje Manaus, > 0,05) limita o Receber sem reduzir a dívida total e tira a parcela do atraso; baixa de oferta pelas RPCs oficiais (parcial só SETTLEMENT); acordo via `process_agreement_payment_routed` com destino obrigatório |
+| Hoje do aparelho; data inválida virava hoje; `rnd` 3 casas | Hoje financeiro America/Manaus; data inválida = vazia (fallback explícito só em data de lançamento); round2 por componente; limiar 0,05 |
+
+### Pendências (documentadas, não escondidas)
+
+- **Baixa comum segue `process_payment_atomic_v2`.** A RPC atual do CF é
+  `process_financial_operation_v4` + `preview_financial_operation_v4`, mas
+  trocar com segurança exige o fluxo preview→expected-preview, resolução do
+  caixa livre e a escolha de negócio do recebimento recorrente
+  (`receiptDecision.ts`: capitalizar/renovar/manutenção). Sem isso, valores
+  exibidos já casam; o rateio enviado é o do motor.
+- **Deltas de reconciliação via ledger** (`getLoanPrincipal/InterestReconciliationDelta`,
+  fonte `transacoes`) não portados — saldo é Σ parcelas do motor.
+- **Selo "EM ATRASO R$ 910" do grupo no CF é inconsistência dele** (primeiro
+  contrato, saldos gravados sem recálculo) — não reproduzido de propósito.
+- Agrupamento por cliente e prazo extra são frentes paralelas (PRs próprias);
+  esta frente só grava `cliente_id` e não mexe em prazo extra.
+- Sem teste contra o Supabase real nesta frente: RPCs de acordo/oferta
+  espelham as chamadas do CF, mas a primeira baixa real deve ser conferida
+  no aparelho (valor, destino e pull pós-baixa).

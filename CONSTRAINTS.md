@@ -15,9 +15,16 @@ Este contrato define o padrão mínimo que **toda alteração** no SimpleCapital
   - Origens de recursos: `list_capital_advance_origins_v1`.
   - Operações em conta: `personal_wallet_record_account_operation` (com `p_request_id`).
   - Despesa no cartão: `personal_wallet_create_expense`.
-  - Recebimento de parcela: `process_payment_atomic_v2` / `process_payment_v3_selective`.
+  - Recebimento de parcela: `process_payment_atomic_v2` (baixa comum; migração p/
+    `process_financial_operation_v4` pendente — exige preview/expected-preview,
+    caixa livre e escolha de negócio do recebimento recorrente).
+  - Recebimento de acordo: `process_agreement_payment_routed` (destino obrigatório).
+  - Condição especial (oferta): `process_installment_payment_offer[_partial]` /
+    `process_interest_renewal_payment_offer`.
+  - Valores/status de contrato sincronizado vêm do motor de paridade
+    (`js/cf-engine.js`, porte do CapitalFlow), nunca de soma local de saldos gravados.
 - **Nunca fazer `UPDATE` direto em saldos** de contas, cartões ou fontes.
-- **Escopo enxuto:** recursos complexos (jurídico, assinaturas, garantias, fotos/PDFs, acordos, cobrança WhatsApp, portal do cliente) ficam exclusivamente no CapitalFlow.
+- **Escopo enxuto:** recursos complexos (jurídico, assinaturas, garantias, fotos/PDFs, cobrança WhatsApp, portal do cliente) ficam exclusivamente no CapitalFlow; acordo/oferta só são recebidos aqui, não criados/editados.
 
 ## 3. UI & Regressão Visual
 - **Desktop (`>= 840px`):** barra de navegação no topo (`z-index: 5`, sempre abaixo de modais `.sheet`/`.pop`), página sem rolagem externa (`100dvh`) e scroll interno por coluna/tela.

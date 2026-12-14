@@ -488,7 +488,13 @@ function cfTotals(summaries, ref) {
 
 /* ---- synced metadata cache (written by supabase.js, read by loanInfo) ---- */
 let CF_META_CACHE = { raw: "", value: null };
+/* the cache only changes on pull/logout; supabase.js invalidates it there,
+   so loanInfo does not re-read localStorage on every row */
+function cfInvalidateMetaCache() {
+  CF_META_CACHE = { raw: "", value: null };
+}
 function cfLoadMeta() {
+  if (CF_META_CACHE.value) return CF_META_CACHE.value;
   if (typeof localStorage === "undefined") return null;
   let rawContracts = "",
     rawInstallments = "",

@@ -66,6 +66,7 @@ declare function cfInstallmentDebt(contract: any, inst: any, ref?: string, agree
 declare function cfAllocate(amount: number, debt: any): any;
 declare function cfContractSummary(contract: any, installments: any, agreement: any, ref?: string): any;
 declare function cfLoadMeta(): any;
+declare function cfInvalidateMetaCache(): void;
 declare function cfSummaryForLoan(loanId: string, ref?: string): any;
 
 interface Window {

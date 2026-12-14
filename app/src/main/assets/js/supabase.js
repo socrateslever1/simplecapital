@@ -60,6 +60,7 @@ function sbClearLocalData() {
       /* ignore storage errors */
     }
   });
+  cfInvalidateMetaCache();
   save();
 }
 
@@ -368,24 +369,40 @@ function sbNormAgreement(a, agreementInstallments) {
 /* returns false when the cache could not be stored (quota), so the pull can warn */
 function sbSaveCfMeta(contratos, parcelas, acordos, acordoParcelas) {
   try {
-    localStorage.setItem(
-      SB_CONTRATOS_LS,
-      JSON.stringify({ v: 2, rows: (contratos || []).filter(ct => ct && ct.id).map(sbNormContract) })
+    const normContracts = (contratos || []).filter(ct => ct && ct.id).map(sbNormContract);
+    const normAgreements = (acordos || [])
+      .filter(a => a && a.id && a.loan_id)
+      .map(a => sbNormAgreement(a, acordoParcelas));
+    /* localStorage care: installments of settled/archived contracts and of
+       contracts under an active agreement (whose schedule replaces them)
+       are not needed by the motor, so they are not cached */
+    const activeAgreementLoans = new Set(normAgreements.filter(a => cfAgreementActive(a)).map(a => a.loanId));
+    const settledLoans = new Set(
+      normContracts
+        .filter(
+          ct =>
+            ct.isArchived ||
+            ["PAID", "PAGO", "QUITADO", "QUITADA", "FINALIZADO", "CANCELADO", "ENCERRADO"].includes(
+              String(ct.status || "").toUpperCase()
+            ) ||
+            activeAgreementLoans.has(ct.id)
+        )
+        .map(ct => ct.id)
     );
+    localStorage.setItem(SB_CONTRATOS_LS, JSON.stringify({ v: 2, rows: normContracts }));
     localStorage.setItem(
       SB_PARCELAS_LS,
-      JSON.stringify({ v: 2, rows: (parcelas || []).filter(p => p && p.id && p.loan_id).map(sbNormParcela) })
-    );
-    localStorage.setItem(
-      SB_ACORDOS_LS,
       JSON.stringify({
         v: 2,
-        rows: (acordos || []).filter(a => a && a.id && a.loan_id).map(a => sbNormAgreement(a, acordoParcelas)),
+        rows: (parcelas || []).filter(p => p && p.id && p.loan_id && !settledLoans.has(p.loan_id)).map(sbNormParcela),
       })
     );
+    localStorage.setItem(SB_ACORDOS_LS, JSON.stringify({ v: 2, rows: normAgreements }));
+    cfInvalidateMetaCache();
     return true;
   } catch (e) {
     console.warn("[SimpleCapital][Supabase] parity metadata cache", e && e.message ? e.message : e);
+    cfInvalidateMetaCache();
     return false;
   }
 }

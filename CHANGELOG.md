@@ -7,6 +7,15 @@ SimpleCapital is an independent evolution of the original open-source work by [I
 
 ## [Unreleased]
 
+### Fixed
+
+- CapitalFlow parity: synced contracts now show the same balance, status
+  (including critical/renegotiated), days late, next due date and receipt
+  amount as CapitalFlow, with late charges recalculated by a ported motor
+  (`js/cf-engine.js`) instead of the stored installment sum. Active payment
+  offers cap the receipt, agreement installments are received through the
+  routed agreement RPC, and allocation is interest -> charges -> capital.
+
 ### Added
 
 - SimpleCapital can now connect to the shared CapitalFlow account with sign-in or account creation.
