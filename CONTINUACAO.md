@@ -49,6 +49,39 @@ O **SimpleCapital** é um fork/evolução do app open-source **SimpleCapital** (
 | `contratos` + `parcelas` | `S.loans` (`cf-loan-<id>`, `kind: "lend"`) + `S.txns` | Contratos ativos não arquivados com `principal`, `onTop` (juros), `paid_total` e próximo vencimento. |
 | `personal_wallet_payables` | `S.loans` (`cf-pay-<id>`, `kind: "borrow"`) + `S.txns` | Contas a pagar pessoais em aberto (`PENDING`/`PARTIAL`/`OVERDUE`). |
 
+### 2.4. Conexões com IA nas Configurações (2026-12-14)
+- **Arquivo:** `app/src/main/assets/js/ai-connections.js` (carregado depois de `supabase.js`; seção em
+  Configurações logo após o card CapitalFlow, via `aiSettingsHtml()` em `screens.js` e ações `ai-*` em
+  `events.js`). Não toca `supabase.js`: usa a sessão e os helpers (`sbLoadSession`, `sbEnsureSession`,
+  `sbRest`, `sbRpc`, `SB_URL`) que já existem.
+- **Mesmo contrato do CapitalFlow** (`services/chatIntegration.service.ts` +
+  `features/wallet/pages/WalletIntegrationsPage.tsx` + `features/wallet/domain/assistantConnectionPrompt.ts`,
+  lidos na `main` do CapitalFlow em 14/12/2026): tabelas `integration_tokens`,
+  `integration_pending_actions` (limite 20) e `integration_audit` (limite 15); RPCs
+  `create_integration_token(p_name, p_scopes)` → `{id, secret, prefix}`,
+  `revoke_integration_token(p_id)` e `integration_decide(p_pending, p_approve)`.
+- **Escopos idênticos aos do CapitalFlow** — `read`, `write`, `money_direct`, `money`, `report_admin`,
+  nessa ordem no formulário, com o mesmo padrão inicial (`read + write + money_direct + report_admin`,
+  `read` sempre ligado e ligar um escopo de dinheiro liga `write`) e o teto de 10 conexões ativas.
+  **Atenção:** esse padrão inclui `money_direct` (dinheiro sem aprovação no app), igual ao CapitalFlow
+  hoje; se o padrão mudar lá (revert cirúrgico pendente), mudar `AI_DEFAULT_SCOPES` aqui junto.
+- **Segredo nunca persistido:** existe só no DOM da folha "Prompt de conexão" (textarea oculta que os
+  botões Copiar prompt / Copiar endereço do conector leem; se a cópia automática falhar, ela aparece
+  selecionada). Fechar a folha por qualquer caminho apaga. Prompt e link são os do CapitalFlow palavra
+  por palavra: `SB_URL + /functions/v1/capitalflow-mcp/<secret>` e `.../openapi.json` na ajuda.
+- **Aprovações pendentes incluídas** (aprovar/recusar com `integration_decide`, resumo e validade na
+  tela, uma escrita por vez e lista relida do servidor depois). Sem polling de 15s como no CapitalFlow:
+  a seção recarrega ao voltar às Configurações se a última leitura tiver mais de 15s, no botão
+  Atualizar e depois de cada ação — para não reconstruir a tela sob o dedo. Erro de leitura fica na
+  própria seção (com Tentar novamente; num refresh que falha, a última lista continua na tela) e sem
+  sessão a seção só explica que precisa conectar, sem quebrar o modo local.
+- **i18n:** textos novos em `ai.*` nos 9 catálogos `l10n/web/*.json` (+ `python3 tools/gen_i18n.py`);
+  o prompt de conexão continua o texto em português do CapitalFlow em qualquer idioma. Rótulos das
+  ferramentas nas aprovações/auditoria mostram o nome cru da ferramenta (ex.: `pagar_conta`) ao lado do
+  resumo do servidor, sem o mapa de rótulos amigáveis do CapitalFlow.
+- **Teste:** `tests/e2e/54-ai-connections.js` (Supabase mockado na rede: sem sessão, lista, aprovar,
+  criar/copiar prompt sem persistir o segredo, revogar com confirmação, erro + retry).
+
 ---
 
 ## 3. Próximas Etapas (Contrato Oficial de Escrita)

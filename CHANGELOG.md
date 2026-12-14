@@ -11,6 +11,14 @@ SimpleCapital is an independent evolution of the original open-source work by [I
 
 - SimpleCapital can now connect to the shared CapitalFlow account with sign-in or account creation.
 - Local mode remains available without an account; the notebook continues saving on the device.
+- Settings → AI connections ("Conexões com IA"), the same connections as in CapitalFlow: with a
+  CapitalFlow session it lists the active connections (name, token prefix, scopes, last use, expiry),
+  creates a new one with CapitalFlow's scopes and defaults (read + write + money_direct + report_admin)
+  and shows the one-time connection prompt to copy (the secret is never stored on the device), revokes
+  with confirmation, and approves or rejects pending AI actions (`integration_pending_actions` /
+  `integration_decide`), with recent activity and connection help. It uses the same Supabase tables and
+  RPCs (`integration_tokens`, `create_integration_token`, `revoke_integration_token`) as CapitalFlow;
+  without a session the section only explains itself and local mode keeps working.
 
 ### Changed
 
