@@ -15,7 +15,7 @@ Este contrato define o padrão mínimo que **toda alteração** no SimpleCapital
   - Origens de recursos: `list_capital_advance_origins_v1`.
   - Operações em conta: `personal_wallet_record_account_operation` (com `p_request_id`).
   - Despesa no cartão: `personal_wallet_create_expense`.
-  - Recebimento de parcela: `process_payment_atomic_v2` (baixa comum; migração p/
+  - Recebimento de parcela: `process_payment_atomic_v2` / `process_payment_v3_selective` (baixa comum; migração p/
     `process_financial_operation_v4` pendente — exige preview/expected-preview,
     caixa livre e escolha de negócio do recebimento recorrente).
   - Recebimento de acordo: `process_agreement_payment_routed` (destino obrigatório).
@@ -39,6 +39,7 @@ Este contrato define o padrão mínimo que **toda alteração** no SimpleCapital
     `p_late_fee_amount`/juros recalculados pelo motor acima do
     `late_fee_accrued` gravado. Antes do merge/uso real: 1 recebimento cheio
     + 1 parcial em contrato atrasado real, conferidos no aparelho.
+  - Prazo extra em contrato: `set_contract_extra_term_v1` / `cancel_contract_extra_term_v1` (com `p_request_id` idempotente; fonte única `contratos.prazo_extra_*`, sem estado local paralelo).
 - **Nunca fazer `UPDATE` direto em saldos** de contas, cartões ou fontes.
 - **Escopo enxuto:** recursos complexos (jurídico, assinaturas, garantias, fotos/PDFs, cobrança WhatsApp, portal do cliente) ficam exclusivamente no CapitalFlow; acordo/oferta só são recebidos aqui, não criados/editados.
 

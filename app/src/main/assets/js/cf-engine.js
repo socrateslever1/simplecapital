@@ -492,6 +492,8 @@ function cfContractSummary(contract, installments, agreement, ref) {
  */
 function cfBucket(info, todayKey, weekCut) {
   if (!info || !info.open) return "done";
+  /* prazo extra vigente: não é atraso nem vence-em-7d (só para de alertar/cobrar) */
+  if (info.extraActive) return "ok";
   const classification = info.classification || info.cfClass || "";
   if (classification) {
     if (classification === "ATRASADO" || classification === "CRITICO") return "late";

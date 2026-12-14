@@ -5,6 +5,52 @@
 "use strict";
 
 const loan = id => S.loans.find(l => l.id === id);
+/* Prazo extra (14/12/2026): situação do contrato CapitalFlow (contratos.prazo_extra_* no Supabase, fonte
+   única). Aqui mora só o cache do sync em l.extraTerm, sobrescrito a cada ressync; escrita só pela RPC
+   set_contract_extra_term_v1 / cancel_contract_extra_term_v1 (supabase.js). Por padrão NÃO congela nada:
+   juros, multa e mora continuam correndo, só para de alertar/cobrar até a data. Com freeze, o banco guarda
+   o snapshot do total devido na concessão (frozenAmount) e quitar enquanto vigente honra esse valor;
+   expirando sem quitar, os encargos voltam a contar normalmente. Nenhum cálculo local muda. */
+function extraTermOf(l) {
+  const et = l && l.extraTerm;
+  if (!et || typeof et !== "object" || !/^\d{4}-\d{2}-\d{2}$/.test(String(et.until || ""))) return null;
+  return {
+    until: String(et.until),
+    freeze: et.freeze === true,
+    frozenAmount:
+      et.frozenAmount === null || et.frozenAmount === undefined || et.frozenAmount === ""
+        ? null
+        : Number.isFinite(Number(et.frozenAmount))
+          ? rnd(Number(et.frozenAmount))
+          : null,
+    note: String(et.note || ""),
+    remaining:
+      et.remaining === null || et.remaining === undefined || et.remaining === ""
+        ? null
+        : Number.isFinite(Number(et.remaining))
+          ? rnd(Number(et.remaining))
+          : null,
+    createdAt: String(et.createdAt || ""),
+    createdBy: String(et.createdBy || ""),
+    updatedAt: String(et.updatedAt || ""),
+  };
+}
+const extraTermActive = l => {
+  const et = extraTermOf(l);
+  return !!et && et.until >= todayManaus(); // vigência pela data de negócio (America/Manaus), igual à RPC
+};
+/* "Prazo extra até 15/01" (+ valor congelado, quando congelou): selo da linha e da ficha */
+function extraTermLabel(l, i) {
+  const et = extraTermOf(l);
+  if (!et) return "";
+  const ddmm = et.until.slice(8, 10) + "/" + et.until.slice(5, 7);
+  let out = "Prazo extra até " + ddmm;
+  if (et.freeze && et.remaining !== null)
+    out += " · congelado " + hideFig(money(et.remaining, (i && i.cur) || "BRL"), "loan:" + l.id) + " restantes";
+  else if (et.freeze && et.frozenAmount !== null)
+    out += " · congelado na concessão " + hideFig(money(et.frozenAmount, (i && i.cur) || "BRL"), "loan:" + l.id);
+  return out;
+}
 /* each loan's entries (draws and payments), found in one pass over S.txns and kept while it stays the same list: an
    entry added or removed changes its length, a deletion makes a new list, and amounts are read from the entries live */
 let LOANIX = null;
@@ -117,12 +163,14 @@ function loanInfo(l) {
     nextDue = dueDraw ? dueDraw.due : "",
     by = nextDue > today() ? nextDue : today(),
     dueAmt = rnd(owing.filter(t => t.due && t.due <= by).reduce((s, t) => s + rem[t.id], 0));
+  const extra = extraTermOf(l),
+    extraActive = extraTermActive(l) && all > 0 && l.status !== "writeoff";
   const st =
     all <= 0
       ? "cleared"
       : l.status === "writeoff"
         ? "writeoff"
-        : nextDue && nextDue < today()
+        : nextDue && nextDue < today() && !extraActive
           ? "overdue"
           : paid > 0
             ? "partly"
@@ -153,6 +201,8 @@ function loanInfo(l) {
     dueDraw,
     dueAmt,
     st,
+    extraTerm: extra,
+    extraActive,
     open: st !== "cleared" && st !== "writeoff",
   };
   /* CapitalFlow parity: a synced contract's left/status/next due come from
@@ -173,8 +223,14 @@ function loanInfo(l) {
     info.nextDue = cf.nextDue;
     info.dueAmt = cf.dueAmt;
     info.open = cf.open;
-    info.st =
-      cf.classification === "CRITICO"
+    /* prazo extra vigente sobre o contrato sincronizado: selo manda no status
+       exibido (nunca overdue/critical), classificação do motor fica em cfClass */
+    info.extraActive = extraTermActive(l) && cf.open && l.status !== "writeoff";
+    info.st = info.extraActive
+      ? cf.paidTotal > 0
+        ? "partly"
+        : "active"
+      : cf.classification === "CRITICO"
         ? "critical"
         : cf.classification === "ATRASADO"
           ? "overdue"
@@ -311,9 +367,9 @@ function loanRow(l, i = loanInfo(l)) {
     '<span class="a">' +
     figHTML(money(i.open || i.st === "writeoff" ? i.left : i.total, i.cur)) + // written off: what was let go
     '<small><span class="st ' +
-    i.st +
+    (i.extraActive ? "extra" : i.st) +
     '">' +
-    esc(stLabel(l, i.st)) +
+    esc(i.extraActive ? extraTermLabel(l, i) : stLabel(l, i.st)) +
     "</span></small></span></button>";
   if (!lend || !i.open) return rowBtn;
   return (
@@ -506,9 +562,9 @@ function loanOpen(id, focusPay) {
         : TH(i.open ? "loan.leftOf" : "loan.ofTotal", { total: money(i.total, i.cur) }) + " · "
       : "") +
     '<span class="st ' +
-    i.st +
+    (i.extraActive ? "extra" : i.st) +
     '">' +
-    esc(stLabel(l, i.st)) +
+    esc(i.extraActive ? extraTermLabel(l, i) : stLabel(l, i.st)) +
     "</span></div>" +
     loanChips(l, i) +
     "</div>";
@@ -541,6 +597,33 @@ function loanOpen(id, focusPay) {
           "</div>"
         : "") +
       "</div>";
+    /* Prazo extra: só empréstimo CapitalFlow (cf-loan-); local fica fora (fonte única é o Supabase) */
+    if (String(l.id).startsWith("cf-loan-")) {
+      const et = i.extraTerm;
+      h +=
+        '<div class="card out"><h3>' +
+        esc(i.extraActive ? extraTermLabel(l, i) : "Prazo extra") +
+        '</h3><p class="muted small" style="margin:0">' +
+        esc(
+          i.extraActive
+            ? et.freeze
+              ? "Congelado: quitar até a data honra o valor congelado. Se expirar sem quitar, juros, multa e mora voltam a contar normalmente."
+              : "Sem congelar: juros, multa e mora continuam correndo; só para de alertar/cobrar até a data."
+            : et
+              ? "O prazo extra até " +
+                et.until.slice(8, 10) +
+                "/" +
+                et.until.slice(5, 7) +
+                " expirou; voltou ao status normal."
+              : "Cliente pediu mais tempo? Dê um prazo extra: por padrão nada congela, só para de alertar/cobrar até a data."
+        ) +
+        (et && et.note ? " · " + esc(et.note) : "") +
+        '</p><div class="gap"></div><button class="btn tonal" data-act="cf-extra-open" data-v="' +
+        l.id +
+        '">' +
+        (i.extraActive ? "Alterar prazo extra" : "Dar prazo extra") +
+        "</button></div>";
+    }
     const payAccs = activeAccounts().filter(a => a.currency === i.cur);
     h +=
       '<div class="card out"><h3>' +
