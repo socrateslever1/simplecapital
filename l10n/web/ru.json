@@ -655,7 +655,10 @@
     "body": "Добавьте каждый счёт и сколько на нём сейчас.",
     "notChosen": "ещё не выбрана",
     "chooseCur": "Выберите валюту",
-    "addFirst": "Добавить первый счёт"
+    "addFirst": "Добавить первый счёт",
+    "login": "Войти в CapitalFlow",
+    "signup": "Создать аккаунт",
+    "local": "Использовать без аккаунта"
   },
   "category": {
     "exampleOut": "Например, питомцы, спорт",
@@ -1037,5 +1040,29 @@
   "suggest": {
     "removeName": "Убрать «{{name}}» из подсказок",
     "removed": "«{{name}}» убрано из подсказок"
+  },
+  "capitalflow": {
+    "localMode": "Локальный режим включён. Данные остаются на этом устройстве.",
+    "offlineSynced": "Операции без подключения синхронизированы.",
+    "logoutQ": "Выйти и удалить все данные с этого устройства?",
+    "loggedOut": "Соединение с CapitalFlow разорвано.",
+    "contractDebtor": "Введите или выберите должника.",
+    "contractAmount": "Введите сумму основного долга больше нуля.",
+    "contractCreated": "Договор создан в CapitalFlow ({{name}} · {{amount}}).",
+    "contractError": "Не удалось создать договор.",
+    "donationMin": "Введите не менее R$ 1,00.",
+    "donationHandle": "Введите свой InfiniteTag InfinitePay.",
+    "checkoutOpened": "Открыта страница оплаты InfinitePay ({{amount}}).",
+    "installmentPick": "Выберите непогашенный платёж.",
+    "positiveAmount": "Введите сумму больше нуля.",
+    "receiptCreated": "Поступление зарегистрировано в CapitalFlow ({{amount}}).",
+    "emailPassword": "Введите электронную почту и пароль.",
+    "accountCreated": "Аккаунт создан. Подтвердите почту, затем войдите.",
+    "loginError": "Не удалось войти. Проверьте почту и пароль.",
+    "signupError": "Не удалось создать аккаунт.",
+    "readError": "Не удалось прочитать {{table}}.",
+    "rpcError": "Не удалось завершить операцию.",
+    "syncError": "Не удалось синхронизировать с CapitalFlow.",
+    "receiptError": "Не удалось зарегистрировать поступление."
   }
 }

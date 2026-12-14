@@ -649,7 +649,10 @@
     "body": "Añade cada cuenta con lo que tiene ahora.",
     "notChosen": "aún sin elegir",
     "chooseCur": "Elige tu moneda",
-    "addFirst": "Añadir primera cuenta"
+    "addFirst": "Añadir primera cuenta",
+    "login": "Entrar en CapitalFlow",
+    "signup": "Crear cuenta",
+    "local": "Usar sin cuenta"
   },
   "category": {
     "exampleOut": "p. ej., Mascotas, Gimnasio",
@@ -1019,5 +1022,29 @@
   "suggest": {
     "removeName": "Quitar «{{name}}» de las sugerencias",
     "removed": "«{{name}}» quitado de las sugerencias"
+  },
+  "capitalflow": {
+    "localMode": "Modo local activado. Tus datos permanecen en este dispositivo.",
+    "offlineSynced": "Movimientos sin conexión sincronizados.",
+    "logoutQ": "¿Cerrar sesión y borrar todos los datos de este dispositivo?",
+    "loggedOut": "Desconectado de CapitalFlow.",
+    "contractDebtor": "Introduce o selecciona al deudor.",
+    "contractAmount": "Introduce un importe de capital mayor que cero.",
+    "contractCreated": "Contrato creado en CapitalFlow ({{name}} · {{amount}}).",
+    "contractError": "No se pudo crear el contrato.",
+    "donationMin": "Introduce al menos R$ 1,00.",
+    "donationHandle": "Introduce tu InfiniteTag de InfinitePay.",
+    "checkoutOpened": "Pago de InfinitePay abierto ({{amount}}).",
+    "installmentPick": "Selecciona una cuota pendiente.",
+    "positiveAmount": "Introduce un importe mayor que cero.",
+    "receiptCreated": "Cobro registrado en CapitalFlow ({{amount}}).",
+    "emailPassword": "Introduce tu correo y contraseña.",
+    "accountCreated": "Cuenta creada. Confirma tu correo y luego inicia sesión.",
+    "loginError": "No se pudo iniciar sesión. Comprueba tu correo y contraseña.",
+    "signupError": "No se pudo crear la cuenta.",
+    "readError": "No se pudo leer {{table}}.",
+    "rpcError": "No se pudo completar la operación.",
+    "syncError": "No se pudo sincronizar con CapitalFlow.",
+    "receiptError": "No se pudo registrar el cobro."
   }
 }

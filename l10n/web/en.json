@@ -617,7 +617,8 @@
     "support": "Buy me a coffee",
     "version": "Version {{version}}",
     "by": "By {{name}}",
-    "language": "Language"
+    "language": "Language",
+    "source": "Source on GitHub"
   },
   "privacy": {
     "title": "Privacy",
@@ -642,7 +643,10 @@
     "body": "Add your accounts with their current balances, or connect to CapitalFlow.",
     "notChosen": "not chosen yet",
     "chooseCur": "Choose your currency",
-    "addFirst": "Add first account"
+    "addFirst": "Add first account",
+    "login": "Sign in to CapitalFlow",
+    "signup": "Create account",
+    "local": "Use without an account"
   },
   "category": {
     "exampleOut": "e.g. Pets, Gym",
@@ -1013,13 +1017,13 @@
     "positiveAmount": "Enter an amount greater than zero.",
     "receiptCreated": "Receipt recorded in CapitalFlow ({{amount}}).",
     "emailPassword": "Enter your email and password.",
-    "accountCreated": "Account created. Confirm your email, then sign in."
-    ,"loginError": "Could not sign in. Check your email and password."
-    ,"signupError": "Could not create the account."
-    ,"readError": "Could not read {{table}}."
-    ,"rpcError": "Could not complete the operation."
-    ,"syncError": "Could not synchronize with CapitalFlow."
-    ,"receiptError": "Could not record the receipt."
+    "accountCreated": "Account created. Confirm your email, then sign in.",
+    "loginError": "Could not sign in. Check your email and password.",
+    "signupError": "Could not create the account.",
+    "readError": "Could not read {{table}}.",
+    "rpcError": "Could not complete the operation.",
+    "syncError": "Could not synchronize with CapitalFlow.",
+    "receiptError": "Could not record the receipt."
   },
   "suggest": {
     "removeName": "Remove “{{name}}” from suggestions",

@@ -643,7 +643,10 @@
     "body": "Füg jedes Konto mit dem hinzu, was gerade drauf ist.",
     "notChosen": "noch nicht gewählt",
     "chooseCur": "Wähle deine Währung",
-    "addFirst": "Erstes Konto hinzufügen"
+    "addFirst": "Erstes Konto hinzufügen",
+    "login": "Bei CapitalFlow anmelden",
+    "signup": "Konto erstellen",
+    "local": "Ohne Konto verwenden"
   },
   "category": {
     "exampleOut": "z. B. Haustiere, Fitness",
@@ -1001,5 +1004,29 @@
   "suggest": {
     "removeName": "„{{name}}“ aus den Vorschlägen entfernen",
     "removed": "„{{name}}“ aus den Vorschlägen entfernt"
+  },
+  "capitalflow": {
+    "localMode": "Lokaler Modus aktiviert. Deine Daten bleiben auf diesem Gerät.",
+    "offlineSynced": "Offline-Einträge synchronisiert.",
+    "logoutQ": "Abmelden und alle Daten auf diesem Gerät löschen?",
+    "loggedOut": "Von CapitalFlow getrennt.",
+    "contractDebtor": "Gib den Schuldner ein oder wähle ihn aus.",
+    "contractAmount": "Gib einen Kapitalbetrag größer als null ein.",
+    "contractCreated": "Vertrag in CapitalFlow erstellt ({{name}} · {{amount}}).",
+    "contractError": "Vertrag konnte nicht erstellt werden.",
+    "donationMin": "Gib mindestens R$ 1,00 ein.",
+    "donationHandle": "Gib deinen InfinitePay-InfiniteTag ein.",
+    "checkoutOpened": "InfinitePay-Zahlungsseite geöffnet ({{amount}}).",
+    "installmentPick": "Wähle eine offene Rate.",
+    "positiveAmount": "Gib einen Betrag größer als null ein.",
+    "receiptCreated": "Zahlung in CapitalFlow erfasst ({{amount}}).",
+    "emailPassword": "Gib deine E-Mail und dein Passwort ein.",
+    "accountCreated": "Konto erstellt. Bestätige deine E-Mail und melde dich dann an.",
+    "loginError": "Anmeldung fehlgeschlagen. Prüfe E-Mail und Passwort.",
+    "signupError": "Konto konnte nicht erstellt werden.",
+    "readError": "{{table}} konnte nicht gelesen werden.",
+    "rpcError": "Vorgang konnte nicht abgeschlossen werden.",
+    "syncError": "Synchronisierung mit CapitalFlow fehlgeschlagen.",
+    "receiptError": "Zahlung konnte nicht erfasst werden."
   }
 }

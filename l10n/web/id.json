@@ -637,7 +637,10 @@
     "body": "Tambahkan setiap akun beserta isinya saat ini.",
     "notChosen": "belum dipilih",
     "chooseCur": "Pilih mata uangmu",
-    "addFirst": "Tambah akun pertama"
+    "addFirst": "Tambah akun pertama",
+    "login": "Masuk ke CapitalFlow",
+    "signup": "Buat akun",
+    "local": "Gunakan tanpa akun"
   },
   "category": {
     "exampleOut": "mis. Hewan peliharaan, Gym",
@@ -983,5 +986,29 @@
   "suggest": {
     "removeName": "Hapus “{{name}}” dari saran",
     "removed": "“{{name}}” dihapus dari saran"
+  },
+  "capitalflow": {
+    "localMode": "Mode lokal aktif. Data tetap berada di perangkat ini.",
+    "offlineSynced": "Transaksi offline telah disinkronkan.",
+    "logoutQ": "Keluar dan hapus semua data dari perangkat ini?",
+    "loggedOut": "Terputus dari CapitalFlow.",
+    "contractDebtor": "Masukkan atau pilih debitur.",
+    "contractAmount": "Masukkan jumlah pokok lebih dari nol.",
+    "contractCreated": "Kontrak dibuat di CapitalFlow ({{name}} · {{amount}}).",
+    "contractError": "Kontrak tidak dapat dibuat.",
+    "donationMin": "Masukkan minimal R$ 1,00.",
+    "donationHandle": "Masukkan InfiniteTag InfinitePay Anda.",
+    "checkoutOpened": "Halaman pembayaran InfinitePay dibuka ({{amount}}).",
+    "installmentPick": "Pilih cicilan yang belum lunas.",
+    "positiveAmount": "Masukkan jumlah lebih dari nol.",
+    "receiptCreated": "Penerimaan dicatat di CapitalFlow ({{amount}}).",
+    "emailPassword": "Masukkan email dan kata sandi.",
+    "accountCreated": "Akun dibuat. Konfirmasi email, lalu masuk.",
+    "loginError": "Tidak dapat masuk. Periksa email dan kata sandi.",
+    "signupError": "Akun tidak dapat dibuat.",
+    "readError": "Tidak dapat membaca {{table}}.",
+    "rpcError": "Operasi tidak dapat diselesaikan.",
+    "syncError": "Tidak dapat menyinkronkan dengan CapitalFlow.",
+    "receiptError": "Penerimaan tidak dapat dicatat."
   }
 }

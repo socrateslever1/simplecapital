@@ -649,7 +649,10 @@
     "body": "Ajoutez chaque compte avec ce qu’il contient maintenant.",
     "notChosen": "pas encore choisie",
     "chooseCur": "Choisir votre devise",
-    "addFirst": "Ajouter un premier compte"
+    "addFirst": "Ajouter un premier compte",
+    "login": "Se connecter à CapitalFlow",
+    "signup": "Créer un compte",
+    "local": "Utiliser sans compte"
   },
   "category": {
     "exampleOut": "Ex. : Animaux, Sport",
@@ -1019,5 +1022,29 @@
   "suggest": {
     "removeName": "Retirer « {{name}} » des suggestions",
     "removed": "« {{name}} » retiré des suggestions"
+  },
+  "capitalflow": {
+    "localMode": "Mode local activé. Vos données restent sur cet appareil.",
+    "offlineSynced": "Écritures hors connexion synchronisées.",
+    "logoutQ": "Se déconnecter et supprimer toutes les données de cet appareil ?",
+    "loggedOut": "Déconnecté de CapitalFlow.",
+    "contractDebtor": "Saisissez ou sélectionnez le débiteur.",
+    "contractAmount": "Saisissez un montant de capital supérieur à zéro.",
+    "contractCreated": "Contrat créé dans CapitalFlow ({{name}} · {{amount}}).",
+    "contractError": "Impossible de créer le contrat.",
+    "donationMin": "Saisissez au moins R$ 1,00.",
+    "donationHandle": "Saisissez votre InfiniteTag InfinitePay.",
+    "checkoutOpened": "Paiement InfinitePay ouvert ({{amount}}).",
+    "installmentPick": "Sélectionnez une échéance impayée.",
+    "positiveAmount": "Saisissez un montant supérieur à zéro.",
+    "receiptCreated": "Encaissement enregistré dans CapitalFlow ({{amount}}).",
+    "emailPassword": "Saisissez votre adresse e-mail et votre mot de passe.",
+    "accountCreated": "Compte créé. Confirmez votre adresse e-mail, puis connectez-vous.",
+    "loginError": "Connexion impossible. Vérifiez votre adresse e-mail et votre mot de passe.",
+    "signupError": "Impossible de créer le compte.",
+    "readError": "Impossible de lire {{table}}.",
+    "rpcError": "Impossible de terminer l’opération.",
+    "syncError": "Impossible de synchroniser avec CapitalFlow.",
+    "receiptError": "Impossible d’enregistrer l’encaissement."
   }
 }

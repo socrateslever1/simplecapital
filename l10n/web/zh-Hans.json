@@ -637,7 +637,10 @@
     "body": "添加每个账户，并填上它现在有多少。",
     "notChosen": "尚未选择",
     "chooseCur": "选择你的货币",
-    "addFirst": "添加第一个账户"
+    "addFirst": "添加第一个账户",
+    "login": "登录 CapitalFlow",
+    "signup": "创建账户",
+    "local": "无需账户即可使用"
   },
   "category": {
     "exampleOut": "如：宠物、健身",
@@ -983,5 +986,29 @@
   "suggest": {
     "removeName": "从建议中移除“{{name}}”",
     "removed": "已从建议中移除“{{name}}”"
+  },
+  "capitalflow": {
+    "localMode": "本地模式已启用。数据保留在此设备上。",
+    "offlineSynced": "离线记录已同步。",
+    "logoutQ": "退出登录并删除此设备上的所有数据？",
+    "loggedOut": "已断开 CapitalFlow 连接。",
+    "contractDebtor": "请输入或选择债务人。",
+    "contractAmount": "请输入大于零的本金金额。",
+    "contractCreated": "已在 CapitalFlow 创建合同（{{name}} · {{amount}}）。",
+    "contractError": "无法创建合同。",
+    "donationMin": "请输入至少 R$ 1.00。",
+    "donationHandle": "请输入你的 InfinitePay InfiniteTag。",
+    "checkoutOpened": "已打开 InfinitePay 支付页面（{{amount}}）。",
+    "installmentPick": "请选择未结清的分期款。",
+    "positiveAmount": "请输入大于零的金额。",
+    "receiptCreated": "已在 CapitalFlow 记录收款（{{amount}}）。",
+    "emailPassword": "请输入电子邮件和密码。",
+    "accountCreated": "账户已创建。请确认电子邮件后登录。",
+    "loginError": "无法登录。请检查电子邮件和密码。",
+    "signupError": "无法创建账户。",
+    "readError": "无法读取 {{table}}。",
+    "rpcError": "无法完成操作。",
+    "syncError": "无法与 CapitalFlow 同步。",
+    "receiptError": "无法记录收款。"
   }
 }

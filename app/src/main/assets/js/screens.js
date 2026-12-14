@@ -264,7 +264,13 @@ function homeView() {
       ic("add") +
       TH("welcome.addFirst") +
       "</button>" +
-      '<div class="gap"></div><button class="btn tonal" data-act="sb-login">Entrar no CapitalFlow</button><button class="btn text" data-act="sb-signup">Criar conta</button><button class="btn text" data-act="local-mode">Usar sem criar conta</button></div>'
+      '<div class="gap"></div><button class="btn tonal" data-act="sb-login">' +
+      TH("welcome.login") +
+      '</button><button class="btn text" data-act="sb-signup">' +
+      TH("welcome.signup") +
+      '</button><button class="btn text" data-act="local-mode">' +
+      TH("welcome.local") +
+      "</button></div>"
     );
   }
   const b = balances(),

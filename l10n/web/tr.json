@@ -643,7 +643,10 @@
     "body": "Her hesabı şu an içindeki tutarla ekle.",
     "notChosen": "henüz seçilmedi",
     "chooseCur": "Para birimini seç",
-    "addFirst": "İlk hesabı ekle"
+    "addFirst": "İlk hesabı ekle",
+    "login": "CapitalFlow’a giriş yap",
+    "signup": "Hesap oluştur",
+    "local": "Hesap olmadan kullan"
   },
   "category": {
     "exampleOut": "ör. Evcil hayvan, Spor salonu",
@@ -1001,5 +1004,29 @@
   "suggest": {
     "removeName": "“{{name}}” adını önerilerden kaldır",
     "removed": "“{{name}}” önerilerden kaldırıldı"
+  },
+  "capitalflow": {
+    "localMode": "Yerel mod etkin. Verilerin bu cihazda kalır.",
+    "offlineSynced": "Çevrimdışı işlemler eşitlendi.",
+    "logoutQ": "Çıkış yapıp bu cihazdaki tüm veriler silinsin mi?",
+    "loggedOut": "CapitalFlow bağlantısı kesildi.",
+    "contractDebtor": "Borçluyu gir veya seç.",
+    "contractAmount": "Sıfırdan büyük bir anapara tutarı gir.",
+    "contractCreated": "CapitalFlow’da sözleşme oluşturuldu ({{name}} · {{amount}}).",
+    "contractError": "Sözleşme oluşturulamadı.",
+    "donationMin": "En az R$ 1,00 gir.",
+    "donationHandle": "InfinitePay InfiniteTag bilgini gir.",
+    "checkoutOpened": "InfinitePay ödeme sayfası açıldı ({{amount}}).",
+    "installmentPick": "Ödenmemiş bir taksit seç.",
+    "positiveAmount": "Sıfırdan büyük bir tutar gir.",
+    "receiptCreated": "CapitalFlow’da tahsilat kaydedildi ({{amount}}).",
+    "emailPassword": "E-posta adresini ve şifreni gir.",
+    "accountCreated": "Hesap oluşturuldu. E-postanı doğrula, ardından giriş yap.",
+    "loginError": "Giriş yapılamadı. E-posta ve şifreni kontrol et.",
+    "signupError": "Hesap oluşturulamadı.",
+    "readError": "{{table}} okunamadı.",
+    "rpcError": "İşlem tamamlanamadı.",
+    "syncError": "CapitalFlow ile eşitlenemedi.",
+    "receiptError": "Tahsilat kaydedilemedi."
   }
 }

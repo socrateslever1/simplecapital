@@ -649,7 +649,10 @@
     "body": "Adicione suas contas com o saldo atual ou conecte ao CapitalFlow.",
     "notChosen": "ainda não escolhida",
     "chooseCur": "Escolha sua moeda",
-    "addFirst": "Adicionar primeira conta"
+    "addFirst": "Adicionar primeira conta",
+    "login": "Entrar no CapitalFlow",
+    "signup": "Criar conta",
+    "local": "Usar sem criar conta"
   },
   "category": {
     "exampleOut": "ex.: Pets, Academia",
@@ -1032,13 +1035,13 @@
     "positiveAmount": "Informe um valor maior que zero.",
     "receiptCreated": "Recebimento registrado no CapitalFlow ({{amount}}).",
     "emailPassword": "Informe e-mail e senha.",
-    "accountCreated": "Conta criada. Confirme seu e-mail e depois entre."
-    ,"loginError": "Não foi possível entrar. Confira o e-mail e a senha."
-    ,"signupError": "Não foi possível criar a conta."
-    ,"readError": "Não foi possível ler {{table}}."
-    ,"rpcError": "Não foi possível concluir a operação."
-    ,"syncError": "Não foi possível sincronizar com o CapitalFlow."
-    ,"receiptError": "Não foi possível registrar o recebimento."
+    "accountCreated": "Conta criada. Confirme seu e-mail e depois entre.",
+    "loginError": "Não foi possível entrar. Confira o e-mail e a senha.",
+    "signupError": "Não foi possível criar a conta.",
+    "readError": "Não foi possível ler {{table}}.",
+    "rpcError": "Não foi possível concluir a operação.",
+    "syncError": "Não foi possível sincronizar com o CapitalFlow.",
+    "receiptError": "Não foi possível registrar o recebimento."
   },
   "suggest": {
     "removeName": "Remover “{{name}}” das sugestões",
