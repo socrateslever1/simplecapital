@@ -428,6 +428,8 @@ const ok = (c, m) => {
   await settle();
   await act("close");
 
+  await act("tab", "liabs"); // other assets (asset-edit) moved to liabs in the redesign
+  await settle();
   await act("asset-edit");
   await settle();
   ok(!(await page.$('[data-act="calc-toggle"][data-v="f-aval"]')), "no calculator on asset value (scope-trimmed)");

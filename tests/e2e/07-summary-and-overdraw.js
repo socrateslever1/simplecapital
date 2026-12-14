@@ -241,8 +241,8 @@ const ok = (c, m) => {
   ok(await page.isVisible('#sheet [data-v="e2"]'), "balance bar still opens the entries");
   await tap('#sheet [data-act="close"]');
 
-  // ---- 4. account sheet
-  await tap('[data-act="tab"][data-v="assets"]');
+  // ---- 4. account sheet (accounts + archived moved to liabs in the redesign)
+  await tap('[data-act="tab"][data-v="liabs"]');
   await tap('[data-src="acc"] [data-v="k"]');
   ok(
     (await page.isVisible('#sheet [data-act="acc-arch"]')) &&
@@ -333,7 +333,7 @@ const ok = (c, m) => {
 
   // ---- 3. confirms are Material: delete account, wipe (cancel), restore
   await tap('[data-act="home"]');
-  await tap('[data-act="tab"][data-v="assets"]');
+  await tap('[data-act="tab"][data-v="liabs"]'); // acc-form moved to liabs
   await tap('[data-act="acc-form"]');
   await page.fill("#f-name", "Temp");
   await tap('#sheet [data-act="acc-save"]');

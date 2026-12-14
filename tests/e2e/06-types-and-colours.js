@@ -83,7 +83,7 @@ const ok = (c, m) => {
       sel + ": subtle state layer only while pressed " + JSON.stringify(r)
     );
   }
-  await tap('[data-act="tab"][data-v="assets"]');
+  await tap('[data-act="tab"][data-v="liabs"]'); // account rows moved to liabs in the redesign
   ok(
     await page.evaluate(() => getComputedStyle(document.getElementById("app")).animationName === "none"),
     "no page animation on tab switch"
@@ -148,8 +148,8 @@ const ok = (c, m) => {
   }
   await tap('[data-act="go-today"]');
 
-  // ---- 3. custom account type
-  await tap('[data-act="tab"][data-v="assets"]');
+  // ---- 3. custom account type (acc-form is on liabs now)
+  await tap('[data-act="tab"][data-v="liabs"]');
   await tap('[data-act="acc-form"]');
   ok(await page.isVisible("#sheet .chip.addnew"), 'Type chips end with "+ Add new"');
   await tap('#sheet [data-act="type-new"]');
@@ -235,7 +235,7 @@ const ok = (c, m) => {
   await tap('#sheet [data-act="close"]');
   // account form uses it too
   await tap('[data-act="home"]');
-  await tap('[data-act="tab"][data-v="assets"]');
+  await tap('[data-act="tab"][data-v="liabs"]'); // acc-form moved to liabs
   await tap('[data-act="acc-form"]');
   ok(!!(await page.$('#sheet .dot[data-v="#1122aa"]')), "account colour picker offers it too");
   await tap('#sheet [data-act="close"]');
