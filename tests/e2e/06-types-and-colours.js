@@ -202,8 +202,13 @@ const ok = (c, m) => {
     !S.types.some(x => x.id === tmp.id) && !(await page.$(`#sheet .chip[data-v="${tmp.id}"]`)) && dialogs === 0,
     "an unused type is removed after confirming (no browser dialog)"
   );
-  await tap('#sheet [data-act="close"]'); // type chips changed in the form: closing asks to discard
-  await tap('#pop [data-act="ask-ok"]');
+  /* the Temp type was added and removed again: the form is back to its opening snapshot, so anti-fechar
+     treats it as clean and closes straight away, with no Discard dialog */
+  await tap('#sheet [data-act="close"]');
+  ok(
+    !(await page.$("#sheet .p")) && !(await page.$('#pop [data-act="ask-ok"]')),
+    "add+remove a type is net-zero: the form closes clean, no Discard dialog"
+  );
 
   // ---- 4. custom hex colour
   await tap('[data-act="go"][data-v="settings"]');
