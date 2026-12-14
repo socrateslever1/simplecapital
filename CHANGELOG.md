@@ -9,6 +9,16 @@ SimpleCapital is an independent evolution of the original open-source work by [I
 
 ### Fixed
 
+- Suíte e2e verde de novo: anel da Home encolhe no JS (tiles dentro do donut em
+  tela baixa), alvos de toque de volta a 48px, drag de empréstimo/cartão e
+  dropboxes na aba Capital, startup não quebra com localStorage bloqueado,
+  heading CapitalFlow grudando em Configurações, scroll interno só no desktop
+  (>=840px) com posição segurada ao deletar, calculadora deitada com 5 linhas,
+  pill de status sem cortar a 320px, diálogo de calendário rolável e textos
+  que estavam em português fixo agora traduzidos nos 9 idiomas. Testes
+  atualizados para o redesign (abas Capital/Contas, side-tabs, About em card,
+  apoio InfinitePay, anti-fechar) sem enfraquecer asserções.
+
 - CapitalFlow parity: synced contracts now show the same balance, status
   (including critical/renegotiated), days late, next due date and receipt
   amount as CapitalFlow, with late charges recalculated by a ported motor

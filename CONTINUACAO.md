@@ -286,3 +286,11 @@ Evidência das RPCs (somente leitura, nenhum dado alterado):
   i18n gerados (resolvidos regenerando com `tools/gen_i18n.py`). Resta a #6 (agrupamento por cliente):
   conflito provável só textual em CHANGELOG/CONTINUACAO/catálogos, se ela também mexer neles; ordem entre
   esta e a #6 é indiferente.
+
+### Suíte verde + versão oficial (2026-12-14)
+- Baseline vermelha fechada na branch `fix/suite-verde-oficial-20261214`: bugs reais corrigidos no app
+  (anel Home, 48px, drag/dropboxes, LS bloqueado, sticky/scroll interno >=840px, calc landscape,
+  pill 320px, diálogo calendário, i18n PT hardcoded) e testes atualizados p/ o redesign sem enfraquecer.
+- Objetivo: Lint/e2e verde na main dispara o job Signed release e publica a v1.5.6 oficial assinada.
+  APK oficial tem assinatura diferente do debug de teste: trocar exige desinstalar a versão de teste
+  (exportar backup antes se houver dado local que não esteja no Supabase).
