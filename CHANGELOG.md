@@ -13,7 +13,9 @@ SimpleCapital is an independent evolution of the original open-source work by [I
   "Congelar tudo"), sem status de atraso nem alerta de vencimento enquanto vigente; dar/alterar/cancelar
   pela ficha do empréstimo, gravando só pelas RPCs `set_contract_extra_term_v1` /
   `cancel_contract_extra_term_v1` no Supabase (fonte única, colunas `contratos.prazo_extra_*`). Por padrão
-  nada congela — juros, multa e mora continuam correndo, só para de alertar/cobrar até a data. Sync com
+  nada congela — juros, multa e mora continuam correndo, só para de alertar/cobrar até a data. Recebimento
+  sob congelamento é limitado ao restante da condição (`payment_offer_*`) e roteado para as RPCs da
+  condição (integral/parcial), como no CapitalFlow; vigência pela data de America/Manaus. Sync com
   fallback pré-migration: sem as colunas em produção, sincroniza como antes. A migration aditiva será
   aplicada pela coordenação após revisão independente e testes; o merge segue decisão do Sócrates.
 - SimpleCapital can now connect to the shared CapitalFlow account with sign-in or account creation.

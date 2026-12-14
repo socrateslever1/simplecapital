@@ -24,6 +24,12 @@ function extraTermOf(l) {
           ? rnd(Number(et.frozenAmount))
           : null,
     note: String(et.note || ""),
+    remaining:
+      et.remaining === null || et.remaining === undefined || et.remaining === ""
+        ? null
+        : Number.isFinite(Number(et.remaining))
+          ? rnd(Number(et.remaining))
+          : null,
     createdAt: String(et.createdAt || ""),
     createdBy: String(et.createdBy || ""),
     updatedAt: String(et.updatedAt || ""),
@@ -31,7 +37,7 @@ function extraTermOf(l) {
 }
 const extraTermActive = l => {
   const et = extraTermOf(l);
-  return !!et && et.until >= today();
+  return !!et && et.until >= todayManaus(); // vigência pela data de negócio (America/Manaus), igual à RPC
 };
 /* "Prazo extra até 15/01" (+ valor congelado, quando congelou): selo da linha e da ficha */
 function extraTermLabel(l, i) {
@@ -39,8 +45,10 @@ function extraTermLabel(l, i) {
   if (!et) return "";
   const ddmm = et.until.slice(8, 10) + "/" + et.until.slice(5, 7);
   let out = "Prazo extra até " + ddmm;
-  if (et.freeze && et.frozenAmount !== null)
-    out += " · congelado " + hideFig(money(et.frozenAmount, (i && i.cur) || "BRL"), "loan:" + l.id);
+  if (et.freeze && et.remaining !== null)
+    out += " · congelado " + hideFig(money(et.remaining, (i && i.cur) || "BRL"), "loan:" + l.id) + " restantes";
+  else if (et.freeze && et.frozenAmount !== null)
+    out += " · congelado na concessão " + hideFig(money(et.frozenAmount, (i && i.cur) || "BRL"), "loan:" + l.id);
   return out;
 }
 /* each loan's entries (draws and payments), found in one pass over S.txns and kept while it stays the same list: an

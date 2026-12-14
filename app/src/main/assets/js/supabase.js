@@ -291,6 +291,12 @@ function sbSaveParcelas(list) {
         iRem: rnd(Number(p.interest_remaining ?? p.scheduled_interest ?? 0)),
         late: rnd(Number(p.late_fee_accrued || 0)),
         st: String(p.status || "PENDING"),
+        /* condição de recebimento (congelamento do prazo extra vive aqui: SETTLEMENT por parcela);
+           ausente/pré-migration -> vazio, recebimento segue o fluxo normal */
+        oSt: String(p.payment_offer_status || ""),
+        oType: String(p.payment_offer_type || ""),
+        oUntil: String(p.payment_offer_valid_until || "").slice(0, 10),
+        oAmt: p.payment_offer_amount == null ? null : rnd(Number(p.payment_offer_amount)),
       }));
     localStorage.setItem(SB_PARCELAS_LS, JSON.stringify(slim));
   } catch (e) {
@@ -1286,6 +1292,18 @@ async function sbPullWallet(opts) {
         const note = [mod, ct.interest_rate ? ct.interest_rate + "%" : "", ct.notes || ""].filter(Boolean).join(" · ");
 
         const extraTerm = sbExtraTermFromContract(ct);
+        if (extraTerm && extraTerm.freeze) {
+          /* restante da condição (acompanha parciais), não o valor da concessão */
+          const offers = plist.filter(
+            x =>
+              String(x.payment_offer_status || "").toUpperCase() === "ACTIVE" &&
+              String(x.payment_offer_valid_until || "").slice(0, 10) >= todayManaus() &&
+              Number(x.payment_offer_amount || 0) > 0
+          );
+          extraTerm.remaining = offers.length
+            ? rnd(offers.reduce((sum, x) => sum + Number(x.payment_offer_amount || 0), 0))
+            : null;
+        }
         sbUpsertById(S.loans, {
           id: loanId,
           ts,
@@ -1571,6 +1589,46 @@ async function sbSubmitDonate() {
 
 let CF_RECV = null;
 
+/* Condição de recebimento ativa da parcela (espelho de payments.service.ts do CapitalFlow):
+   ACTIVE, valor > 0, validade >= hoje em America/Manaus e >= data do pagamento. O congelamento do
+   prazo extra é uma condição SETTLEMENT por parcela; late_fee_accrued pode seguir crescendo no banco,
+   quem manda no recebimento é payment_offer_amount (restante da condição, cai nas parciais). */
+function sbOfferOf(p, payDate) {
+  if (!p || String(p.oSt || "").toUpperCase() !== "ACTIVE") return null;
+  const amt = p.oAmt == null ? 0 : rnd(Number(p.oAmt));
+  const until = String(p.oUntil || "").slice(0, 10);
+  if (!(amt > 0.05) || !/^\d{4}-\d{2}-\d{2}$/.test(until)) return null;
+  if (until < todayManaus()) return null; // expirada: fluxo normal, encargos voltaram
+  return { amt, until, type: String(p.oType || "SETTLEMENT").toUpperCase(), payDateOk: !payDate || until >= payDate };
+}
+const sbParcelaDue = p => {
+  const offer = sbOfferOf(p);
+  return offer ? offer.amt : rnd(p.pRem + p.iRem + p.late) || p.amt;
+};
+/* Caixa Livre do dono, como resolveCaixaLivreIdFromDB do CapitalFlow (fontes pelo nome) */
+async function sbCaixaLivreId(ownerId, token) {
+  if (!ownerId) return null;
+  try {
+    const rows = await sbRest(
+      "fontes",
+      "select=id,name,type,archived_at&profile_id=eq." +
+        encodeURIComponent(ownerId) +
+        "&name=ilike.*caixa%20livre*&archived_at=is.null&order=id.asc",
+      token
+    );
+    const norm = v =>
+      String(v || "")
+        .normalize("NFD")
+        .replace(/[\u0300-\u036f]/g, "")
+        .toLowerCase()
+        .trim();
+    const hit = (Array.isArray(rows) ? rows : []).find(r => norm(r.name) === "caixa livre");
+    return hit && hit.id ? hit.id : null;
+  } catch (e) {
+    return null;
+  }
+}
+
 function sbReceiveInstallmentChips(list, selected) {
   if (!list.length)
     return '<div class="chips cf-recv-chips"><span class="muted">Nenhuma parcela pendente encontrada</span></div>';
@@ -1578,7 +1636,8 @@ function sbReceiveInstallmentChips(list, selected) {
     '<div class="chips cf-recv-chips" role="group" aria-label="Parcela">' +
     list
       .map(p => {
-        const rem = rnd(p.pRem + p.iRem + p.late) || p.amt;
+        const offer = sbOfferOf(p);
+        const rem = sbParcelaDue(p);
         return (
           '<button class="chip cf-recv-installment" data-act="cf-recv-inst" data-v="' +
           esc(p.id) +
@@ -1590,6 +1649,7 @@ function sbReceiveInstallmentChips(list, selected) {
           esc(dayLabel(p.due)) +
           " · " +
           esc(money(rem, "BRL")) +
+          (offer ? " · congelado" : "") +
           "</span></button>"
         );
       })
@@ -1636,7 +1696,7 @@ function sbOpenReceiveSheet(loanId) {
   const plist = sbLoadParcelas(cfLoanId);
   const info = loanInfo(l);
   const first = plist[0] || null;
-  const defAmt = first ? rnd(first.pRem + first.iRem + first.late) || first.amt : info.left;
+  const defAmt = first ? sbParcelaDue(first) : info.left;
   CF_RECV = {
     requestId: sbUuid(),
     loanId,
@@ -1645,8 +1705,9 @@ function sbOpenReceiveSheet(loanId) {
     plist,
     instId: first ? first.id : "",
     amount: defAmt > 0 ? String(defAmt) : "",
-    date: today(),
+    date: todayManaus(),
     destAcc: "",
+    frozen: !!(info.extraActive && info.extraTerm && info.extraTerm.freeze),
   };
   showSheet(
     "#sheet",
@@ -1656,6 +1717,9 @@ function sbOpenReceiveSheet(loanId) {
     "Receber · " + CF_RECV.person,
     '<div class="lbl cf-recv-label">Parcela</div>' +
       sbReceiveInstallmentChips(plist, CF_RECV.instId) +
+      (plist.some(x => sbOfferOf(x))
+        ? '<p class="muted small" id="rc-offer-hint" style="margin:8px 0 0">Valor congelado (condição vigente): o recebimento é limitado ao restante da condição e registrado por ela; acima disso não é aceito enquanto vigente.</p>'
+        : "") +
       '<div class="cfrow2"><div class="field"><label for="rc-amt">Valor recebido (R$)</label><input id="rc-amt" type="number" step="0.01" min="0.01" value="' +
       esc(CF_RECV.amount) +
       '"></div><div class="field"><label for="rc-date">Data</label><input id="rc-date" type="date" value="' +
@@ -1676,8 +1740,7 @@ function sbOnRecvChange(id, val) {
     CF_RECV.instId = val;
     const p = CF_RECV.plist.find(x => x.id === val);
     if (p) {
-      const rem = rnd(p.pRem + p.iRem + p.late) || p.amt;
-      CF_RECV.amount = String(rem);
+      CF_RECV.amount = String(sbParcelaDue(p));
       if ($("#rc-amt")) $("#rc-amt").value = CF_RECV.amount;
     }
   } else if (id === "rc-amt") CF_RECV.amount = val;
@@ -1705,7 +1768,7 @@ async function sbSubmitReceive() {
   const r = CF_RECV;
   const instId = r.instId;
   const paid = rnd(Number(($("#rc-amt") && $("#rc-amt").value) || r.amount || 0));
-  const payDate = ($("#rc-date") && $("#rc-date").value) || r.date || today();
+  const payDate = ($("#rc-date") && $("#rc-date").value) || r.date || todayManaus();
   const destAcc = r.destAcc || "";
   if (!instId) {
     snack(T("capitalflow.installmentPick"));
@@ -1716,8 +1779,51 @@ async function sbSubmitReceive() {
     return;
   }
   const p = r.plist.find(x => x.id === instId);
-  if (!p || paid > rnd(p.pRem + p.iRem + p.late)) {
+  if (!p) {
+    snack("Parcela indisponível. Sincronize e confira.");
+    return;
+  }
+  /* Condição vigente (inclui o congelamento do prazo extra) manda no recebimento, espelhando o
+     CapitalFlow: sugere/limita ao restante da condição e roteia integral/parcial para a RPC da
+     condição — nunca process_payment_atomic_v2 com alocação do cliente, que furaria o congelado
+     (late_fee_accrued segue crescendo no banco durante o congelamento). */
+  const offer = sbOfferOf(p, payDate);
+  if (offer && !offer.payDateOk) {
+    snack(
+      "A condição congelada vale até " +
+        offer.until.slice(8, 10) +
+        "/" +
+        offer.until.slice(5, 7) +
+        "; a data do recebimento não pode passar da validade."
+    );
+    return;
+  }
+  if (offer && paid > offer.amt + 0.005) {
+    snack(
+      "Valor acima do congelado: restam " +
+        money(offer.amt, "BRL") +
+        " nesta parcela até " +
+        offer.until.slice(8, 10) +
+        "/" +
+        offer.until.slice(5, 7) +
+        ". Informe até esse valor ou altere/cancele o prazo extra."
+    );
+    return;
+  }
+  if (!offer && r.frozen) {
+    /* congelamento vigente sem condição ativa nesta parcela no cache: não furar pelo fluxo normal */
+    snack(
+      "Contrato com valor congelado vigente, mas sem condição ativa nesta parcela. Sincronize e confira; se persistir, receba pelo CapitalFlow."
+    );
+    return;
+  }
+  if (!offer && paid > rnd(p.pRem + p.iRem + p.late)) {
     snack("Valor superior ao saldo da parcela ou parcela indisponível. Sincronize e confira.");
+    return;
+  }
+  const isPartialOffer = !!offer && paid < offer.amt - 0.005;
+  if (isPartialOffer && offer.type !== "SETTLEMENT") {
+    snack("Renovação por juros exige o valor completo da condição.");
     return;
   }
   let rem = paid;
@@ -1750,25 +1856,67 @@ async function sbSubmitReceive() {
         token
       );
     }
-    await sbRpc(
-      "process_payment_atomic_v2",
-      {
-        p_idempotency_key: r.requestId,
-        p_installment_id: instId,
-        p_interest_amount: intPaid,
-        p_late_fee_amount: latePaid,
-        p_loan_id: r.cfLoanId,
-        p_operator_id: opId,
-        p_payment_date: payDate,
-        p_principal_amount: prinPaid,
-        p_profile_id: pid,
-      },
-      token
-    );
+    if (offer) {
+      /* dono/fonte do contrato (a RPC exige p_profile_id do dono e p_source_id da fonte do contrato;
+         p_source_id nulo cai para a fonte do contrato no servidor) + Caixa Livre do dono */
+      let ownerId = pid;
+      let sourceId = null;
+      try {
+        const rows = await sbRest(
+          "contratos",
+          "select=profile_id,owner_id,source_id&id=eq." + encodeURIComponent(r.cfLoanId) + "&limit=1",
+          token
+        );
+        const ct = Array.isArray(rows) && rows[0] ? rows[0] : null;
+        if (ct) {
+          ownerId = ct.profile_id || ct.owner_id || pid;
+          sourceId = ct.source_id || null;
+        }
+      } catch (e) {
+        /* sem leitura do contrato, a RPC valida perfil/fonte e recusa se divergir */
+      }
+      const caixaLivreId = await sbCaixaLivreId(ownerId, token);
+      const offerRpc = isPartialOffer
+        ? "process_installment_payment_offer_partial"
+        : offer.type === "INTEREST_RENEWAL"
+          ? "process_interest_renewal_payment_offer"
+          : "process_installment_payment_offer";
+      await sbRpc(
+        offerRpc,
+        {
+          p_idempotency_key: r.requestId,
+          p_loan_id: r.cfLoanId,
+          p_installment_id: instId,
+          p_profile_id: ownerId,
+          p_operator_id: opId,
+          p_amount_paid: paid,
+          p_payment_date: payDate,
+          p_source_id: sourceId,
+          p_caixa_livre_id: caixaLivreId,
+        },
+        token
+      );
+    } else {
+      await sbRpc(
+        "process_payment_atomic_v2",
+        {
+          p_idempotency_key: r.requestId,
+          p_installment_id: instId,
+          p_interest_amount: intPaid,
+          p_late_fee_amount: latePaid,
+          p_loan_id: r.cfLoanId,
+          p_operator_id: opId,
+          p_payment_date: payDate,
+          p_principal_amount: prinPaid,
+          p_profile_id: pid,
+        },
+        token
+      );
+    }
     CF_RECV = null;
     closeSheet();
     sbBusy = false;
-    await sbPullWallet({ silent: true });
+    await sbPullWallet({ silent: true }); // condição USED/restante e prazo limpo refletem do banco
     snack(T("capitalflow.receiptCreated", { amount: money(paid, "BRL") }));
   } catch (e) {
     sbBusy = false;
@@ -1799,7 +1947,7 @@ function sbDrawExtraTermSheet() {
     "close",
     "Prazo extra · " + d.person,
     '<div class="field"><label for="px-until">Prazo extra até</label><input id="px-until" type="date" min="' +
-      today() +
+      todayManaus() +
       '" value="' +
       esc(d.until) +
       '"></div>' +
@@ -1842,7 +1990,7 @@ function sbOpenExtraTermSheet(loanId) {
     cfLoanId: String(loanId).slice("cf-loan-".length),
     person: loanWho(l),
     active: i.extraActive,
-    until: i.extraActive && et ? et.until : addDays(today(), 30),
+    until: i.extraActive && et ? et.until : addDays(todayManaus(), 30),
     freeze: i.extraActive && et ? !!et.freeze : false, // novo prazo: Congelar tudo desligado por padrão
     note: i.extraActive && et ? et.note || "" : "",
     note0: i.extraActive && et ? et.note || "" : "",
@@ -1878,7 +2026,7 @@ async function sbSubmitExtraTerm() {
   const d = CF_EXTRA;
   const until = ($("#px-until") && $("#px-until").value) || d.until || "";
   const note = String(($("#px-note") && $("#px-note").value) || d.note || "").trim();
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(until) || until < today()) {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(until) || until < todayManaus()) {
     snack("Escolha uma data de hoje em diante para o prazo extra.");
     return;
   }

@@ -139,6 +139,23 @@ const newId = () => Math.random().toString(36).slice(2, 9) + Date.now().toString
 const pad = n => String(n).padStart(2, "0");
 const iso = d => d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate());
 const today = () => iso(new Date());
+/* hoje em America/Manaus, a data de negócio das RPCs do CapitalFlow (prazo extra/condição de
+   recebimento vencem por ela, não pela data local do aparelho); Intl com timeZone é WebView 87+ */
+const todayManaus = () => {
+  try {
+    const parts = new Intl.DateTimeFormat("en-CA", {
+      timeZone: "America/Manaus",
+      year: "numeric",
+      month: "2-digit",
+      day: "2-digit",
+    }).formatToParts(new Date());
+    const get = t => (parts.find(x => x.type === t) || {}).value || "";
+    const out = get("year") + "-" + get("month") + "-" + get("day");
+    return /^\d{4}-\d{2}-\d{2}$/.test(out) ? out : today();
+  } catch (e) {
+    return today();
+  }
+};
 const parseISO = s => {
   const [y, m, d] = s.split("-").map(Number);
   return new Date(y, m - 1, d);

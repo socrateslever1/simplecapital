@@ -250,6 +250,18 @@ const ok = (c, m) => {
         });
       return route.fulfill({ status: 200, contentType: "application/json", body: "{}" });
     }
+    if (url.includes("/rest/v1/contratos") && url.includes("profile_id"))
+      return route.fulfill({
+        status: 200,
+        contentType: "application/json",
+        body: JSON.stringify([{ profile_id: "owner-1", owner_id: "owner-1", source_id: "src-1" }]),
+      });
+    if (url.includes("/rest/v1/fontes"))
+      return route.fulfill({
+        status: 200,
+        contentType: "application/json",
+        body: JSON.stringify([{ id: "cx-1", name: "Caixa Livre", type: "CAIXA", archived_at: null }]),
+      });
     return route.fulfill({ status: 200, contentType: "application/json", body: "[]" });
   });
   await page.evaluate(() =>
@@ -340,6 +352,177 @@ const ok = (c, m) => {
   ok(
     cancelCall && cancelCall.body.p_loan_id === "aaa" && !!cancelCall.body.p_request_id,
     "RPC cancel com params da interface: " + JSON.stringify(cancelCall && cancelCall.body)
+  );
+
+  // ---- 7. data de vigência em America/Manaus + restante da condição no selo
+  const manaus = await page.evaluate(() => {
+    const parts = new Intl.DateTimeFormat("en-CA", {
+      timeZone: "America/Manaus",
+      year: "numeric",
+      month: "2-digit",
+      day: "2-digit",
+    }).formatToParts(new Date());
+    const get = t => (parts.find(x => x.type === t) || {}).value;
+    return { app: todayManaus(), expected: get("year") + "-" + get("month") + "-" + get("day") };
+  });
+  ok(manaus.app === manaus.expected, "todayManaus em America/Manaus: " + JSON.stringify(manaus));
+  await seed(
+    [
+      cfLoan("cf-loan-aaa", "Vence Hoje Manaus", {
+        until: manaus.app,
+        freeze: true,
+        frozenAmount: 1234.56,
+        remaining: 900,
+        note: "",
+        createdAt: "",
+        createdBy: "",
+        updatedAt: "",
+      }),
+    ],
+    [draw("a1", "cf-loan-aaa")]
+  );
+  await page.reload();
+  await settle();
+  i = await info("cf-loan-aaa");
+  ok(i.extraActive, "prazo até hoje (Manaus) ainda vigente");
+  await page.click('[data-act="tab"][data-v="assets"]');
+  await settle();
+  const chipRem = await page.textContent('[data-act="loan-open"][data-v="cf-loan-aaa"] .st');
+  ok(
+    chipRem.includes("congelado") && chipRem.includes("900,00 restantes"),
+    "selo mostra restante da condição: " + chipRem.trim()
+  );
+
+  // ---- 8. recebimento congelado: limita, integral e parcial pela RPC da condição
+  const armRecv = parcelas =>
+    page.evaluate(parcelas => {
+      localStorage.setItem("sc_cf_parcelas", JSON.stringify(parcelas));
+      localStorage.setItem(
+        "sc_supabase_session",
+        JSON.stringify({
+          access_token: "tok",
+          refresh_token: "ref",
+          expires_at: Math.floor(Date.now() / 1000) + 3600,
+          user: { id: "u1", email: "a@b.c" },
+          lastSync: null,
+        })
+      );
+    }, parcelas);
+  const parcela = offer =>
+    Object.assign(
+      { id: "inst-1", loan_id: "aaa", n: 1, due: d.m1, amt: 900, pRem: 700, iRem: 200, late: 300, st: "PENDING" },
+      offer || {}
+    );
+  const frozenLoan = () =>
+    cfLoan("cf-loan-aaa", "Cliente Congelado", {
+      until: d.p30,
+      freeze: true,
+      frozenAmount: 800,
+      remaining: 800,
+      note: "",
+      createdAt: "",
+      createdBy: "",
+      updatedAt: "",
+    });
+  const offerActive = { oSt: "ACTIVE", oType: "SETTLEMENT", oUntil: d.p30, oAmt: 800 };
+
+  await seed([frozenLoan()], [draw("a1", "cf-loan-aaa")]);
+  await page.reload();
+  await settle();
+  await armRecv([parcela(offerActive)]);
+  await page.evaluate(() => sbOpenReceiveSheet("cf-loan-aaa"));
+  await settle();
+  ok((await page.inputValue("#rc-amt")) === "800", "valor padrão é o restante congelado, não pRem+iRem+late (1200)");
+  const chipRecv = await page.textContent(".cf-recv-installment");
+  ok(chipRecv.includes("congelado") && chipRecv.includes("800"), "chip da parcela marca congelado: " + chipRecv.trim());
+  ok(!!(await page.$("#rc-offer-hint")), "aviso do limite congelado na tela de receber");
+  let before = rpcCalls.length;
+  await page.fill("#rc-amt", "900");
+  await page.click("#rc-go");
+  await settle();
+  const snackAbove = await page.textContent("#snack");
+  ok(
+    snackAbove.includes("acima do congelado") && rpcCalls.length === before,
+    "acima do congelado: recusa sem RPC " + snackAbove.trim()
+  );
+  await page.fill("#rc-amt", "800");
+  await page.click("#rc-go");
+  await page.waitForTimeout(600);
+  const fullCall = rpcCalls
+    .filter(c => c.url.includes("process_installment_payment_offer") && !c.url.includes("partial"))
+    .pop();
+  ok(
+    fullCall &&
+      fullCall.body.p_amount_paid === 800 &&
+      fullCall.body.p_installment_id === "inst-1" &&
+      fullCall.body.p_profile_id === "owner-1" &&
+      fullCall.body.p_source_id === "src-1" &&
+      fullCall.body.p_caixa_livre_id === "cx-1" &&
+      !!fullCall.body.p_idempotency_key,
+    "integral exato quita pela RPC da condição: " + JSON.stringify(fullCall && fullCall.body)
+  );
+
+  await seed([frozenLoan()], [draw("a1", "cf-loan-aaa")]);
+  await page.reload();
+  await settle();
+  await armRecv([parcela(offerActive)]);
+  await page.evaluate(() => sbOpenReceiveSheet("cf-loan-aaa"));
+  await settle();
+  await page.fill("#rc-amt", "300");
+  await page.click("#rc-go");
+  await page.waitForTimeout(600);
+  const partialCall = rpcCalls.filter(c => c.url.includes("process_installment_payment_offer_partial")).pop();
+  ok(
+    partialCall && partialCall.body.p_amount_paid === 300 && partialCall.body.p_profile_id === "owner-1",
+    "parcial roteia para a RPC parcial da condição: " + JSON.stringify(partialCall && partialCall.body)
+  );
+
+  // congelado vigente sem condição ativa no cache: bloqueia, não fura pelo fluxo normal
+  await seed([frozenLoan()], [draw("a1", "cf-loan-aaa")]);
+  await page.reload();
+  await settle();
+  await armRecv([parcela(null)]);
+  await page.evaluate(() => sbOpenReceiveSheet("cf-loan-aaa"));
+  await settle();
+  before = rpcCalls.length;
+  await page.fill("#rc-amt", "800");
+  await page.click("#rc-go");
+  await settle();
+  const snackBlocked = await page.textContent("#snack");
+  ok(
+    snackBlocked.includes("sem condição ativa") && rpcCalls.length === before,
+    "congelado sem condição no cache: bloqueia sem RPC " + snackBlocked.trim()
+  );
+
+  // ---- 9. condição expirada: volta ao fluxo normal
+  await seed(
+    [
+      cfLoan("cf-loan-aaa", "Cliente Expirado", {
+        until: d.m1,
+        freeze: true,
+        frozenAmount: 800,
+        remaining: null,
+        note: "",
+        createdAt: "",
+        createdBy: "",
+        updatedAt: "",
+      }),
+    ],
+    [draw("a1", "cf-loan-aaa")]
+  );
+  await page.reload();
+  await settle();
+  await armRecv([parcela({ oSt: "ACTIVE", oType: "SETTLEMENT", oUntil: d.m1, oAmt: 800 })]);
+  await page.evaluate(() => sbOpenReceiveSheet("cf-loan-aaa"));
+  await settle();
+  ok((await page.inputValue("#rc-amt")) === "1200", "expirado: valor padrão volta a pRem+iRem+late");
+  await page.fill("#rc-amt", "500");
+  await page.click("#rc-go");
+  await page.waitForTimeout(600);
+  const normalCall = rpcCalls.filter(c => c.url.includes("process_payment_atomic_v2")).pop();
+  ok(
+    normalCall && normalCall.body.p_late_fee_amount === 300 && normalCall.body.p_interest_amount === 200,
+    "expirado: recebimento pelo fluxo normal: " + JSON.stringify(normalCall && normalCall.body)
   );
 
   ok(errors.length === 0, "no page errors " + JSON.stringify(errors));

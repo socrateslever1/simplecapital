@@ -105,4 +105,17 @@ paralelo. Empréstimo puramente local fica **fora de escopo** (sem fingir que é
 - **Pendência:** a migration aditiva (lado CapitalFlow) será **aplicada em produção pela coordenação após
   revisão independente e testes**, sem esperar o merge; até lá vale o fallback. **Merge desta PR segue
   decisão do Sócrates.**
-- **Testes:** `tests/e2e/53-prazo-extra.js` (vigente/expirado/congelado, fallback, RPC ausente/sucesso/cancelar).
+- **Recebimento congelado (revisão independente, P1-2):** o congelamento vive como condição
+  `SETTLEMENT` por parcela (`parcelas.payment_offer_*`); o sync guarda `oSt/oType/oUntil/oAmt` no cache de
+  parcelas e o **restante da condição** (`extraTerm.remaining`, acompanha parciais) para o selo. Receber
+  parcela com condição vigente sugere/limita ao restante e roteia integral →
+  `process_installment_payment_offer`, parcial → `process_installment_payment_offer_partial` (renovação →
+  `process_interest_renewal_payment_offer`), espelhando `payments.service.ts` do CapitalFlow (destino antes,
+  mesma chave; `p_profile_id` do dono, `p_source_id` da fonte do contrato, Caixa Livre resolvido em
+  `fontes`). Nunca `process_payment_atomic_v2` com alocação do cliente sob condição vigente — o
+  `late_fee_accrued` segue crescendo no banco e furaria o congelado. Congelado vigente sem condição ativa
+  no cache bloqueia com erro claro. Expirada a condição, volta o fluxo normal. Após sucesso, ressincroniza
+  (USED/restante/prazo limpo vêm do banco).
+- **Data de vigência:** America/Manaus (`todayManaus()`, Intl), igual às RPCs — não a data local do aparelho.
+- **Testes:** `tests/e2e/53-prazo-extra.js` (vigente/expirado/congelado, fallback, RPC ausente/sucesso/cancelar,
+  recebimento congelado integral/parcial/acima/bloqueado/expirado, data Manaus, restante no selo).

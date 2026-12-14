@@ -367,6 +367,7 @@ function migrate(o) {
           until: day(et.until),
           freeze: et.freeze === true,
           frozenAmount: okNum(et.frozenAmount) && et.frozenAmount !== null ? rnd(+et.frozenAmount) : null,
+          remaining: okNum(et.remaining) && et.remaining !== null && et.remaining !== "" ? rnd(+et.remaining) : null,
           note: str(et.note).slice(0, 500),
           createdAt: str(et.createdAt).slice(0, 64),
           createdBy: str(et.createdBy).slice(0, 64),
