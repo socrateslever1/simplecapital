@@ -1973,10 +1973,8 @@ function settingsView() {
     (ver ? ' <span class="muted small">· ' + TH("settings.version", { version: ver }) + "</span>" : "") +
     "</h3>" +
     '<p class="muted small" style="margin:2px 0 0">Finanças rápidas e simples · ' +
-    TH("settings.by", { name: { html: '<a href="https://github.com/socrateslever1">socrateslever1</a>' } }) +
-    '<br><a href="https://github.com/socrateslever1/simplecapital">' +
-    TH("settings.source") +
-    "</a></p></div></div>" +
+    TH("settings.by", { name: "socrateslever1" }) +
+    "</p></div></div>" +
     '<div class="gap"></div>' +
     '<div class="row">' +
     '<button class="btn" data-act="donate-open"><svg viewBox="0 -960 960 960" class="ic" aria-hidden="true"><path d="' +

@@ -623,7 +623,6 @@
     "support": "Offrez-moi un café",
     "version": "Version {{version}}",
     "by": "Par {{name}}",
-    "source": "Code source sur GitHub",
     "language": "Langue"
   },
   "privacy": {
@@ -1033,7 +1032,6 @@
     "contractCreated": "Contrat créé dans CapitalFlow ({{name}} · {{amount}}).",
     "contractError": "Impossible de créer le contrat.",
     "donationMin": "Saisissez au moins R$ 1,00.",
-    "donationHandle": "Saisissez votre InfiniteTag InfinitePay.",
     "checkoutOpened": "Paiement InfinitePay ouvert ({{amount}}).",
     "installmentPick": "Sélectionnez une échéance impayée.",
     "positiveAmount": "Saisissez un montant supérieur à zéro.",

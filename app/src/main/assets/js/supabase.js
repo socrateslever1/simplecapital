@@ -276,14 +276,6 @@ function sbSaveIpHandle(h) {
   }
 }
 
-function sbLoadIpHandle() {
-  try {
-    return localStorage.getItem(SB_IP_HANDLE_LS) || "";
-  } catch (e) {
-    return "";
-  }
-}
-
 /*
  * CapitalFlow parity metadata: the structured contract/installment/agreement
  * fields cf-engine.js needs, cached slim (only engine fields; the snapshot
@@ -1595,11 +1587,13 @@ function sbAutoSync() {
 
 let DONATE_AMT = 10;
 let DONATE_CUSTOM = false;
+/* A conta InfinitePay que recebe o apoio é fixa e embutida: quem apoia só escolhe o valor e paga
+   (Pix ou cartão, sem precisar ter conta InfinitePay). Nunca editável na tela. */
+const SB_DONATE_HANDLE = "socrateslever";
 
 function sbOpenDonateSheet() {
   DONATE_AMT = 10;
   DONATE_CUSTOM = false;
-  const handle = sbLoadIpHandle();
   const presets = [5, 10, 20];
   showSheet(
     "#sheet",
@@ -1607,7 +1601,7 @@ function sbOpenDonateSheet() {
     "sheet-bg",
     "close",
     "Apoiar o SimpleCapital",
-    '<p class="muted small" style="margin:0 0 12px">Escolha um valor para apoiar o desenvolvimento do SimpleCapital com checkout seguro pela InfinitePay.</p>' +
+    '<p class="muted small" style="margin:0 0 12px">Escolha um valor para apoiar o desenvolvimento do SimpleCapital. Pagamento com Pix ou cartão no checkout seguro da InfinitePay — você não precisa ter conta InfinitePay.</p>' +
       '<div class="sidetabs" id="dn-opts">' +
       presets
         .map(
@@ -1623,9 +1617,6 @@ function sbOpenDonateSheet() {
         .join("") +
       '<button type="button" class="stab" data-act="dn-pick" data-v="custom" aria-selected="false">Personalizado</button></div>' +
       '<div class="field" id="dn-custom-wrap" hidden><label for="dn-val">Outro valor (R$)</label><input id="dn-val" type="number" step="0.01" min="1" placeholder="25,00"></div>' +
-      '<div class="field"><label for="dn-handle">InfiniteTag (InfinitePay)</label><input id="dn-handle" type="text" placeholder="suatag" value="' +
-      esc(handle) +
-      '"></div>' +
       '<div id="dn-sum" class="cardsub-sum"><span>Doação via InfinitePay</span><b>' +
       esc(money(DONATE_AMT, "BRL")) +
       "</b></div>" +
@@ -1662,18 +1653,11 @@ function sbUpdateDonateSum() {
 
 async function sbSubmitDonate() {
   const amt = DONATE_CUSTOM ? rnd(Number(($("#dn-val") && $("#dn-val").value) || 0)) : DONATE_AMT;
-  const handle = String(($("#dn-handle") && $("#dn-handle").value) || sbLoadIpHandle() || "")
-    .trim()
-    .replace(/^[@$]+/, "");
+  const handle = SB_DONATE_HANDLE;
   if (!(amt >= 1)) {
     snack(T("capitalflow.donationMin"));
     return;
   }
-  if (!handle) {
-    snack(T("capitalflow.donationHandle"));
-    return;
-  }
-  sbSaveIpHandle(handle);
   const btn = $("#dn-go");
   if (btn) {
     btn.disabled = true;

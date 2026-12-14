@@ -136,10 +136,8 @@ const ok = (c, m) => {
     "About shows the stubbed version: " + JSON.stringify(about && about.text)
   );
   ok(
-    about &&
-      about.hrefs.includes("https://github.com/IamAndelib") &&
-      about.hrefs.includes("https://github.com/socrateslever1/simplecapital"),
-    "About links to the GitHub profile and repo: " + JSON.stringify(about && about.hrefs)
+    about && !about.hrefs.some(h => /github/i.test(h || "")) && !/github/i.test(about.text),
+    "About has no GitHub mention or link: " + JSON.stringify(about)
   );
 
   // degrade gracefully without Android.getVersion (mutate in place, then re-render Settings without a reload,
