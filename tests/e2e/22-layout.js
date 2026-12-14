@@ -1522,20 +1522,31 @@ function inspect() {
       "loan",
       ev(() => loanOpen("L1"))
     );
-    /* a sheet's card holding account chips reaches 8px past the sheet's padding (.card.out), so three short account
-       names take two rows in "Got money back?" at 320 px and 1.3x text (the chip row was 72px narrower than the screen) */
+    /* account chips are one scrollable strip (.accstrip) since the redesign: at 320 px and 1.3x text the three
+       chips stay on a single row that overflows sideways, and the last chip is reachable by scrolling the strip */
     if (dev.w === 320 && dev.s === 1.3 && dev.lang === "en") {
       await page.evaluate(() => {
         closeSheet();
         loanOpen("L1");
       });
-      const rows = await page.evaluate(() => {
+      const strip = await page.evaluate(() => {
         const chips = [...document.querySelectorAll('#sheet .card [data-act="f-acc"]')];
-        return { n: chips.length, rows: new Set(chips.map(c => Math.round(c.getBoundingClientRect().top))).size };
+        const row = chips.length ? chips[0].closest(".accstrip") : null;
+        if (!row) return { n: chips.length, rows: 0, scrollable: false, lastReachable: false };
+        const rows = new Set(chips.map(c => Math.round(c.getBoundingClientRect().top))).size;
+        const scrollable = row.scrollWidth > row.clientWidth;
+        row.scrollLeft = row.scrollWidth; // scroll the strip fully sideways
+        const last = chips[chips.length - 1].getBoundingClientRect(),
+          box = row.getBoundingClientRect();
+        const lastReachable = last.left >= box.left - 1 && last.right <= box.right + 1;
+        return { n: chips.length, rows, scrollable, lastReachable };
       });
       ok(
-        rows.n === 3 && rows.rows === 2,
-        tag + " Got money back?: 3 account chips take 2 rows (" + rows.n + " chips, " + rows.rows + " rows)"
+        strip.n === 3 && strip.rows === 1 && strip.scrollable && strip.lastReachable,
+        tag +
+          " Got money back?: 3 account chips on one scrollable strip, last reachable (" +
+          JSON.stringify(strip) +
+          ")"
       );
     }
     await shot("loan-fee", async () => {

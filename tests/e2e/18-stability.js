@@ -703,9 +703,14 @@ const ago = n => {
   );
   await act("haptics");
   await settle();
+  /* the redesign dropped the centred About heading: About is a section title over a card headed by .abouthead h3 */
   ok(
-    (await page.evaluate(() => getComputedStyle(document.querySelector(".sec.center")).textAlign)) === "center",
-    "the About heading is centred"
+    await page.evaluate(() => {
+      const sec = [...document.querySelectorAll(".sec")].find(s => s.textContent.trim() === "About");
+      const h3 = sec && sec.nextElementSibling && sec.nextElementSibling.querySelector(".abouthead h3");
+      return !!sec && !!h3 && h3.textContent.includes("SimpleCapital") && !document.querySelector(".sec.center");
+    }),
+    "About: section title + card headed by .abouthead h3 (no centred heading)"
   );
   const syms = await page.evaluate(() => {
     const r = [canDraw("€"), canDraw("\u{10FFFD}")];

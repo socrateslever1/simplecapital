@@ -124,12 +124,13 @@ const ok = (c, m) => {
   ok(await page.isDisabled('[data-act="wipe"]'), "Delete all data is disabled again right after wiping");
   await page.screenshot({ path: OUT + "/settings-wiped.png" });
 
-  // ---- 3. About footer: version + links
+  // ---- 3. About footer: version + links (the redesign made About a card under its heading)
   const about = await page.evaluate(() => {
-    const links = [...document.querySelectorAll(".sec")].find(s => s.textContent.trim() === "About");
-    let p = links ? links.nextElementSibling : null; // the paragraph under the heading (past Buy me a coffee)
-    while (p && p.tagName !== "P") p = p.nextElementSibling;
-    return p ? { text: p.textContent, hrefs: [...p.querySelectorAll("a")].map(a => a.getAttribute("href")) } : null;
+    const sec = [...document.querySelectorAll(".sec")].find(s => s.textContent.trim() === "About");
+    const card = sec ? sec.nextElementSibling : null;
+    return card && card.classList.contains("card")
+      ? { text: card.textContent, hrefs: [...card.querySelectorAll("a")].map(a => a.getAttribute("href")) }
+      : null;
   });
   ok(
     about && /Version 1\.0\.42/.test(about.text),
@@ -151,9 +152,8 @@ const ok = (c, m) => {
   await settle();
   const about2 = await page.evaluate(() => {
     const sec = [...document.querySelectorAll(".sec")].find(s => s.textContent.trim() === "About");
-    let p = sec ? sec.nextElementSibling : null;
-    while (p && p.tagName !== "P") p = p.nextElementSibling;
-    return p ? p.textContent : null;
+    const card = sec ? sec.nextElementSibling : null; // the About card
+    return card ? card.textContent : null;
   });
   ok(
     about2 && !/undefined/i.test(about2) && !/Version/.test(about2),

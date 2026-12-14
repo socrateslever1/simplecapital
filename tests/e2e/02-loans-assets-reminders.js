@@ -114,13 +114,17 @@ const ok = (c, m) => {
      read a card by its title, never by position */
   const cardByTitle = title =>
     page.evaluate(t => {
-      const card = [...document.querySelectorAll(".sumcard")].find(c => c.querySelector(".t")?.textContent.trim() === t);
+      const card = [...document.querySelectorAll(".sumcard")].find(
+        c => c.querySelector(".t")?.textContent.trim() === t
+      );
       return card ? card.textContent.replace(/\s+/g, " ").trim() : "";
     }, title);
   /* net worth now lives only as the .muted line inside the Accounts card on the liabs tab */
   const netWorthLine = () =>
     page.evaluate(() => {
-      const card = [...document.querySelectorAll(".sumcard")].find(c => c.querySelector(".t")?.textContent.trim() === "Accounts");
+      const card = [...document.querySelectorAll(".sumcard")].find(
+        c => c.querySelector(".t")?.textContent.trim() === "Accounts"
+      );
       const line = card && card.querySelector(".muted");
       return line ? line.textContent.replace(/\s+/g, " ").trim() : "";
     });
