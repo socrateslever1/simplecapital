@@ -1389,13 +1389,14 @@ html[dir="rtl"] .strip.fade {
 .entry-sheet .amtwrap {
   margin-top: 4px;
 }
-/* at the largest text size the figure (2.4rem) outgrows a fixed 54px box and its top and bottom are clipped:
-   the box grows with the figure (1.2em of it), never below the 54px the sheet is laid out around */
+/* at the largest text size the figure (2.4rem, or 12vw on a narrow phone) outgrows a fixed 54px box and its
+   top and bottom are clipped: the box grows with the figure (1.35em of it, its ascent and descent), never
+   below the 54px the sheet is laid out around */
 .entry-sheet .amtwrap input {
-  height: max(54px, 1.2em);
+  height: max(54px, 1.35em);
 }
 .entry-sheet .caretmirror {
-  line-height: max(54px, 1.2em);
+  line-height: max(54px, 1.35em);
 }
 .entry-sheet .notedate {
   margin-top: 6px;
