@@ -52,6 +52,28 @@ declare function capitalConfirmDue(planId: string): void;
 declare function capitalPendingCount(): number;
 declare function capitalView(): string;
 
+/* js/cf-engine.js is a module for its unit tests, so its page globals are declared here */
+declare const CF_ZERO: number;
+declare const CF_META_KEYS: { meta: string; contracts: string; installments: string; agreements: string };
+declare function cfRound2(n: any): number;
+declare function cfTodayManaus(now?: Date): string;
+declare function cfIsoDate(v: any): string;
+declare function cfAgreementActive(agreement: any): boolean;
+declare function cfIsPaidInstallment(inst: any, contractStatus?: any): boolean;
+declare function cfOffer(inst: any, ref?: string): any;
+declare function cfAgreementDebt(inst: any, ref?: string, contractStatus?: any): any;
+declare function cfInstallmentDebt(contract: any, inst: any, ref?: string, agreement?: any): any;
+declare function cfAllocate(amount: number, debt: any): any;
+declare function cfContractSummary(contract: any, installments: any, agreement: any, ref?: string): any;
+declare function cfOfferAllowsDate(offer: any, paymentDate?: string): boolean;
+declare function cfFirstPositive(values: any[]): number;
+declare function cfBucket(info: any, todayKey: string, weekCut: string): string;
+declare function cfTotals(summaries: any, ref?: string): any;
+declare function cfStoreMeta(storage: any, meta: any): boolean;
+declare function cfLoadMeta(): any;
+declare function cfInvalidateMetaCache(): void;
+declare function cfSummaryForLoan(loanId: string, ref?: string): any;
+
 interface Window {
   Android?: SimpleCapitalBridge;
   /** the texts of each language, filled by js/i18n/<code>.js */
