@@ -3,7 +3,9 @@
 // revoke_integration_token / integration_decide RPCs, with Supabase mocked at the network edge.
 // Covers: no session (local mode untouched), listing with scopes/prefix/expiry, approving a pending
 // action, creating with CapitalFlow's default scopes and copying the one-time prompt (the secret is
-// never persisted), revoking with confirmation, and a load error with retry that leaves Settings whole.
+// never persisted), revoking with confirmation, a load error with retry that leaves Settings whole,
+// a forced reload queued behind a load already running (the list still ends up fresh after a write),
+// and a rejection the server refuses (ok:false is an error, never a false success).
 const { chromium, appUrl, launchOptions, outDir } = require("./harness");
 const OUT = outDir("54-ai-connections");
 let fails = 0;
@@ -16,6 +18,9 @@ const settle = page => page.waitForTimeout(250);
 const SECRET = "cfk_" + "a1b2c3d4".repeat(8); // cfk_ + 64 hex, the shape CapitalFlow mints
 const state = {
   failTokens: false,
+  tokenGets: 0, // integration_tokens reads, to prove the queued reload really re-reads
+  tokenGate: null, // when set, the next tokens read answers with its pre-write snapshot, held until released
+  decideError: "", // when set, integration_decide answers ok:false with this message
   rpc: [], // {name, body} of every RPC the page called
   tokens: [
     {
@@ -84,13 +89,23 @@ async function mockSupabase(page) {
         return json(null);
       }
       if (name === "integration_decide") {
+        if (state.decideError) return json({ ok: false, erro: state.decideError });
         state.pending = state.pending.filter(p => p.id !== body.p_pending);
         return json({ ok: true, status: body.p_approve ? "APPROVED" : "REJECTED" });
       }
       return json(null);
     }
-    if (url.pathname === "/rest/v1/integration_tokens")
-      return state.failTokens ? json({ message: "boom" }, 500) : json(state.tokens);
+    if (url.pathname === "/rest/v1/integration_tokens") {
+      state.tokenGets++;
+      if (state.failTokens) return json({ message: "boom" }, 500);
+      const snapshot = JSON.stringify(state.tokens); // captured now, so a held answer is a stale one
+      if (state.tokenGate) {
+        const gate = state.tokenGate;
+        state.tokenGate = null;
+        await gate;
+      }
+      return route.fulfill({ status: 200, contentType: "application/json", body: snapshot });
+    }
     if (url.pathname === "/rest/v1/integration_pending_actions") return json(state.pending);
     if (url.pathname === "/rest/v1/integration_audit") return json(state.audit);
     return json([]); // wallet sync collections and anything else
@@ -313,6 +328,90 @@ const goSettings = async page => {
     await page.waitForSelector(".ai-token", { timeout: 5000 });
     text = await page.textContent("#app");
     ok(text.includes("Active connections"), "retry loads the connections");
+    await ctx.close();
+  }
+
+  // ---- 4. a write during a load already running: the forced reload is queued, not dropped, and a
+  // rejection the server refuses shows its error instead of a false success
+  {
+    state.tokens = [
+      {
+        id: "tok-race",
+        name: "Corrida",
+        token_prefix: "cfk_race",
+        scopes: ["read"],
+        created_at: "2026-06-01T10:00:00Z",
+        expires_at: "2027-06-01T10:00:00Z",
+        last_used_at: null,
+        revoked_at: null,
+      },
+    ];
+    state.pending = [
+      {
+        id: "pend-2",
+        tool: "pagar_conta",
+        summary: "Pagar R$ 50,00 do cartão",
+        status: "PENDING",
+        result_message: null,
+        created_at: "2026-06-17T09:00:00Z",
+        expires_at: "2026-06-18T09:00:00Z",
+        decided_at: null,
+      },
+    ];
+    state.rpc = [];
+    state.tokenGets = 0;
+    const ctx = await browser.newContext({ viewport: { width: 393, height: 852 }, locale: "pt-BR", uiLang: "pt-BR" });
+    const page = await ctx.newPage();
+    const errors = [];
+    page.on("pageerror", e => errors.push(e.message));
+    await mockSupabase(page);
+    await page.goto(appUrl);
+    await seedLocal(page);
+    await seedSession(page);
+    await page.reload();
+    await settle(page);
+    await goSettings(page);
+    await page.waitForSelector(".ai-token", { timeout: 5000 });
+    await settle(page);
+
+    // hold the next tokens read (a refresh) with its pre-write snapshot, then revoke during it: the
+    // reload after the write must queue behind the held load and still read the fresh list
+    let release;
+    state.tokenGate = new Promise(r => (release = r));
+    const getsBefore = state.tokenGets;
+    await page.click('[data-act="ai-retry"]');
+    for (let i = 0; i < 50 && state.tokenGets === getsBefore; i++) await page.waitForTimeout(100);
+    ok(state.tokenGets === getsBefore + 1, "the refresh is in flight, holding a stale snapshot");
+    await page.click('[data-act="ai-revoke-ask"][data-v="tok-race"]');
+    await settle(page);
+    await page.click('[data-act="ai-revoke"][data-v="tok-race"]');
+    await settle(page);
+    ok(
+      state.rpc.some(r => r.name === "revoke_integration_token" && r.body.p_id === "tok-race"),
+      "the revoke went through during the held load"
+    );
+    release();
+    await page.waitForFunction(() => document.querySelectorAll(".ai-token").length === 0, null, { timeout: 5000 });
+    ok(true, "the queued reload lands: the revoked connection does not reappear");
+    ok(state.tokenGets >= getsBefore + 2, "the list was re-read after the write (" + state.tokenGets + " reads)");
+
+    // rejecting when the server answers ok:false: its message, no false "recusado", item stays
+    state.decideError = "Pedido já decidido.";
+    await page.click('[data-act="ai-decide"][data-v="pend-2:0"]');
+    await settle(page);
+    let snackText = await page.textContent("#snack");
+    ok(snackText.includes("Pedido já decidido."), "a refused rejection shows the server error: " + snackText.trim());
+    ok(!snackText.includes("Pedido recusado."), "no false success on a refused rejection");
+    let text = await page.textContent("#app");
+    ok(text.includes("Pagar R$ 50,00 do cartão"), "the undecided request stays listed");
+    state.decideError = "";
+    await page.click('[data-act="ai-decide"][data-v="pend-2:0"]');
+    await settle(page);
+    snackText = await page.textContent("#snack");
+    ok(snackText.includes("Pedido recusado."), "a real rejection still reports success");
+    text = await page.textContent("#app");
+    ok(!text.includes("Pagar R$ 50,00 do cartão"), "the rejected request leaves the section");
+    ok(!errors.length, "no page errors in the race/rejection scenario: " + errors.join("; "));
     await ctx.close();
   }
 

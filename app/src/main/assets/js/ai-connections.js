@@ -42,7 +42,19 @@ let AI_CONN = {
   busy: false,
   confirmRevoke: "",
   loadedAt: 0,
+  queued: false,
 };
+/* a forced reload asked for while a load is already running (the reload after a write) is queued, not
+   dropped: the running load may hold a pre-write snapshot, so the list is read again when it lands.
+   Whoever forced it waits on these until that fresh read is done. */
+let AI_LOAD_WAITERS = [];
+/* signing out (or switching account) abandons a queued reload: release whoever was waiting on it */
+function aiDropQueued() {
+  AI_CONN.queued = false;
+  const waiters = AI_LOAD_WAITERS;
+  AI_LOAD_WAITERS = [];
+  waiters.forEach(resolve => resolve());
+}
 /* the create form's chosen scopes while its sheet is open (the name is read from the input) */
 let AI_FORM_SCOPES = AI_DEFAULT_SCOPES.slice();
 
@@ -109,6 +121,7 @@ async function aiLoad(force) {
   if (!sess || !sess.access_token) return;
   const userId = (sess.user && sess.user.id) || "";
   if (AI_CONN.userId !== userId) {
+    aiDropQueued();
     AI_CONN = {
       userId,
       status: "idle",
@@ -119,9 +132,15 @@ async function aiLoad(force) {
       busy: false,
       confirmRevoke: "",
       loadedAt: 0,
+      queued: false,
     };
   }
-  if (AI_CONN.status === "loading" || (AI_CONN.busy && !force)) return;
+  if (AI_CONN.status === "loading") {
+    if (!force) return;
+    AI_CONN.queued = true;
+    return new Promise(resolve => AI_LOAD_WAITERS.push(resolve));
+  }
+  if (AI_CONN.busy && !force) return;
   /* coming back to Settings a little later refreshes approvals that arrived meanwhile, without a
      polling timer rebuilding the screen under the user's finger */
   if (!force && AI_CONN.status === "ready" && Date.now() - AI_CONN.loadedAt < 15000) return;
@@ -143,7 +162,7 @@ async function aiLoad(force) {
       ),
       sbRest("integration_audit", "select=id,tool,ok,message,created_at&order=created_at.desc&limit=15", token),
     ]);
-    if ((sbLoadSession()?.user?.id || "") !== userId) return; // signed out or switched mid-load
+    if ((sbLoadSession()?.user?.id || "") !== userId) throw new Error("stale"); // signed out or switched mid-load
     AI_CONN.tokens = Array.isArray(tokens) ? tokens : [];
     AI_CONN.pending = Array.isArray(pending) ? pending : [];
     AI_CONN.audit = Array.isArray(audit) ? audit : [];
@@ -151,12 +170,21 @@ async function aiLoad(force) {
     AI_CONN.status = "ready";
     AI_CONN.loadedAt = Date.now();
   } catch (e) {
-    if ((sbLoadSession()?.user?.id || "") !== userId) return;
-    AI_CONN.error = String((e && e.message) || e || "");
-    /* a failed refresh keeps the last list on screen, with the error and retry beside it */
-    AI_CONN.status = AI_CONN.loadedAt ? "ready" : "error";
+    if ((sbLoadSession()?.user?.id || "") !== userId) AI_CONN.status = AI_CONN.loadedAt ? "ready" : "idle";
+    else {
+      AI_CONN.error = String((e && e.message) || e || "");
+      /* a failed refresh keeps the last list on screen, with the error and retry beside it */
+      AI_CONN.status = AI_CONN.loadedAt ? "ready" : "error";
+    }
   }
   if (V.screen === "settings") render();
+  if (AI_CONN.queued) {
+    AI_CONN.queued = false;
+    const waiters = AI_LOAD_WAITERS;
+    AI_LOAD_WAITERS = [];
+    await aiLoad(true);
+    waiters.forEach(resolve => resolve());
+  }
 }
 
 /* one write at a time (create, revoke, approve, reject), then the list is read back from the server */
@@ -292,6 +320,7 @@ function aiSettingsHtml() {
     AI_CONN.pending = [];
     AI_CONN.audit = [];
     AI_CONN.loadedAt = 0;
+    aiDropQueued();
     return (
       '<div class="card"><p class="muted small" style="margin:0 0 12px">' +
       TH("ai.needConnect") +
@@ -558,7 +587,7 @@ async function aiDecideAct(v) {
     async () => {
       const sess = await sbEnsureSession();
       const result = await sbRpc("integration_decide", { p_pending: id, p_approve: approve }, sess.access_token);
-      if (approve && result && result.ok === false) throw new Error(result.erro || T("ai.decideError"));
+      if (result && result.ok === false) throw new Error(result.erro || T("ai.decideError"));
     },
     T(approve ? "ai.approved" : "ai.rejected")
   );
