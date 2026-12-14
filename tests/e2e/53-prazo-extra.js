@@ -234,11 +234,15 @@ const ok = (c, m) => {
   await settle();
   const rpcCalls = [];
   let rpcMissing = true;
+  /* profile id ≠ auth uid ("u1" na sessão): p_operator_id da condição tem de ser o profile id */
+  const PROFILE_ID = "profile-00000000-0000-4000-8000-000000000001";
   await page.route("**hzchchbxkhryextaymkn.supabase.co/**", async route => {
     const req = route.request();
     const url = req.url();
     if (url.includes("/rest/v1/rpc/")) {
       rpcCalls.push({ url, body: JSON.parse(req.postData() || "{}") });
+      if (url.includes("current_profile_id_safe"))
+        return route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(PROFILE_ID) });
       if (rpcMissing)
         return route.fulfill({
           status: 404,
@@ -456,6 +460,7 @@ const ok = (c, m) => {
       fullCall.body.p_amount_paid === 800 &&
       fullCall.body.p_installment_id === "inst-1" &&
       fullCall.body.p_profile_id === "owner-1" &&
+      fullCall.body.p_operator_id === PROFILE_ID &&
       fullCall.body.p_source_id === "src-1" &&
       fullCall.body.p_caixa_livre_id === "cx-1" &&
       !!fullCall.body.p_idempotency_key,
@@ -473,8 +478,44 @@ const ok = (c, m) => {
   await page.waitForTimeout(600);
   const partialCall = rpcCalls.filter(c => c.url.includes("process_installment_payment_offer_partial")).pop();
   ok(
-    partialCall && partialCall.body.p_amount_paid === 300 && partialCall.body.p_profile_id === "owner-1",
-    "parcial roteia para a RPC parcial da condição: " + JSON.stringify(partialCall && partialCall.body)
+    partialCall &&
+      partialCall.body.p_amount_paid === 300 &&
+      partialCall.body.p_profile_id === "owner-1" &&
+      partialCall.body.p_operator_id === PROFILE_ID,
+    "parcial roteia para a RPC parcial da condição (operador = profile id, não auth uid): " +
+      JSON.stringify(partialCall && partialCall.body)
+  );
+
+  // limiar de parcial do CapitalFlow (0,05): 5 centavos abaixo do restante é integral (a RPC
+  // parcial rejeitaria >= restante − 0,05); 6 centavos abaixo é parcial
+  const recvFrozen = async amount => {
+    await seed([frozenLoan()], [draw("a1", "cf-loan-aaa")]);
+    await page.reload();
+    await settle();
+    await armRecv([parcela(offerActive)]);
+    await page.evaluate(() => sbOpenReceiveSheet("cf-loan-aaa"));
+    await settle();
+    await page.fill("#rc-amt", amount);
+    await page.click("#rc-go");
+    await page.waitForTimeout(600);
+  };
+  const partialsBefore = rpcCalls.filter(c => c.url.includes("process_installment_payment_offer_partial")).length;
+  await recvFrozen("799.95");
+  const edgeFull = rpcCalls
+    .filter(c => c.url.includes("process_installment_payment_offer") && !c.url.includes("partial"))
+    .pop();
+  ok(
+    edgeFull &&
+      edgeFull.body.p_amount_paid === 799.95 &&
+      edgeFull.body.p_operator_id === PROFILE_ID &&
+      rpcCalls.filter(c => c.url.includes("process_installment_payment_offer_partial")).length === partialsBefore,
+    "restante − 0,05 roteia integral, sem RPC parcial: " + JSON.stringify(edgeFull && edgeFull.body)
+  );
+  await recvFrozen("799.94");
+  const edgePartial = rpcCalls.filter(c => c.url.includes("process_installment_payment_offer_partial")).pop();
+  ok(
+    edgePartial && edgePartial.body.p_amount_paid === 799.94 && edgePartial.body.p_operator_id === PROFILE_ID,
+    "restante − 0,06 roteia parcial: " + JSON.stringify(edgePartial && edgePartial.body)
   );
 
   // congelado vigente sem condição ativa no cache: bloqueia, não fura pelo fluxo normal

@@ -16,8 +16,8 @@ SimpleCapital is an independent evolution of the original open-source work by [I
   nada congela — juros, multa e mora continuam correndo, só para de alertar/cobrar até a data. Recebimento
   sob congelamento é limitado ao restante da condição (`payment_offer_*`) e roteado para as RPCs da
   condição (integral/parcial), como no CapitalFlow; vigência pela data de America/Manaus. Sync com
-  fallback pré-migration: sem as colunas em produção, sincroniza como antes. A migration aditiva será
-  aplicada pela coordenação após revisão independente e testes; o merge segue decisão do Sócrates.
+  fallback pré-migration como defesa: sem as colunas, sincroniza como antes. A migration aditiva já foi
+  aplicada em produção pela coordenação (14/12/2026); o merge segue decisão do Sócrates.
 - SimpleCapital can now connect to the shared CapitalFlow account with sign-in or account creation.
 - Local mode remains available without an account; the notebook continues saving on the device.
 

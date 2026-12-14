@@ -1821,7 +1821,9 @@ async function sbSubmitReceive() {
     snack("Valor superior ao saldo da parcela ou parcela indisponível. Sincronize e confira.");
     return;
   }
-  const isPartialOffer = !!offer && paid < offer.amt - 0.005;
+  /* limiar do CapitalFlow: até 5 centavos abaixo do restante é integral — a RPC parcial rejeita
+     valor >= restante − 0,05, então rotear 1–5 centavos para ela só produziria erro */
+  const isPartialOffer = !!offer && rnd(offer.amt - paid) > 0.05;
   if (isPartialOffer && offer.type !== "SETTLEMENT") {
     snack("Renovação por juros exige o valor completo da condição.");
     return;
@@ -1888,7 +1890,9 @@ async function sbSubmitReceive() {
           p_loan_id: r.cfLoanId,
           p_installment_id: instId,
           p_profile_id: ownerId,
-          p_operator_id: opId,
+          /* operador é o profile id (pid), como no CapitalFlow: o histórico da condição tem FK
+             para perfis; o auth uid (opId) quebra quando perfis.id ≠ auth.uid */
+          p_operator_id: pid,
           p_amount_paid: paid,
           p_payment_date: payDate,
           p_source_id: sourceId,

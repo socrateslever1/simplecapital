@@ -102,8 +102,8 @@ paralelo. Empréstimo puramente local fica **fora de escopo** (sem fingir que é
   `cancel_contract_extra_term_v1 {p_loan_id, p_reason, p_request_id}`; `p_request_id` idempotente (retry sem
   mudar reusa; mudou após tentativa, gera novo). Após sucesso, ressincroniza. RPC ausente (PGRST202) →
   erro claro "ainda não está disponível… Nada foi salvo".
-- **Pendência:** a migration aditiva (lado CapitalFlow) será **aplicada em produção pela coordenação após
-  revisão independente e testes**, sem esperar o merge; até lá vale o fallback. **Merge desta PR segue
+- **Migration:** a migration aditiva (lado CapitalFlow) já foi **aplicada em produção pela coordenação**
+  (14/12/2026), sem esperar o merge; o fallback pré-migration fica só como defesa. **Merge desta PR segue
   decisão do Sócrates.**
 - **Recebimento congelado (revisão independente, P1-2):** o congelamento vive como condição
   `SETTLEMENT` por parcela (`parcelas.payment_offer_*`); o sync guarda `oSt/oType/oUntil/oAmt` no cache de
@@ -111,8 +111,11 @@ paralelo. Empréstimo puramente local fica **fora de escopo** (sem fingir que é
   parcela com condição vigente sugere/limita ao restante e roteia integral →
   `process_installment_payment_offer`, parcial → `process_installment_payment_offer_partial` (renovação →
   `process_interest_renewal_payment_offer`), espelhando `payments.service.ts` do CapitalFlow (destino antes,
-  mesma chave; `p_profile_id` do dono, `p_source_id` da fonte do contrato, Caixa Livre resolvido em
-  `fontes`). Nunca `process_payment_atomic_v2` com alocação do cliente sob condição vigente — o
+  mesma chave; `p_profile_id` do dono, `p_operator_id` = profile id de quem opera — histórico da condição
+  tem FK para `perfis`, auth uid quebra quando `perfis.id ≠ auth.uid` —, `p_source_id` da fonte do
+  contrato, Caixa Livre resolvido em `fontes`). Limiar de parcial igual ao CapitalFlow: até R$ 0,05 abaixo
+  do restante é integral (a RPC parcial rejeita `>= restante − 0,05`); abaixo disso, parcial. Nunca
+  `process_payment_atomic_v2` com alocação do cliente sob condição vigente — o
   `late_fee_accrued` segue crescendo no banco e furaria o congelado. Congelado vigente sem condição ativa
   no cache bloqueia com erro claro. Expirada a condição, volta o fluxo normal. Após sucesso, ressincroniza
   (USED/restante/prazo limpo vêm do banco).
