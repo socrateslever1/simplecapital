@@ -372,7 +372,9 @@
       "overdue": "Terlambat",
       "cleared": "Lunas",
       "writtenOff": "Diikhlaskan",
-      "forgiven": "Dibebaskan"
+      "forgiven": "Dibebaskan",
+      "critical": "Kritis",
+      "renegotiated": "Dinegosiasi ulang"
     },
     "someone": "Seseorang",
     "blockPaid": "{{who}}: sudah dibayar {{amount}}",
@@ -493,7 +495,9 @@
       "paidAll": "Sudah dibayar semua",
       "writeOff": "Ikhlaskan saja",
       "forgive": "Tandai dibebaskan"
-    }
+    },
+    "receive": "Terima",
+    "daysLate_other": "terlambat {{count}} hari"
   },
   "entry": {
     "gone": "Transaksi itu sudah dihapus",
@@ -544,7 +548,9 @@
     "checkYesterday": "Kemarin kamu mengeluarkan {{amount}}.",
     "fix": "Koreksi",
     "allMatch": "Semua cocok",
-    "checked": "Saldo sudah dikonfirmasi"
+    "checked": "Saldo sudah dikonfirmasi",
+    "cardsTab": "Kartu",
+    "plannedTab": "Terencana"
   },
   "fix": {
     "title": "Koreksi saldo",
@@ -615,7 +621,8 @@
     "support": "Traktir saya kopi",
     "version": "Versi {{version}}",
     "by": "Oleh {{name}}",
-    "language": "Bahasa"
+    "language": "Bahasa",
+    "tagline": "Keuangan cepat dan sederhana"
   },
   "privacy": {
     "title": "Privasi",
@@ -757,7 +764,16 @@
     "owedHint": "Uang yang kamu pinjamkan tampil di sini sampai kembali.",
     "lendBtn": "Pinjamkan uang",
     "other": "Aset lain",
-    "otherHint": "Barang milikmu yang bukan akun, seperti emas atau laptop."
+    "otherHint": "Barang milikmu yang bukan akun, seperti emas atau laptop.",
+    "noLoansFilter": "Tidak ada pinjaman untuk filter ini.",
+    "client": "Klien",
+    "due7Stat": "Jatuh tempo 7 hari ({{count}})",
+    "activeStat": "Aktif",
+    "searchClient": "Cari klien...",
+    "days7": "7 hari",
+    "partial": "Sebagian",
+    "byClient": "Per klien",
+    "planning": "Perencanaan"
   },
   "loans": {
     "dropActive": "Lepas di sini untuk mengaktifkannya lagi",
@@ -770,7 +786,19 @@
     "loans": "Pinjaman",
     "loansHint": "Uang yang kamu pinjam tampil di sini sampai lunas.",
     "borrowBtn": "Pinjam uang",
-    "cards": "Kartu kredit"
+    "cards": "Kartu kredit",
+    "noCardsSynced": "Tidak ada kartu tersinkron.",
+    "bills": "Tagihan",
+    "credit": "Kredit",
+    "committed": "Terpakai",
+    "creditAvailable": "Kredit tersedia",
+    "limit": "Limit",
+    "totalCommitted": "Total terpakai (sekarang + mendatang)",
+    "openBills": "Tagihan terbuka (bulan ini)",
+    "limitUsed": "Limit {{limit}} · Terpakai {{pct}}%",
+    "currentFuture": "Sekarang {{current}} · Mendatang {{future}}",
+    "currentBillAvail": "Tagihan saat ini · Tersedia {{available}}",
+    "currentBill": "Tagihan saat ini"
   },
   "tx": {
     "lentTo": "Dipinjamkan ke {{who}}",
@@ -1011,7 +1039,30 @@
     "readError": "Tidak dapat membaca {{table}}.",
     "rpcError": "Operasi tidak dapat diselesaikan.",
     "syncError": "Tidak dapat menyinkronkan dengan CapitalFlow.",
-    "receiptError": "Penerimaan tidak dapat dicatat."
+    "receiptError": "Penerimaan tidak dapat dicatat.",
+    "connected": "Terhubung:",
+    "accountFallback": "Akun CapitalFlow",
+    "lastSync": "Sinkronisasi terakhir: {{when}}",
+    "autoSync": "Sinkronisasi otomatis aktif untuk akun, kartu, klien, dan pinjaman.",
+    "disconnect": "Putuskan",
+    "connectHint": "Hubungkan ke CapitalFlow di Supabase untuk mengimpor akun, kartu, klien, dan pinjaman.",
+    "authSignupHint": "Buat akun untuk menggunakan data CapitalFlow yang sama di semua perangkat.",
+    "authLoginHint": "Masuk untuk menyinkronkan akun, kartu, klien, dan pinjaman dengan CapitalFlow.",
+    "email": "Email",
+    "emailPlaceholder": "anda@contoh.com",
+    "password": "Kata sandi",
+    "wait": "Mohon tunggu...",
+    "signInSync": "Masuk dan sinkronkan",
+    "haveAccount": "Saya punya akun · Masuk",
+    "noAccount": "Belum punya akun · Buat akun",
+    "donateTitle": "Dukung SimpleCapital",
+    "donateHint": "Pilih jumlah untuk mendukung pengembangan SimpleCapital. Bayar dengan Pix atau kartu di checkout aman InfinitePay — tidak perlu akun InfinitePay.",
+    "custom": "Kustom",
+    "otherAmount": "Jumlah lain (R$)",
+    "donateVia": "Donasi via InfinitePay",
+    "payInfinite": "Bayar dengan InfinitePay",
+    "generatingLink": "Membuat tautan InfinitePay...",
+    "clientsCached_other": "{{count}} klien tersimpan"
   },
   "ai": {
     "title": "Koneksi AI",

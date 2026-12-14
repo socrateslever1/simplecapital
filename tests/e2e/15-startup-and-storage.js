@@ -253,7 +253,7 @@ const daysFromNow = n => {
 
   await act("home");
   await settle();
-  await act("tab", "assets");
+  await act("tab", "liabs"); // other assets (asset-edit) moved to liabs in the redesign
   await settle();
   await act("asset-edit", "g");
   await settle();

@@ -83,7 +83,7 @@ const ok = (c, m) => {
       sel + ": subtle state layer only while pressed " + JSON.stringify(r)
     );
   }
-  await tap('[data-act="tab"][data-v="assets"]');
+  await tap('[data-act="tab"][data-v="liabs"]'); // account rows moved to liabs in the redesign
   ok(
     await page.evaluate(() => getComputedStyle(document.getElementById("app")).animationName === "none"),
     "no page animation on tab switch"
@@ -148,8 +148,8 @@ const ok = (c, m) => {
   }
   await tap('[data-act="go-today"]');
 
-  // ---- 3. custom account type
-  await tap('[data-act="tab"][data-v="assets"]');
+  // ---- 3. custom account type (acc-form is on liabs now)
+  await tap('[data-act="tab"][data-v="liabs"]');
   await tap('[data-act="acc-form"]');
   ok(await page.isVisible("#sheet .chip.addnew"), 'Type chips end with "+ Add new"');
   await tap('#sheet [data-act="type-new"]');
@@ -202,8 +202,13 @@ const ok = (c, m) => {
     !S.types.some(x => x.id === tmp.id) && !(await page.$(`#sheet .chip[data-v="${tmp.id}"]`)) && dialogs === 0,
     "an unused type is removed after confirming (no browser dialog)"
   );
-  await tap('#sheet [data-act="close"]'); // type chips changed in the form: closing asks to discard
-  await tap('#pop [data-act="ask-ok"]');
+  /* the Temp type was added and removed again: the form is back to its opening snapshot, so anti-fechar
+     treats it as clean and closes straight away, with no Discard dialog */
+  await tap('#sheet [data-act="close"]');
+  ok(
+    !(await page.$("#sheet .p")) && !(await page.$('#pop [data-act="ask-ok"]')),
+    "add+remove a type is net-zero: the form closes clean, no Discard dialog"
+  );
 
   // ---- 4. custom hex colour
   await tap('[data-act="go"][data-v="settings"]');
@@ -235,7 +240,7 @@ const ok = (c, m) => {
   await tap('#sheet [data-act="close"]');
   // account form uses it too
   await tap('[data-act="home"]');
-  await tap('[data-act="tab"][data-v="assets"]');
+  await tap('[data-act="tab"][data-v="liabs"]'); // acc-form moved to liabs
   await tap('[data-act="acc-form"]');
   ok(!!(await page.$('#sheet .dot[data-v="#1122aa"]')), "account colour picker offers it too");
   await tap('#sheet [data-act="close"]');

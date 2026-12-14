@@ -1325,13 +1325,13 @@ html[dir="rtl"] .strip.fade {
   gap: 6px;
 }
 .transfer-sheet .chip {
-  min-height: 40px;
+  min-height: 48px;
   padding-left: 12px;
   padding-right: 12px;
   font-size: 0.85rem;
 }
 .transfer-sheet .trswap {
-  margin-top: 0.25rem;
+  margin-top: 0;
   margin-bottom: -0.5rem;
 }
 .transfer-sheet .field {
@@ -1362,7 +1362,7 @@ html[dir="rtl"] .strip.fade {
   margin-top: 2px !important;
 }
 .entry-sheet .catgrid .cat {
-  gap: 2px;
+  gap: 9px;
   padding-top: 2px;
   padding-bottom: 2px;
 }
@@ -1377,7 +1377,7 @@ html[dir="rtl"] .strip.fade {
   gap: 4px;
 }
 .entry-sheet .chip {
-  min-height: 36px;
+  min-height: 48px;
   padding-left: 8px;
   padding-right: 8px;
   font-size: 0.8rem;
@@ -1389,14 +1389,20 @@ html[dir="rtl"] .strip.fade {
 .entry-sheet .amtwrap {
   margin-top: 4px;
 }
+/* at the largest text size the figure (2.4rem, or 12vw on a narrow phone) outgrows a fixed 54px box and its
+   top and bottom are clipped: the box grows with the figure (1.35em of it, its ascent and descent), never
+   below the 54px the sheet is laid out around */
 .entry-sheet .amtwrap input {
-  height: 54px;
+  height: max(54px, 1.35em);
+}
+.entry-sheet .caretmirror {
+  line-height: max(54px, 1.35em);
 }
 .entry-sheet .notedate {
   margin-top: 6px;
 }
 .entry-sheet .btn {
-  min-height: 44px;
+  min-height: 48px;
 }
 .entry-sheet .field {
   margin-top: 6px;
@@ -3026,7 +3032,7 @@ body.hasnav .snack {
   margin: 10px 0 -4px;
 }
 .todaychip {
-  height: 32px;
+  min-height: 48px;
   padding: 0 12px 0 8px;
   border-radius: 16px;
   display: inline-flex;
@@ -3424,6 +3430,7 @@ input[data-fill] {
   opacity: 0.25;
 }
 .tx.placeholder,
+.loanrow.placeholder,
 .acc.placeholder {
   opacity: 0.3;
 }
@@ -3568,6 +3575,7 @@ input[data-fill] {
 .pop.scrim {
   background: rgba(0, 0, 0, 0.32);
   display: grid;
+  grid-template-rows: minmax(0, 1fr);
   place-items: center;
   padding: 16px;
 }
@@ -3582,7 +3590,7 @@ html.lock {
   padding: 16px;
   width: 100%;
   max-width: 360px;
-  max-height: 100%; /* a short window (split screen, landscape tablet): the dialog scrolls inside */
+  max-height: calc(100dvh - 32px); /* a short window: the dialog scrolls inside, never past the scrim */
   overflow-y: auto;
   animation: fade 0.18s ease-out;
 }
@@ -3631,6 +3639,7 @@ html.lock {
 /* the cell spans its column (so a range band joins up) and is 48px tall to tap; the circle (--dd) is an ::after, and the
    band is as tall as the circle */
 .dd {
+  touch-action: pan-y; /* a vertical swipe scrolls the calendar dialog; range drag is pointer-based */
   --dd: min(40px, var(--row, 48px));
   height: var(--row, 48px); /* less on a short window: fitCal() */
   display: flex;
@@ -3810,13 +3819,6 @@ html.lock {
   body:not(.rail) .appbar {
     height: 52px;
   }
-  body:not(.rail) .strip {
-    padding: 2px 0 6px;
-  }
-  body:not(.rail) .ring {
-    max-width: min(100%, calc(100dvh - 385px));
-    margin: 0 auto;
-  }
   body:not(.rail) .balbar {
     margin-top: 8px;
     padding: 10px 14px;
@@ -3850,122 +3852,144 @@ html.lock {
 body.rail.hasnav {
   padding-left: 80px;
 }
-/* Desktop / wide screens: fixed top navigation bar, non-scrolling viewport, and internal scroll per tall pane */
-body.rail:not(.land) {
-  height: 100dvh;
-  overflow: hidden;
-  padding-left: 0;
-}
-body.rail.hasnav:not(.land) {
-  padding-left: 0;
-  padding-top: 56px;
-}
-body.rail.hasnav:not(.land) main {
-  padding-bottom: 12px;
-}
 body.rail.hasnav .snack {
   bottom: calc(16px + env(safe-area-inset-bottom, 0px));
 }
-body.rail:not(.land) .nav {
-  top: 0;
-  left: 0;
-  right: 0;
-  bottom: auto;
-  width: auto;
-  height: 56px;
-  padding: 0 24px;
-  border-top: none;
-  border-bottom: 1px solid var(--outline-variant);
-  z-index: 5;
+/* 600-839px: the rail stays on the left and the window scrolls (sticky blocks pin to the window);
+   only desktop (>= 840px) locks the viewport and scrolls inside main/panes */
+@media (min-width: 600px) and (max-width: 839px) {
+  body.rail:not(.land) .nav {
+    top: 0;
+    bottom: 0;
+    right: auto;
+    width: 80px;
+    padding: 12px 0;
+    border-right: 1px solid var(--outline-variant);
+  }
+  body.rail:not(.land) .nav .in {
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: 12px;
+  }
 }
-body.rail:not(.land) .nav .in {
-  height: 100%;
-  max-width: 1120px;
-  margin: 0 auto;
-  display: flex;
-  flex-direction: row;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
+@media (min-width: 840px) {
+  /* Desktop / wide screens: fixed top navigation bar, non-scrolling viewport, and internal scroll per tall pane */
+  body.rail:not(.land) {
+    height: 100dvh;
+    overflow: hidden;
+    padding-left: 0;
+  }
+  body.rail.hasnav:not(.land) {
+    padding-left: 0;
+    padding-top: 56px;
+  }
+  body.rail.hasnav:not(.land) main {
+    padding-bottom: 12px;
+  }
+  body.rail:not(.land) .nav {
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: auto;
+    width: auto;
+    height: 56px;
+    padding: 0 24px;
+    border-top: none;
+    border-bottom: 1px solid var(--outline-variant);
+    z-index: 5;
+  }
+  body.rail:not(.land) .nav .in {
+    height: 100%;
+    max-width: 1120px;
+    margin: 0 auto;
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+  }
+  body.rail:not(.land) .nav button {
+    height: 40px;
+    width: auto;
+    flex-direction: row;
+    gap: 8px;
+    padding: 0 18px;
+    border-radius: 999px;
+    font-size: 0.9rem;
+  }
+  body.rail:not(.land) .nav .ind {
+    width: auto;
+    height: auto;
+    border-radius: 0;
+    background: transparent;
+  }
+  body.rail:not(.land) .nav button[aria-current="page"] {
+    background: var(--secondary-container);
+    color: var(--on-secondary-container);
+  }
+  body.rail:not(.land) .nav button[aria-current="page"] .ind {
+    background: transparent;
+  }
+  body.rail:not(.land) main {
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    overflow-y: auto;
+    overflow-x: hidden;
+    scrollbar-width: thin;
+  }
+  body.wide:not(.land) main {
+    max-width: 1120px;
+  }
+  body.rail:not(.land) main > * {
+    flex-shrink: 0;
+  }
+  body.rail:not(.land) main > .appbar,
+  body.rail:not(.land) main > .hpin {
+    flex: 0 0 auto;
+  }
+  body.rail:not(.land) .panes {
+    flex: 1 1 0;
+    min-height: 0;
+    height: 100%;
+    align-items: stretch;
+    overflow: hidden;
+  }
+  body.rail:not(.land) .panes > .pane {
+    min-height: 0;
+    height: 100%;
+    overflow-y: auto;
+    overflow-x: hidden;
+    padding-right: 6px;
+    padding-bottom: 16px;
+    scrollbar-width: thin;
+  }
+  body.rail:not(.land) main > .appbar {
+    height: 52px;
+  }
+  body.wide:not(.land) .panes .ring {
+    max-width: min(100%, calc(100dvh - 335px));
+    margin: 0 auto;
+  }
+  body.rail:not(.land) .balbar {
+    margin-top: 8px;
+    padding: 10px 14px;
+  }
+  body.rail:not(.land) .fabs {
+    margin-top: 10px;
+  }
+  body.rail:not(.land) .fab {
+    width: 68px;
+    height: 60px;
+    border-radius: 22px;
+  }
+  body.rail:not(.land) .loanbtns {
+    margin-top: 10px;
+  }
 }
-body.rail:not(.land) .nav button {
-  height: 40px;
-  width: auto;
-  flex-direction: row;
-  gap: 8px;
-  padding: 0 18px;
-  border-radius: 999px;
-  font-size: 0.9rem;
-}
-body.rail:not(.land) .nav .ind {
-  width: auto;
-  height: auto;
-  border-radius: 0;
-  background: transparent;
-}
-body.rail:not(.land) .nav button[aria-current="page"] {
-  background: var(--secondary-container);
-  color: var(--on-secondary-container);
-}
-body.rail:not(.land) .nav button[aria-current="page"] .ind {
-  background: transparent;
-}
-body.rail:not(.land) main {
-  height: 100%;
-  display: flex;
-  flex-direction: column;
-  overflow-y: auto;
-  overflow-x: hidden;
-  scrollbar-width: thin;
-}
-body.wide:not(.land) main {
-  max-width: 1120px;
-}
-body.rail:not(.land) main > * {
-  flex-shrink: 0;
-}
-body.rail:not(.land) main > .appbar,
-body.rail:not(.land) main > .hpin {
-  flex: 0 0 auto;
-}
-body.rail:not(.land) .panes {
-  flex: 1 1 0;
-  min-height: 0;
-  height: 100%;
-  align-items: stretch;
-  overflow: hidden;
-}
-body.rail:not(.land) .panes > .pane {
-  min-height: 0;
-  height: 100%;
-  overflow-y: auto;
-  overflow-x: hidden;
-  padding-right: 6px;
-  padding-bottom: 16px;
-  scrollbar-width: thin;
-}
-body.rail:not(.land) main > .appbar {
-  height: 52px;
-}
-body.wide:not(.land) .panes .ring {
-  max-width: min(100%, calc(100dvh - 335px));
-  margin: 0 auto;
-}
-body.rail:not(.land) .balbar {
-  margin-top: 8px;
-  padding: 10px 14px;
-}
-body.rail:not(.land) .fabs {
-  margin-top: 10px;
-}
-body.rail:not(.land) .fab {
-  width: 68px;
-  height: 60px;
-  border-radius: 22px;
-}
-body.rail:not(.land) .loanbtns {
-  margin-top: 10px;
-}
+
 .sidetabs {
   position: sticky;
   top: 0;
@@ -3995,7 +4019,7 @@ body.rail:not(.land) .loanbtns {
   align-items: center;
   justify-content: center;
   gap: 6px;
-  height: 34px;
+  min-height: 48px;
   padding: 0 12px;
   border: none;
   border-radius: 12px;
@@ -4152,21 +4176,24 @@ body.rail:not(.land) .loanbtns {
 }
 .loanrow {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   border-bottom: 1px solid var(--outline-variant);
 }
 .loanrow:last-child {
   border-bottom: none;
 }
+/* the row keeps a readable width beside Receber; in a narrow pane (a sideways phone's half, where the window is
+   wide but the list is not) Receber drops below it instead of squeezing the figure smaller (fitFigures) */
 .loanrow > .tx {
-  flex: 1 1 auto;
+  flex: 1 1 220px;
   min-width: 0;
   border-bottom: none;
 }
 .recvbtn {
   flex: 0 0 auto;
-  margin-right: 12px;
-  height: 32px;
+  margin: 0 12px 10px auto; /* at the right, beside the row or dropped below it */
+  min-height: 48px;
   padding: 0 12px;
   border: none;
   border-radius: 999px;
@@ -4179,6 +4206,19 @@ body.rail:not(.land) .loanbtns {
 }
 .recvbtn:hover {
   filter: brightness(1.08);
+}
+/* narrow phones (320px): the status pill keeps its whole words — the row takes the full width and
+   Receber drops below it, at the right, instead of squeezing the pill into an ellipsis */
+@media (max-width: 400px) {
+  .loanrow {
+    flex-wrap: wrap;
+  }
+  .loanrow > .tx {
+    flex: 1 1 100%;
+  }
+  .loanrow .st {
+    white-space: nowrap;
+  }
 }
 /* two panes (only rendered when wanted: 840px+, or a phone held sideways) */
 body.wide main {
@@ -4260,7 +4300,9 @@ body.land .calc {
   max-width: none;
   margin: 0;
   border-radius: 20px 0 0 20px;
-  grid-template-rows: auto repeat(4, minmax(0, 1fr));
+  /* the bar and the keypad's five rows of keys (the last is = and +): every row shares the height, so the
+     last row's keys are as tall as the rest instead of shrinking to their text */
+  grid-template-rows: auto repeat(5, minmax(0, 1fr));
   padding: calc(6px + env(safe-area-inset-top, 0px)) calc(10px + env(safe-area-inset-right, 0px))
     calc(8px + env(safe-area-inset-bottom, 0px)) 10px;
   box-shadow: -4px 0 16px rgba(0, 0, 0, 0.22);

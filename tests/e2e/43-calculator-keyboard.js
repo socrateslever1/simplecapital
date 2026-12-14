@@ -233,12 +233,21 @@ const ok = (c, m) => {
   await click('#sheet [data-act="addon-remove"][data-v="xcharge"]');
   b = await look("f-amt");
   ok(b.name === null && b.text === "= 1,250", "the card closed: today's bar again " + JSON.stringify(b));
-  await page.evaluate(() => goBack());
+  await page.evaluate(() => goBack()); // closes the keypad first
   await page.evaluate(() => goBack());
   await settle();
-  ok(!(await page.evaluate(() => !!$("#sheet").innerHTML)), "then Back closes the form");
-  await page.evaluate(() => closeSheet());
+  /* the form is dirty (amount typed): the second Back asks before discarding, sheet stays open behind the dialog */
+  const discard = await page.evaluate(() => ({
+    dlg: ($("#pop .dlg-t") || {}).textContent,
+    sheet: !!$("#sheet").innerHTML,
+  }));
+  ok(
+    discard.dlg === "Discard changes?" && discard.sheet,
+    "then Back on the dirty form asks Discard changes?, sheet still open " + JSON.stringify(discard)
+  );
+  await click('#pop [data-act="ask-ok"]');
   await settle();
+  ok(!(await page.evaluate(() => !!$("#sheet").innerHTML)), "confirming Discard closes the form");
 
   await page.evaluate(() => loanOpen("L"));
   await settle();

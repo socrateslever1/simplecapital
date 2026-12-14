@@ -110,6 +110,24 @@ const ok = (c, m) => {
     await page.click(`#dp [data-act="dp-day"][data-v="${v}"]`);
   }
   const center = () => page.evaluate(() => document.querySelector(".dcenter").textContent);
+  /* the redesign put several .sumcard on one tab (Accounts + You owe on liabs, Owed to you on assets):
+     read a card by its title, never by position */
+  const cardByTitle = title =>
+    page.evaluate(t => {
+      const card = [...document.querySelectorAll(".sumcard")].find(
+        c => c.querySelector(".t")?.textContent.trim() === t
+      );
+      return card ? card.textContent.replace(/\s+/g, " ").trim() : "";
+    }, title);
+  /* net worth now lives only as the .muted line inside the Accounts card on the liabs tab */
+  const netWorthLine = () =>
+    page.evaluate(() => {
+      const card = [...document.querySelectorAll(".sumcard")].find(
+        c => c.querySelector(".t")?.textContent.trim() === "Accounts"
+      );
+      const line = card && card.querySelector(".muted");
+      return line ? line.textContent.replace(/\s+/g, " ").trim() : "";
+    });
 
   ok((await page.evaluate(() => window.__asked)) === 0, "the page asks nothing on start (the shell's own prompts do)");
   ok(
@@ -167,8 +185,8 @@ const ok = (c, m) => {
   // ---- liabilities tab
   await act("tab", "liabs");
   ok(
-    (await page.textContent(".sumcard")).includes("5,500"),
-    "You owe = loan 5000 + card 500: " + (await page.textContent(".sumcard"))
+    (await cardByTitle("You owe")).includes("5,500"),
+    "You owe = loan 5000 + card 500: " + (await cardByTitle("You owe"))
   );
   ok((await page.textContent(`[data-act="loan-open"][data-v="${L1.id}"]`)).includes("Active"), "loan is Active");
   const sub1 = await page.$eval(`[data-act="loan-open"][data-v="${L1.id}"] .s`, e => ({
@@ -227,11 +245,16 @@ const ok = (c, m) => {
   );
   rem = await page.evaluate(() => window.__rem);
   ok(rem.dues.length === 0, "cleared loan has no reminder");
-  ok(!(await page.textContent(".sumcard")).includes("5,500"), "You owe dropped");
+  ok(!(await cardByTitle("You owe")).includes("5,500"), "You owe dropped");
 
   // ---- lend 1000 from Wallet, payback yesterday → overdue
+  /* net worth is read on liabs (Accounts card's .muted line); Owed to you is the assets card */
+  await act("tab", "liabs");
+  const nw0 = await netWorthLine();
+  ok(nw0.startsWith("Net worth:"), "net worth line on liabs Accounts card: " + nw0);
   await act("tab", "assets");
-  const nw0 = await page.textContent(".sumcard");
+  const owed0 = await cardByTitle("Owed to you");
+  ok(/\b0(\.00)?\b/.test(owed0) && !owed0.includes("1,000"), "Owed to you starts at 0: " + owed0);
   await act("loan-new", "lend");
   await settle();
   await page.fill("#f-person", "Karim");
@@ -267,7 +290,11 @@ const ok = (c, m) => {
     sub2.dot && sub2.text.startsWith("Wallet") && !sub2.text.includes("From"),
     "lending row names Wallet after its dot: " + sub2.text
   );
-  ok((await page.textContent(".sumcard")) === nw0, "net worth unchanged by lending: " + nw0);
+  const owed1 = await cardByTitle("Owed to you");
+  ok(owed1.includes("1,000"), "Owed to you 0 → 1,000 after lending: " + owed1);
+  await act("tab", "liabs");
+  ok((await netWorthLine()) === nw0, "net worth unchanged by lending: " + nw0);
+  await act("tab", "assets");
   await page.screenshot({ path: OUT + "/assets.png", fullPage: true });
   // native "+1 day" queued while app was closed
   await page.evaluate(id => sessionStorage.setItem("q", JSON.stringify([{ type: "extend", id, days: 1 }])), L2.id);
@@ -332,10 +359,10 @@ const ok = (c, m) => {
     "history delete of the loan entry removes the whole loan"
   );
 
-  // ---- other assets
-  await act("tab", "assets").catch(async () => {
+  // ---- other assets (the redesign moved them from assets/Capital to liabs/Contas)
+  await act("tab", "liabs").catch(async () => {
     await act("home");
-    await act("tab", "assets");
+    await act("tab", "liabs");
   });
   await act("asset-edit");
   await page.fill("#f-aname", "Gold");

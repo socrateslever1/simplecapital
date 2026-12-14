@@ -521,10 +521,12 @@ function loadState() {
     const n = readNotebook(t);
     if (n) {
       S = n;
-      if (localStorage.getItem(LEGACY_LS) === t) {
-        localStorage.setItem(LS, t);
-        localStorage.removeItem(LEGACY_LS);
-      }
+      try {
+        if (localStorage.getItem(LEGACY_LS) === t) {
+          localStorage.setItem(LS, t);
+          localStorage.removeItem(LEGACY_LS);
+        }
+      } catch (e) {} // storage blocked: the notebook still loads; migration retries next start
       texts.slice(0, texts.indexOf(t)).forEach(keepAside); // a newer copy that couldn't be read: offered in Settings
       return;
     }

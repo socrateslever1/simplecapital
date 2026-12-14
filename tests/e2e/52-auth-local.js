@@ -25,7 +25,18 @@ const ok = (c, m) => {
     await page.evaluate(() => localStorage.getItem("sc_use_local") === "1"),
     "local mode is remembered on this device"
   );
-  ok((await page.locator("#sheet #f-name").count()) === 1, "local mode opens the first account form");
+  /* no currency chosen yet: local mode opens the currency picker before the first account form */
+  ok(
+    (await page.locator('#sheet2 #curlist [data-act="cur-pick"][data-v="BRL"]').count()) === 1,
+    "local mode first asks for the currency"
+  );
+  await page.click('#sheet2 #curlist [data-act="cur-pick"][data-v="BRL"]');
+  await page.waitForTimeout(100);
+  ok(
+    await page.evaluate(() => JSON.parse(localStorage.getItem("simplecapital:v1")).settings.cur === "BRL"),
+    "the picked currency becomes the main one"
+  );
+  ok((await page.locator("#sheet #f-name").count()) === 1, "then local mode opens the first account form");
   ok(!errors.length, "no page errors");
   await browser.close();
   process.exit(fails ? 1 : 0);

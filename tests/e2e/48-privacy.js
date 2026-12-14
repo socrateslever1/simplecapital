@@ -56,7 +56,12 @@ const src = fs.readFileSync(path.join(__dirname, "..", "media.js"), "utf8"),
      labelled control's, else its text without the parts hidden from screen readers) */
   const figs = () =>
     page.evaluate(() => {
-      const els = [...document.querySelectorAll("#app .acc .b, #app .balbar b, #app .sumcard, #app [data-v] .a")];
+      /* every balance figure the redesign shows, including the late/soon stats on assets and the cards subtotal */
+      const els = [
+        ...document.querySelectorAll(
+          "#app .acc .b, #app .balbar b, #app .sumcard, #app [data-v] .a, #app .lstat.late .v, #app .lstat.soon .v, #app .cardsub-sum b"
+        ),
+      ];
       /* Home's balance bar starts with how many entries the period has: a count, not a balance */
       const entries = /^\d+ entr(y|ies)\. /;
       const said = el => {
@@ -153,7 +158,7 @@ const src = fs.readFileSync(path.join(__dirname, "..", "media.js"), "utf8"),
     await page.evaluate(() => /\d/.test(document.querySelector("#app .ring").textContent)),
     "the ring's spending stays"
   );
-  await hiddenOn("assets", 5);
+  await hiddenOn("assets", 4); // Owed to you + late + soon + the lend row; accounts moved to liabs
   ok(J(await bar()) === J(["eye", "search-open", "more"]), "Assets' bar too " + J(await bar()));
   await hiddenOn("liabs", 3);
   ok(J(await bar()) === J(["eye", "search-open", "more"]), "Liabilities' bar too " + J(await bar()));
@@ -313,7 +318,7 @@ const src = fs.readFileSync(path.join(__dirname, "..", "media.js"), "utf8"),
   }));
   ok(/\d/.test(s.hero) && /\d/.test(s.pay) && s.bar, "a tapped loan shows what is left, and its bar " + J(s));
   await page.evaluate(() => closeSheet());
-  await go("assets");
+  await go("liabs"); // other assets moved to liabs in the redesign
   await tap('#app [data-act="asset-edit"][data-v="a1"]');
   s = await page.evaluate(() => $("#f-aval").value);
   ok(/\d/.test(s), "a tapped asset shows its value " + s);
@@ -559,7 +564,7 @@ const src = fs.readFileSync(path.join(__dirname, "..", "media.js"), "utf8"),
   await page.evaluate(() => closeSheet());
   /* an asset's or account's form opened with its figure shown: the figure empties again, and Save keeps it */
   const aWas = await asset();
-  await go("assets");
+  await go("liabs"); // other assets moved to liabs in the redesign
   await tap('#app [data-act="asset-edit"][data-v="a1"]');
   await leave();
   s = await page.evaluate(() => [$("#f-aval").value, $("#f-aval").placeholder]);

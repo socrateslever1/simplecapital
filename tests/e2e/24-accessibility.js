@@ -1025,17 +1025,21 @@ const ok = (c, m) => {
     });
     await settle();
 
-    // net worth: no explaining line, the same soft container as You owe, both themes; still named
+    /* net worth: since the redesign it is the "Net worth: ..." line inside the Accounts card on liabs (no card of
+       its own — that decision is merged, do not restore it); the soft container and AA contrast still hold */
     for (const scheme of ["light", "dark"]) {
       await page.evaluate(th => {
         S.settings.theme = th;
         applyTheme();
-        V.screen = "assets";
+        V.screen = "liabs";
         render();
       }, scheme);
       await settle();
       const n = await page.evaluate(() => {
-        const c = $(".sumcard.soft"),
+        const c = [...document.querySelectorAll(".sumcard.soft")].find(
+            x => x.querySelector(".t")?.textContent.trim() === "Accounts"
+          ),
+          line = c && c.querySelector(".muted"),
           cs = getComputedStyle(c),
           sc = getComputedStyle(document.documentElement).getPropertyValue("--secondary-container").trim();
         const probe = document.createElement("i");
@@ -1043,11 +1047,16 @@ const ok = (c, m) => {
         document.body.append(probe);
         const want = getComputedStyle(probe).backgroundColor;
         probe.remove();
-        return { text: c.textContent, bg: cs.backgroundColor, want, small: !!c.querySelector(".small"), fg: cs.color };
+        return {
+          text: line ? line.textContent.replace(/\s+/g, " ").trim() : "",
+          bg: cs.backgroundColor,
+          want,
+          fg: line ? getComputedStyle(line).color : cs.color,
+        };
       });
       ok(
-        /^Net worth/.test(n.text) && !n.small && !/minus what you owe/.test(n.text),
-        scheme + ": net worth has its title and no explaining line: " + n.text
+        /^Net worth:/.test(n.text) && !/minus what you owe/.test(n.text),
+        scheme + ": net worth line on liabs Accounts card, no explaining line: " + n.text
       );
       ok(n.bg === n.want, scheme + ": net worth uses the soft container " + n.bg);
       const rgb = x =>
@@ -1316,6 +1325,28 @@ const ok = (c, m) => {
     });
     const frame = () => sp.evaluate(() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))));
     await frame();
+    /* the real scroller: main when it scrolls internally (tablet/desktop, overflow-y auto), else the window.
+       Every scroll below goes through these, so the sticky assertions test the same behaviour at every size. */
+    await sp.evaluate(() => {
+      window.__scroller = () => {
+        const m = document.querySelector("main");
+        return m && /auto|scroll/.test(getComputedStyle(m).overflowY) ? m : null;
+      };
+      window.__scrollToY = y => {
+        const m = window.__scroller();
+        if (m) m.scrollTop = y;
+        else scrollTo(0, y);
+      };
+      window.__scrollByY = d => {
+        const m = window.__scroller();
+        if (m) m.scrollTop += d;
+        else scrollBy(0, d);
+      };
+      window.__scrollY = () => {
+        const m = window.__scroller();
+        return m ? m.scrollTop : scrollY;
+      };
+    });
     const tag = sz.id + ": ";
     /* the reading order before anything scrolls: the accessibility tree of the screen */
     const tree = await sp.locator("#app").ariaSnapshot();
@@ -1348,7 +1379,7 @@ const ok = (c, m) => {
             if (!e.closest(".appbar, .sec") && !e.closest(".hpin")) leak = leak || e.className || e.tagName;
           }
         return {
-          y: scrollY,
+          y: window.__scrollY(),
           barTop: bar.top,
           barBottom: bar.bottom,
           barHit: !!at(cx, bar.top + bar.height / 2).closest(".appbar"),
@@ -1367,8 +1398,12 @@ const ok = (c, m) => {
       });
     const headY = name =>
       sp.evaluate(name => {
-        const h = [...document.querySelectorAll("#app .sec")].find(x => x.textContent.trim() === name);
-        return h.getBoundingClientRect().top + scrollY;
+        const h = [...document.querySelectorAll("#app .sec")].find(x => x.textContent.trim() === name),
+          m = window.__scroller();
+        /* position in the scroller's content, so __scrollToY(headY) puts the heading at its top */
+        return m
+          ? h.getBoundingClientRect().top - m.getBoundingClientRect().top + m.scrollTop
+          : h.getBoundingClientRect().top + scrollY;
       }, name);
     /* at the top: the first heading isn't held, so no line under any heading */
     let L = await look();
@@ -1379,7 +1414,7 @@ const ok = (c, m) => {
     /* halfway through Region (the next section is Privacy) */
     const reg = await headY("Region"),
       priv = await headY("Privacy");
-    await sp.evaluate(y => scrollTo(0, y), Math.round(reg + (priv - reg) / 2));
+    await sp.evaluate(y => window.__scrollToY(y), Math.round(reg + (priv - reg) / 2));
     await frame();
     L = await look();
     ok(L.y > 0, tag + "scrolled halfway through Region: " + L.y);
@@ -1402,7 +1437,7 @@ const ok = (c, m) => {
           .find(x => x.textContent.trim() === "Privacy")
           .getBoundingClientRect().top
     );
-    await sp.evaluate(d => scrollBy(0, d), Math.round(nextNow - L.headBottom + 12));
+    await sp.evaluate(d => window.__scrollByY(d), Math.round(nextNow - L.headBottom + 12));
     await frame();
     const hand = await sp.evaluate(() => {
       const r = n =>
@@ -1416,7 +1451,7 @@ const ok = (c, m) => {
     /* then takes its place, halfway through Reminders */
     const rem2 = await headY("Reminders"),
       hist = await headY("History");
-    await sp.evaluate(y => scrollTo(0, y), Math.round(rem2 + (hist - rem2) / 2));
+    await sp.evaluate(y => window.__scrollToY(y), Math.round(rem2 + (hist - rem2) / 2));
     await frame();
     L = await look();
     ok(
@@ -1447,7 +1482,7 @@ const ok = (c, m) => {
     await sp.evaluate(() => {
       $('#app [data-act="pick-time"][data-v="check"]').focus({ preventScroll: true });
       const s = $('#app [data-act="rem-daily"]').getBoundingClientRect();
-      scrollBy(0, s.top - $("#app .appbar").getBoundingClientRect().bottom - 2);
+      window.__scrollByY(s.top - $("#app .appbar").getBoundingClientRect().bottom - 2);
     });
     await frame();
     await sp.keyboard.press("Shift+Tab");
@@ -1460,7 +1495,7 @@ const ok = (c, m) => {
     /* focus() (TalkBack's focus moves the input focus too) to a control of the section above, behind the bar */
     await sp.evaluate(() => {
       const s = $('#app [data-act="week"]').getBoundingClientRect();
-      scrollBy(0, s.top - $("#app .appbar").getBoundingClientRect().bottom + 4);
+      window.__scrollByY(s.top - $("#app .appbar").getBoundingClientRect().bottom + 4);
       $('#app [data-act="week"]').focus();
     });
     await frame();
@@ -1487,6 +1522,8 @@ const ok = (c, m) => {
         order.h1 === "Settings" &&
         JSON.stringify(order.heads) ===
           JSON.stringify([
+            "CapitalFlow · Supabase",
+            "AI connections",
             "Theme",
             "Feel",
             "Region",

@@ -122,7 +122,7 @@ document.addEventListener(
         });
         break;
       case "capital-list":
-        openSheet("Planejamento", capitalView());
+        openSheet(T("assets.planning"), capitalView());
         break;
       case "capital-del":
         withUndo("Planejamento excluído", () => {
@@ -755,8 +755,8 @@ document.addEventListener(
         V.showArchived = !V.showArchived;
         render();
         break;
-      case "show-arch": // Home with every account archived
-        V.screen = "assets";
+      case "show-arch": // Home with every account archived: accounts live on Payable now
+        V.screen = "liabs";
         V.showArchived = true;
         render();
         break;
@@ -1183,7 +1183,7 @@ addEventListener("resize", () => {
   lastC = c;
   if (LP) return;
   if (crossed || (w && (V.screen === "home" || V.screen === "settings"))) render();
-  else if (hh && c === 3 && V.screen === "home" && !$("#sheet").innerHTML) render();
+  else if (hh && V.screen === "home" && (c === 3 || innerWidth < 600) && !$("#sheet").innerHTML) render();
   else if (pinLike()) histPinSet(); // a new height (search's keyboard): what History or Settings can keep pinned
   fitCal($("#dp") || $("#pd"));
   fitSmRows();

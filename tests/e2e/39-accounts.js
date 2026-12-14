@@ -143,7 +143,7 @@ const ok = (c, m) => {
         { id: "a2", name: "Bike", value: 300, currency: "USD" }
       );
       save();
-      V.screen = "assets";
+      V.screen = "liabs"; // accounts/cards/other assets live on liabs since the redesign; assets is lend only
       render();
     });
     const cdp = await ctx.newCDPSession(page);
@@ -180,16 +180,20 @@ const ok = (c, m) => {
       (await page.evaluate(() =>
         [...document.querySelectorAll('[data-src="acc"] .tx')].map(r => r.dataset.v).join()
       )) === "s,b,c",
-      "Assets lists them in the new order"
+      "Liabs lists them in the new order"
     );
-    await drag('[data-src="lend-open"] [data-v="L2"]', '[data-src="lend-open"] [data-v="L1"]');
-    ok((await ids("loans")).join() === "L2,L1", "money owed to you reorders: " + (await ids("loans")));
-    await drag('[data-src="assets"] [data-v="a2"]', '[data-src="assets"] [data-v="a1"]');
-    ok((await ids("assets")).join() === "a2,a1", "other assets reorder: " + (await ids("assets")));
     await page.evaluate(() => {
-      V.screen = "liabs";
+      V.screen = "assets"; // only the lend reorder happens on assets/Capital
       render();
     });
+    await drag('[data-src="lend-open"] [data-v="L2"]', '[data-src="lend-open"] [data-v="L1"]');
+    ok((await ids("loans")).join() === "L2,L1", "money owed to you reorders: " + (await ids("loans")));
+    await page.evaluate(() => {
+      V.screen = "liabs"; // back to liabs for other assets and cards
+      render();
+    });
+    await drag('[data-src="assets"] [data-v="a2"]', '[data-src="assets"] [data-v="a1"]');
+    ok((await ids("assets")).join() === "a2,a1", "other assets reorder: " + (await ids("assets")));
     await drag('[data-src="cards"] [data-v="k2"]', '[data-src="cards"] [data-v="k"]');
     ok((await ids("accounts")).join() === "s,k2,b,c,k", "cards reorder among themselves: " + (await ids("accounts")));
     await page.evaluate(() => {
@@ -283,9 +287,9 @@ const ok = (c, m) => {
         "b,s,k2,c,k",
       "Home's order is kept as its own"
     );
-    /* and the other way round: reordering in Assets leaves Home as it is */
+    /* and the other way round: reordering accounts in Liabs leaves Home as it is */
     await page.evaluate(() => {
-      V.screen = "assets";
+      V.screen = "liabs";
       render();
     });
     await drag('[data-src="acc"] [data-v="c"]', '[data-src="acc"] [data-v="s"]');
@@ -295,7 +299,7 @@ const ok = (c, m) => {
     });
     ok(
       (await ids("accounts")).join() === "c,k2,s,b,k" && (await chips()) === "b,s,k2,c,k",
-      "a drag in Assets doesn't move Home's chips: " + (await ids("accounts")) + " / " + (await chips())
+      "a drag in Liabs doesn't move Home's chips: " + (await ids("accounts")) + " / " + (await chips())
     );
     /* a new account comes last on Home; a deleted one drops out of Home's order on the next start */
     const after = await page.evaluate(() => {

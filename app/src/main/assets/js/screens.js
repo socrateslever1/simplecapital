@@ -50,10 +50,22 @@ function render() {
   if (f) findRestore(f);
   if (a) toAnchor(a, $("#app"));
 }
+/* quem rola de verdade em volta de um elemento: no desktop (>= 840px) main ou o .pane, num sheet o painel dele;
+   null quando é a janela (celular). Sem isto, segurar a posição mexia na janela e a lista interna ficava onde
+   o redesenho a deixou (deletar fundo no Year pane andava centenas de px) */
+function scrollHost(el) {
+  for (let e = el; e && e !== document.body; e = e.parentElement) {
+    const oy = getComputedStyle(e).overflowY;
+    if ((oy === "auto" || oy === "scroll") && e.scrollHeight > e.clientHeight) return e;
+  }
+  return null;
+}
 /* The row in the middle of the view (an entry, an account) and where it is in it, {v, top}, so toAnchor() can put it back
    there once the list is drawn anew: a day's list off screen has only an estimated height (content-visibility, .dl),
-   so the same scroll position would show other rows. scroller: the sheet's panel, else the page. */
+   so the same scroll position would show other rows. scroller: the sheet's panel, else the list's own scroll host
+   (main/.pane on desktop), else the page. top is measured from that scroller's top. */
 function rowAnchor(box, scroller) {
+  if (!scroller) scroller = scrollHost(box.querySelector(".dl") || box);
   const r = scroller ? scroller.getBoundingClientRect() : { top: 0, height: innerHeight },
     y = Math.max(r.top, 0) + Math.min(r.height, innerHeight) / 2,
     lists = box.querySelectorAll(".dl"),
@@ -80,9 +92,11 @@ function toAnchor(a, box, scroller) {
   const fix = () => {
     if (box.firstElementChild !== drawn) return stop();
     const row = box.querySelector('.tx[data-v="' + CSS.escape(a.v) + '"]'),
-      d = row ? row.getBoundingClientRect().top - (scroller ? scroller.getBoundingClientRect().top : 0) - a.top : 0;
+      /* o scroller de agora, não o de antes do redesenho: o .pane é recriado, main fica */
+      host = scroller || (row && scrollHost(row)),
+      d = row ? row.getBoundingClientRect().top - (host ? host.getBoundingClientRect().top : 0) - a.top : 0;
     if (Math.abs(d) < 1) return;
-    if (scroller) scroller.scrollTop += d;
+    if (host) host.scrollTop += d;
     else scrollBy(0, d);
   };
   fix();
@@ -163,6 +177,10 @@ function drawScreen() {
     RINGW = land
       ? Math.max(240, Math.min(pw, innerHeight - 12))
       : Math.max(300, Math.min(pw, ((screen && screen.availHeight) || innerHeight) - 400));
+  } else if (V.screen === "home" && innerWidth < 600) {
+    /* upright phone: the ring shrinks with a short window so Home fits above the bottom nav
+       (in JS, not a CSS max-width the absolutely-placed tiles would overflow) */
+    RINGW = Math.max(240, Math.min(app.clientWidth - 24, innerHeight - 385));
   }
   if (V.screen === "history") {
     app.innerHTML = historyView();
@@ -306,12 +324,12 @@ function homeView() {
       cardAccs = act.filter(a => a.type === "card"),
       list = periodTxns().sort(byNewest),
       tabs = [
-        ["accounts", "Contas", bankAccs.length],
-        ["cards", "Cartões", cardAccs.length],
-        ["capital", "Planejado", capitalPendingCount()],
-        ["lend", "A receber", S.loans.filter(l => l.kind === "lend" && loanInfo(l).open).length],
-        ["borrow", "A pagar", S.loans.filter(l => l.kind === "borrow" && loanInfo(l).open).length],
-        ["txns", "Lançamentos", histRows(list).length],
+        ["accounts", T("home.accounts"), bankAccs.length],
+        ["cards", T("home.cardsTab"), cardAccs.length],
+        ["capital", T("home.plannedTab"), capitalPendingCount()],
+        ["lend", T("assets.owedToYou"), S.loans.filter(l => l.kind === "lend" && loanInfo(l).open).length],
+        ["borrow", T("nav.liabs"), S.loans.filter(l => l.kind === "borrow" && loanInfo(l).open).length],
+        ["txns", T("search.entries"), histRows(list).length],
       ];
     side =
       '<div class="sidetabs" role="tablist">' +
@@ -763,19 +781,16 @@ function loansListHtml() {
       if (rank[ba] !== rank[bb]) return rank[ba] - rank[bb];
       const da = a[1].nextDue || "9999-12-31",
         db = b[1].nextDue || "9999-12-31";
-      return cmpDay(da, db) || b[1].left - a[1].left;
+      return cmpDay(da, db) || b[1].left - a[1].left || mine.indexOf(a) - mine.indexOf(b); // stable on a tie
     });
   const done = mine.filter(([, i]) => !i.open);
   let h = "";
   if (!open.length) {
-    h +=
-      '<div class="empty">' +
-      (q || flt !== "all" ? "Nenhum empréstimo nesse filtro." : TH("assets.owedHint")) +
-      "</div>";
+    h += '<div class="empty">' + (q || flt !== "all" ? TH("assets.noLoansFilter") : TH("assets.owedHint")) + "</div>";
   } else if (grp) {
     const byPerson = new Map();
     open.forEach(pair => {
-      const who = loanWho(pair[0]) || "Cliente";
+      const who = loanWho(pair[0]) || T("assets.client");
       if (!byPerson.has(who)) byPerson.set(who, []);
       byPerson.get(who).push(pair);
     });
@@ -788,7 +803,7 @@ function loansListHtml() {
         " · " +
         items.length +
         "</span><span>" +
-        esc(hideFig(money(sum, cur))) +
+        figHTML(money(sum, cur)) +
         "</span></div>" +
         zoneList("lend-open", items.map(([l, i]) => loanRow(l, i)).join("")) +
         "</div>";
@@ -796,6 +811,10 @@ function loansListHtml() {
   } else {
     h += zoneList("lend-open", open.map(([l, i]) => loanRow(l, i)).join(""));
   }
+  /* drag targets like loanSection's, once even when grouped (each group has its own lend-open list) */
+  h +=
+    dropBox("lend-open", T("loans.dropActive"), ic("reset")) +
+    dropBox("lend-done", T("loans.dropCleared"), ic("check"));
   if (done.length) {
     h +=
       '<button class="btn text" data-act="toggle-cleared">' +
@@ -824,10 +843,10 @@ function assetsView() {
     flt = V.loanFlt || "all",
     grp = !!V.loanGrp,
     flts = [
-      ["all", "Todos", allOpen.length],
-      ["late", "Em atraso", cfTot.lateCount],
-      ["soon", "7 dias", cfTot.soonCount],
-      ["part", "Parciais", part.length],
+      ["all", T("history.all"), allOpen.length],
+      ["late", T("loan.st.overdue"), cfTot.lateCount],
+      ["soon", T("assets.days7"), cfTot.soonCount],
+      ["part", T("assets.partial"), part.length],
     ];
   const left =
     '<div class="sumcard soft"><div class="t">' +
@@ -836,20 +855,26 @@ function assetsView() {
     curLines(tot) +
     "</div>" +
     '<div class="lstats">' +
-    '<div class="lstat late"><div class="k">Em atraso (' +
+    '<div class="lstat late"><div class="k">' +
+    TH("loan.st.overdue") +
+    " (" +
     cfTot.lateCount +
     ')</div><div class="v">' +
-    esc(hideFig(money(cfTot.lateTotal, cur0))) +
+    figHTML(money(cfTot.lateTotal, cur0)) +
     "</div></div>" +
-    '<div class="lstat soon"><div class="k">Vence 7d (' +
-    cfTot.soonCount +
-    ')</div><div class="v">' +
-    esc(hideFig(money(cfTot.soonTotal, cur0))) +
+    '<div class="lstat soon"><div class="k">' +
+    TH("assets.due7Stat", { count: cfTot.soonCount }) +
+    '</div><div class="v">' +
+    figHTML(money(cfTot.soonTotal, cur0)) +
     "</div></div>" +
-    '<div class="lstat"><div class="k">Ativos</div><div class="v">' +
+    '<div class="lstat"><div class="k">' +
+    TH("assets.activeStat") +
+    '</div><div class="v">' +
     allOpen.length +
     "</div></div></div>" +
-    '<input id="loan-q" class="lsearch" type="search" placeholder="Buscar cliente..." value="' +
+    '<input id="loan-q" class="lsearch" type="search" placeholder="' +
+    TH("assets.searchClient") +
+    '" value="' +
     esc(V.loanQ || "") +
     '">' +
     '<div class="sidetabs">' +
@@ -869,13 +894,17 @@ function assetsView() {
       .join("") +
     '<button class="stab" data-act="loan-grp" aria-selected="' +
     grp +
-    '">Por cliente</button></div>' +
+    '">' +
+    TH("assets.byClient") +
+    "</button></div>" +
     '<button class="btn" data-act="loan-new" data-v="lend">' +
     ic("add") +
     TH("assets.lendBtn") +
     "</button>";
   const right =
-    '<button class="btn text" data-act="capital-list">Planejamento</button><div id="loans-list">' +
+    '<button class="btn text" data-act="capital-list">' +
+    TH("assets.planning") +
+    '</button><div id="loans-list">' +
     loansListHtml() +
     "</div>";
   return tabBar(T("nav.assets"), true) + panes(left, right);
@@ -911,7 +940,7 @@ function loanSection(kind, title, none, add) {
   return h;
 }
 function cardsBlock(cardAccs, b) {
-  if (!cardAccs.length) return '<div class="empty">Nenhum cartão sincronizado.</div>';
+  if (!cardAccs.length) return '<div class="empty">' + TH("liabs.noCardsSynced") + "</div>";
   const mode = V.cardSub || "faturas",
     meta = sbLoadCardMeta(),
     cur0 = (cardAccs[0] && cardAccs[0].currency) || S.settings.cur || "BRL",
@@ -931,22 +960,15 @@ function cardsBlock(cardAccs, b) {
     totComm = rnd(cardAccs.reduce((s, a) => s + infoOf(a).committed, 0)),
     totLim = rnd(cardAccs.reduce((s, a) => s + infoOf(a).limit, 0)),
     subs = [
-      ["faturas", "Faturas"],
-      ["credito", "Crédito"],
-      ["futuro", "Comprometido"],
+      ["faturas", T("liabs.bills")],
+      ["credito", T("liabs.credit")],
+      ["futuro", T("liabs.committed")],
     ];
   const sumLabel =
     mode === "credito"
-      ? "Crédito disponível · Limite " + hideFig(money(totLim, cur0))
-      : mode === "futuro"
-        ? "Total comprometido (atual + futuras)"
-        : "Faturas em aberto (mês atual)";
-  const sumVal =
-    mode === "credito"
-      ? hideFig(money(totAvail, cur0))
-      : mode === "futuro"
-        ? hideFig(money(-totComm, cur0))
-        : hideFig(money(-totCur, cur0));
+      ? TH("liabs.creditAvailable") + " · " + TH("liabs.limit") + " " + figHTML(money(totLim, cur0))
+      : TH(mode === "futuro" ? "liabs.totalCommitted" : "liabs.openBills");
+  const sumVal = money(mode === "credito" ? totAvail : mode === "futuro" ? -totComm : -totCur, cur0);
   const rows = cardAccs
     .map(a => {
       const m = infoOf(a);
@@ -955,18 +977,26 @@ function cardsBlock(cardAccs, b) {
         bar = "";
       if (mode === "credito") {
         const pct = m.limit > 0 ? Math.min(100, Math.round((m.committed / m.limit) * 100)) : 0;
-        sub = "Limite " + hideFig(money(m.limit, a.currency)) + " · Usado " + pct + "%";
+        sub = T("liabs.limitUsed", { limit: hideFig(money(m.limit, a.currency)), pct });
         val = m.available;
         bar = '<div class="cbar"><span style="width:' + pct + '%"></span></div>';
       } else if (mode === "futuro") {
-        sub = "Atual " + hideFig(money(m.current, a.currency)) + " · Futuras " + hideFig(money(m.future, a.currency));
+        sub = T("liabs.currentFuture", {
+          current: hideFig(money(m.current, a.currency)),
+          future: hideFig(money(m.future, a.currency)),
+        });
         val = -m.committed;
       } else {
-        sub = m.limit > 0 ? "Fatura atual · Disp. " + hideFig(money(m.available, a.currency)) : "Fatura atual";
+        sub =
+          m.limit > 0
+            ? T("liabs.currentBillAvail", { available: hideFig(money(m.available, a.currency)) })
+            : T("liabs.currentBill");
         val = -m.current;
       }
       return (
         '<button class="tx stk" data-act="acc-open" data-v="' +
+        a.id +
+        '" data-drag="acc:' +
         a.id +
         '">' +
         emblem(accEmb(a), "em") +
@@ -1000,9 +1030,9 @@ function cardsBlock(cardAccs, b) {
       .join("") +
     "</div>" +
     '<div class="cardsub-sum"><span>' +
-    esc(sumLabel) +
+    sumLabel +
     "</span><b>" +
-    esc(sumVal) +
+    figHTML(sumVal) +
     "</b></div>" +
     zoneList("cards", rows)
   );
@@ -1031,11 +1061,9 @@ function liabsView() {
     '<div class="muted small" style="margin-top:6px">' +
     TH("assets.netWorth") +
     ": " +
-    esc(
-      Object.entries(netWorth())
-        .map(([c, v]) => hideFig(money(v, c)))
-        .join(" · ")
-    ) +
+    Object.entries(netWorth())
+      .map(([c, v]) => figHTML(money(v, c)))
+      .join(" · ") +
     "</div></div>" +
     '<div class="sec">' +
     TH("home.accounts") +
@@ -1713,6 +1741,7 @@ function settingsView() {
   };
   const th = S.settings.theme || "system";
   h +=
+    sec("CapitalFlow · Supabase") +
     sbSettingsHtml() +
     sec(TH("ai.title")) +
     aiSettingsHtml() +
@@ -1974,7 +2003,9 @@ function settingsView() {
     "<h3>SimpleCapital" +
     (ver ? ' <span class="muted small">· ' + TH("settings.version", { version: ver }) + "</span>" : "") +
     "</h3>" +
-    '<p class="muted small" style="margin:2px 0 0">Finanças rápidas e simples · ' +
+    '<p class="muted small" style="margin:2px 0 0">' +
+    TH("settings.tagline") +
+    " · " +
     TH("settings.by", { name: "socrateslever1" }) +
     "</p></div></div>" +
     '<div class="gap"></div>' +

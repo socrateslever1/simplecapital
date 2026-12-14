@@ -1029,7 +1029,7 @@ function histPin() {
   HPIN.ref = null;
   if (!HPIN.on) {
     HPIN.on = true;
-    addEventListener("scroll", histScroll, { passive: true });
+    addEventListener("scroll", histScroll, { passive: true, capture: true }); // capture: main/pane scrolls do not bubble
   }
   histPinSet();
 }
@@ -1040,6 +1040,7 @@ function histPinSet() {
     $("#app").classList.remove("hfree");
     root.style.removeProperty("--hpin");
     root.style.scrollPaddingTop = "";
+    $("#app").style.scrollPaddingTop = "";
     return;
   }
   const h = e => (e ? e.getBoundingClientRect().height : 0),
@@ -1055,6 +1056,7 @@ function histPinSet() {
   $("#app").classList.toggle("hfree", free);
   root.style.setProperty("--hpin", top + "px");
   root.style.scrollPaddingTop = Math.ceil(top + (free ? 0 : month)) + "px";
+  $("#app").style.scrollPaddingTop = root.style.scrollPaddingTop; // desktop: main is the scroller, not the window
   secHeld();
 }
 /* Settings: the line under a section's heading only while the heading is held under the bar, which is when it has
@@ -1062,7 +1064,13 @@ function histPinSet() {
 function secHeld() {
   for (const s of document.querySelectorAll("#app .ssec")) {
     const h = s.firstElementChild;
-    h.classList.toggle("held", h.getBoundingClientRect().top > s.getBoundingClientRect().top + 0.5);
+    /* unpinned, the heading sits its margin below the section's top where the margin does not collapse
+       (desktop: main is a flex scroller) and level with it where it does (window scroll): held is the
+       heading further below its section than that natural offset */
+    const app = $("#app"),
+      internal = app && /auto|scroll/.test(getComputedStyle(app).overflowY),
+      natural = internal ? parseFloat(getComputedStyle(h).marginTop) || 0 : 0;
+    h.classList.toggle("held", h.getBoundingClientRect().top > s.getBoundingClientRect().top + natural + 0.5);
   }
 }
 /* sideways, the Filters row comes back on the way up and goes on the way down (once a frame, on a change of way). The

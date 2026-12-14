@@ -692,12 +692,27 @@ function closeSheet2() {
    aplica na hora), login, doação/apoio, o sheet do segredo da conexão IA (fechar o descarta por desenho, com aviso) e o ajuste de saldo (só ver/excluir). */
 const SHEET_BASE = { "#sheet": null, "#sheet2": null };
 const GUARDED_KINDS = { tx: 1, tr: 1, accf: 1, assetf: 1, catf: 1, loanf: 1, loan: 1, acc: 1 };
+/* o valor de um campo na foto: num campo de valor, o número — reformatar não é alterar (abrir e fechar a
+   calculadora reescreve o pré-preenchido "4000.00" como "4,000", e isso não pode sujar o formulário) */
+function snapValue(el) {
+  if (el.type === "checkbox" || el.type === "radio") return el.checked;
+  if (el.matches && el.matches('input[inputmode="decimal"]')) {
+    const c = amtCanon(el.value.trim());
+    if (/^-?\d+(\.\d*)?$/.test(c) || /^-?\.\d+$/.test(c)) {
+      const [i, f = ""] = c.replace("-", "").split("."),
+        int = i.replace(/^0+(?=\d)/, "") || "0",
+        frac = f.replace(/0+$/, "");
+      return (c[0] === "-" && (int !== "0" || frac) ? "-" : "") + int + (frac ? "." + frac : "");
+    }
+  }
+  return el.value;
+}
 function sheetSnapshot(root) {
   const parts = [];
   root.querySelectorAll("input, select, textarea").forEach(el => {
     /* os checkboxes de escopo da conexão IA não têm id: a chave é o escopo (data-ai-scope) */
     const key = el.id || (el.dataset.aiScope && "ai-scope:" + el.dataset.aiScope);
-    if (key) parts.push("i:" + key + "=" + (el.type === "checkbox" || el.type === "radio" ? el.checked : el.value));
+    if (key) parts.push("i:" + key + "=" + snapValue(el));
   });
   root.querySelectorAll('[data-act="pick-date"]').forEach(el => {
     /* hoje escolhido explicitamente é o mesmo "now" do padrão: não suja */
@@ -767,7 +782,7 @@ function guardSyncField(layer, id) {
   if (base == null || !el) return;
   SHEET_BASE[layer] = base
     .split("\n")
-    .map(p => (p.startsWith("i:" + id + "=") ? "i:" + id + "=" + el.value : p))
+    .map(p => (p.startsWith("i:" + id + "=") ? "i:" + id + "=" + snapValue(el) : p))
     .join("\n");
 }
 function requestClose(layer) {

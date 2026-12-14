@@ -283,8 +283,6 @@ function dueHead(l, i) {
   return T("tx.due") + (i.dueAmt < i.left && !hidden("loan:" + l.id) ? " · " + money(i.dueAmt, i.cur) : "");
 }
 function stLabel(l, st) {
-  if (st === "critical") return "Crítico";
-  if (st === "renegotiated") return "Renegociado";
   return T("loan.st." + (st === "writeoff" ? (l.kind === "lend" ? "writtenOff" : "forgiven") : st));
 }
 const loanWho = l => l.person || T("loan.someone");
@@ -349,7 +347,7 @@ function loanRow(l, i = loanInfo(l)) {
       accTag(acc(l.account)) +
       " · " +
       esc(when) +
-      (i.cf && i.daysLate > 0 ? " · " + i.daysLate + (i.daysLate === 1 ? " dia de atraso" : " dias de atraso") : "");
+      (i.cf && i.daysLate > 0 ? " · " + esc(T("loan.daysLate", { count: i.daysLate })) : "");
   const rowBtn =
     '<button class="tx stk' +
     (FX.row === l.id ? " flash" : "") +
@@ -377,7 +375,9 @@ function loanRow(l, i = loanInfo(l)) {
     rowBtn +
     '<button type="button" class="recvbtn" data-act="cf-recv-open" data-v="' +
     l.id +
-    '">Receber</button></div>'
+    '">' +
+    TH("loan.receive") +
+    "</button></div>"
   );
 }
 /* people you already have an open loan/lending of the same kind + currency with (most recently drawn on first); with

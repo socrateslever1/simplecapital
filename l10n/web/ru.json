@@ -375,7 +375,9 @@
       "overdue": "Просрочен",
       "cleared": "Погашен",
       "writtenOff": "Списан",
-      "forgiven": "Прощён"
+      "forgiven": "Прощён",
+      "critical": "Критично",
+      "renegotiated": "Пересмотрено"
     },
     "someone": "Кто-то",
     "blockPaid": "{{who}}: уже возвращено {{amount}}",
@@ -502,7 +504,12 @@
       "paidAll": "Всё выплачено",
       "writeOff": "Списать",
       "forgive": "Отметить как прощённый"
-    }
+    },
+    "receive": "Получить",
+    "daysLate_one": "просрочено на {{count}} день",
+    "daysLate_other": "просрочено на {{count}} дней",
+    "daysLate_few": "просрочено на {{count}} дня",
+    "daysLate_many": "просрочено на {{count}} дней"
   },
   "entry": {
     "gone": "Эта запись удалена",
@@ -559,7 +566,9 @@
     "checkYesterday": "Вчера вы потратили {{amount}}.",
     "fix": "Исправить",
     "allMatch": "Всё сходится",
-    "checked": "Балансы подтверждены"
+    "checked": "Балансы подтверждены",
+    "cardsTab": "Карты",
+    "plannedTab": "Запланировано"
   },
   "fix": {
     "title": "Корректировка",
@@ -633,7 +642,8 @@
     "support": "Угостить кофе",
     "version": "Версия {{version}}",
     "by": "Автор: {{name}}",
-    "language": "Язык"
+    "language": "Язык",
+    "tagline": "Быстрые и простые финансы"
   },
   "privacy": {
     "title": "Конфиденциальность",
@@ -790,7 +800,16 @@
     "owedHint": "Деньги, которые вы даёте в долг, видны здесь, пока их не вернут.",
     "lendBtn": "Дать в долг",
     "other": "Другие активы",
-    "otherHint": "То, чем вы владеете помимо счетов, например золото или ноутбук."
+    "otherHint": "То, чем вы владеете помимо счетов, например золото или ноутбук.",
+    "noLoansFilter": "Нет займов по этому фильтру.",
+    "client": "Клиент",
+    "due7Stat": "Срок в течение 7 дн. ({{count}})",
+    "activeStat": "Активные",
+    "searchClient": "Поиск клиента...",
+    "days7": "7 дней",
+    "partial": "Частичные",
+    "byClient": "По клиентам",
+    "planning": "Планирование"
   },
   "loans": {
     "dropActive": "Перетащите сюда, чтобы снова открыть",
@@ -803,7 +822,19 @@
     "loans": "Займы",
     "loansHint": "Деньги, которые вы берёте в долг, видны здесь, пока вы их не вернёте.",
     "borrowBtn": "Взять в долг",
-    "cards": "Кредитные карты"
+    "cards": "Кредитные карты",
+    "noCardsSynced": "Нет синхронизированных карт.",
+    "bills": "Счета",
+    "credit": "Кредит",
+    "committed": "Обязательства",
+    "creditAvailable": "Доступный кредит",
+    "limit": "Лимит",
+    "totalCommitted": "Всего обязательств (текущие + будущие)",
+    "openBills": "Открытые счета (текущий месяц)",
+    "limitUsed": "Лимит {{limit}} · Использовано {{pct}}%",
+    "currentFuture": "Текущий {{current}} · Будущие {{future}}",
+    "currentBillAvail": "Текущий счёт · Доступно {{available}}",
+    "currentBill": "Текущий счёт"
   },
   "tx": {
     "lentTo": "Дали в долг: {{who}}",
@@ -1065,7 +1096,33 @@
     "readError": "Не удалось прочитать {{table}}.",
     "rpcError": "Не удалось завершить операцию.",
     "syncError": "Не удалось синхронизировать с CapitalFlow.",
-    "receiptError": "Не удалось зарегистрировать поступление."
+    "receiptError": "Не удалось зарегистрировать поступление.",
+    "connected": "Подключено:",
+    "accountFallback": "Аккаунт CapitalFlow",
+    "lastSync": "Последняя синхронизация: {{when}}",
+    "autoSync": "Автоматическая синхронизация счетов, карт, клиентов и займов включена.",
+    "disconnect": "Отключить",
+    "connectHint": "Подключитесь к CapitalFlow в Supabase, чтобы импортировать счета, карты, клиентов и займы.",
+    "authSignupHint": "Создайте аккаунт, чтобы использовать одни данные CapitalFlow на всех устройствах.",
+    "authLoginHint": "Войдите, чтобы синхронизировать счета, карты, клиентов и займы с CapitalFlow.",
+    "email": "Эл. почта",
+    "emailPlaceholder": "vy@primer.com",
+    "password": "Пароль",
+    "wait": "Подождите...",
+    "signInSync": "Войти и синхронизировать",
+    "haveAccount": "У меня есть аккаунт · Войти",
+    "noAccount": "Ещё нет аккаунта · Создать аккаунт",
+    "donateTitle": "Поддержать SimpleCapital",
+    "donateHint": "Выберите сумму, чтобы поддержать разработку SimpleCapital. Оплата Pix или картой в безопасном checkout InfinitePay — аккаунт InfinitePay не нужен.",
+    "custom": "Своя сумма",
+    "otherAmount": "Другая сумма (R$)",
+    "donateVia": "Пожертвование через InfinitePay",
+    "payInfinite": "Оплатить через InfinitePay",
+    "generatingLink": "Создание ссылки InfinitePay...",
+    "clientsCached_one": "{{count}} клиент в кэше",
+    "clientsCached_other": "{{count}} клиентов в кэше",
+    "clientsCached_few": "{{count}} клиента в кэше",
+    "clientsCached_many": "{{count}} клиентов в кэше"
   },
   "ai": {
     "title": "Подключения ИИ",

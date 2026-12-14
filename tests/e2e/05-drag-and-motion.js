@@ -138,8 +138,8 @@ const ok = (c, m) => {
     return b;
   };
 
-  // ---- 1. archived account: Unarchive
-  await tap('[data-act="tab"][data-v="assets"]');
+  // ---- 1. archived account: Unarchive (accounts + archived moved to liabs in the redesign)
+  await tap('[data-act="tab"][data-v="liabs"]');
   ok(
     await page.evaluate(() => getComputedStyle(document.getElementById("app")).animationName === "none"),
     "tab switch: no page animation"
@@ -212,6 +212,7 @@ const ok = (c, m) => {
   }
 
   // ---- 3. cleared lending -> owed to you (fully paid: drop latest payment)
+  await tap('[data-act="tab"][data-v="assets"]'); // lend/cleared lives on assets/Capital now
   await page.waitForTimeout(100);
   if (!(await page.$('[data-src="lend-done"]'))) await tap('[data-act="toggle-cleared"]');
   const wBefore = await bal("w");
