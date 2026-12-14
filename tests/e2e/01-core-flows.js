@@ -88,7 +88,13 @@ const ok = (c, m) => {
 
   // ---- 1. Transfer button
   const xf = await page.$(".fab.xfer");
-  ok((await xf.textContent()).trim() === "Transfer", "button says Transfer");
+  /* the redesign made Transfer icon-only: the name must survive in title + aria-label, with no visible text */
+  ok(
+    (await xf.textContent()).trim() === "" &&
+      (await xf.getAttribute("title")) === "Transfer" &&
+      (await xf.getAttribute("aria-label")) === "Transfer between accounts",
+    "Transfer is icon-only, named by title + aria-label"
+  );
   const [bb, ib] = await page.evaluate(() => {
     const b = document.querySelector(".fab.xfer"),
       i = b.querySelector(".ic");
