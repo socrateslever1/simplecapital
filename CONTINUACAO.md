@@ -286,3 +286,45 @@ Evidência das RPCs (somente leitura, nenhum dado alterado):
   i18n gerados (resolvidos regenerando com `tools/gen_i18n.py`). Resta a #6 (agrupamento por cliente):
   conflito provável só textual em CHANGELOG/CONTINUACAO/catálogos, se ela também mexer neles; ordem entre
   esta e a #6 é indiferente.
+
+---
+
+## 7. Atualização automática (2026-12-14, branch `feat/atualizacao-automatica-20261214`)
+
+Ordem do Sócrates: "implementa atualização automática no SC". Antes, `UpdateJob` só rodava na build
+oficial (release) e a build de teste — a que ele usa — só via "Versão de teste: instale a versão oficial
+assinada para receber atualizações"; como a release oficial ainda não existe, ninguém recebia atualização.
+
+- **Canais (nunca cruzam — pacote e assinatura diferentes):** build de teste (`.dev`, chave debug fixa)
+  segue o **canal de teste** = build mais nova da `main` publicada na branch `builds`
+  (`SimpleCapital-main.apk`); release assinada segue o **canal oficial** = última release estável.
+  Quando a oficial existir, ela se atualiza sozinha por esse canal; migrar do teste para a oficial segue
+  manual (backup → desinstalar teste → instalar oficial → restaurar), porque são apps diferentes.
+- **Metadados do canal de teste:** o passo de publicação do CI (`build-apk.yml`, branch `builds`) deve
+  publicar `SimpleCapital-main.json` ao lado do APK — **mudança pronta mas fora desta PR**: o token da
+  sessão não tem escopo `workflow` e o push foi recusado; falta o Sócrates aprovar/aplicar esse trecho
+  (patch entregue à coordenação). Até lá vale o fallback `.apk.txt` abaixo, que já atualiza de verdade.
+  Com o JSON: `versionName`, `versionCode` (número do run, igual ao
+  APK), `size`, `sha256`, `certSha256` (certificado de assinatura) e `commit`. Com isso o app recusa
+  downgrade e assinatura divergente **antes** de baixar. Publicações antigas (só `.apk.txt`) têm fallback:
+  compara o commit com `BuildConfig.GIT_SHA` (novo, via `GITHUB_SHA` no Gradle), baixa e verifica
+  pacote/assinatura/versionCode no arquivo; build que não é mais nova é lembrada pelo commit
+  (`rejectedCommit`) para não baixar de novo a cada checagem.
+- **Fluxo (`UpdateJob.java` + regras puras em `UpdateLogic.java`):** checagem ao abrir (no máximo 1×/hora)
+  e JobScheduler periódico de **12h** (rede qualquer, bateria não-baixa, persistido; substitui o job de
+  15 min anterior) → versão nova: notificação + sino → download automático com **progresso** (painel e
+  notificação) → verificação tamanho/SHA-256/pacote/assinatura/versionCode → notificação "pronta" →
+  toque abre o painel → **Instalar** abre o instalador do Android (confirmação final é sempre do usuário;
+  sem permissão de instalar, vai para a tela do Android e o painel orienta a voltar e tocar de novo).
+  Notas da versão oficial vêm do corpo da release, limpas (sem links/host) por `UpdateLogic.cleanNotes`.
+- **Tela:** mesmo cartão no sino e em **Configurações → Atualizações** (versão instalada, canal, última
+  procura, "Procurar atualização", progresso, notas, estágios: atual/procurando/disponível/baixando/
+  pronta/permissão/assinatura divergente/indisponível/erro). Textos em `update.*` nos 9 catálogos i18n;
+  notificações nativas em `strings.xml` dos 9 idiomas. Nenhuma menção visível ao host de download.
+- **Testes:** `UpdateLogicTest` (canal, comparação de versão nova/igual/downgrade, assinatura divergente
+  bloqueia, certificado, progresso, notas) e `tests/e2e/57-auto-update.js` (ponte mockada: todos os
+  estágios, progresso, permissão, assinatura sem botão de instalar, pt-BR).
+- **Pendências:** merge do Sócrates; a primeira build de teste com o atualizador precisa vir da `main`
+  pós-merge (é o CI dela que publica o `.json`; antes disso o fallback `.txt` cobre); validar no aparelho
+  (baixar/instalar por cima mantendo dados, permissão de instalar); release oficial v1.5.6 segue
+  dependendo da suíte Lint/e2e verde na main.

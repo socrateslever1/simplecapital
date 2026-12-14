@@ -75,4 +75,11 @@
     <string name="lock_prompt">Buka kunci SimpleCapital</string>
     <string name="lock_prompt_change">Pastikan ini Anda</string>
     <string name="lock_prompt_how">Gunakan sidik jari, wajah, atau kunci layar</string>
+
+    <!-- automatic updates (UpdateJob) -->
+    <string name="ch_updates">Pembaruan</string>
+    <string name="n_update_available">Versi baru tersedia dan sedang diunduh.</string>
+    <string name="n_update_downloading">Mengunduh pembaruan… %1$d%%</string>
+    <string name="n_update_ready">Pembaruan terunduh. Ketuk untuk memasang.</string>
+    <string name="n_update_no_installer">Tidak dapat membuka pemasang.</string>
 </resources>

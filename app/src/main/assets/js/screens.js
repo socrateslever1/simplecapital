@@ -1967,6 +1967,8 @@ function settingsView() {
           }
         })()
       : "";
+  const upd = updateSettingsHtml();
+  if (upd) h += sec(TH("update.title")) + upd;
   h +=
     sec(TH("settings.about")) +
     '<div class="card">' +

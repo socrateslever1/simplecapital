@@ -75,4 +75,11 @@
     <string name="lock_prompt">解锁 SimpleCapital</string>
     <string name="lock_prompt_change">确认是你本人</string>
     <string name="lock_prompt_how">使用指纹、面容或屏幕锁定</string>
+
+    <!-- automatic updates (UpdateJob) -->
+    <string name="ch_updates">更新</string>
+    <string name="n_update_available">有新版本可用，正在下载。</string>
+    <string name="n_update_downloading">正在下载更新… %1$d%%</string>
+    <string name="n_update_ready">更新已下载。点按以安装。</string>
+    <string name="n_update_no_installer">无法打开安装程序。</string>
 </resources>

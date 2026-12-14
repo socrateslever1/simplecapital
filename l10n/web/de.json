@@ -1097,5 +1097,29 @@
     "copySchema": "Schema kopieren",
     "auditTitle": "Letzte Aktivität",
     "auditRefused": "{{tool}} (abgelehnt)"
+  },
+  "update": {
+    "title": "Aktualisierungen",
+    "autoHint": "SimpleCapital sucht beim Öffnen und alle 12 Stunden nach Aktualisierungen, lädt eine neue Version selbst herunter und meldet sich, wenn sie bereit ist. Sie bestätigen die Installation.",
+    "installed": "Installierte Version {{version}}",
+    "channelTest": "Testkanal",
+    "channelOfficial": "Offizieller Kanal",
+    "check": "Nach Aktualisierung suchen",
+    "checking": "Suche nach Aktualisierung…",
+    "current": "Sie haben bereits die neueste Version.",
+    "available": "Neue Version verfügbar: {{version}}",
+    "availableNoVersion": "Eine neue Version ist verfügbar.",
+    "downloading": "Aktualisierung wird heruntergeladen… {{percent}} %",
+    "downloadingNoPercent": "Aktualisierung wird heruntergeladen…",
+    "ready": "Aktualisierung heruntergeladen und bereit zur Installation.",
+    "install": "Aktualisierung installieren",
+    "permission": "Android braucht Ihre Erlaubnis, damit SimpleCapital die Aktualisierung installieren darf. Tippen Sie auf Installieren, erlauben Sie es in den Android-Einstellungen, kommen Sie hierher zurück und tippen Sie erneut auf Installieren.",
+    "confirmNote": "Android verlangt auf seinem Installationsbildschirm immer Ihre letzte Bestätigung – keine App installiert sich heimlich selbst.",
+    "lastCheck": "Letzte Suche: {{when}}",
+    "neverChecked": "Auf diesem Telefon wurde noch nicht nach Aktualisierungen gesucht.",
+    "notes": "Neu in dieser Version",
+    "signature": "Diese Aktualisierung ist mit einem anderen Schlüssel signiert und kann nicht über Ihre Daten installiert werden, ohne sie zu löschen; sie wurde daher blockiert. Nichts wurde heruntergeladen oder installiert.",
+    "unavailable": "Auf diesem Kanal wurde noch keine Aktualisierung veröffentlicht.",
+    "error": "Die Suche nach Aktualisierungen ist gerade nicht möglich. Versuchen Sie es später erneut."
   }
 }

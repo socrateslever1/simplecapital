@@ -1,0 +1,83 @@
+package app.simplecapital.expenses;
+
+import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertTrue;
+
+import java.util.Arrays;
+import java.util.Collections;
+import java.util.HashSet;
+import org.junit.Test;
+
+/** The automatic-update rules (UpdateLogic): channel, newer-or-not, signature gate, progress, notes. */
+public class UpdateLogicTest {
+    @Test
+    public void channelFollowsTheBuild() {
+        assertEquals("test", UpdateLogic.channel(true));
+        assertEquals("official", UpdateLogic.channel(false));
+    }
+
+    @Test
+    public void versionNamesCompareNumerically() {
+        assertTrue(UpdateLogic.compareVersions("1.5.10", "1.5.6") > 0);
+        assertTrue(UpdateLogic.compareVersions("v1.6.0", "1.5.9") > 0);
+        assertEquals(0, UpdateLogic.compareVersions("1.5.6-dev.42", "1.5.6"));
+        assertTrue(UpdateLogic.compareVersions("1.5.5", "1.5.6") < 0);
+        assertTrue(UpdateLogic.compareVersions("banana", "1.5.6") < 0);
+        assertTrue(UpdateLogic.compareVersions("1.5.6", "banana") > 0);
+    }
+
+    @Test
+    public void onlyStrictlyNewerIsOffered() {
+        // by versionCode when the channel states one (the test channel counts CI builds)
+        assertTrue(UpdateLogic.isNewer(43, "1.5.6-dev.43", 42, "1.5.6-dev.42"));
+        assertFalse(UpdateLogic.isNewer(42, "1.5.6-dev.42", 42, "1.5.6-dev.42")); // equal: current
+        assertFalse(UpdateLogic.isNewer(41, "1.5.6-dev.41", 42, "1.5.6-dev.42")); // downgrade: never
+        // by version name when it doesn't (the official channel)
+        assertTrue(UpdateLogic.isNewer(0, "1.5.7", 10506, "1.5.6"));
+        assertFalse(UpdateLogic.isNewer(0, "1.5.6", 10506, "1.5.6"));
+        assertFalse(UpdateLogic.isNewer(0, "1.5.5", 10506, "1.5.6"));
+    }
+
+    @Test
+    public void signatureMustMatchExactly() {
+        assertTrue(UpdateLogic.sameSigners(set("aa"), set("aa")));
+        assertFalse(UpdateLogic.sameSigners(set("aa"), set("bb"))); // another key: blocked
+        assertFalse(UpdateLogic.sameSigners(set("aa"), set("aa", "bb")));
+        assertFalse(UpdateLogic.sameSigners(set(), set()));
+        assertFalse(UpdateLogic.sameSigners(set("aa"), null));
+    }
+
+    @Test
+    public void certificateFingerprintMatchesInAnySpelling() {
+        String cert = "cfda878dd28a3fc991ed53172351c43837f4f9675f1e2ef612878b583e910eec";
+        assertTrue(UpdateLogic.certMatches(set(cert), cert.toUpperCase()));
+        assertTrue(UpdateLogic.certMatches(set(cert),
+                "CF:DA:87:8D:D2:8A:3F:C9:91:ED:53:17:23:51:C4:38:37:F4:F9:67:5F:1E:2E:F6:12:87:8B:58:3E:91:0E:EC"));
+        assertFalse(UpdateLogic.certMatches(set(cert),
+                "0000000000000000000000000000000000000000000000000000000000000000"));
+        assertFalse(UpdateLogic.certMatches(set(cert), "not-a-fingerprint"));
+        assertFalse(UpdateLogic.certMatches(set(), cert));
+    }
+
+    @Test
+    public void progressIsAPercentOrUnknown() {
+        assertEquals(-1, UpdateLogic.progress(10, 0));
+        assertEquals(0, UpdateLogic.progress(0, 100));
+        assertEquals(42, UpdateLogic.progress(42, 100));
+        assertEquals(100, UpdateLogic.progress(100, 100));
+        assertEquals(100, UpdateLogic.progress(150, 100));
+    }
+
+    @Test
+    public void notesArePlainAndNameNoHost() {
+        String notes = UpdateLogic.cleanNotes("## Novidades\n- **Prazo extra** nos empréstimos\n"
+                + "Baixe em https://github.com/exemplo\n\n- Agrupamento por cliente");
+        assertEquals("Novidades\n• Prazo extra nos empréstimos\n• Agrupamento por cliente", notes);
+        assertEquals("", UpdateLogic.cleanNotes(null));
+    }
+
+    private static java.util.Set<String> set(String... values) {
+        return values.length == 0 ? Collections.emptySet() : new HashSet<>(Arrays.asList(values));
+    }
+}

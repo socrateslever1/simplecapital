@@ -550,6 +550,7 @@ function onAppResume() {
   catchUpToday();
   syncReminders();
   onPerms(); // permissions may have changed in Android's settings
+  updateRefresh(); // an update may have downloaded, or install permission been granted
   /* the balance card appears once its time has come (or goes once confirmed) without another tap */
   if (V.screen === "home" && !$("#sheet").innerHTML && !$("#pop").innerHTML && checkDue() !== !!$("#app .check"))
     render();
@@ -642,7 +643,9 @@ function backupNudge() {
     });
 }
 
-/* The Android service prepares signed releases before installation. */
+/* Automatic updates (UpdateJob.java): the shell checks on opening and every 12 hours, downloads a newer
+   build by itself after verifying package, signature and hash, and notifies; installing always ends on
+   Android's own confirmation screen. The same card shows in the bell panel and in Settings → About. */
 function updateStatus() {
   try {
     if (window.Android && Android.updateStatus) return JSON.parse(Android.updateStatus());
@@ -658,53 +661,122 @@ function updateBell() {
     bell = document.createElement("button");
     bell.className = "icon update-bell";
     bell.setAttribute("data-act", "update-panel");
-    bell.setAttribute("aria-label", "Notificações");
+    bell.setAttribute("aria-label", T("update.title"));
     bell.innerHTML =
       '<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4"/></svg><span class="update-dot" hidden>1</span>';
     bar.appendChild(bell);
   }
-  bell.querySelector(".update-dot").toggleAttribute("hidden", !["ready", "permission"].includes(state.stage));
+  bell
+    .querySelector(".update-dot")
+    .toggleAttribute("hidden", !["available", "downloading", "ready", "permission", "signature"].includes(state.stage));
+}
+function updateStageText(state) {
+  const version = state.version || "";
+  switch (state.stage) {
+    case "checking":
+      return T("update.checking");
+    case "current":
+      return T("update.current");
+    case "available":
+      return version ? T("update.available", { version }) : T("update.availableNoVersion");
+    case "downloading":
+      return state.progress >= 0
+        ? T("update.downloading", { percent: state.progress })
+        : T("update.downloadingNoPercent");
+    case "ready":
+      return T("update.ready");
+    case "permission":
+      return T("update.permission");
+    case "signature":
+      return T("update.signature");
+    case "unavailable":
+      return T("update.unavailable");
+    case "error":
+      return T("update.error");
+    default:
+      return state.lastCheck ? T("update.current") : T("update.neverChecked");
+  }
 }
 function updatePanelHtml(state) {
-  if (!state || !["ready", "permission", "downloading", "debug"].includes(state.stage))
-    return '<p class="hint">Nenhuma atualização disponível.</p>';
-  const labels = {
-    ready: "Atualização baixada e pronta para instalar",
-    downloading: "Baixando atualização…",
-    debug: "Versão de teste: instale a versão oficial assinada para receber atualizações.",
-    permission: "Autorize a instalação nas configurações do Android e toque novamente em Instalar.",
-  };
+  if (!state) return "";
+  const busy = state.stage === "checking" || state.stage === "downloading";
+  const canInstall = state.stage === "ready" || state.stage === "permission";
   return (
-    '<div class="sumcard soft"><div class="t">' +
-    esc(labels[state.stage] || "Nenhuma atualização disponível.") +
-    '</div><p class="hint">' +
-    esc(state.version || "") +
-    (state.message ? " · " + esc(state.message) : "") +
-    "</p>" +
-    (state.stage === "ready" || state.stage === "permission"
-      ? '<button class="btn" data-act="update-install">Instalar atualização</button>'
+    '<div class="sumcard soft" id="update-card"><div class="t">' +
+    esc(updateStageText(state)) +
+    "</div>" +
+    (state.stage === "downloading" && state.progress >= 0
+      ? '<div class="bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="' +
+        state.progress +
+        '"><span style="width:' +
+        state.progress +
+        '%"></span></div>'
       : "") +
-    "</div>"
+    '<p class="hint">' +
+    TH("update.installed", { version: state.installedVersion || "" }) +
+    " · " +
+    TH(state.channel === "test" ? "update.channelTest" : "update.channelOfficial") +
+    (state.lastCheck
+      ? "<br>" + TH("update.lastCheck", { when: backupWhen(state.lastCheck, true) })
+      : "<br>" + TH("update.neverChecked")) +
+    "</p>" +
+    (state.notes
+      ? '<p class="hint"><b>' + TH("update.notes") + '</b></p><p class="hint updnotes">' + esc(state.notes) + "</p>"
+      : "") +
+    '<p class="hint">' +
+    TH("update.autoHint") +
+    " " +
+    TH("update.confirmNote") +
+    "</p>" +
+    '<div class="row">' +
+    (canInstall ? '<button class="btn" data-act="update-install">' + TH("update.install") + "</button>" : "") +
+    '<button class="btn tonal" data-act="update-check"' +
+    (busy ? " disabled" : "") +
+    ">" +
+    TH("update.check") +
+    "</button></div></div>"
   );
 }
+/* Settings → About: the same card, in its own section (screens.js) */
+function updateSettingsHtml() {
+  const state = updateStatus();
+  if (!state) return "";
+  return '<div id="update-settings">' + updatePanelHtml(state) + "</div>";
+}
 function openUpdatePanel() {
-  openSheet("Notificações", '<div id="update-content">' + updatePanelHtml(updateStatus()) + "</div>");
+  openSheet(T("update.title"), '<div id="update-content">' + updatePanelHtml(updateStatus()) + "</div>");
 }
 function updateRefresh() {
   updateBell();
-  const panel = $("#update-content");
-  if (!panel) return;
-  const html = updatePanelHtml(updateStatus());
-  if (panel.innerHTML !== html) panel.innerHTML = html;
+  const state = updateStatus();
+  if (!state) return;
+  const html = updatePanelHtml(state);
+  for (const id of ["#update-content", "#update-settings"]) {
+    const panel = $(id);
+    if (!panel || panel.innerHTML === html) continue;
+    const bar = panel.querySelector(".bar");
+    if (bar && state.stage === "downloading" && state.progress >= 0 && panel.contains(document.activeElement)) {
+      /* progress ticks update in place, so they never pull focus off the card's buttons */
+      bar.setAttribute("aria-valuenow", state.progress);
+      bar.querySelector("span").style.width = state.progress + "%";
+      panel.querySelector(".t").textContent = updateStageText(state);
+      continue;
+    }
+    panel.innerHTML = html;
+  }
 }
 function updateInstall() {
   if (window.Android && Android.installUpdate) Android.installUpdate();
+  setTimeout(updateRefresh, 600);
+}
+function updateCheck() {
+  if (window.Android && Android.checkUpdate) Android.checkUpdate();
+  setTimeout(updateRefresh, 300);
 }
 function updateStart() {
   if (!updateStatus()) return;
   updateRefresh();
-  setInterval(updateRefresh, 3000);
-  setInterval(() => {
-    if (!document.hidden && window.Android && Android.checkUpdate) Android.checkUpdate();
-  }, 60000);
+  /* the shell already checks on opening (MainActivity) and every 12 hours in the background;
+     here we only follow the stage/progress so the panel and the bell stay current */
+  setInterval(updateRefresh, 2000);
 }

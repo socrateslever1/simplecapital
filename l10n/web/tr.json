@@ -1097,5 +1097,29 @@
     "copySchema": "Şemayı kopyala",
     "auditTitle": "Son etkinlik",
     "auditRefused": "{{tool}} (reddedildi)"
+  },
+  "update": {
+    "title": "Güncellemeler",
+    "autoHint": "SimpleCapital açıldığında ve her 12 saatte bir güncelleme arar, yeni sürümü kendisi indirir ve hazır olduğunda haber verir. Kurulumu siz onaylarsınız.",
+    "installed": "Kurulu sürüm {{version}}",
+    "channelTest": "Test kanalı",
+    "channelOfficial": "Resmî kanal",
+    "check": "Güncelleme ara",
+    "checking": "Güncelleme aranıyor…",
+    "current": "Zaten en güncel sürümü kullanıyorsunuz.",
+    "available": "Yeni sürüm var: {{version}}",
+    "availableNoVersion": "Yeni bir sürüm var.",
+    "downloading": "Güncelleme indiriliyor… %{{percent}}",
+    "downloadingNoPercent": "Güncelleme indiriliyor…",
+    "ready": "Güncelleme indirildi ve kurulmaya hazır.",
+    "install": "Güncellemeyi kur",
+    "permission": "SimpleCapital'in güncellemeyi kurabilmesi için Android'in izninize ihtiyacı var. Kur'a dokunun, Android ayarlarında izin verin, buraya dönüp Kur'a yeniden dokunun.",
+    "confirmNote": "Android, kurulum ekranında her zaman son onayınızı ister — hiçbir uygulama sessizce kendiliğinden kurulmaz.",
+    "lastCheck": "Son arama: {{when}}",
+    "neverChecked": "Bu telefonda henüz güncelleme aranmadı.",
+    "notes": "Bu sürümdeki yenilikler",
+    "signature": "Bu güncelleme başka bir anahtarla imzalanmış ve verilerinizi silmeden üzerine kurulamaz; bu yüzden engellendi. Hiçbir şey indirilmedi veya kurulmadı.",
+    "unavailable": "Bu kanalda henüz güncelleme yayımlanmadı.",
+    "error": "Şu anda güncelleme aranamadı. Daha sonra yeniden deneyin."
   }
 }

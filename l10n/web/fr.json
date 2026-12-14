@@ -1115,5 +1115,29 @@
     "copySchema": "Copier le schéma",
     "auditTitle": "Activité récente",
     "auditRefused": "{{tool}} (refusée)"
+  },
+  "update": {
+    "title": "Mises à jour",
+    "autoHint": "SimpleCapital cherche des mises à jour à l'ouverture et toutes les 12 heures, télécharge seul la nouvelle version et prévient quand elle est prête. Vous confirmez l'installation.",
+    "installed": "Version installée {{version}}",
+    "channelTest": "Canal de test",
+    "channelOfficial": "Canal officiel",
+    "check": "Chercher une mise à jour",
+    "checking": "Recherche de mise à jour…",
+    "current": "Vous avez déjà la dernière version.",
+    "available": "Nouvelle version disponible : {{version}}",
+    "availableNoVersion": "Une nouvelle version est disponible.",
+    "downloading": "Téléchargement de la mise à jour… {{percent}} %",
+    "downloadingNoPercent": "Téléchargement de la mise à jour…",
+    "ready": "Mise à jour téléchargée et prête à installer.",
+    "install": "Installer la mise à jour",
+    "permission": "Android a besoin de votre autorisation pour que SimpleCapital installe la mise à jour. Touchez Installer, autorisez dans les réglages d'Android, revenez ici et touchez Installer à nouveau.",
+    "confirmNote": "Android demande toujours votre confirmation finale sur son écran d'installation : aucune application ne s'installe en silence.",
+    "lastCheck": "Dernière recherche : {{when}}",
+    "neverChecked": "Aucune recherche de mise à jour n'a encore eu lieu sur ce téléphone.",
+    "notes": "Nouveautés de cette version",
+    "signature": "Cette mise à jour est signée avec une autre clé et ne peut pas s'installer par-dessus sans effacer vos données ; elle a donc été bloquée. Rien n'a été téléchargé ni installé.",
+    "unavailable": "Aucune mise à jour n'a encore été publiée sur ce canal.",
+    "error": "Impossible de chercher des mises à jour pour le moment. Réessayez plus tard."
   }
 }

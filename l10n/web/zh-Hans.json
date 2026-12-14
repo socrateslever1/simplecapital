@@ -1079,5 +1079,29 @@
     "copySchema": "复制架构",
     "auditTitle": "最近活动",
     "auditRefused": "{{tool}}（已拒绝）"
+  },
+  "update": {
+    "title": "更新",
+    "autoHint": "SimpleCapital 会在打开时和每 12 小时检查更新，自动下载新版本，并在准备好时通知您。安装由您确认。",
+    "installed": "已安装版本 {{version}}",
+    "channelTest": "测试渠道",
+    "channelOfficial": "正式渠道",
+    "check": "检查更新",
+    "checking": "正在检查更新…",
+    "current": "您已经是最新版本。",
+    "available": "有新版本可用：{{version}}",
+    "availableNoVersion": "有新版本可用。",
+    "downloading": "正在下载更新… {{percent}}%",
+    "downloadingNoPercent": "正在下载更新…",
+    "ready": "更新已下载，准备好安装。",
+    "install": "安装更新",
+    "permission": "Android 需要您的许可，SimpleCapital 才能安装更新。点按“安装”，在 Android 设置中允许，然后回到这里再次点按“安装”。",
+    "confirmNote": "Android 总会在其安装屏幕上要求您最终确认——没有任何应用能悄悄自行安装。",
+    "lastCheck": "上次检查：{{when}}",
+    "neverChecked": "这部手机上还没有检查过更新。",
+    "notes": "此版本的新内容",
+    "signature": "此更新使用其他密钥签名，无法在不删除您数据的情况下覆盖安装，因此已被阻止。没有下载或安装任何内容。",
+    "unavailable": "此渠道尚未发布任何更新。",
+    "error": "现在无法检查更新。请稍后再试。"
   }
 }

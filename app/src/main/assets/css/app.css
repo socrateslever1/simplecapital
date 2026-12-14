@@ -3115,6 +3115,9 @@ body.hasnav .snack {
   font-size: 0.85rem;
   opacity: 0.85;
 }
+.updnotes {
+  white-space: pre-wrap;
+}
 .sumcard .big {
   font-size: 1.7rem;
   font-weight: 700;

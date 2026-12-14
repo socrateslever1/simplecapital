@@ -35,6 +35,12 @@ android {
         buildConfig true
     }
 
+    // The commit this build came from (CI sets GITHUB_SHA; a local build has none): the test-channel updater
+    // compares it with the published build's commit when no metadata file exists yet (UpdateJob)
+    defaultConfig {
+        buildConfigField 'String', 'GIT_SHA', "\"${System.getenv('GITHUB_SHA') ?: ''}\""
+    }
+
     // No Google-encrypted "dependency metadata" block in the APK or bundle: nothing reads it outside Play, and F-Droid
     // and IzzyOnDroid ask for it to be left out (it also gets in the way of reproducible builds).
     dependenciesInfo {

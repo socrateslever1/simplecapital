@@ -1097,5 +1097,29 @@
   "suggest": {
     "removeName": "Remove “{{name}}” from suggestions",
     "removed": "Removed “{{name}}” from suggestions"
+  },
+  "update": {
+    "title": "Updates",
+    "autoHint": "SimpleCapital checks for updates when it opens and every 12 hours, downloads a newer version by itself and lets you know when it is ready. You confirm the installation.",
+    "installed": "Installed version {{version}}",
+    "channelTest": "Test channel",
+    "channelOfficial": "Official channel",
+    "check": "Check for updates",
+    "checking": "Checking for updates…",
+    "current": "You already have the latest version.",
+    "available": "New version available: {{version}}",
+    "availableNoVersion": "A new version is available.",
+    "downloading": "Downloading update… {{percent}}%",
+    "downloadingNoPercent": "Downloading update…",
+    "ready": "Update downloaded and ready to install.",
+    "install": "Install update",
+    "permission": "Android needs your permission for SimpleCapital to install the update. Tap Install, allow it in Android's settings, then come back here and tap Install again.",
+    "confirmNote": "Android always asks for your final confirmation on its install screen — no app installs itself silently.",
+    "lastCheck": "Last check: {{when}}",
+    "neverChecked": "No update check has run on this phone yet.",
+    "notes": "What's new in this version",
+    "signature": "This update is signed with a different key and can't be installed over your data without erasing it, so it was blocked. Nothing was downloaded or installed.",
+    "unavailable": "No update has been published on this channel yet.",
+    "error": "Couldn't check for updates right now. Try again later."
   }
 }

@@ -25,6 +25,14 @@ SimpleCapital is an independent evolution of the original open-source work by [I
 
 ### Added
 
+- Atualização automática de verdade, também na versão de teste (antes ela só via o aviso para instalar a
+  versão oficial): o app procura atualização ao abrir e a cada 12 horas em segundo plano, baixa sozinho a
+  versão nova com progresso visível, confere tamanho, SHA-256, pacote e assinatura antes de oferecer, e
+  avisa por notificação e no sino quando está pronta, com as novidades da versão. A instalação termina na
+  tela de confirmação do Android (nenhum app instala em silêncio), com orientação para a permissão de
+  instalar. Configurações ganhou a seção Atualizações: versão instalada, canal, última procura e
+  "Procurar atualização". Downgrade e atualização assinada com outra chave são bloqueados, nunca oferecidos.
+
 - Prazo extra nos empréstimos CapitalFlow: selo "Prazo extra até DD/MM" (com valor congelado quando
   "Congelar tudo"), sem status de atraso nem alerta de vencimento enquanto vigente; dar/alterar/cancelar
   pela ficha do empréstimo, gravando só pelas RPCs `set_contract_extra_term_v1` /

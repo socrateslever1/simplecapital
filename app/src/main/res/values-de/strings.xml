@@ -75,4 +75,11 @@
     <string name="lock_prompt">SimpleCapital entsperren</string>
     <string name="lock_prompt_change">Bestätige, dass du es bist</string>
     <string name="lock_prompt_how">Nutze Fingerabdruck, Gesicht oder Displaysperre</string>
+
+    <!-- automatic updates (UpdateJob) -->
+    <string name="ch_updates">Aktualisierungen</string>
+    <string name="n_update_available">Eine neue Version ist verfügbar und wird heruntergeladen.</string>
+    <string name="n_update_downloading">Aktualisierung wird heruntergeladen… %1$d%%</string>
+    <string name="n_update_ready">Aktualisierung heruntergeladen. Zum Installieren tippen.</string>
+    <string name="n_update_no_installer">Das Installationsprogramm konnte nicht geöffnet werden.</string>
 </resources>

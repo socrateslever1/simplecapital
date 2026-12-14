@@ -1079,5 +1079,29 @@
     "copySchema": "Salin skema",
     "auditTitle": "Aktivitas terbaru",
     "auditRefused": "{{tool}} (ditolak)"
+  },
+  "update": {
+    "title": "Pembaruan",
+    "autoHint": "SimpleCapital memeriksa pembaruan saat dibuka dan setiap 12 jam, mengunduh versi baru sendiri, dan memberi tahu saat siap. Anda yang mengonfirmasi pemasangan.",
+    "installed": "Versi terpasang {{version}}",
+    "channelTest": "Saluran uji",
+    "channelOfficial": "Saluran resmi",
+    "check": "Cari pembaruan",
+    "checking": "Mencari pembaruan…",
+    "current": "Anda sudah memakai versi terbaru.",
+    "available": "Versi baru tersedia: {{version}}",
+    "availableNoVersion": "Versi baru tersedia.",
+    "downloading": "Mengunduh pembaruan… {{percent}}%",
+    "downloadingNoPercent": "Mengunduh pembaruan…",
+    "ready": "Pembaruan terunduh dan siap dipasang.",
+    "install": "Pasang pembaruan",
+    "permission": "Android memerlukan izin Anda agar SimpleCapital dapat memasang pembaruan. Ketuk Pasang, izinkan di pengaturan Android, kembali ke sini, lalu ketuk Pasang lagi.",
+    "confirmNote": "Android selalu meminta konfirmasi akhir Anda di layar pemasangannya — tidak ada aplikasi yang memasang dirinya diam-diam.",
+    "lastCheck": "Pencarian terakhir: {{when}}",
+    "neverChecked": "Belum ada pencarian pembaruan di ponsel ini.",
+    "notes": "Yang baru di versi ini",
+    "signature": "Pembaruan ini ditandatangani dengan kunci lain dan tidak dapat dipasang menimpa tanpa menghapus data Anda, jadi pembaruan ini diblokir. Tidak ada yang diunduh atau dipasang.",
+    "unavailable": "Belum ada pembaruan yang diterbitkan di saluran ini.",
+    "error": "Tidak dapat mencari pembaruan sekarang. Coba lagi nanti."
   }
 }
