@@ -4777,3 +4777,167 @@ body.land .hmon .hcol {
 .update-dot[hidden] {
   display: none;
 }
+
+/* Settings → AI connections (js/ai-connections.js): the CapitalFlow connections, their scopes and the
+   approvals waiting on the user, in the same cards as the rest of Settings */
+.ai-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+}
+.ai-head .mid {
+  flex: 1 1 8em;
+  min-width: 8em;
+}
+.ai-head .btn {
+  width: auto;
+  flex: none;
+}
+.ai-token {
+  border-top: 1px solid var(--outline-variant);
+  margin-top: 12px;
+  padding-top: 12px;
+}
+.ai-token-head {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+}
+.ai-token-head .mid {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.ai-token-head .s {
+  font-size: 0.8rem;
+  color: var(--on-surface-variant);
+}
+.ai-status {
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--on-surface-variant);
+}
+.ai-status.on {
+  color: var(--primary);
+}
+.ai-prefix {
+  font-family: monospace;
+  overflow-wrap: anywhere;
+}
+.ai-token-head .ai-revoke {
+  width: auto;
+  flex: none;
+  min-height: 48px;
+}
+.ai-chips {
+  margin-top: 8px;
+}
+.ai-chip {
+  border-radius: 8px;
+  padding: 4px 8px;
+  font-size: 0.8rem;
+  font-weight: 600;
+  background: var(--secondary-container);
+  color: var(--on-secondary-container);
+}
+.ai-chip.warn {
+  background: var(--spent-container);
+  color: var(--on-spent-container);
+}
+.ai-confirm {
+  margin-top: 12px;
+  border: 1px solid var(--outline-variant);
+  border-radius: 12px;
+  padding: 12px;
+}
+.ai-actions {
+  margin-top: 8px;
+}
+.ai-pending h3 {
+  margin: 0;
+}
+.ai-pending-item {
+  border-top: 1px solid var(--outline-variant);
+  margin-top: 12px;
+  padding-top: 12px;
+}
+.ai-help summary,
+.ai-compat summary {
+  min-height: 48px;
+  display: flex;
+  align-items: center;
+  cursor: pointer;
+  font-weight: 600;
+}
+.ai-help details + details {
+  border-top: 1px solid var(--outline-variant);
+}
+.ai-url {
+  font-family: monospace;
+  font-size: 0.8rem;
+  overflow-wrap: anywhere;
+  user-select: all;
+}
+.ai-audit {
+  list-style: none;
+  margin: 0;
+  padding: 0 0 8px;
+}
+.ai-audit li {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 4px 12px;
+  padding: 6px 0;
+  font-size: 0.85rem;
+  overflow-wrap: anywhere;
+}
+.ai-scope {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  min-height: 48px;
+  border: 1px solid var(--outline-variant);
+  border-radius: 12px;
+  padding: 10px 12px;
+  margin-top: 8px;
+  cursor: pointer;
+}
+.ai-scope.on {
+  border-color: var(--primary);
+  background: var(--secondary-container);
+  color: var(--on-secondary-container);
+}
+.ai-scope input {
+  width: 22px;
+  height: 22px;
+  flex: none;
+  margin-top: 2px;
+  padding: 0;
+  accent-color: var(--primary);
+}
+.ai-scope .s {
+  display: block;
+  font-size: 0.8rem;
+  color: var(--on-surface-variant);
+}
+.ai-scope.on .s {
+  color: inherit;
+}
+.ai-manual[hidden] {
+  display: none;
+}
+.ai-prompt {
+  width: 100%;
+  min-height: 160px;
+  border: 1px solid var(--outline);
+  border-radius: 12px;
+  background: transparent;
+  padding: 12px;
+  font-size: 0.85rem;
+  user-select: all;
+}
+.ai-warn {
+  margin: 12px 0;
+}

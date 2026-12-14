@@ -1714,6 +1714,8 @@ function settingsView() {
   const th = S.settings.theme || "system";
   h +=
     sbSettingsHtml() +
+    sec(TH("ai.title")) +
+    aiSettingsHtml() +
     sec(TH("settings.theme")) +
     '<div class="seg">' +
     ["system", "light", "dark"]

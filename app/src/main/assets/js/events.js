@@ -277,6 +277,36 @@ document.addEventListener(
       case "sb-logout":
         sbSignOut();
         break;
+      case "ai-retry":
+        aiLoad(true);
+        break;
+      case "ai-new":
+        aiOpenCreate();
+        break;
+      case "ai-create-submit":
+        aiSubmitCreate();
+        break;
+      case "ai-copy-prompt":
+        aiCopyCreated("prompt");
+        break;
+      case "ai-copy-link":
+        aiCopyCreated("link");
+        break;
+      case "ai-copy-schema":
+        aiCopySchema();
+        break;
+      case "ai-revoke-ask":
+        aiAskRevoke(v);
+        break;
+      case "ai-revoke-cancel":
+        aiAskRevoke("");
+        break;
+      case "ai-revoke":
+        aiRevoke(v);
+        break;
+      case "ai-decide":
+        aiDecideAct(v);
+        break;
       case "donate-open":
         sbOpenDonateSheet();
         break;
