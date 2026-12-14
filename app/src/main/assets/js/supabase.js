@@ -1600,8 +1600,10 @@ function sbOpenDonateSheet() {
     "sheet",
     "sheet-bg",
     "close",
-    "Apoiar o SimpleCapital",
-    '<p class="muted small" style="margin:0 0 12px">Escolha um valor para apoiar o desenvolvimento do SimpleCapital. Pagamento com Pix ou cartão no checkout seguro da InfinitePay — você não precisa ter conta InfinitePay.</p>' +
+    T("capitalflow.donateTitle"),
+    '<p class="muted small" style="margin:0 0 12px">' +
+      TH("capitalflow.donateHint") +
+      "</p>" +
       '<div class="sidetabs" id="dn-opts">' +
       presets
         .map(
@@ -1615,13 +1617,21 @@ function sbOpenDonateSheet() {
             "</button>"
         )
         .join("") +
-      '<button type="button" class="stab" data-act="dn-pick" data-v="custom" aria-selected="false">Personalizado</button></div>' +
-      '<div class="field" id="dn-custom-wrap" hidden><label for="dn-val">Outro valor (R$)</label><input id="dn-val" type="number" step="0.01" min="1" placeholder="25,00"></div>' +
-      '<div id="dn-sum" class="cardsub-sum"><span>Doação via InfinitePay</span><b>' +
+      '<button type="button" class="stab" data-act="dn-pick" data-v="custom" aria-selected="false">' +
+      TH("capitalflow.custom") +
+      "</button></div>" +
+      '<div class="field" id="dn-custom-wrap" hidden><label for="dn-val">' +
+      TH("capitalflow.otherAmount") +
+      '</label><input id="dn-val" type="number" step="0.01" min="1" placeholder="25,00"></div>' +
+      '<div id="dn-sum" class="cardsub-sum"><span>' +
+      TH("capitalflow.donateVia") +
+      "</span><b>" +
       esc(money(DONATE_AMT, "BRL")) +
       "</b></div>" +
       '<div class="gap"></div>' +
-      '<button class="btn" id="dn-go" data-act="dn-submit">Pagar com InfinitePay</button>'
+      '<button class="btn" id="dn-go" data-act="dn-submit">' +
+      TH("capitalflow.payInfinite") +
+      "</button>"
   );
 }
 
@@ -1648,7 +1658,9 @@ function sbPickDonate(v) {
 function sbUpdateDonateSum() {
   const amt = DONATE_CUSTOM ? rnd(Number(($("#dn-val") && $("#dn-val").value) || 0)) : DONATE_AMT;
   const el = $("#dn-sum");
-  if (el) el.innerHTML = "<span>Doação via InfinitePay</span><b>" + esc(money(amt > 0 ? amt : 0, "BRL")) + "</b>";
+  if (el)
+    el.innerHTML =
+      "<span>" + TH("capitalflow.donateVia") + "</span><b>" + esc(money(amt > 0 ? amt : 0, "BRL")) + "</b>";
 }
 
 async function sbSubmitDonate() {
@@ -1661,7 +1673,7 @@ async function sbSubmitDonate() {
   const btn = $("#dn-go");
   if (btn) {
     btn.disabled = true;
-    btn.textContent = "Gerando link InfinitePay...";
+    btn.textContent = T("capitalflow.generatingLink");
   }
   const cents = Math.round(amt * 100);
   const orderNsu = "sc-doacao-" + Date.now();
@@ -1690,7 +1702,7 @@ async function sbSubmitDonate() {
   }
   if (btn) {
     btn.disabled = false;
-    btn.textContent = "Pagar com InfinitePay";
+    btn.textContent = T("capitalflow.payInfinite");
   }
   closeSheet();
   window.open(checkoutUrl, "_blank", "noopener");
@@ -1854,7 +1866,7 @@ function sbOpenReceiveSheet(loanId) {
     "sheet",
     "sheet-bg",
     "close",
-    "Receber · " + CF_RECV.person,
+    T("loan.receive") + " · " + CF_RECV.person,
     '<div class="lbl cf-recv-label">' +
       (agreementActive ? "Parcela do acordo" : "Parcela") +
       "</div>" +
@@ -2290,19 +2302,23 @@ function sbOpenSheet(mode) {
     "close",
     "SimpleCapital · CapitalFlow",
     '<p class="muted small" style="margin:0 0 12px">' +
-      (SB_AUTH_MODE === "signup"
-        ? "Crie sua conta para usar os mesmos dados do CapitalFlow em todos os seus dispositivos."
-        : "Entre para sincronizar contas, cartões, clientes e empréstimos com o CapitalFlow.") +
+      TH(SB_AUTH_MODE === "signup" ? "capitalflow.authSignupHint" : "capitalflow.authLoginHint") +
       "</p>" +
-      '<div class="field"><label for="sb-email">E-mail</label><input id="sb-email" type="email" autocomplete="email" value="' +
+      '<div class="field"><label for="sb-email">' +
+      TH("capitalflow.email") +
+      '</label><input id="sb-email" type="email" autocomplete="email" value="' +
       esc((sess && sess.user && sess.user.email) || "") +
-      '" placeholder="voce@exemplo.com"></div>' +
-      '<div class="field"><label for="sb-pass">Senha</label><input id="sb-pass" type="password" autocomplete="current-password" placeholder="••••••••"></div>' +
+      '" placeholder="' +
+      TH("capitalflow.emailPlaceholder") +
+      '"></div>' +
+      '<div class="field"><label for="sb-pass">' +
+      TH("capitalflow.password") +
+      '</label><input id="sb-pass" type="password" autocomplete="current-password" placeholder="••••••••"></div>' +
       '<div class="gap"></div>' +
       '<button class="btn" data-act="sb-login-submit">' +
-      (sbBusy ? "Aguarde..." : SB_AUTH_MODE === "signup" ? "Criar conta" : "Entrar e sincronizar") +
+      TH(sbBusy ? "capitalflow.wait" : SB_AUTH_MODE === "signup" ? "welcome.signup" : "capitalflow.signInSync") +
       '</button><div class="gap"></div><button class="btn text" data-act="sb-auth-toggle">' +
-      (SB_AUTH_MODE === "signup" ? "Já tenho conta · Entrar" : "Ainda não tenho conta · Criar conta") +
+      TH(SB_AUTH_MODE === "signup" ? "capitalflow.haveAccount" : "capitalflow.noAccount") +
       "</button>"
   );
   setTimeout(() => {
@@ -2348,24 +2364,31 @@ function sbSettingsHtml() {
   const when = sess && sess.lastSync ? new Date(sess.lastSync).toLocaleString(LOC.fmt) : "";
   const nClients = sbLoadClients().length;
   return (
-    '<div class="sec">CapitalFlow · Supabase</div>' +
     '<div class="card">' +
     (connected
-      ? '<p class="small" style="margin:0 0 4px"><b>Conectado:</b> ' +
-        esc((sess.user && sess.user.email) || "Conta CapitalFlow") +
+      ? '<p class="small" style="margin:0 0 4px"><b>' +
+        TH("capitalflow.connected") +
+        "</b> " +
+        esc((sess.user && sess.user.email) || T("capitalflow.accountFallback")) +
         "</p>" +
         '<p class="muted small" style="margin:0 0 12px">' +
         (when
-          ? "Última sincronização: " + esc(when) + (nClients ? " · " + nClients + " clientes em cache" : "")
-          : "Sincronização automática ativa para contas, cartões, clientes e empréstimos.") +
+          ? TH("capitalflow.lastSync", { when }) +
+            (nClients ? " · " + TH("capitalflow.clientsCached", { count: nClients }) : "")
+          : TH("capitalflow.autoSync")) +
         "</p>" +
         '<div class="row">' +
         '<button class="btn tonal" data-act="sb-logout"' +
         (sbBusy ? " disabled" : "") +
-        ">Desconectar</button>" +
+        ">" +
+        TH("capitalflow.disconnect") +
+        "</button>" +
         "</div>"
-      : '<p class="muted small" style="margin:0 0 12px">Conecte ao Supabase do CapitalFlow para importar contas, cartões, clientes e empréstimos.</p>' +
-        '<button class="btn" data-act="sb-login">Conectar ao CapitalFlow</button>') +
+      : '<p class="muted small" style="margin:0 0 12px">' +
+        TH("capitalflow.connectHint") +
+        '</p><button class="btn" data-act="sb-login">' +
+        TH("ai.connect") +
+        "</button>") +
     "</div>"
   );
 }

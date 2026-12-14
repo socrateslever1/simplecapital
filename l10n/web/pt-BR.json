@@ -374,7 +374,9 @@
       "overdue": "Em atraso",
       "cleared": "Tudo pago",
       "writtenOff": "Dado como perdido",
-      "forgiven": "Perdoada"
+      "forgiven": "Perdoada",
+      "critical": "Crítico",
+      "renegotiated": "Renegociado"
     },
     "someone": "Alguém",
     "blockPaid": "{{who}}: já foram devolvidos {{amount}}",
@@ -499,7 +501,11 @@
       "paidAll": "Paguei tudo",
       "writeOff": "Dar como perdido",
       "forgive": "Marcar como perdoada"
-    }
+    },
+    "receive": "Receber",
+    "daysLate_one": "{{count}} dia de atraso",
+    "daysLate_other": "{{count}} dias de atraso",
+    "daysLate_many": "{{count}} dias de atraso"
   },
   "entry": {
     "gone": "Esse lançamento foi excluído",
@@ -554,7 +560,9 @@
     "checkYesterday": "Ontem você gastou {{amount}}.",
     "fix": "Ajustar",
     "allMatch": "Tudo confere",
-    "checked": "Saldos confirmados"
+    "checked": "Saldos confirmados",
+    "cardsTab": "Cartões",
+    "plannedTab": "Planejado"
   },
   "fix": {
     "title": "Ajuste de saldo",
@@ -627,7 +635,8 @@
     "support": "Me paga um café",
     "version": "Versão {{version}}",
     "by": "Por {{name}}",
-    "language": "Idioma"
+    "language": "Idioma",
+    "tagline": "Finanças rápidas e simples"
   },
   "privacy": {
     "title": "Privacidade",
@@ -779,7 +788,16 @@
     "owedHint": "O dinheiro que você empresta aparece aqui até voltar.",
     "lendBtn": "Emprestar dinheiro",
     "other": "Outros bens",
-    "otherHint": "Coisas suas que não são contas, como ouro ou um computador."
+    "otherHint": "Coisas suas que não são contas, como ouro ou um computador.",
+    "noLoansFilter": "Nenhum empréstimo nesse filtro.",
+    "client": "Cliente",
+    "due7Stat": "Vence 7d ({{count}})",
+    "activeStat": "Ativos",
+    "searchClient": "Buscar cliente...",
+    "days7": "7 dias",
+    "partial": "Parciais",
+    "byClient": "Por cliente",
+    "planning": "Planejamento"
   },
   "loans": {
     "dropActive": "Solte aqui para deixar em aberto de novo",
@@ -792,7 +810,19 @@
     "loans": "Dívidas a pagar",
     "loansHint": "O dinheiro que você pega emprestado aparece aqui até ser devolvido.",
     "borrowBtn": "Pegar dinheiro emprestado",
-    "cards": "Cartões de crédito"
+    "cards": "Cartões de crédito",
+    "noCardsSynced": "Nenhum cartão sincronizado.",
+    "bills": "Faturas",
+    "credit": "Crédito",
+    "committed": "Comprometido",
+    "creditAvailable": "Crédito disponível",
+    "limit": "Limite",
+    "totalCommitted": "Total comprometido (atual + futuras)",
+    "openBills": "Faturas em aberto (mês atual)",
+    "limitUsed": "Limite {{limit}} · Usado {{pct}}%",
+    "currentFuture": "Atual {{current}} · Futuras {{future}}",
+    "currentBillAvail": "Fatura atual · Disp. {{available}}",
+    "currentBill": "Fatura atual"
   },
   "tx": {
     "lentTo": "Emprestado a {{who}}",
@@ -1043,7 +1073,32 @@
     "readError": "Não foi possível ler {{table}}.",
     "rpcError": "Não foi possível concluir a operação.",
     "syncError": "Não foi possível sincronizar com o CapitalFlow.",
-    "receiptError": "Não foi possível registrar o recebimento."
+    "receiptError": "Não foi possível registrar o recebimento.",
+    "connected": "Conectado:",
+    "accountFallback": "Conta CapitalFlow",
+    "lastSync": "Última sincronização: {{when}}",
+    "autoSync": "Sincronização automática ativa para contas, cartões, clientes e empréstimos.",
+    "disconnect": "Desconectar",
+    "connectHint": "Conecte ao Supabase do CapitalFlow para importar contas, cartões, clientes e empréstimos.",
+    "authSignupHint": "Crie sua conta para usar os mesmos dados do CapitalFlow em todos os seus dispositivos.",
+    "authLoginHint": "Entre para sincronizar contas, cartões, clientes e empréstimos com o CapitalFlow.",
+    "email": "E-mail",
+    "emailPlaceholder": "voce@exemplo.com",
+    "password": "Senha",
+    "wait": "Aguarde...",
+    "signInSync": "Entrar e sincronizar",
+    "haveAccount": "Já tenho conta · Entrar",
+    "noAccount": "Ainda não tenho conta · Criar conta",
+    "donateTitle": "Apoiar o SimpleCapital",
+    "donateHint": "Escolha um valor para apoiar o desenvolvimento do SimpleCapital. Pagamento com Pix ou cartão no checkout seguro da InfinitePay — você não precisa ter conta InfinitePay.",
+    "custom": "Personalizado",
+    "otherAmount": "Outro valor (R$)",
+    "donateVia": "Doação via InfinitePay",
+    "payInfinite": "Pagar com InfinitePay",
+    "generatingLink": "Gerando link InfinitePay...",
+    "clientsCached_one": "{{count}} cliente em cache",
+    "clientsCached_other": "{{count}} clientes em cache",
+    "clientsCached_many": "{{count}} clientes em cache"
   },
   "ai": {
     "title": "Conexões com IA",

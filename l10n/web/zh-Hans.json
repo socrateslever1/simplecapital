@@ -372,7 +372,9 @@
       "overdue": "已逾期",
       "cleared": "已结清",
       "writtenOff": "坏账",
-      "forgiven": "已免还"
+      "forgiven": "已免还",
+      "critical": "严重逾期",
+      "renegotiated": "已重新协商"
     },
     "someone": "某人",
     "blockPaid": "{{who}}：已还{{amount}}",
@@ -493,7 +495,9 @@
       "paidAll": "已全部还清",
       "writeOff": "记为坏账",
       "forgive": "标记为免还"
-    }
+    },
+    "receive": "收款",
+    "daysLate_other": "逾期 {{count}} 天"
   },
   "entry": {
     "gone": "这条记录已被删除",
@@ -544,7 +548,9 @@
     "checkYesterday": "昨天你花了{{amount}}。",
     "fix": "修正",
     "allMatch": "全都对得上",
-    "checked": "余额已确认"
+    "checked": "余额已确认",
+    "cardsTab": "卡片",
+    "plannedTab": "已规划"
   },
   "fix": {
     "title": "余额校正",
@@ -615,7 +621,8 @@
     "support": "请我喝杯咖啡",
     "version": "版本 {{version}}",
     "by": "作者：{{name}}",
-    "language": "语言"
+    "language": "语言",
+    "tagline": "快速简单的理财"
   },
   "privacy": {
     "title": "隐私",
@@ -757,7 +764,16 @@
     "owedHint": "你借出的钱会显示在这里，直到收回。",
     "lendBtn": "借出",
     "other": "其他资产",
-    "otherHint": "你拥有的、账户以外的东西，比如黄金或笔记本电脑。"
+    "otherHint": "你拥有的、账户以外的东西，比如黄金或笔记本电脑。",
+    "noLoansFilter": "没有符合此筛选的借款。",
+    "client": "客户",
+    "due7Stat": "7天内到期 ({{count}})",
+    "activeStat": "进行中",
+    "searchClient": "搜索客户...",
+    "days7": "7天",
+    "partial": "部分还款",
+    "byClient": "按客户",
+    "planning": "规划"
   },
   "loans": {
     "dropActive": "拖到这里重新设为进行中",
@@ -770,7 +786,19 @@
     "loans": "借入",
     "loansHint": "你借入的钱会显示在这里，直到还清。",
     "borrowBtn": "借入",
-    "cards": "信用卡"
+    "cards": "信用卡",
+    "noCardsSynced": "没有已同步的卡片。",
+    "bills": "账单",
+    "credit": "信用额度",
+    "committed": "已占用",
+    "creditAvailable": "可用额度",
+    "limit": "限额",
+    "totalCommitted": "已占用总额（当前+未来）",
+    "openBills": "未结账单（本月）",
+    "limitUsed": "限额 {{limit}} · 已用 {{pct}}%",
+    "currentFuture": "当前 {{current}} · 未来 {{future}}",
+    "currentBillAvail": "当前账单 · 可用 {{available}}",
+    "currentBill": "当前账单"
   },
   "tx": {
     "lentTo": "借给{{who}}",
@@ -1011,7 +1039,30 @@
     "readError": "无法读取 {{table}}。",
     "rpcError": "无法完成操作。",
     "syncError": "无法与 CapitalFlow 同步。",
-    "receiptError": "无法记录收款。"
+    "receiptError": "无法记录收款。",
+    "connected": "已连接：",
+    "accountFallback": "CapitalFlow 账户",
+    "lastSync": "上次同步：{{when}}",
+    "autoSync": "账户、卡片、客户和借款的自动同步已开启。",
+    "disconnect": "断开连接",
+    "connectHint": "连接 Supabase 上的 CapitalFlow 以导入账户、卡片、客户和借款。",
+    "authSignupHint": "创建账户，在所有设备上使用相同的 CapitalFlow 数据。",
+    "authLoginHint": "登录以将账户、卡片、客户和借款与 CapitalFlow 同步。",
+    "email": "邮箱",
+    "emailPlaceholder": "you@example.com",
+    "password": "密码",
+    "wait": "请稍候...",
+    "signInSync": "登录并同步",
+    "haveAccount": "已有账户 · 登录",
+    "noAccount": "还没有账户 · 创建账户",
+    "donateTitle": "支持 SimpleCapital",
+    "donateHint": "选择金额支持 SimpleCapital 的开发。通过 InfinitePay 安全结账使用 Pix 或银行卡付款——无需 InfinitePay 账户。",
+    "custom": "自定义",
+    "otherAmount": "其他金额 (R$)",
+    "donateVia": "通过 InfinitePay 捐赠",
+    "payInfinite": "使用 InfinitePay 付款",
+    "generatingLink": "正在生成 InfinitePay 链接...",
+    "clientsCached_other": "缓存了 {{count}} 位客户"
   },
   "ai": {
     "title": "AI 连接",

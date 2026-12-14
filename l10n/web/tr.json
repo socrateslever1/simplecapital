@@ -373,7 +373,9 @@
       "overdue": "Gecikmiş",
       "cleared": "Kapandı",
       "writtenOff": "Vazgeçildi",
-      "forgiven": "Affedildi"
+      "forgiven": "Affedildi",
+      "critical": "Kritik",
+      "renegotiated": "Yeniden yapılandırıldı"
     },
     "someone": "Biri",
     "blockPaid": "{{who}}: zaten {{amount}} geri ödendi",
@@ -496,7 +498,10 @@
       "paidAll": "Hepsini ödedim",
       "writeOff": "Vazgeç",
       "forgive": "Affedildi say"
-    }
+    },
+    "receive": "Al",
+    "daysLate_one": "{{count}} gün gecikme",
+    "daysLate_other": "{{count}} gün gecikme"
   },
   "entry": {
     "gone": "O kayıt silinmiş",
@@ -549,7 +554,9 @@
     "checkYesterday": "Dün {{amount}} harcadın.",
     "fix": "Düzelt",
     "allMatch": "Hepsi tutuyor",
-    "checked": "Bakiyeler onaylandı"
+    "checked": "Bakiyeler onaylandı",
+    "cardsTab": "Kartlar",
+    "plannedTab": "Planlanan"
   },
   "fix": {
     "title": "Bakiye düzeltme",
@@ -621,7 +628,8 @@
     "support": "Bana bir kahve ısmarla",
     "version": "Sürüm {{version}}",
     "by": "Geliştiren: {{name}}",
-    "language": "Dil"
+    "language": "Dil",
+    "tagline": "Hızlı ve basit finans"
   },
   "privacy": {
     "title": "Gizlilik",
@@ -768,7 +776,16 @@
     "owedHint": "Verdiğin borçlar geri gelene kadar burada görünür.",
     "lendBtn": "Borç ver",
     "other": "Diğer varlıklar",
-    "otherHint": "Hesap olmayan ama sahip olduğun şeyler: altın, dizüstü bilgisayar gibi."
+    "otherHint": "Hesap olmayan ama sahip olduğun şeyler: altın, dizüstü bilgisayar gibi.",
+    "noLoansFilter": "Bu filtreye uyan borç yok.",
+    "client": "Müşteri",
+    "due7Stat": "7 gün içinde vadesi dolan ({{count}})",
+    "activeStat": "Aktif",
+    "searchClient": "Müşteri ara...",
+    "days7": "7 gün",
+    "partial": "Kısmi",
+    "byClient": "Müşteriye göre",
+    "planning": "Planlama"
   },
   "loans": {
     "dropActive": "Yeniden açmak için buraya bırak",
@@ -781,7 +798,19 @@
     "loans": "Aldığın borçlar",
     "loansHint": "Aldığın borçlar geri ödenene kadar burada görünür.",
     "borrowBtn": "Borç al",
-    "cards": "Kredi kartları"
+    "cards": "Kredi kartları",
+    "noCardsSynced": "Senkronize kart yok.",
+    "bills": "Faturalar",
+    "credit": "Kredi",
+    "committed": "Kullanılan",
+    "creditAvailable": "Kullanılabilir kredi",
+    "limit": "Limit",
+    "totalCommitted": "Toplam kullanılan (güncel + gelecek)",
+    "openBills": "Açık faturalar (bu ay)",
+    "limitUsed": "Limit {{limit}} · Kullanılan {{pct}}%",
+    "currentFuture": "Güncel {{current}} · Gelecek {{future}}",
+    "currentBillAvail": "Güncel fatura · Kullanılabilir {{available}}",
+    "currentBill": "Güncel fatura"
   },
   "tx": {
     "lentTo": "Borç verdin: {{who}}",
@@ -1029,7 +1058,31 @@
     "readError": "{{table}} okunamadı.",
     "rpcError": "İşlem tamamlanamadı.",
     "syncError": "CapitalFlow ile eşitlenemedi.",
-    "receiptError": "Tahsilat kaydedilemedi."
+    "receiptError": "Tahsilat kaydedilemedi.",
+    "connected": "Bağlı:",
+    "accountFallback": "CapitalFlow hesabı",
+    "lastSync": "Son senkronizasyon: {{when}}",
+    "autoSync": "Hesaplar, kartlar, müşteriler ve borçlar için otomatik senkronizasyon açık.",
+    "disconnect": "Bağlantıyı kes",
+    "connectHint": "Hesapları, kartları, müşterileri ve borçları içe aktarmak için Supabase üzerindeki CapitalFlow’a bağlanın.",
+    "authSignupHint": "Tüm cihazlarınızda aynı CapitalFlow verilerini kullanmak için hesabınızı oluşturun.",
+    "authLoginHint": "Hesapları, kartları, müşterileri ve borçları CapitalFlow ile senkronize etmek için giriş yapın.",
+    "email": "E-posta",
+    "emailPlaceholder": "siz@ornek.com",
+    "password": "Şifre",
+    "wait": "Lütfen bekleyin...",
+    "signInSync": "Giriş yap ve senkronize et",
+    "haveAccount": "Hesabım var · Giriş yap",
+    "noAccount": "Henüz hesabım yok · Hesap oluştur",
+    "donateTitle": "SimpleCapital’i destekle",
+    "donateHint": "SimpleCapital’in gelişimini desteklemek için bir tutar seçin. InfinitePay’in güvenli ödeme sayfasında Pix veya kartla ödeyin — InfinitePay hesabı gerekmez.",
+    "custom": "Özel",
+    "otherAmount": "Başka tutar (R$)",
+    "donateVia": "InfinitePay ile bağış",
+    "payInfinite": "InfinitePay ile öde",
+    "generatingLink": "InfinitePay bağlantısı oluşturuluyor...",
+    "clientsCached_one": "{{count}} müşteri önbellekte",
+    "clientsCached_other": "{{count}} müşteri önbellekte"
   },
   "ai": {
     "title": "Yapay zekâ bağlantıları",

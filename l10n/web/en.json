@@ -373,7 +373,9 @@
       "overdue": "Overdue",
       "cleared": "Cleared",
       "writtenOff": "Written off",
-      "forgiven": "Forgiven"
+      "forgiven": "Forgiven",
+      "critical": "Critical",
+      "renegotiated": "Renegotiated"
     },
     "someone": "Someone",
     "blockPaid": "{{who}}: already paid back {{amount}}",
@@ -496,7 +498,10 @@
       "paidAll": "Paid it all back",
       "writeOff": "Write it off",
       "forgive": "Mark as forgiven"
-    }
+    },
+    "receive": "Receive",
+    "daysLate_one": "{{count}} day late",
+    "daysLate_other": "{{count}} days late"
   },
   "entry": {
     "gone": "That entry was deleted",
@@ -549,7 +554,9 @@
     "checkYesterday": "Yesterday you spent {{amount}}.",
     "fix": "Fix",
     "allMatch": "All match",
-    "checked": "Balances confirmed"
+    "checked": "Balances confirmed",
+    "cardsTab": "Cards",
+    "plannedTab": "Planned"
   },
   "fix": {
     "title": "Balance fix",
@@ -621,7 +628,8 @@
     "support": "Buy me a coffee",
     "version": "Version {{version}}",
     "by": "By {{name}}",
-    "language": "Language"
+    "language": "Language",
+    "tagline": "Fast, simple finances"
   },
   "privacy": {
     "title": "Privacy",
@@ -768,7 +776,16 @@
     "owedHint": "Money you lend shows here until it comes back.",
     "lendBtn": "Lend money",
     "other": "Other assets",
-    "otherHint": "Things you own that aren’t accounts, like gold or a laptop."
+    "otherHint": "Things you own that aren’t accounts, like gold or a laptop.",
+    "noLoansFilter": "No loans match this filter.",
+    "client": "Client",
+    "due7Stat": "Due in 7d ({{count}})",
+    "activeStat": "Active",
+    "searchClient": "Search client...",
+    "days7": "7 days",
+    "partial": "Partial",
+    "byClient": "By client",
+    "planning": "Planning"
   },
   "loans": {
     "dropActive": "Drop here to make it active again",
@@ -781,7 +798,19 @@
     "loans": "Debts to pay",
     "loansHint": "Money you borrow shows here until it’s paid back.",
     "borrowBtn": "Borrow money",
-    "cards": "Credit cards"
+    "cards": "Credit cards",
+    "noCardsSynced": "No synced cards.",
+    "bills": "Bills",
+    "credit": "Credit",
+    "committed": "Committed",
+    "creditAvailable": "Available credit",
+    "limit": "Limit",
+    "totalCommitted": "Total committed (current + future)",
+    "openBills": "Open bills (current month)",
+    "limitUsed": "Limit {{limit}} · Used {{pct}}%",
+    "currentFuture": "Current {{current}} · Future {{future}}",
+    "currentBillAvail": "Current bill · Avail. {{available}}",
+    "currentBill": "Current bill"
   },
   "tx": {
     "lentTo": "Lent to {{who}}",
@@ -1025,7 +1054,31 @@
     "readError": "Could not read {{table}}.",
     "rpcError": "Could not complete the operation.",
     "syncError": "Could not synchronize with CapitalFlow.",
-    "receiptError": "Could not record the receipt."
+    "receiptError": "Could not record the receipt.",
+    "connected": "Connected:",
+    "accountFallback": "CapitalFlow account",
+    "lastSync": "Last sync: {{when}}",
+    "autoSync": "Automatic sync is on for accounts, cards, clients and loans.",
+    "disconnect": "Disconnect",
+    "connectHint": "Connect to CapitalFlow on Supabase to import accounts, cards, clients and loans.",
+    "authSignupHint": "Create your account to use the same CapitalFlow data on all your devices.",
+    "authLoginHint": "Sign in to sync accounts, cards, clients and loans with CapitalFlow.",
+    "email": "Email",
+    "emailPlaceholder": "you@example.com",
+    "password": "Password",
+    "wait": "Please wait...",
+    "signInSync": "Sign in and sync",
+    "haveAccount": "I have an account · Sign in",
+    "noAccount": "No account yet · Create account",
+    "donateTitle": "Support SimpleCapital",
+    "donateHint": "Choose an amount to support SimpleCapital’s development. Pay by Pix or card in InfinitePay’s secure checkout — you do not need an InfinitePay account.",
+    "custom": "Custom",
+    "otherAmount": "Other amount (R$)",
+    "donateVia": "Donation via InfinitePay",
+    "payInfinite": "Pay with InfinitePay",
+    "generatingLink": "Generating InfinitePay link...",
+    "clientsCached_one": "{{count}} client cached",
+    "clientsCached_other": "{{count}} clients cached"
   },
   "ai": {
     "title": "AI connections",
