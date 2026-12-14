@@ -1,4 +1,3 @@
-/* global module */
 /*
  * cf-engine.js — CapitalFlow parity engine (pure, no DOM).
  *
@@ -138,9 +137,17 @@ function cfRates(contract) {
   const colFine = cfPick(contract, ["finePercent", "fine_percent", "multa_percent"]);
   const colDaily = cfPick(contract, ["dailyInterestPercent", "daily_interest_percent", "mora_diaria_percent"]);
   return {
-    interestRate: cfNum(snap.interestRate !== undefined && snap.interestRate !== null ? snap.interestRate : cfFirstPositive([colInterest, snap.interestRate])),
+    interestRate: cfNum(
+      snap.interestRate !== undefined && snap.interestRate !== null
+        ? snap.interestRate
+        : cfFirstPositive([colInterest, snap.interestRate])
+    ),
     contractedInterestRate: cfFirstPositive([colInterest, snap.interestRate]),
-    finePercent: cfNum(snap.finePercent !== undefined && snap.finePercent !== null ? snap.finePercent : cfFirstPositive([colFine, snap.finePercent])),
+    finePercent: cfNum(
+      snap.finePercent !== undefined && snap.finePercent !== null
+        ? snap.finePercent
+        : cfFirstPositive([colFine, snap.finePercent])
+    ),
     dailyInterestPercent: cfNum(
       snap.dailyInterestPercent !== undefined && snap.dailyInterestPercent !== null
         ? snap.dailyInterestPercent
@@ -180,8 +187,7 @@ function cfIsPaidInstallment(inst, contractStatus) {
   const principal = cfPick(inst, ["principalRemaining", "principal_remaining"]);
   const interest = cfPick(inst, ["interestRemaining", "interest_remaining"]);
   const late = cfPick(inst, ["lateFeeAccrued", "late_fee_accrued"]);
-  if (principal === undefined && interest === undefined && late === undefined)
-    return CF_PAID_STATUSES.includes(status);
+  if (principal === undefined && interest === undefined && late === undefined) return CF_PAID_STATUSES.includes(status);
   return cfRound2(cfNum(principal) + cfNum(interest) + cfNum(late)) <= CF_ZERO;
 }
 
@@ -276,8 +282,7 @@ function cfModalityDebt(contract, inst, ref) {
   const principal = cfRound2(Math.max(0, cfNum(principalRem)));
   let interest = cfRound2(Math.max(0, interestRem));
   if (modality === "INSTALLMENT_FIXED" && cfInterestFree(contract)) interest = 0;
-  const base =
-    modality === "DAILY_30_CAPITAL" ? principal : cfRound2(principal + interest);
+  const base = modality === "DAILY_30_CAPITAL" ? principal : cfRound2(principal + interest);
   const charges = cfLateCharges(base, rates.finePercent, rates.dailyInterestPercent, daysLate);
   return cfDebtResult(principal, interest, charges.lateFee, charges.finePart, charges.moraPart, daysLate);
 }
@@ -323,10 +328,15 @@ function cfInstallmentDebt(contract, inst, ref, agreement) {
   const storedPrincipal = cfNum(cfPick(inst, ["principalRemaining", "principal_remaining"]));
   const storedInterest = cfNum(cfPick(inst, ["interestRemaining", "interest_remaining"]));
   const storedLate = cfNum(cfPick(inst, ["lateFeeAccrued", "late_fee_accrued"]));
-  const anyPaidPart = ["paidPrincipal", "paid_principal", "paidInterest", "paid_interest", "paidLateFee", "paid_late_fee"]
-    .some(name => cfNum(inst && inst[name]) > 0.005);
-  const recordedPartial =
-    cfNum(paidTotal) > 0.005 && anyPaidPart && !(lastPayment && due && lastPayment < due);
+  const anyPaidPart = [
+    "paidPrincipal",
+    "paid_principal",
+    "paidInterest",
+    "paid_interest",
+    "paidLateFee",
+    "paid_late_fee",
+  ].some(name => cfNum(inst && inst[name]) > 0.005);
+  const recordedPartial = cfNum(paidTotal) > 0.005 && anyPaidPart && !(lastPayment && due && lastPayment < due);
   if (recordedPartial) {
     /* a recorded partial: re-running the whole overdue period would charge
        the already-paid fees again, so the stored balances are the debt */
@@ -380,8 +390,7 @@ function cfContractSummary(contract, installments, agreement, ref) {
   const archived =
     !!(contract && (contract.isArchived || contract.is_archived)) ||
     ["ARQUIVADO", "ARCHIVED"].includes(cfStatus(status));
-  const agreementFinalized =
-    !!agreement && ["PAID", "PAGO", "FINALIZADO"].includes(cfStatus(agreement.status));
+  const agreementFinalized = !!agreement && ["PAID", "PAGO", "FINALIZADO"].includes(cfStatus(agreement.status));
   const settled = cfSettledByStatus(contract, agreement) || agreementFinalized;
 
   const schedule = agreementActive && Array.isArray(agreement.installments) ? agreement.installments : insts;
@@ -421,9 +430,7 @@ function cfContractSummary(contract, installments, agreement, ref) {
       .filter(Boolean)
       .sort()[0] || "";
   const dueBy = nextDue && nextDue > todayRef ? nextDue : todayRef;
-  const dueAmt = cfRound2(
-    openRows.filter(r => r.due && r.due <= dueBy).reduce((s, r) => s + r.debt.total, 0)
-  );
+  const dueAmt = cfRound2(openRows.filter(r => r.due && r.due <= dueBy).reduce((s, r) => s + r.debt.total, 0));
   /* delay ignores installments under a valid payment offer (normal contracts) */
   const daysLate = openRows.reduce((max, r) => {
     if (!agreementActive && r.offer.active) return max;
@@ -433,15 +440,9 @@ function cfContractSummary(contract, installments, agreement, ref) {
   let classification;
   const allPaid = !agreementActive && insts.length > 0 && insts.every(i => cfIsPaidInstallment(i, status));
   if (archived) classification = "ARQUIVADO";
-  else if (
-    ["QUITADO", "PAGO", "PAID"].includes(cfStatus(status)) ||
-    allPaid ||
-    total <= CF_ZERO ||
-    agreementFinalized
-  )
+  else if (["QUITADO", "PAGO", "PAID"].includes(cfStatus(status)) || allPaid || total <= CF_ZERO || agreementFinalized)
     classification = "QUITADO";
-  else if (agreementActive)
-    classification = daysLate >= 30 ? "CRITICO" : daysLate > 0 ? "ATRASADO" : "RENEGOCIADO";
+  else if (agreementActive) classification = daysLate >= 30 ? "CRITICO" : daysLate > 0 ? "ATRASADO" : "RENEGOCIADO";
   else classification = daysLate >= 30 ? "CRITICO" : daysLate > 0 ? "ATRASADO" : "EM_DIA";
 
   return {
@@ -473,10 +474,8 @@ function cfTotals(summaries, ref) {
   const weekCut = cfAddDays(todayRef, 7);
   const open = (summaries || []).filter(s => s && s.open);
   const late = open.filter(s => s.classification === "ATRASADO" || s.classification === "CRITICO");
-  const soon = open.filter(
-    s => !late.includes(s) && s.nextDue && s.nextDue >= todayRef && s.nextDue <= weekCut
-  );
-  const sum = list => cfRound2(list.reduce((acc, s) => acc + cfNum(s.total), 0));
+  const soon = open.filter(s => !late.includes(s) && s.nextDue && s.nextDue >= todayRef && s.nextDue <= weekCut);
+  const sum = list => cfRound2(list.reduce((sumAcc, s) => sumAcc + cfNum(s.total), 0));
   return {
     openTotal: sum(open),
     openCount: open.length,
@@ -511,7 +510,11 @@ function cfLoadMeta() {
       return [];
     }
   };
-  const contracts = new Map(parse(rawContracts).filter(c => c && c.id).map(c => [c.id, c]));
+  const contracts = new Map(
+    parse(rawContracts)
+      .filter(c => c && c.id)
+      .map(c => [c.id, c])
+  );
   const installmentsByLoan = new Map();
   parse(rawInstallments).forEach(inst => {
     if (!inst || !inst.loanId) return;

@@ -88,7 +88,11 @@ eq(summary.daysLate, 10, "example days late");
 eq(summary.nextDue, "2026-12-04", "example next due");
 eq(summary.dueAmt, 1695.2, "example due amount (both late installments)");
 eq(cfReceiveCap(monthly, example[0], TODAY), 1019.2, "receive suggestion = engine debt");
-eq(cfAllocate(300, first), { interest: 210, lateFee: 90, principal: 0, excess: 0 }, "allocation interest->charges->capital");
+eq(
+  cfAllocate(300, first),
+  { interest: 210, lateFee: 90, principal: 0, excess: 0 },
+  "allocation interest->charges->capital"
+);
 eq(cfAllocate(1019.2, first), { interest: 210, lateFee: 109.2, principal: 700, excess: 0 }, "full allocation");
 
 /* totals: Em atraso = ATRASADO+CRITICO full balance; Vence 7d window */
@@ -96,7 +100,11 @@ const soonSummary = cfContractSummary(monthly, [inst(1, 100, 30, "2026-12-20")],
 const criticalSummary = cfContractSummary(monthly, [inst(1, 100, 30, "2026-11-14")], null, TODAY);
 eq(criticalSummary.classification, "CRITICO", "critical at 30 days");
 eq(criticalSummary.daysLate, 30, "critical days");
-eq(cfContractSummary(monthly, [inst(1, 100, 30, "2026-11-15")], null, TODAY).classification, "ATRASADO", "29 days is late, not critical");
+eq(
+  cfContractSummary(monthly, [inst(1, 100, 30, "2026-11-15")], null, TODAY).classification,
+  "ATRASADO",
+  "29 days is late, not critical"
+);
 const totals = cfTotals([summary, soonSummary, criticalSummary], TODAY);
 eq(totals.openCount, 3, "totals open count");
 eq(totals.lateCount, 2, "totals late count (atrasado+critico)");
@@ -137,7 +145,11 @@ const renewal = inst(1, 700, 210, "2026-12-04", {
   lastPaymentDate: "2026-11-20",
 });
 eq(cfInstallmentDebt(monthly, renewal, TODAY).lateFee, 150, "renewal keeps greater stored late fee");
-eq(cfInstallmentDebt(monthly, Object.assign({}, renewal, { lateFeeAccrued: 50 }), TODAY).lateFee, 109.2, "renewal recalculates when greater");
+eq(
+  cfInstallmentDebt(monthly, Object.assign({}, renewal, { lateFeeAccrued: 50 }), TODAY).lateFee,
+  109.2,
+  "renewal recalculates when greater"
+);
 
 /* DAILY_FREE: no fine/mora, interest += days x round2(principal x rate/30) */
 const dailyFree = Object.assign({}, monthly, { billingCycle: "DAILY_FREE", interestRate: 30 });
@@ -159,7 +171,8 @@ eq(d30Debt.moraPart, 70, "daily30 capital mora on principal");
 const fixed = Object.assign({}, monthly, { billingCycle: "INSTALLMENT_FIXED" });
 eq(cfInstallmentDebt(fixed, inst(1, 700, 0, "2027-01-04"), TODAY).interest, 0, "fixed never recalculates interest");
 eq(
-  cfInstallmentDebt(Object.assign({}, fixed, { interestFreeInstallment: true }), inst(1, 700, 210, "2027-01-04"), TODAY).interest,
+  cfInstallmentDebt(Object.assign({}, fixed, { interestFreeInstallment: true }), inst(1, 700, 210, "2027-01-04"), TODAY)
+    .interest,
   0,
   "interest-free installment"
 );
@@ -193,8 +206,16 @@ eq(cfReceiveCap(monthly, offerInst, TODAY), 950, "receive suggestion = offer amo
 const offerSummary = cfContractSummary(monthly, [offerInst], null, TODAY);
 eq(offerSummary.total, 1019.2, "offer does not lower contract total");
 eq(offerSummary.classification, "EM_DIA", "offer installment is not late");
-eq(cfOffer(Object.assign({}, offerInst, { paymentOfferValidUntil: "2026-12-13" }), TODAY).active, false, "expired offer");
-eq(cfReceiveCap(monthly, Object.assign({}, offerInst, { paymentOfferValidUntil: "2026-12-13" }), TODAY), 1019.2, "expired offer falls back to debt");
+eq(
+  cfOffer(Object.assign({}, offerInst, { paymentOfferValidUntil: "2026-12-13" }), TODAY).active,
+  false,
+  "expired offer"
+);
+eq(
+  cfReceiveCap(monthly, Object.assign({}, offerInst, { paymentOfferValidUntil: "2026-12-13" }), TODAY),
+  1019.2,
+  "expired offer falls back to debt"
+);
 
 /* agreement: 1%/day over the remainder; classification by its schedule */
 const agreement = {
@@ -202,7 +223,15 @@ const agreement = {
   loanId: "c1",
   status: "ATIVO",
   installments: [
-    { id: "a1p1", agreementId: "a1", number: 1, dueDate: "2026-12-04", amount: 500, paidAmount: 100, status: "PENDING" },
+    {
+      id: "a1p1",
+      agreementId: "a1",
+      number: 1,
+      dueDate: "2026-12-04",
+      amount: 500,
+      paidAmount: 100,
+      status: "PENDING",
+    },
     { id: "a1p2", agreementId: "a1", number: 2, dueDate: "2027-01-04", amount: 500, paidAmount: 0, status: "PENDING" },
   ],
 };
@@ -214,7 +243,17 @@ const agrOnTime = cfContractSummary(
   Object.assign({}, monthly, { status: "RENEGOCIADO" }),
   example,
   Object.assign({}, agreement, {
-    installments: [{ id: "a1p1", agreementId: "a1", number: 1, dueDate: "2027-01-04", amount: 500, paidAmount: 0, status: "PENDING" }],
+    installments: [
+      {
+        id: "a1p1",
+        agreementId: "a1",
+        number: 1,
+        dueDate: "2027-01-04",
+        amount: 500,
+        paidAmount: 0,
+        status: "PENDING",
+      },
+    ],
   }),
   TODAY
 );
@@ -226,9 +265,21 @@ eq(
 );
 
 /* settled / archived / residue */
-eq(cfContractSummary(Object.assign({}, monthly, { status: "QUITADO" }), example, null, TODAY).classification, "QUITADO", "settled status");
-eq(cfContractSummary(Object.assign({}, monthly, { isArchived: true }), example, null, TODAY).classification, "ARQUIVADO", "archived first");
-eq(cfContractSummary(monthly, [inst(1, 0.04, 0, "2026-12-04")], null, TODAY).classification, "QUITADO", "residue <= 0,05");
+eq(
+  cfContractSummary(Object.assign({}, monthly, { status: "QUITADO" }), example, null, TODAY).classification,
+  "QUITADO",
+  "settled status"
+);
+eq(
+  cfContractSummary(Object.assign({}, monthly, { isArchived: true }), example, null, TODAY).classification,
+  "ARQUIVADO",
+  "archived first"
+);
+eq(
+  cfContractSummary(monthly, [inst(1, 0.04, 0, "2026-12-04")], null, TODAY).classification,
+  "QUITADO",
+  "residue <= 0,05"
+);
 eq(
   cfContractSummary(monthly, [inst(1, 700, 210, "2026-12-04", { status: "CANCELADO" })], null, TODAY).total,
   0,

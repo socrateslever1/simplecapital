@@ -395,7 +395,10 @@ function sbLoadParcelas(cfLoanUuid) {
   const list = (meta && meta.installmentsByLoan.get(cfLoanUuid)) || [];
   return list
     .slice()
-    .sort((a, b) => String(a.dueDate || "9999-12-31").localeCompare(String(b.dueDate || "9999-12-31")) || a.number - b.number);
+    .sort(
+      (a, b) =>
+        String(a.dueDate || "9999-12-31").localeCompare(String(b.dueDate || "9999-12-31")) || a.number - b.number
+    );
 }
 function sbLoadAgreement(cfLoanUuid) {
   const meta = cfLoadMeta();
@@ -1693,7 +1696,8 @@ function sbReceiveBreakdown(row) {
       dayLabel(row.offer.validUntil) +
       "): " +
       money(row.offer.amount, "BRL");
-  if (row.debt.daysLate > 0) text += " · " + row.debt.daysLate + (row.debt.daysLate === 1 ? " dia de atraso" : " dias de atraso");
+  if (row.debt.daysLate > 0)
+    text += " · " + row.debt.daysLate + (row.debt.daysLate === 1 ? " dia de atraso" : " dias de atraso");
   return '<p class="muted small" id="rc-breakdown" style="margin:8px 0 0">' + esc(text) + "</p>";
 }
 
@@ -1815,9 +1819,7 @@ async function sbCaixaLivreId(ownerId, token) {
   try {
     const rows = await sbRest(
       "fontes",
-      "select=id,name,archived_at&profile_id=eq." +
-        encodeURIComponent(ownerId) +
-        "&archived_at=is.null&order=id.asc",
+      "select=id,name,archived_at&profile_id=eq." + encodeURIComponent(ownerId) + "&archived_at=is.null&order=id.asc",
       token
     );
     const fold = v =>
@@ -1964,8 +1966,7 @@ async function sbSubmitReceive() {
     closeSheet();
     sbBusy = false;
     const pulled = await sbPullWallet({ silent: true });
-    if (pulled && pulled.ok)
-      snack(T("capitalflow.receiptCreated", { amount: money(paid, "BRL") }));
+    if (pulled && pulled.ok) snack(T("capitalflow.receiptCreated", { amount: money(paid, "BRL") }));
     else
       snack(
         "Recebimento de " +
