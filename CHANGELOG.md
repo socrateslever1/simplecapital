@@ -7,8 +7,33 @@ SimpleCapital is an independent evolution of the original open-source work by [I
 
 ## [Unreleased]
 
+### Fixed
+
+- CapitalFlow parity: synced contracts now show the same balance, status
+  (including critical/renegotiated), days late, next due date and receipt
+  amount as CapitalFlow, with late charges recalculated by a ported motor
+  (`js/cf-engine.js`) instead of the stored installment sum. Active payment
+  offers cap the receipt, agreement installments are received through the
+  routed agreement RPC, and allocation is interest -> charges -> capital.
+- Review round on the parity work: a payment offer now blocks a receipt
+  dated after its validity (before any destination is recorded), archived
+  contracts total zero like settled ones, contract rates resolve
+  first-positive like the CapitalFlow adapter (`interest_rate=0` with
+  `juros_mensal_percent=30` means 30), the parity metadata cache is written
+  atomically in a single key (a quota failure keeps the previous snapshot
+  whole), and the Capital tab buckets/totals share one derivation.
+
 ### Added
 
+- Prazo extra nos empréstimos CapitalFlow: selo "Prazo extra até DD/MM" (com valor congelado quando
+  "Congelar tudo"), sem status de atraso nem alerta de vencimento enquanto vigente; dar/alterar/cancelar
+  pela ficha do empréstimo, gravando só pelas RPCs `set_contract_extra_term_v1` /
+  `cancel_contract_extra_term_v1` no Supabase (fonte única, colunas `contratos.prazo_extra_*`). Por padrão
+  nada congela — juros, multa e mora continuam correndo, só para de alertar/cobrar até a data. Recebimento
+  sob congelamento é limitado ao restante da condição (`payment_offer_*`) e roteado para as RPCs da
+  condição (integral/parcial), como no CapitalFlow; vigência pela data de America/Manaus. Sync com
+  fallback pré-migration como defesa: sem as colunas, sincroniza como antes. A migration aditiva já foi
+  aplicada em produção pela coordenação (14/12/2026); o merge segue decisão do Sócrates.
 - SimpleCapital can now connect to the shared CapitalFlow account with sign-in or account creation.
 - Local mode remains available without an account; the notebook continues saving on the device.
 
