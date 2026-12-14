@@ -11,7 +11,11 @@ const ok = (c, m) => {
    a homonym with another client id stay plain rows. */
 (async () => {
   const browser = await chromium.launch(launchOptions);
-  const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, locale: "en-CA" });
+  const ctx = await browser.newContext({
+    viewport: { width: 390, height: 844 },
+    deviceScaleFactor: 2,
+    locale: "en-CA",
+  });
   await ctx.addInitScript(() => {
     window.Android = {
       setReminders() {},
@@ -102,8 +106,7 @@ const ok = (c, m) => {
   await page.reload();
   await page.click('#nav [data-v="assets"]');
   await page.waitForTimeout(200);
-  const listText = async () =>
-    (await page.textContent("#loans-list")).replace(/\s+/g, " ").trim();
+  const listText = async () => (await page.textContent("#loans-list")).replace(/\s+/g, " ").trim();
   const count = sel => page.evaluate(s => document.querySelectorAll(s).length, sel);
 
   ok((await count('[data-act="loan-group-toggle"]')) === 1, "one grouped client card");
