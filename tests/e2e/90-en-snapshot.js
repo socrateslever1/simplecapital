@@ -176,6 +176,11 @@ function sampleState(t) {
   const parts = [];
   const shot = async (label, open) => {
     await page.evaluate(() => {
+      /* currency signs depend on the fonts installed (canDraw): pin them so the snapshot is the same
+         on every machine, whatever glyphs its Chromium can draw */
+      window.canDraw = () => true;
+      NF.clear();
+      for (const k in curSyms) delete curSyms[k];
       closeSheet();
       $("#pop").innerHTML = "";
       $("#snack").innerHTML = "";
