@@ -11,7 +11,10 @@ const SB_LS = "sc_supabase_session";
 const SB_CLIENTS_LS = "sc_cf_clients";
 const SB_CARDS_META_LS = "sc_cf_cards_meta";
 const SB_IP_HANDLE_LS = "sc_cf_infinitepay_handle";
-const SB_PARCELAS_LS = "sc_cf_parcelas";
+const SB_PARCELAS_LS = CF_META_KEYS.installments;
+const SB_CONTRATOS_LS = CF_META_KEYS.contracts;
+const SB_ACORDOS_LS = CF_META_KEYS.agreements;
+const SB_META_LS = CF_META_KEYS.meta;
 const SB_OUTBOX_LS = "sc_cf_offline_outbox";
 
 let sbBusy = false;
@@ -41,13 +44,25 @@ function sbSaveSession(sess) {
 /* Logout is a device wipe: the next login starts from a fresh CapitalFlow snapshot. */
 function sbClearLocalData() {
   S = blank();
-  [SB_CLIENTS_LS, SB_CARDS_META_LS, SB_IP_HANDLE_LS, SB_PARCELAS_LS, SB_OUTBOX_LS, LS, "sc_use_local"].forEach(key => {
+  [
+    SB_CLIENTS_LS,
+    SB_CARDS_META_LS,
+    SB_IP_HANDLE_LS,
+    SB_PARCELAS_LS,
+    SB_CONTRATOS_LS,
+    SB_ACORDOS_LS,
+    SB_META_LS,
+    SB_OUTBOX_LS,
+    LS,
+    "sc_use_local",
+  ].forEach(key => {
     try {
       localStorage.removeItem(key);
     } catch (e) {
       /* ignore storage errors */
     }
   });
+  cfInvalidateMetaCache();
   save();
 }
 
@@ -269,49 +284,150 @@ function sbLoadIpHandle() {
   }
 }
 
-function sbSaveParcelas(list) {
-  try {
-    const slim = (list || [])
-      .filter(
-        p =>
-          p &&
-          p.id &&
-          p.loan_id &&
-          !["PAID", "PAGO", "QUITADO", "QUITADA", "CANCELADO", "CANCELED", "RENEGOCIADO"].includes(
-            String(p.status || "").toUpperCase()
-          )
-      )
+/*
+ * CapitalFlow parity metadata: the structured contract/installment/agreement
+ * fields cf-engine.js needs, cached slim (only engine fields; the snapshot
+ * keeps only its rate/flag keys) so localStorage stays small. Supabase is
+ * the single source: this cache is rewritten whole on every pull and local
+ * (non-CF) loans never read it.
+ */
+function sbNormContract(ct) {
+  const snap = ct.policies_snapshot && typeof ct.policies_snapshot === "object" ? ct.policies_snapshot : {};
+  const slimSnap = {};
+  ["interestRate", "finePercent", "dailyInterestPercent", "normalUnificationFrozen", "interestFreeInstallment"].forEach(
+    key => {
+      if (snap[key] !== undefined && snap[key] !== null) slimSnap[key] = snap[key];
+    }
+  );
+  return {
+    id: ct.id,
+    clientId: ct.client_id || "",
+    billingCycle: String(ct.billing_cycle || ct.modalidade || "MONTHLY").toUpperCase(),
+    status: String(ct.status || ""),
+    isArchived: !!ct.is_archived,
+    principal: cfRound2(Number(ct.principal || 0)),
+    totalToReceive: cfRound2(Number(ct.total_to_receive || 0)),
+    /* first-positive, like the CapitalFlow adapter: interest_rate=0 with
+       juros_mensal_percent=30 means 30, not 0 */
+    interestRate: cfFirstPositive([ct.interest_rate, ct.juros_mensal_percent, ct.juros_aplicado, snap.interestRate]),
+    finePercent: cfFirstPositive([ct.fine_percent, ct.multa_percent, snap.finePercent]),
+    dailyInterestPercent: cfFirstPositive([
+      ct.daily_interest_percent,
+      ct.mora_diaria_percent,
+      snap.dailyInterestPercent,
+    ]),
+    policiesSnapshot: slimSnap,
+    capitalOnlyRecovery:
+      typeof ct.capital_only_recovery === "boolean"
+        ? ct.capital_only_recovery
+        : String(ct.notes || "").includes("[CAPITAL_ONLY_RECOVERY]"),
+    interestFreeInstallment: ct.interest_free_installment === true || snap.interestFreeInstallment === true,
+    acordoAtivoId: ct.acordo_ativo_id || "",
+    sourceId: ct.source_id || "",
+    ownerId: ct.owner_id || "",
+    profileId: ct.profile_id || "",
+    startDate: sbIsoDate(ct.start_date || ct.created_at),
+    nextDueDate: sbIsoDate(ct.next_due_date),
+  };
+}
+function sbNormParcela(p) {
+  return {
+    id: p.id,
+    loanId: p.loan_id,
+    number: Number(p.numero_parcela || 0),
+    dueDate: sbIsoDate(p.due_date || p.data_vencimento),
+    amount: cfRound2(Number(p.amount ?? p.valor_parcela ?? 0)),
+    scheduledPrincipal: cfRound2(Number(p.scheduled_principal || 0)),
+    scheduledInterest: cfRound2(Number(p.scheduled_interest || 0)),
+    principalRemaining: cfRound2(Number(p.principal_remaining ?? p.scheduled_principal ?? 0)),
+    interestRemaining: cfRound2(Number(p.interest_remaining ?? p.scheduled_interest ?? 0)),
+    lateFeeAccrued: cfRound2(Number(p.late_fee_accrued || 0)),
+    paidPrincipal: cfRound2(Number(p.paid_principal || 0)),
+    paidInterest: cfRound2(Number(p.paid_interest || 0)),
+    paidLateFee: cfRound2(Number(p.paid_late_fee || 0)),
+    paidTotal: cfRound2(Number(p.paid_total || 0)),
+    lastPaymentDate: sbIsoDate(p.last_payment_date),
+    status: String(p.status || "PENDING"),
+    paymentOfferStatus: String(p.payment_offer_status || ""),
+    paymentOfferType: String(p.payment_offer_type || ""),
+    paymentOfferValidUntil: sbIsoDate(p.payment_offer_valid_until),
+    paymentOfferAmount: cfRound2(Number(p.payment_offer_amount || 0)),
+  };
+}
+function sbNormAgreement(a, agreementInstallments) {
+  return {
+    id: a.id,
+    loanId: a.loan_id,
+    status: String(a.status || ""),
+    createdAt: String(a.created_at || ""),
+    installments: (agreementInstallments || [])
+      .filter(p => p && p.acordo_id === a.id)
       .map(p => ({
         id: p.id,
-        loan_id: p.loan_id,
-        n: Number(p.numero_parcela || 1),
-        due: sbIsoDate(p.due_date || p.data_vencimento),
-        amt: rnd(Number(p.amount || p.valor_parcela || 0)),
-        pRem: rnd(Number(p.principal_remaining ?? p.scheduled_principal ?? 0)),
-        iRem: rnd(Number(p.interest_remaining ?? p.scheduled_interest ?? 0)),
-        late: rnd(Number(p.late_fee_accrued || 0)),
-        st: String(p.status || "PENDING"),
-        /* condição de recebimento (congelamento do prazo extra vive aqui: SETTLEMENT por parcela);
-           ausente/pré-migration -> vazio, recebimento segue o fluxo normal */
-        oSt: String(p.payment_offer_status || ""),
-        oType: String(p.payment_offer_type || ""),
-        oUntil: String(p.payment_offer_valid_until || "").slice(0, 10),
-        oAmt: p.payment_offer_amount == null ? null : rnd(Number(p.payment_offer_amount)),
-      }));
-    localStorage.setItem(SB_PARCELAS_LS, JSON.stringify(slim));
+        agreementId: p.acordo_id,
+        number: Number(p.numero || 0),
+        dueDate: sbIsoDate(p.data_vencimento || p.due_date),
+        amount: cfRound2(Number(p.valor ?? p.amount ?? 0)),
+        paidAmount: cfRound2(Number(p.valor_pago ?? p.paid_amount ?? 0)),
+        status: String(p.status || "PENDING"),
+      }))
+      .sort((x, y) => x.number - y.number),
+  };
+}
+/* returns false when the cache could not be stored (quota), so the pull can warn */
+function sbSaveCfMeta(contratos, parcelas, acordos, acordoParcelas) {
+  try {
+    const normContracts = (contratos || []).filter(ct => ct && ct.id).map(sbNormContract);
+    const normAgreements = (acordos || [])
+      .filter(a => a && a.id && a.loan_id)
+      .map(a => sbNormAgreement(a, acordoParcelas));
+    /* localStorage care: installments of settled/archived contracts and of
+       contracts under an active agreement (whose schedule replaces them)
+       are not needed by the motor, so they are not cached */
+    const activeAgreementLoans = new Set(normAgreements.filter(a => cfAgreementActive(a)).map(a => a.loanId));
+    const settledLoans = new Set(
+      normContracts
+        .filter(
+          ct =>
+            ct.isArchived ||
+            ["PAID", "PAGO", "QUITADO", "QUITADA", "FINALIZADO", "CANCELADO", "ENCERRADO"].includes(
+              String(ct.status || "").toUpperCase()
+            ) ||
+            activeAgreementLoans.has(ct.id)
+        )
+        .map(ct => ct.id)
+    );
+    /* one atomic key: a quota failure leaves the previous snapshot whole
+       instead of mixing new contracts with old installments */
+    const saved = cfStoreMeta(localStorage, {
+      contracts: normContracts,
+      installments: (parcelas || [])
+        .filter(p => p && p.id && p.loan_id && !settledLoans.has(p.loan_id))
+        .map(sbNormParcela),
+      agreements: normAgreements,
+    });
+    if (!saved) throw new Error("localStorage quota");
+    return true;
   } catch (e) {
-    /* ignore */
+    console.warn("[SimpleCapital][Supabase] parity metadata cache", e && e.message ? e.message : e);
+    cfInvalidateMetaCache();
+    return false;
   }
 }
-
+/* open installments of a contract, earliest due first (Receber order) */
 function sbLoadParcelas(cfLoanUuid) {
-  try {
-    const raw = localStorage.getItem(SB_PARCELAS_LS);
-    const list = raw ? JSON.parse(raw) : [];
-    return list.filter(p => p.loan_id === cfLoanUuid).sort((a, b) => a.n - b.n);
-  } catch (e) {
-    return [];
-  }
+  const meta = cfLoadMeta();
+  const list = (meta && meta.installmentsByLoan.get(cfLoanUuid)) || [];
+  return list
+    .slice()
+    .sort(
+      (a, b) =>
+        String(a.dueDate || "9999-12-31").localeCompare(String(b.dueDate || "9999-12-31")) || a.number - b.number
+    );
+}
+function sbLoadAgreement(cfLoanUuid) {
+  const meta = cfLoadMeta();
+  return (meta && meta.agreementsByLoan.get(cfLoanUuid)) || null;
 }
 
 function sbHeaders(token) {
@@ -946,10 +1062,10 @@ function sbMapCat(rawName) {
   return (S.cats.find(c => c.id === "other") || S.cats[0] || { id: "other" }).id;
 }
 
+/* strict: an invalid/missing date is "", never today (callers that need a
+   ledger date fall back explicitly) */
 function sbIsoDate(v) {
-  const s = String(v || "");
-  const m = s.match(/^(\d{4}-\d{2}-\d{2})/);
-  return m ? m[1] : iso(new Date());
+  return cfIsoDate(v);
 }
 
 function sbUpsertById(list, item) {
@@ -1026,7 +1142,7 @@ async function sbFetchContratos(token) {
 
 async function sbPullWallet(opts) {
   const silent = !!(opts && opts.silent);
-  if (sbBusy) return;
+  if (sbBusy) return { ok: false, error: "Sincronização já em andamento." };
   sbBusy = true;
   if (!silent) render();
   try {
@@ -1046,6 +1162,8 @@ async function sbPullWallet(opts) {
       clients,
       contratos,
       parcelas,
+      acordos,
+      acordoParcelas,
       rawPayables,
       ipCfgRows,
     ] = await Promise.all([
@@ -1061,6 +1179,8 @@ async function sbPullWallet(opts) {
       sbRestAll("clientes", "select=*", token),
       sbFetchContratos(token),
       sbRestAll("parcelas", "select=*", token),
+      sbRestAll("acordos_inadimplencia", "select=*", token),
+      sbRestAll("acordo_parcelas", "select=*", token),
       sbRestAll("personal_wallet_payables", "select=*", token),
       safeRest("perfis_config_infinitepay", "select=infinitepay_handle&limit=1"),
     ]);
@@ -1087,7 +1207,7 @@ async function sbPullWallet(opts) {
 
     if (!S.settings.cur) S.settings.cur = "BRL";
     sbSaveClients(clients || []);
-    sbSaveParcelas(parcelas || []);
+    const cfMetaSaved = sbSaveCfMeta(contratos || [], parcelas || [], acordos || [], acordoParcelas || []);
 
     const accColors = ["#082F6B", "#0E7490", "#059669", "#2563EB", "#7C3AED", "#D97706"];
     const cardColors = ["#0F172A", "#4F46E5", "#BE123C", "#0D9488"];
@@ -1189,7 +1309,7 @@ async function sbPullWallet(opts) {
       const opType = String(op.operation_type || "").toUpperCase();
       const fromId = op.from_account_id ? "cf-acc-" + op.from_account_id : "";
       const toId = op.to_account_id ? "cf-acc-" + op.to_account_id : "";
-      const date = sbIsoDate(op.operation_date || op.created_at);
+      const date = sbIsoDate(op.operation_date || op.created_at) || cfTodayManaus();
       const ts = op.created_at ? new Date(op.created_at).getTime() || Date.now() : Date.now();
       const note = String(op.description || "").trim();
 
@@ -1248,54 +1368,55 @@ async function sbPullWallet(opts) {
         amount: amt,
         account: cardAccId,
         cat: sbMapCat(ex.category),
-        date: sbIsoDate(ex.expense_date || ex.created_at),
+        date: sbIsoDate(ex.expense_date || ex.created_at) || cfTodayManaus(),
         note: String(ex.description || "").trim(),
         ts: ex.created_at ? new Date(ex.created_at).getTime() || Date.now() : Date.now(),
       });
       importedTxns++;
     });
 
-    /* Map CapitalFlow active client loans (contratos + parcelas) -> SimpleCapital lendings */
+    /* Map CapitalFlow client contracts -> SimpleCapital lendings. The debt
+       itself (balance/status/next due) is derived by cf-engine.js from the
+       cached metadata; the synthetic draw/payment pair below only anchors
+       the loan in the local ledger (account alignment, offline fallback)
+       and is sized so its local remainder matches the engine balance. */
     const defaultLoanAcc = firstActiveAccId || (S.accounts[0] && S.accounts[0].id) || "";
     const clientNameMap = new Map((clients || []).map(c => [c.id, c.name]));
-    const parcelasByLoan = new Map();
-    (parcelas || []).forEach(p => {
-      if (!p.loan_id) return;
-      const arr = parcelasByLoan.get(p.loan_id) || [];
-      arr.push(p);
-      parcelasByLoan.set(p.loan_id, arr);
-    });
+    const cfMeta = cfLoadMeta();
 
     let importedLoans = 0;
     if (defaultLoanAcc) {
       (contratos || []).forEach(ct => {
-        if (ct.is_archived) return;
-        const st = String(ct.status || "").toUpperCase();
-        if (["CANCELADO", "CANCELED", "QUITADO", "QUITADA", "PAGO", "PAID", "RENEGOCIADO"].includes(st)) return;
-        const principal = rnd(Math.abs(Number(ct.principal || 0)));
-        if (!principal) return;
-        const plist = parcelasByLoan.get(ct.id) || [];
-        const totalRecv = rnd(Number(ct.total_to_receive || 0));
-        const paidSum = rnd(plist.reduce((s, p) => s + Number(p.paid_total || 0), 0));
-        const pendingDates = plist
-          .filter(p => String(p.status || "").toUpperCase() !== "PAID")
-          .map(p => sbIsoDate(p.due_date || p.data_vencimento))
-          .filter(Boolean)
-          .sort();
-        const due = pendingDates[0] || (ct.next_due_date ? sbIsoDate(ct.next_due_date) : "");
-        const onTop = totalRecv > principal ? rnd(totalRecv - principal) : 0;
+        const contract = cfMeta ? cfMeta.contracts.get(ct.id) : null;
+        if (!contract) return;
+        const summary = cfContractSummary(
+          contract,
+          (cfMeta && cfMeta.installmentsByLoan.get(ct.id)) || [],
+          (cfMeta && cfMeta.agreementsByLoan.get(ct.id)) || null
+        );
+        /* archived/settled contracts stay in the metadata cache only;
+           a renegotiated contract with an active agreement IS imported */
+        if (!summary.open) return;
+        const principal = cfRound2(Math.abs(Number(ct.principal || 0))) || summary.principal;
+        if (!principal && !summary.total) return;
+        const paidSum = summary.paidTotal;
+        const due = summary.nextDue || contract.nextDueDate || "";
+        const onTop = cfRound2(Math.max(0, summary.total + paidSum - principal));
         const loanId = "cf-loan-" + ct.id;
         const person = (clientNameMap.get(ct.client_id) || ct.debtor_name || "Cliente").trim();
-        const date = sbIsoDate(ct.start_date || ct.created_at);
+        const date = sbIsoDate(ct.start_date || ct.created_at) || cfTodayManaus();
         const ts = ct.created_at ? new Date(ct.created_at).getTime() || Date.now() : Date.now();
-        const mod = ct.billing_cycle || ct.modalidade || "";
-        const note = [mod, ct.interest_rate ? ct.interest_rate + "%" : "", ct.notes || ""].filter(Boolean).join(" · ");
+        const note = [contract.billingCycle, ct.interest_rate ? ct.interest_rate + "%" : "", ct.notes || ""]
+          .filter(Boolean)
+          .join(" · ");
 
         const extraTerm = sbExtraTermFromContract(ct);
         if (extraTerm && extraTerm.freeze) {
           /* restante da condição (acompanha parciais), não o valor da concessão */
-          const offers = plist.filter(
+          const offers = (parcelas || []).filter(
             x =>
+              x &&
+              x.loan_id === ct.id &&
               String(x.payment_offer_status || "").toUpperCase() === "ACTIVE" &&
               String(x.payment_offer_valid_until || "").slice(0, 10) >= todayManaus() &&
               Number(x.payment_offer_amount || 0) > 0
@@ -1321,7 +1442,7 @@ async function sbPullWallet(opts) {
           loan: loanId,
           dir: "out",
           principal: true,
-          amount: principal,
+          amount: principal || summary.total,
           ...(onTop > 0 ? { onTop } : {}),
           ...(due ? { due } : {}),
           account: defaultLoanAcc,
@@ -1358,7 +1479,7 @@ async function sbPullWallet(opts) {
             ? "cf-acc-" + pb.origin_account_id
             : defaultLoanAcc;
         const loanId = "cf-pay-" + pb.id;
-        const date = sbIsoDate(pb.created_at || pb.due_date);
+        const date = sbIsoDate(pb.created_at || pb.due_date) || cfTodayManaus();
         const due = pb.due_date ? sbIsoDate(pb.due_date) : "";
         const ts = pb.created_at ? new Date(pb.created_at).getTime() || Date.now() : Date.now();
         const paid = rnd(Math.max(0, total - remaining));
@@ -1424,7 +1545,9 @@ async function sbPullWallet(opts) {
     sess.lastSync = Date.now();
     sbSaveSession(sess);
     save();
-    if (!silent)
+    if (!cfMetaSaved)
+      snack("Sincronizado, mas sem espaço para guardar os detalhes dos contratos; valores podem ficar defasados.");
+    else if (!silent)
       snack(
         "Sincronizado: " +
           (accounts ? accounts.length : 0) +
@@ -1438,8 +1561,11 @@ async function sbPullWallet(opts) {
           importedLoans +
           " empr."
       );
+    return { ok: true };
   } catch (e) {
-    snack(String((e && e.message) || e || T("capitalflow.syncError")));
+    const message = String((e && e.message) || e || T("capitalflow.syncError"));
+    snack(message);
+    return { ok: false, error: message };
   } finally {
     sbBusy = false;
     render();
@@ -1589,67 +1715,72 @@ async function sbSubmitDonate() {
 
 let CF_RECV = null;
 
-/* Condição de recebimento ativa da parcela (espelho de payments.service.ts do CapitalFlow):
-   ACTIVE, valor > 0, validade >= hoje em America/Manaus e >= data do pagamento. O congelamento do
-   prazo extra é uma condição SETTLEMENT por parcela; late_fee_accrued pode seguir crescendo no banco,
-   quem manda no recebimento é payment_offer_amount (restante da condição, cai nas parciais). */
-function sbOfferOf(p, payDate) {
-  if (!p || String(p.oSt || "").toUpperCase() !== "ACTIVE") return null;
-  const amt = p.oAmt == null ? 0 : rnd(Number(p.oAmt));
-  const until = String(p.oUntil || "").slice(0, 10);
-  if (!(amt > 0.05) || !/^\d{4}-\d{2}-\d{2}$/.test(until)) return null;
-  if (until < todayManaus()) return null; // expirada: fluxo normal, encargos voltaram
-  return { amt, until, type: String(p.oType || "SETTLEMENT").toUpperCase(), payDateOk: !payDate || until >= payDate };
-}
-const sbParcelaDue = p => {
-  const offer = sbOfferOf(p);
-  return offer ? offer.amt : rnd(p.pRem + p.iRem + p.late) || p.amt;
-};
-/* Caixa Livre do dono, como resolveCaixaLivreIdFromDB do CapitalFlow (fontes pelo nome) */
-async function sbCaixaLivreId(ownerId, token) {
-  if (!ownerId) return null;
-  try {
-    const rows = await sbRest(
-      "fontes",
-      "select=id,name,type,archived_at&profile_id=eq." +
-        encodeURIComponent(ownerId) +
-        "&name=ilike.*caixa%20livre*&archived_at=is.null&order=id.asc",
-      token
-    );
-    const norm = v =>
-      String(v || "")
-        .normalize("NFD")
-        .replace(/[\u0300-\u036f]/g, "")
-        .toLowerCase()
-        .trim();
-    const hit = (Array.isArray(rows) ? rows : []).find(r => norm(r.name) === "caixa livre");
-    return hit && hit.id ? hit.id : null;
-  } catch (e) {
-    return null;
+/*
+ * Receber (CapitalFlow parity): the suggested amount and the cap are the
+ * active payment offer when there is one, otherwise the cf-engine debt of
+ * the installment (agreement schedule when an agreement is active),
+ * installments ordered by due date. Allocation is interest -> charges ->
+ * capital. Agreement receipts go through process_agreement_payment_routed
+ * (destination mandatory) and offer receipts through the offer RPCs,
+ * mirroring CapitalFlow; a plain receipt still uses
+ * process_payment_atomic_v2 — moving it to process_financial_operation_v4
+ * needs the preview/expected-preview flow, caixa-livre resolution and the
+ * recurring-receipt business choice, so it stays a documented pending item
+ * rather than a guessed switch.
+ */
+function sbReceiveRows(cfLoanId) {
+  const meta = cfLoadMeta();
+  const contract = meta ? meta.contracts.get(cfLoanId) : null;
+  if (!contract) return { contract: null, agreement: null, rows: [] };
+  const agreement = sbLoadAgreement(cfLoanId);
+  const todayRef = cfTodayManaus();
+  if (cfAgreementActive(agreement)) {
+    const rows = (agreement.installments || [])
+      .filter(inst => !cfIsPaidInstallment(inst, contract.status))
+      .map(inst => {
+        const debt = cfAgreementDebt(inst, todayRef, contract.status);
+        return { inst, debt, cap: debt.total, offer: { active: false, amount: 0, type: "" }, agreement: true };
+      })
+      .filter(row => row.cap > CF_ZERO)
+      .sort(
+        (a, b) =>
+          String(a.inst.dueDate || "9999-12-31").localeCompare(String(b.inst.dueDate || "9999-12-31")) ||
+          a.inst.number - b.inst.number
+      );
+    return { contract, agreement, rows };
   }
+  const rows = sbLoadParcelas(cfLoanId)
+    .filter(inst => !cfIsPaidInstallment(inst, contract.status))
+    .map(inst => {
+      const debt = cfInstallmentDebt(contract, inst, todayRef, null);
+      const offer = cfOffer(inst, todayRef);
+      return { inst, debt, cap: offer.active ? offer.amount : debt.total, offer, agreement: false };
+    })
+    .filter(row => row.cap > CF_ZERO);
+  return { contract, agreement: null, rows };
 }
 
-function sbReceiveInstallmentChips(list, selected) {
-  if (!list.length)
+function sbReceiveInstallmentChips(rows, selected, frozen) {
+  if (!rows.length)
     return '<div class="chips cf-recv-chips"><span class="muted">Nenhuma parcela pendente encontrada</span></div>';
   return (
     '<div class="chips cf-recv-chips" role="group" aria-label="Parcela">' +
-    list
-      .map(p => {
-        const offer = sbOfferOf(p);
-        const rem = sbParcelaDue(p);
+    rows
+      .map(row => {
+        const inst = row.inst;
         return (
           '<button class="chip cf-recv-installment" data-act="cf-recv-inst" data-v="' +
-          esc(p.id) +
+          esc(inst.id) +
           '" aria-pressed="' +
-          (p.id === selected) +
-          '"><span class="chn">Parcela ' +
-          p.n +
+          (inst.id === selected) +
+          '"><span class="chn">' +
+          (row.agreement ? "Acordo · Parcela " : "Parcela ") +
+          inst.number +
           " · Venc. " +
-          esc(dayLabel(p.due)) +
+          esc(inst.dueDate ? dayLabel(inst.dueDate) : "—") +
           " · " +
-          esc(money(rem, "BRL")) +
-          (offer ? " · congelado" : "") +
+          esc(money(row.cap, "BRL")) +
+          (row.offer.active ? (frozen ? " · congelado" : " · condição especial") : "") +
           "</span></button>"
         );
       })
@@ -1658,13 +1789,36 @@ function sbReceiveInstallmentChips(list, selected) {
   );
 }
 
-function sbReceiveDestinationChips(list, selected) {
+function sbReceiveBreakdown(row) {
+  if (!row) return "";
+  const parts = [
+    "Capital " + money(row.debt.principal, "BRL"),
+    "Juros " + money(row.debt.interest, "BRL"),
+    "Encargos " + money(row.debt.lateFee, "BRL"),
+  ];
+  let text = parts.join(" · ");
+  if (row.offer.active)
+    text +=
+      " · Condição especial (" +
+      (row.offer.type === "INTEREST_RENEWAL" ? "renovação de juros" : "quitação") +
+      ", válida até " +
+      dayLabel(row.offer.validUntil) +
+      "): " +
+      money(row.offer.amount, "BRL");
+  if (row.debt.daysLate > 0)
+    text += " · " + row.debt.daysLate + (row.debt.daysLate === 1 ? " dia de atraso" : " dias de atraso");
+  return '<p class="muted small" id="rc-breakdown" style="margin:8px 0 0">' + esc(text) + "</p>";
+}
+
+function sbReceiveDestinationChips(list, selected, required) {
   const choices = list.filter(a => a.type !== "card" && String(a.id).startsWith("cf-acc-"));
   return (
     '<div class="chips cf-recv-chips" role="group" aria-label="Conta de destino">' +
-    '<button class="chip" data-act="cf-recv-dest" data-v="" aria-pressed="' +
-    !selected +
-    '"><span class="chn">Padrão do CapitalFlow</span></button>' +
+    (required
+      ? ""
+      : '<button class="chip" data-act="cf-recv-dest" data-v="" aria-pressed="' +
+        !selected +
+        '"><span class="chn">Padrão do CapitalFlow</span></button>') +
     choices
       .map(
         a =>
@@ -1693,19 +1847,21 @@ function sbOpenReceiveSheet(loanId) {
     return;
   }
   const cfLoanId = String(loanId).slice("cf-loan-".length);
-  const plist = sbLoadParcelas(cfLoanId);
+  const { contract, agreement, rows } = sbReceiveRows(cfLoanId);
   const info = loanInfo(l);
-  const first = plist[0] || null;
-  const defAmt = first ? sbParcelaDue(first) : info.left;
+  const first = rows[0] || null;
+  const agreementActive = cfAgreementActive(agreement);
   CF_RECV = {
     requestId: sbUuid(),
     loanId,
     cfLoanId,
+    contract,
+    agreement: agreementActive ? agreement : null,
     person: loanWho(l),
-    plist,
-    instId: first ? first.id : "",
-    amount: defAmt > 0 ? String(defAmt) : "",
-    date: todayManaus(),
+    rows,
+    instId: first ? first.inst.id : "",
+    amount: first ? String(first.cap) : "",
+    date: cfTodayManaus(),
     destAcc: "",
     frozen: !!(info.extraActive && info.extraTerm && info.extraTerm.freeze),
   };
@@ -1715,21 +1871,26 @@ function sbOpenReceiveSheet(loanId) {
     "sheet-bg",
     "close",
     "Receber · " + CF_RECV.person,
-    '<div class="lbl cf-recv-label">Parcela</div>' +
-      sbReceiveInstallmentChips(plist, CF_RECV.instId) +
-      (plist.some(x => sbOfferOf(x))
+    '<div class="lbl cf-recv-label">' +
+      (agreementActive ? "Parcela do acordo" : "Parcela") +
+      "</div>" +
+      sbReceiveInstallmentChips(rows, CF_RECV.instId, CF_RECV.frozen) +
+      (CF_RECV.frozen && rows.some(x => x.offer.active)
         ? '<p class="muted small" id="rc-offer-hint" style="margin:8px 0 0">Valor congelado (condição vigente): o recebimento é limitado ao restante da condição e registrado por ela; acima disso não é aceito enquanto vigente.</p>'
         : "") +
+      sbReceiveBreakdown(first) +
       '<div class="cfrow2"><div class="field"><label for="rc-amt">Valor recebido (R$)</label><input id="rc-amt" type="number" step="0.01" min="0.01" value="' +
       esc(CF_RECV.amount) +
       '"></div><div class="field"><label for="rc-date">Data</label><input id="rc-date" type="date" value="' +
       esc(CF_RECV.date) +
       '"></div></div>' +
-      '<div class="lbl cf-recv-label">Conta de destino <span>(opcional)</span></div>' +
-      sbReceiveDestinationChips(activeAccounts(), CF_RECV.destAcc) +
+      '<div class="lbl cf-recv-label">Conta de destino' +
+      (agreementActive ? " <span>(obrigatória no acordo)</span>" : " <span>(opcional)</span>") +
+      "</div>" +
+      sbReceiveDestinationChips(activeAccounts(), CF_RECV.destAcc, agreementActive) +
       '<div class="gap"></div>' +
       '<button class="btn" id="rc-go" data-act="cf-recv-submit"' +
-      (plist.length ? "" : " disabled") +
+      (rows.length ? "" : " disabled") +
       ">Confirmar recebimento</button>"
   );
 }
@@ -1738,10 +1899,12 @@ function sbOnRecvChange(id, val) {
   if (!CF_RECV) return;
   if (id === "rc-inst") {
     CF_RECV.instId = val;
-    const p = CF_RECV.plist.find(x => x.id === val);
-    if (p) {
-      CF_RECV.amount = String(sbParcelaDue(p));
+    const row = CF_RECV.rows.find(x => x.inst.id === val);
+    if (row) {
+      CF_RECV.amount = String(row.cap);
       if ($("#rc-amt")) $("#rc-amt").value = CF_RECV.amount;
+      const breakdown = $("#rc-breakdown");
+      if (breakdown) breakdown.outerHTML = sbReceiveBreakdown(row);
     }
   } else if (id === "rc-amt") CF_RECV.amount = val;
   else if (id === "rc-date") CF_RECV.date = val;
@@ -1763,12 +1926,35 @@ function sbPickReceiveDestination(id) {
     .forEach(b => b.setAttribute("aria-pressed", String(b.getAttribute("data-v") === (id || ""))));
 }
 
+/* Caixa Livre source id, resolved the way CapitalFlow does (fontes named
+   exactly "caixa livre", not archived, lowest id) */
+async function sbCaixaLivreId(ownerId, token) {
+  if (!ownerId) return null;
+  try {
+    const rows = await sbRest(
+      "fontes",
+      "select=id,name,archived_at&profile_id=eq." + encodeURIComponent(ownerId) + "&archived_at=is.null&order=id.asc",
+      token
+    );
+    const fold = v =>
+      String(v || "")
+        .toLowerCase()
+        .normalize("NFD")
+        .replace(/[\u0300-\u036f]/g, "")
+        .trim();
+    const found = (Array.isArray(rows) ? rows : []).find(row => fold(row.name) === "caixa livre");
+    return found ? found.id : null;
+  } catch (e) {
+    return null;
+  }
+}
+
 async function sbSubmitReceive() {
   if (sbBusy || !CF_RECV) return;
   const r = CF_RECV;
   const instId = r.instId;
-  const paid = rnd(Number(($("#rc-amt") && $("#rc-amt").value) || r.amount || 0));
-  const payDate = ($("#rc-date") && $("#rc-date").value) || r.date || todayManaus();
+  const paid = cfRound2(Number(($("#rc-amt") && $("#rc-amt").value) || r.amount || 0));
+  const payDate = cfIsoDate(($("#rc-date") && $("#rc-date").value) || r.date) || cfTodayManaus();
   const destAcc = r.destAcc || "";
   if (!instId) {
     snack(T("capitalflow.installmentPick"));
@@ -1778,62 +1964,46 @@ async function sbSubmitReceive() {
     snack(T("capitalflow.positiveAmount"));
     return;
   }
-  const p = r.plist.find(x => x.id === instId);
-  if (!p) {
-    snack("Parcela indisponível. Sincronize e confira.");
-    return;
-  }
-  /* Condição vigente (inclui o congelamento do prazo extra) manda no recebimento, espelhando o
-     CapitalFlow: sugere/limita ao restante da condição e roteia integral/parcial para a RPC da
-     condição — nunca process_payment_atomic_v2 com alocação do cliente, que furaria o congelado
-     (late_fee_accrued segue crescendo no banco durante o congelamento). */
-  const offer = sbOfferOf(p, payDate);
-  if (offer && !offer.payDateOk) {
+  const row = r.rows.find(x => x.inst.id === instId);
+  if (!row || paid > row.cap + 0.001) {
     snack(
-      "A condição congelada vale até " +
-        offer.until.slice(8, 10) +
-        "/" +
-        offer.until.slice(5, 7) +
-        "; a data do recebimento não pode passar da validade."
+      row && row.offer.active && r.frozen
+        ? "Valor acima do congelado: restam " +
+            money(row.cap, "BRL") +
+            " nesta parcela até " +
+            dayLabel(row.offer.validUntil) +
+            ". Informe até esse valor ou altere/cancele o prazo extra."
+        : row && row.offer.active
+          ? "A condição especial tem saldo de " + money(row.cap, "BRL") + ". Informe valor até esse saldo."
+          : "Valor superior ao saldo da parcela ou parcela indisponível. Sincronize e confira."
     );
     return;
   }
-  if (offer && paid > offer.amt + 0.005) {
-    snack(
-      "Valor acima do congelado: restam " +
-        money(offer.amt, "BRL") +
-        " nesta parcela até " +
-        offer.until.slice(8, 10) +
-        "/" +
-        offer.until.slice(5, 7) +
-        ". Informe até esse valor ou altere/cancele o prazo extra."
-    );
-    return;
-  }
-  if (!offer && r.frozen) {
-    /* congelamento vigente sem condição ativa nesta parcela no cache: não furar pelo fluxo normal */
+  if (!row.offer.active && r.frozen && !r.agreement) {
+    /* congelamento vigente sem condição ativa nesta parcela no cache: não furar pelo fluxo normal
+       (late_fee_accrued segue crescendo no banco durante o congelamento) */
     snack(
       "Contrato com valor congelado vigente, mas sem condição ativa nesta parcela. Sincronize e confira; se persistir, receba pelo CapitalFlow."
     );
     return;
   }
-  if (!offer && paid > rnd(p.pRem + p.iRem + p.late)) {
-    snack("Valor superior ao saldo da parcela ou parcela indisponível. Sincronize e confira.");
+  if (r.agreement && !destAcc) {
+    snack("Selecione a conta de destino do recebimento do acordo.");
     return;
   }
-  /* limiar do CapitalFlow: até 5 centavos abaixo do restante é integral — a RPC parcial rejeita
-     valor >= restante − 0,05, então rotear 1–5 centavos para ela só produziria erro */
-  const isPartialOffer = !!offer && rnd(offer.amt - paid) > 0.05;
-  if (isPartialOffer && offer.type !== "SETTLEMENT") {
+  if (!cfOfferAllowsDate(row.offer, payDate)) {
+    snack(
+      "A condição especial é válida até " +
+        dayLabel(row.offer.validUntil) +
+        ". A data do recebimento está depois da validade — ajuste a data ou receba pelo CapitalFlow."
+    );
+    return;
+  }
+  if (row.offer.active && row.offer.type === "INTEREST_RENEWAL" && paid < row.cap - CF_ZERO) {
     snack("Renovação por juros exige o valor completo da condição.");
     return;
   }
-  let rem = paid;
-  const latePaid = rnd(Math.min(rem, p.late || 0));
-  rem = rnd(rem - latePaid);
-  const intPaid = rnd(Math.min(rem, p.iRem || 0));
-  rem = rnd(rem - intPaid);
-  const prinPaid = rnd(rem);
+  const alloc = cfAllocate(paid, row.debt);
 
   sbBusy = true;
   const btn = $("#rc-go");
@@ -1846,43 +2016,44 @@ async function sbSubmitReceive() {
     const token = sess.access_token;
     const pid = await sbProfileId(token, sess);
     const opId = (sess.user && sess.user.id) || pid;
-    if (destAcc) {
+    if (r.agreement) {
       await sbRpc(
-        "personal_wallet_set_receipt_destination",
+        "process_agreement_payment_routed",
         {
           p_idempotency_key: r.requestId,
-          p_loan_id: r.cfLoanId,
-          p_account_id: destAcc,
+          p_agreement_id: r.agreement.id,
+          p_installment_id: instId,
+          p_amount: paid,
+          p_destination_account_id: destAcc,
           p_destination_source_id: null,
+          p_forgive_late_fee: false,
+          p_payment_date: payDate,
         },
         token
       );
-    }
-    if (offer) {
-      /* dono/fonte do contrato (a RPC exige p_profile_id do dono e p_source_id da fonte do contrato;
-         p_source_id nulo cai para a fonte do contrato no servidor) + Caixa Livre do dono */
-      let ownerId = pid;
-      let sourceId = null;
-      try {
-        const rows = await sbRest(
-          "contratos",
-          "select=profile_id,owner_id,source_id&id=eq." + encodeURIComponent(r.cfLoanId) + "&limit=1",
+    } else if (row.offer.active) {
+      const sourceId = r.contract && r.contract.sourceId;
+      if (!sourceId) throw new Error("Fonte do contrato indisponível. Sincronize e confira no CapitalFlow.");
+      const ownerId = (r.contract && (r.contract.profileId || r.contract.ownerId)) || pid;
+      const caixaLivreId = await sbCaixaLivreId(ownerId, token);
+      if (destAcc) {
+        await sbRpc(
+          "personal_wallet_set_receipt_destination",
+          {
+            p_idempotency_key: r.requestId,
+            p_loan_id: r.cfLoanId,
+            p_account_id: destAcc,
+            p_destination_source_id: null,
+          },
           token
         );
-        const ct = Array.isArray(rows) && rows[0] ? rows[0] : null;
-        if (ct) {
-          ownerId = ct.profile_id || ct.owner_id || pid;
-          sourceId = ct.source_id || null;
-        }
-      } catch (e) {
-        /* sem leitura do contrato, a RPC valida perfil/fonte e recusa se divergir */
       }
-      const caixaLivreId = await sbCaixaLivreId(ownerId, token);
-      const offerRpc = isPartialOffer
-        ? "process_installment_payment_offer_partial"
-        : offer.type === "INTEREST_RENEWAL"
-          ? "process_interest_renewal_payment_offer"
-          : "process_installment_payment_offer";
+      const offerRpc =
+        paid < row.cap - CF_ZERO
+          ? "process_installment_payment_offer_partial"
+          : row.offer.type === "INTEREST_RENEWAL"
+            ? "process_interest_renewal_payment_offer"
+            : "process_installment_payment_offer";
       await sbRpc(
         offerRpc,
         {
@@ -1890,8 +2061,8 @@ async function sbSubmitReceive() {
           p_loan_id: r.cfLoanId,
           p_installment_id: instId,
           p_profile_id: ownerId,
-          /* operador é o profile id (pid), como no CapitalFlow: o histórico da condição tem FK
-             para perfis; o auth uid (opId) quebra quando perfis.id ≠ auth.uid */
+          /* operador é o profile id, como no CapitalFlow: o histórico da condição tem FK
+             para perfis; o auth uid quebra quando perfis.id ≠ auth.uid */
           p_operator_id: pid,
           p_amount_paid: paid,
           p_payment_date: payDate,
@@ -1901,17 +2072,29 @@ async function sbSubmitReceive() {
         token
       );
     } else {
+      if (destAcc) {
+        await sbRpc(
+          "personal_wallet_set_receipt_destination",
+          {
+            p_idempotency_key: r.requestId,
+            p_loan_id: r.cfLoanId,
+            p_account_id: destAcc,
+            p_destination_source_id: null,
+          },
+          token
+        );
+      }
       await sbRpc(
         "process_payment_atomic_v2",
         {
           p_idempotency_key: r.requestId,
           p_installment_id: instId,
-          p_interest_amount: intPaid,
-          p_late_fee_amount: latePaid,
+          p_interest_amount: alloc.interest,
+          p_late_fee_amount: alloc.lateFee,
           p_loan_id: r.cfLoanId,
           p_operator_id: opId,
           p_payment_date: payDate,
-          p_principal_amount: prinPaid,
+          p_principal_amount: alloc.principal,
           p_profile_id: pid,
         },
         token
@@ -1920,8 +2103,16 @@ async function sbSubmitReceive() {
     CF_RECV = null;
     closeSheet();
     sbBusy = false;
-    await sbPullWallet({ silent: true }); // condição USED/restante e prazo limpo refletem do banco
-    snack(T("capitalflow.receiptCreated", { amount: money(paid, "BRL") }));
+    const pulled = await sbPullWallet({ silent: true });
+    if (pulled && pulled.ok) snack(T("capitalflow.receiptCreated", { amount: money(paid, "BRL") }));
+    else
+      snack(
+        "Recebimento de " +
+          money(paid, "BRL") +
+          " registrado, mas a sincronização falhou" +
+          (pulled && pulled.error ? ": " + pulled.error : ".") +
+          " Confira antes de receber de novo."
+      );
   } catch (e) {
     sbBusy = false;
     if (btn) {

@@ -398,9 +398,43 @@ const ok = (c, m) => {
   );
 
   // ---- 8. recebimento congelado: limita, integral e parcial pela RPC da condição
+  /* cache de metadados da paridade (sc_cf_meta_v3): contrato + parcela normalizados,
+     como o pull grava; normalUnificationFrozen faz a dívida do motor ser os saldos
+     gravados (700+200+300=1200), que é o cenário destas asserções */
   const armRecv = parcelas =>
     page.evaluate(parcelas => {
-      localStorage.setItem("sc_cf_parcelas", JSON.stringify(parcelas));
+      localStorage.setItem(
+        "sc_cf_meta_v3",
+        JSON.stringify({
+          v: 3,
+          contracts: [
+            {
+              id: "aaa",
+              clientId: "cli-1",
+              billingCycle: "MONTHLY",
+              status: "ATIVO",
+              isArchived: false,
+              principal: 700,
+              totalToReceive: 900,
+              interestRate: 0,
+              finePercent: 0,
+              dailyInterestPercent: 0,
+              policiesSnapshot: { normalUnificationFrozen: true },
+              capitalOnlyRecovery: false,
+              interestFreeInstallment: false,
+              acordoAtivoId: "",
+              sourceId: "src-1",
+              ownerId: "owner-1",
+              profileId: "owner-1",
+              startDate: "",
+              nextDueDate: "",
+            },
+          ],
+          installments: parcelas,
+          agreements: [],
+        })
+      );
+      cfInvalidateMetaCache(); // como o pull faz ao gravar o cache
       localStorage.setItem(
         "sc_supabase_session",
         JSON.stringify({
@@ -414,7 +448,28 @@ const ok = (c, m) => {
     }, parcelas);
   const parcela = offer =>
     Object.assign(
-      { id: "inst-1", loan_id: "aaa", n: 1, due: d.m1, amt: 900, pRem: 700, iRem: 200, late: 300, st: "PENDING" },
+      {
+        id: "inst-1",
+        loanId: "aaa",
+        number: 1,
+        dueDate: d.m1,
+        amount: 900,
+        scheduledPrincipal: 700,
+        scheduledInterest: 200,
+        principalRemaining: 700,
+        interestRemaining: 200,
+        lateFeeAccrued: 300,
+        paidPrincipal: 0,
+        paidInterest: 0,
+        paidLateFee: 0,
+        paidTotal: 0,
+        lastPaymentDate: "",
+        status: "PENDING",
+        paymentOfferStatus: "",
+        paymentOfferType: "",
+        paymentOfferValidUntil: "",
+        paymentOfferAmount: 0,
+      },
       offer || {}
     );
   const frozenLoan = () =>
@@ -428,7 +483,12 @@ const ok = (c, m) => {
       createdBy: "",
       updatedAt: "",
     });
-  const offerActive = { oSt: "ACTIVE", oType: "SETTLEMENT", oUntil: d.p30, oAmt: 800 };
+  const offerActive = {
+    paymentOfferStatus: "ACTIVE",
+    paymentOfferType: "SETTLEMENT",
+    paymentOfferValidUntil: d.p30,
+    paymentOfferAmount: 800,
+  };
 
   await seed([frozenLoan()], [draw("a1", "cf-loan-aaa")]);
   await page.reload();
@@ -436,10 +496,15 @@ const ok = (c, m) => {
   await armRecv([parcela(offerActive)]);
   await page.evaluate(() => sbOpenReceiveSheet("cf-loan-aaa"));
   await settle();
-  ok((await page.inputValue("#rc-amt")) === "800", "valor padrão é o restante congelado, não pRem+iRem+late (1200)");
+  ok((await page.inputValue("#rc-amt")) === "800", "valor padrão é o restante congelado, não a dívida do motor (1200)");
   const chipRecv = await page.textContent(".cf-recv-installment");
   ok(chipRecv.includes("congelado") && chipRecv.includes("800"), "chip da parcela marca congelado: " + chipRecv.trim());
   ok(!!(await page.$("#rc-offer-hint")), "aviso do limite congelado na tela de receber");
+  i = await info("cf-loan-aaa");
+  ok(
+    i.extraActive && i.st !== "overdue" && i.bucket === "ok" && i.left === 1200,
+    "contrato sincronizado com prazo vigente: sem overdue/bucket de atraso, saldo do motor " + JSON.stringify(i)
+  );
   let before = rpcCalls.length;
   await page.fill("#rc-amt", "900");
   await page.click("#rc-go");
@@ -553,10 +618,17 @@ const ok = (c, m) => {
   );
   await page.reload();
   await settle();
-  await armRecv([parcela({ oSt: "ACTIVE", oType: "SETTLEMENT", oUntil: d.m1, oAmt: 800 })]);
+  await armRecv([
+    parcela({
+      paymentOfferStatus: "ACTIVE",
+      paymentOfferType: "SETTLEMENT",
+      paymentOfferValidUntil: d.m1,
+      paymentOfferAmount: 800,
+    }),
+  ]);
   await page.evaluate(() => sbOpenReceiveSheet("cf-loan-aaa"));
   await settle();
-  ok((await page.inputValue("#rc-amt")) === "1200", "expirado: valor padrão volta a pRem+iRem+late");
+  ok((await page.inputValue("#rc-amt")) === "1200", "expirado: valor padrão volta à dívida do motor (1200)");
   await page.fill("#rc-amt", "500");
   await page.click("#rc-go");
   await page.waitForTimeout(600);

@@ -106,8 +106,8 @@ paralelo. Empréstimo puramente local fica **fora de escopo** (sem fingir que é
   (14/12/2026), sem esperar o merge; o fallback pré-migration fica só como defesa. **Merge desta PR segue
   decisão do Sócrates.**
 - **Recebimento congelado (revisão independente, P1-2):** o congelamento vive como condição
-  `SETTLEMENT` por parcela (`parcelas.payment_offer_*`); o sync guarda `oSt/oType/oUntil/oAmt` no cache de
-  parcelas e o **restante da condição** (`extraTerm.remaining`, acompanha parciais) para o selo. Receber
+  `SETTLEMENT` por parcela (`parcelas.payment_offer_*`); o sync guarda `paymentOffer*` no cache de
+  metadados (`sc_cf_meta_v3`, `sbNormParcela`) e o **restante da condição** (`extraTerm.remaining`, acompanha parciais) para o selo. Receber
   parcela com condição vigente sugere/limita ao restante e roteia integral →
   `process_installment_payment_offer`, parcial → `process_installment_payment_offer_partial` (renovação →
   `process_interest_renewal_payment_offer`), espelhando `payments.service.ts` do CapitalFlow (destino antes,
@@ -122,3 +122,95 @@ paralelo. Empréstimo puramente local fica **fora de escopo** (sem fingir que é
 - **Data de vigência:** America/Manaus (`todayManaus()`, Intl), igual às RPCs — não a data local do aparelho.
 - **Testes:** `tests/e2e/53-prazo-extra.js` (vigente/expirado/congelado, fallback, RPC ausente/sucesso/cancelar,
   recebimento congelado integral/parcial/acima/bloqueado/expirado, data Manaus, restante no selo).
+
+---
+
+## 5. Paridade CapitalFlow × SimpleCapital (2026-12-14, branch `fix/paridade-capitalflow-20261214`)
+
+Ordem do Sócrates: "tudo casar perfeitamente, um seja a cópia do outro mas
+dentro de outro layout". CapitalFlow é a fonte da verdade (motor conferido
+em `origin/main` 03a7aead). Motor portado em `js/cf-engine.js` (puro,
+testável em Node); sync guarda metadados estruturados em
+`sc_cf_contratos`/`sc_cf_parcelas`/`sc_cf_acordos` (slim, reescritos a cada
+pull; Supabase segue fonte única, loans locais intactos).
+
+### Matriz divergência → conserto
+
+| Divergência | Conserto |
+| --- | --- |
+| Saldo = `total_to_receive − Σ paid_total`, sem encargos (faltavam R$ 135,20 no exemplo real) | `left` = Σ dívida exibida do motor; exemplo trava em teste: 1.019,20 / 676,00 / **2.475,20** |
+| Sync descartava cliente_id, modalidade, taxas, status, acordos, ofertas | Metadados completos cacheados (incl. `policies_snapshot` slim, capital-only, interest-free, `acordo_ativo_id`, source/owner) + busca de `acordos_inadimplencia`/`acordo_parcelas`; `cliente_id` gravado p/ a frente de agrupamento |
+| Status só open/overdue do aparelho, sem dias/crítico/renegociado; nextDue incluía CANCELADO | Classificação CF (ARQUIVADO→QUITADO→CRITICO≥30d→ATRASADO→RENEGOCIADO→EM_DIA), dias de atraso e selos na linha, nextDue = menor vencimento não pago |
+| Encargos = `late_fee_accrued` gravado (defasado) | Recálculo por modalidade (multa recorrente/30d + mora sobre principal+juros; DAILY_30_CAPITAL só principal; DAILY_FREE sem multa/mora; INSTALLMENT_FIXED/DAILY_FIXED_TERM juros gravados; MONTHLY/WEEKLY/BIWEEKLY juros contratados quando zerados), exceções MONTHLY (parcial registrado = saldos gravados; renovação = max(gravado, recalculado)); nunca soma gravado + recalculado |
+| Totais/filtros somavam `left` sem encargos | Em aberto = Σleft ativos; Em atraso = Σleft ATRASADO+CRITICO (CF não tem esse cartão — derivação documentada em `cfTotals`); Vence 7d por nextDue em [hoje Manaus, +7]; busca/contagens sobre os mesmos valores |
+| Receber: 1ª parcela por número, valor gravado, teto igual, rateio encargos→juros→capital, fallback `\|\| amt` | Parcelas por vencimento (grade do acordo quando ativo); sugerido/teto = oferta ativa ou dívida do motor; decomposição Capital/Juros/Encargos; rateio **juros→encargos→capital**; sem fallback quebrado; erro visível se o pull pós-baixa falhar |
+| Oferta/acordo nem buscados | Oferta ativa (ACTIVE, validade ≥ hoje Manaus, > 0,05) limita o Receber sem reduzir a dívida total e tira a parcela do atraso; baixa de oferta pelas RPCs oficiais (parcial só SETTLEMENT); acordo via `process_agreement_payment_routed` com destino obrigatório |
+| Hoje do aparelho; data inválida virava hoje; `rnd` 3 casas | Hoje financeiro America/Manaus; data inválida = vazia (fallback explícito só em data de lançamento); round2 por componente; limiar 0,05 |
+
+### Pendências (documentadas, não escondidas)
+
+- **Baixa comum segue `process_payment_atomic_v2`.** A RPC atual do CF é
+  `process_financial_operation_v4` + `preview_financial_operation_v4`, mas
+  trocar com segurança exige o fluxo preview→expected-preview, resolução do
+  caixa livre e a escolha de negócio do recebimento recorrente
+  (`receiptDecision.ts`: capitalizar/renovar/manutenção). Sem isso, valores
+  exibidos já casam; o rateio enviado é o do motor.
+- **Deltas de reconciliação via ledger** (`getLoanPrincipal/InterestReconciliationDelta`,
+  fonte `transacoes`) não portados — saldo é Σ parcelas do motor.
+- **Selo "EM ATRASO R$ 910" do grupo no CF é inconsistência dele** (primeiro
+  contrato, saldos gravados sem recálculo) — não reproduzido de propósito.
+- Agrupamento por cliente é frente paralela (PR própria); esta frente só
+  grava `cliente_id`. Prazo extra (seção 4) mergeou junto: `cfBucket` honra
+  `extraActive` e o Receber mantém o guard do congelamento.
+- Sem teste contra o Supabase real nesta frente: RPCs de acordo/oferta
+  espelham as chamadas do CF, mas a primeira baixa real deve ser conferida
+  no aparelho (valor, destino e pull pós-baixa).
+
+### Rodada de revisão independente (2026-12-14, mesma branch/PR #5)
+
+Motor aprovado sem P1; corrigidos os achados do Receber/cache:
+
+- **P2.3 oferta × data:** `cfOfferAllowsDate` + bloqueio no
+  `sbSubmitReceive` antes de gravar destino/chamar RPC quando
+  `paymentDate > payment_offer_valid_until` (CapitalFlow
+  `services/payments.service.ts`: `offerValidUntil >= paymentDateStr`).
+  Mensagem clara com a validade; teste unitário + e2e 55.
+- **P3.4 arquivado:** `cfContractSummary` zera total/capital/juros/encargos/
+  dueAmt de arquivado (e quitado já zerava). Teste travando.
+- **P3.5 cache atômico:** metadados gravados numa chave única
+  `sc_cf_meta_v3` (`cfStoreMeta`); falha de quota mantém o snapshot anterior
+  inteiro e o aviso visível do pull; chaves legadas viram só fallback de
+  leitura e são removidas após a gravação. Teste com storage falso/quota.
+- **P3.6 taxas first-positive:** `sbNormContract` usa `cfFirstPositive`
+  igual ao adapter do CF (`dbAdapters.ts`): `interest_rate=0` +
+  `juros_mensal_percent=30` → 30 (idem multa/mora). Teste.
+- **P3.9 fonte única de totais:** `cfBucket`/`cfTotals` no motor; filtros,
+  ordenação e cartões Em atraso/Vence 7d da tela derivam deles (saldo
+  `left`, nunca o `total` bruto do `loanInfo`). Sem mudança de números.
+- **P3.7 `legalInterestAmount`:** campo morto na prática (ver
+  `CONSTRAINTS.md`) — tipo + soma em `calculateTotalDue`, mas o adapter do
+  CF nunca mapeia de `acordo_parcelas` e não há coluna nas migrations.
+  Nada a cachear/somar até existir coluna real.
+
+Evidência das RPCs (somente leitura, nenhum dado alterado):
+
+- **P2.1 `process_agreement_payment_routed`:** o conector Supabase
+  (`custom.supabase`) só enxerga o projeto CICOM; a consulta read-only a
+  `pg_proc` no projeto do CapitalFlow retornou **403** (sem privilégio) —
+  assinatura em produção NÃO verificada por esse caminho. No repo do CF, a
+  migration `20261212003000_agreement_explicit_receipt_destination.sql`
+  (linha 722) define exatamente os parâmetros que o SC envia
+  (`p_idempotency_key, p_agreement_id, p_installment_id, p_amount,
+  p_destination_account_id, p_destination_source_id, p_forgive_late_fee,
+  p_payment_date`), idênticos à chamada do próprio CF
+  (`features/agreements/services/agreementService.ts:104`). Falta: acesso
+  read-only ao projeto CF (token Management API da conta dona ou SQL no
+  painel) ou a primeira baixa de acordo conferida no aparelho.
+- **P2.2 `process_payment_atomic_v2`:** definição **ausente** do repo do CF
+  (nenhuma migration; só a assinatura gerada em `supabase_types.ts:5563`,
+  que casa com os parâmetros enviados). Não dá para provar pelo repo que
+  ela aloca `p_late_fee_amount`/juros recalculados acima do
+  `late_fee_accrued` gravado (ex.: gravado 0, motor R$ 109,20).
+  **Homologação pendente explícita:** 1 recebimento cheio + 1 parcial em
+  contrato atrasado real, decisão/aparelho do Sócrates, conferindo saldo,
+  destino e pull pós-baixa. Idem para a primeira baixa de acordo/oferta.

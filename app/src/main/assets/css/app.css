@@ -3073,6 +3073,16 @@ body.hasnav .snack {
   background: var(--secondary-container);
   color: var(--on-secondary-container);
 }
+.st.critical {
+  background: var(--spent-container);
+  color: var(--on-spent-container);
+  font-weight: 800;
+  text-transform: uppercase;
+}
+.st.renegotiated {
+  background: var(--tertiary-container);
+  color: var(--on-tertiary-container);
+}
 .st.cleared {
   background: var(--got-container);
   color: var(--on-got-container);
