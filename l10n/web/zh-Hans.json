@@ -611,7 +611,6 @@
     "support": "请我喝杯咖啡",
     "version": "版本 {{version}}",
     "by": "作者：{{name}}",
-    "source": "GitHub 上的源代码",
     "language": "语言"
   },
   "privacy": {
@@ -997,7 +996,6 @@
     "contractCreated": "已在 CapitalFlow 创建合同（{{name}} · {{amount}}）。",
     "contractError": "无法创建合同。",
     "donationMin": "请输入至少 R$ 1.00。",
-    "donationHandle": "请输入你的 InfinitePay InfiniteTag。",
     "checkoutOpened": "已打开 InfinitePay 支付页面（{{amount}}）。",
     "installmentPick": "请选择未结清的分期款。",
     "positiveAmount": "请输入大于零的金额。",

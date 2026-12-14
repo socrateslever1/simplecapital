@@ -623,7 +623,6 @@
     "support": "Me paga um café",
     "version": "Versão {{version}}",
     "by": "Por {{name}}",
-    "source": "Código no GitHub",
     "language": "Idioma"
   },
   "privacy": {
@@ -1029,7 +1028,6 @@
     "contractCreated": "Contrato emitido no CapitalFlow ({{name}} · {{amount}}).",
     "contractError": "Erro ao emitir contrato.",
     "donationMin": "Informe um valor a partir de R$ 1,00.",
-    "donationHandle": "Informe sua InfiniteTag da InfinitePay.",
     "checkoutOpened": "Checkout InfinitePay aberto ({{amount}}).",
     "installmentPick": "Selecione uma parcela em aberto.",
     "positiveAmount": "Informe um valor maior que zero.",

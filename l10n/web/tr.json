@@ -617,7 +617,6 @@
     "support": "Bana bir kahve ısmarla",
     "version": "Sürüm {{version}}",
     "by": "Geliştiren: {{name}}",
-    "source": "GitHub’da kaynak kodu",
     "language": "Dil"
   },
   "privacy": {
@@ -1015,7 +1014,6 @@
     "contractCreated": "CapitalFlow’da sözleşme oluşturuldu ({{name}} · {{amount}}).",
     "contractError": "Sözleşme oluşturulamadı.",
     "donationMin": "En az R$ 1,00 gir.",
-    "donationHandle": "InfinitePay InfiniteTag bilgini gir.",
     "checkoutOpened": "InfinitePay ödeme sayfası açıldı ({{amount}}).",
     "installmentPick": "Ödenmemiş bir taksit seç.",
     "positiveAmount": "Sıfırdan büyük bir tutar gir.",

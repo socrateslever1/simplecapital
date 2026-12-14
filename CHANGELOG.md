@@ -14,6 +14,8 @@ SimpleCapital is an independent evolution of the original open-source work by [I
 
 ### Changed
 
+- Support ("Me paga um café") now always pays the embedded InfinitePay account: the InfiniteTag field is gone and not editable, and the payer needs no InfinitePay account (Pix or card at checkout).
+- About no longer mentions or links to GitHub.
 - The Android package, website, documentation and release metadata now use the SimpleCapital identity.
 - The local data store migrates existing device data to the SimpleCapital storage key.
 
