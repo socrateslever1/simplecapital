@@ -247,3 +247,30 @@ Evidência das RPCs (somente leitura, nenhum dado alterado):
   **Homologação pendente explícita:** 1 recebimento cheio + 1 parcial em
   contrato atrasado real, decisão/aparelho do Sócrates, conferindo saldo,
   destino e pull pós-baixa. Idem para a primeira baixa de acordo/oferta.
+---
+
+## 6. Anti-fechar acidental (2026-12-14, branch `feat/anti-fechar-acidental-20261214`)
+
+- **Mecanismo compartilhado em `js/layers.js`:** `showSheet` tira uma foto do estado ao abrir
+  (`sheetSnapshot`: valores dos campos, datas, chips/abas/switches marcados, `F`, `CF_DRAFT`, `CF_RECV`);
+  "sujo" é diferir dessa foto, então padrões/automáticos (data de hoje, juros 20%, vencimento sugerido,
+  parcela pré-preenchida) não sujam sozinhos. Só os gestos do usuário chamam
+  `requestCloseSheet()`/`requestCloseSheet2()` (backdrop e ✕ em `events.js`, voltar/Esc em `goBack`,
+  `bridge.js`); `closeSheet()`/`closeSheet2()` seguem forçando — salvar, excluir, desfazer e navegar fecham
+  sem perguntar. Diálogo via `askDialog` ("Descartar alterações?" / Continuar editando / Descartar, chaves
+  `common.discardQ|discardBody|keepEditing|discard` nos 9 catálogos; regenerar com `tools/gen_i18n.py`).
+- **Cobertos:** despesa/receita, transferência, conta/cartão criar/editar, saldo real da conta, ativo,
+  categoria, empréstimo local criar, receber no sheet do empréstimo, editar lançamento do empréstimo
+  (sheet2), contrato CapitalFlow criar, recebimento CapitalFlow, planejamento, prazo extra, criar conexão com IA. A base sobrevive ao
+  Add categoria/conta a partir do lançamento (`txDraft.base` em `sheets.js`).
+- **Fora (de propósito):** listas/visões, filtros do Histórico (fechar descarta por desenho), seletores do
+  sheet2 (moeda/ícone aplicam na hora), login, doação/apoio, ajuste de saldo (ver/excluir). Não há botão
+  Cancelar nem gesto de arrastar para fechar nos sheets. Fechar a aba/app (beforeunload) não pergunta.
+- **Testes:** `tests/e2e/53-discard-guard.js` (sujo pergunta em backdrop/✕/voltar, limpo fecha direto,
+  continuar preserva, descartar fecha, salvar não pergunta, pt-BR). Lint verde.
+- **Conflitos:** esta frente não toca `supabase.js`/`screens.js`/`loans.js` (arquivos quentes das frentes
+  paralelas). Durante a tarefa, #5 (paridade), #2 (prazo extra), #3 (apoio) e #4 (Conexões IA) mergearam na
+  main; a branch foi rebaseada sobre a main nova — conflitos só em `CHANGELOG.md`/`CONTINUACAO.md` e nos
+  i18n gerados (resolvidos regenerando com `tools/gen_i18n.py`). Resta a #6 (agrupamento por cliente):
+  conflito provável só textual em CHANGELOG/CONTINUACAO/catálogos, se ela também mexer neles; ordem entre
+  esta e a #6 é indiferente.

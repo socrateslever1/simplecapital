@@ -379,6 +379,10 @@ function txSheet(id, type, catId, draft) {
   if (entryLayer) entryLayer.classList.add("entry-sheet");
   if (d) $("#f-amt").value = d.amt; // as it was shown (grouped the phone's way, or a sum like 12+3)
   txPreview();
+  /* anti-fechar: a base é o formulário como abriu — recolocado de um rascunho (Add categoria/conta), a base
+     original vem junto, para fechar depois continuar pedindo confirmação do que já estava digitado */
+  if (d && d.base != null) SHEET_BASE["#sheet"] = d.base;
+  else guardRebase();
   if (!id && F.cat) focusAmt();
 }
 /* Spent's preview, at the bottom of its charge's card, the figures in bold: "● Credit card −৳1,150.00 · ৳1,000.00 +
@@ -531,6 +535,7 @@ function txDraft() {
     date: dt ? dt.dataset.v : "",
     now: !!(dt && dt.dataset.now),
     fixOpt: F.fixOpt, // the fix option's switch, as flipped
+    base: SHEET_BASE["#sheet"], // anti-fechar: a base do "sujo" sobrevive à ida e volta
     back: BACKTO,
   };
 }
@@ -857,6 +862,7 @@ function trSheet(id) {
   const transferLayer = $("#sheet").firstElementChild;
   if (transferLayer) transferLayer.classList.add("transfer-sheet");
   trSync();
+  guardRebase(); // a prévia pode ter criado o switch do ajuste: ele nasce na base, não sujo
   if (!id) focusAmt();
 }
 /* reflect From/To in the open transfer sheet: chips, currencies, received-amount field, preview */

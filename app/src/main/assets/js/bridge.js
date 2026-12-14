@@ -583,11 +583,11 @@ function goBack() {
     }
   }
   if ($("#sheet2").innerHTML) {
-    closeSheet2();
+    requestCloseSheet2(); // sujo: pergunta antes de descartar (o diálogo aberto, o próximo voltar só o fecha)
     return true;
   }
   if ($("#sheet").innerHTML) {
-    closeSheet();
+    requestCloseSheet();
     return true;
   }
   if (V.sel) {

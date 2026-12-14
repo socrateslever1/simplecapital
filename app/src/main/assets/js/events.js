@@ -57,11 +57,11 @@ document.addEventListener(
     const act = el.dataset.act,
       v = el.dataset.v;
     if (act === "sheet-bg") {
-      if (bgTap(ev, el)) closeSheet();
+      if (bgTap(ev, el)) requestCloseSheet(); // sujo pede confirmação (layers.js)
       return;
     }
     if (act === "sheet2-bg") {
-      if (bgTap(ev, el)) closeSheet2();
+      if (bgTap(ev, el)) requestCloseSheet2();
       return;
     }
     if (act === "pop-bg") {
@@ -421,10 +421,10 @@ document.addEventListener(
         break;
       }
       case "close":
-        closeSheet();
+        requestCloseSheet();
         break;
       case "close2":
-        closeSheet2();
+        requestCloseSheet2();
         break;
       case "undo":
         if (undoFn) {
@@ -1226,6 +1226,7 @@ function hideAgain() {
       el.value = "";
       el.placeholder = HIDE_DOTS;
       F.keep = true;
+      guardSyncField("#sheet", el.id);
     }
   } else if (F.kind === "tx" || F.kind === "tr") fixOptSync();
   else formPreview();

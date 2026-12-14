@@ -619,6 +619,7 @@ function showSheet(layer, cls, bgAct, closeAct, title, body) {
     "</div></div>";
   groupAmountInputs(el);
   fitFigures(el);
+  SHEET_BASE[layer] = sheetSnapshot(el); // anti-fechar acidental: o estado ao abrir é a base do "sujo"
 }
 const openSheet = (title, body) => showSheet("#sheet", "sheet", "sheet-bg", "close", title, body);
 /* amounts already in a new sheet (editing an entry, a loan's balance) show grouped like typed ones */
@@ -632,6 +633,7 @@ function closeSheet() {
     rowsClose($("#app"));
   }
   $("#sheet").innerHTML = "";
+  SHEET_BASE["#sheet"] = null;
   F = null;
   PEEK = ""; // an account's, loan's or asset's own figures hide again with its sheet (core.js)
   HFD = null; // History's Filters sheet: leaving it any way but Show drops its choices
@@ -653,6 +655,7 @@ function closeSheet() {
 const openSheet2 = (title, body) => showSheet("#sheet2", "sheet s2", "sheet2-bg", "close2", title, body);
 function closeSheet2() {
   $("#sheet2").innerHTML = "";
+  SHEET_BASE["#sheet2"] = null;
   CURPICK = null;
   ICPICK = null;
   if (F) {
@@ -660,6 +663,107 @@ function closeSheet2() {
     F.editAcc = null;
   }
 }
+/* Anti-fechar acidental (14/12/2026): fechar um sheet de lançamento/edição de valores com alterações não salvas
+   pede "Descartar alterações?" — Continuar editando volta sem perder nada, Descartar fecha. Só os gestos do
+   usuário passam por requestCloseSheet()/requestCloseSheet2() (tocar fora, ✕, voltar do Android/Esc via
+   goBack); closeSheet()/closeSheet2() continuam forçando o fechamento, então salvar, excluir, desfazer e
+   navegar fecham direto, sem perguntar. Não há botão Cancelar nem gesto de arrastar para fechar nos sheets.
+   "Sujo" = o estado atual difere da foto tirada ao abrir (showSheet): valores dos campos, datas escolhidas,
+   chips/abas/switches marcados e o estado do formulário (F, CF_DRAFT, CF_RECV). Como a foto é tirada depois
+   do preenchimento, padrões e campos automáticos (data de hoje, juros 20%, vencimento sugerido, valor da
+   parcela) não marcam sujo sozinhos; a data "hoje" (data-now) vira o marcador "now", para a virada da
+   meia-noite não sujar o formulário. Cobertos: lançamento (despesa/receita), transferência, conta/cartão
+   (criar/editar), saldo real da conta, ativo, categoria, empréstimo local (criar, receber no sheet do
+   empréstimo e editar lançamento dele no sheet2), contrato CapitalFlow (criar), recebimento CapitalFlow e
+   planejamento, prazo extra e criar conexão com IA. Fora: listas e visões (entradas, resumo, notificações, planejamento-lista), filtros do
+   Histórico (fechar descartando as escolhas é o desenho dele), seletores do sheet2 (moeda/ícone: a escolha
+   aplica na hora), login, doação/apoio, o sheet do segredo da conexão IA (fechar o descarta por desenho, com aviso) e o ajuste de saldo (só ver/excluir). */
+const SHEET_BASE = { "#sheet": null, "#sheet2": null };
+const GUARDED_KINDS = { tx: 1, tr: 1, accf: 1, assetf: 1, catf: 1, loanf: 1, loan: 1, acc: 1 };
+function sheetSnapshot(root) {
+  const parts = [];
+  root.querySelectorAll("input, select, textarea").forEach(el => {
+    if (el.id) parts.push("i:" + el.id + "=" + (el.type === "checkbox" || el.type === "radio" ? el.checked : el.value));
+  });
+  root.querySelectorAll('[data-act="pick-date"]').forEach(el => {
+    if (el.id) parts.push("d:" + el.id + "=" + (el.dataset.now ? "now" : el.dataset.v || ""));
+  });
+  root.querySelectorAll("[aria-pressed], [aria-selected], [aria-checked]").forEach(el => {
+    parts.push(
+      "p:" +
+        (el.dataset.act || "") +
+        ":" +
+        (el.dataset.v || "") +
+        ":" +
+        (el.dataset.side || "") +
+        "=" +
+        [el.getAttribute("aria-pressed"), el.getAttribute("aria-selected"), el.getAttribute("aria-checked")].join("/")
+    );
+  });
+  if (F)
+    parts.push(
+      "F=" +
+        [
+          "kind",
+          "id",
+          "type",
+          "cat",
+          "account",
+          "from",
+          "to",
+          "lk",
+          "merge",
+          "cur",
+          "i",
+          "e",
+          "col",
+          "iSet",
+          "cSet",
+          "ck",
+          "editAcc",
+        ]
+          .map(k => (F[k] == null ? "" : String(F[k])))
+          .join("|")
+    );
+  if (root.querySelector("#cf-name") && CF_DRAFT) parts.push("cf=" + JSON.stringify(CF_DRAFT));
+  if (root.querySelector("#rc-amt") && CF_RECV)
+    parts.push("rc=" + JSON.stringify(CF_RECV, (k, v) => (k === "plist" ? undefined : v)));
+  return parts.join("\n");
+}
+function sheetGuarded(layer) {
+  const root = $(layer);
+  if (!root.innerHTML) return false;
+  if (layer === "#sheet2") return !!(F && F.editTxn && root.querySelector("#ed-amt"));
+  return !!((F && GUARDED_KINDS[F.kind]) || root.querySelector("#cf-name, #rc-amt, #cp-title, #px-until, #ai-name"));
+}
+const sheetDirty = layer =>
+  sheetGuarded(layer) && SHEET_BASE[layer] != null && sheetSnapshot($(layer)) !== SHEET_BASE[layer];
+/* a foto de novo, depois que o próprio formulário se completa ao abrir (o rascunho recolocado e a prévia do
+   lançamento/transferência, que pode criar o switch do ajuste de saldo) */
+function guardRebase() {
+  SHEET_BASE["#sheet"] = sheetSnapshot($("#sheet"));
+}
+/* um campo esvaziado pelo próprio app, não pelo usuário (hideAgain esconde o saldo guardado): a base acompanha,
+   sem absolver o resto do formulário */
+function guardSyncField(layer, id) {
+  const base = SHEET_BASE[layer],
+    el = $(layer + " #" + id);
+  if (base == null || !el) return;
+  SHEET_BASE[layer] = base
+    .split("\n")
+    .map(p => (p.startsWith("i:" + id + "=") ? "i:" + id + "=" + el.value : p))
+    .join("\n");
+}
+function requestClose(layer) {
+  const force = layer === "#sheet2" ? closeSheet2 : closeSheet;
+  if (!sheetDirty(layer)) return force();
+  askDialog(T("common.discardQ"), T("common.discardBody"), T("common.discard"), force, {
+    cancel: T("common.keepEditing"),
+    danger: true,
+  });
+}
+const requestCloseSheet = () => requestClose("#sheet");
+const requestCloseSheet2 = () => requestClose("#sheet2");
 const focusAmt = () =>
   setTimeout(() => {
     const el = $("#f-amt");

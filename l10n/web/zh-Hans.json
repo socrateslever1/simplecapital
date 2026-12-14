@@ -33,7 +33,11 @@
     "previous": "上一个",
     "next": "下一个",
     "change": "更改",
-    "done": "完成"
+    "done": "完成",
+    "discardQ": "放弃更改？",
+    "discardBody": "你在这里输入的内容尚未保存。",
+    "keepEditing": "继续编辑",
+    "discard": "放弃"
   },
   "day": {
     "today": "今天",
