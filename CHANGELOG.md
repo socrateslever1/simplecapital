@@ -9,6 +9,7 @@ SimpleCapital is an independent evolution of the original open-source work by [I
 
 ### Added
 
+- Capital list groups a client's open contracts into one card (total debt, overdue badge, "+N"), expanding into a per-contract detail with its own Receber; single-contract clients keep the plain row. Grouping is presentation only — contracts stay separate for receiving and audit. Counts on the filter chips and summary cards now count client cards; money totals are unchanged.
 - SimpleCapital can now connect to the shared CapitalFlow account with sign-in or account creation.
 - Local mode remains available without an account; the notebook continues saving on the device.
 

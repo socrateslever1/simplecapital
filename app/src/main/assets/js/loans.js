@@ -270,6 +270,174 @@ function loanRow(l, i = loanInfo(l)) {
     '">Receber</button></div>'
   );
 }
+/* ---- one card per client on the Capital (Assets) list ----
+   A client with several open contracts shows as a single card (the sum still owed, the worst status, the next due
+   date); tapping it lists the contracts, each with its own Receber. Grouping is presentation only: the contracts
+   stay separate loans (and separate CapitalFlow contratos) for receiving and audit. The key is the CapitalFlow
+   client id the sync stamps on the loan (clientId, from contratos.client_id); loans without one (local lendings)
+   group by normalised name. Two clients who share a name but have different client ids never merge, and a local
+   lending never merges into a synced client of the same name (no id to prove it is the same person). Currency is
+   part of the group, so sums never mix currencies. */
+const loanNameKey = name =>
+  String(name || "")
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase()
+    .replace(/\s+/g, " ")
+    .trim();
+function loanClientKey(l) {
+  if (l.clientId) return "cf:" + l.clientId;
+  const name = loanNameKey(l.person);
+  return name ? "nome:" + name : "loan:" + l.id;
+}
+const loanGroupKey = (l, i) => loanClientKey(l) + "|" + i.cur;
+/* [loan, info] pairs -> one group per client: {key, who, cur, items, left, lateLeft, nextDue, st}, st the worst of
+   the contracts (overdue over partly over active), nextDue the earliest still unpaid, lateLeft what the overdue
+   contracts still owe. Item order is kept as given. */
+function groupLoansByClient(pairs) {
+  const byKey = new Map(),
+    rank = { overdue: 0, partly: 1, active: 2 },
+    cents = n => Math.round(n * 100) / 100;
+  pairs.forEach(pair => {
+    const key = loanGroupKey(pair[0], pair[1]);
+    if (!byKey.has(key))
+      byKey.set(key, {
+        key,
+        who: String(pair[0].person || "").trim() || "Cliente",
+        cur: pair[1].cur,
+        items: [],
+        left: 0,
+        lateLeft: 0,
+        nextDue: "",
+        st: "active",
+      });
+    const g = byKey.get(key),
+      i = pair[1];
+    g.items.push(pair);
+    g.left = cents(g.left + i.left);
+    if (i.st === "overdue") g.lateLeft = cents(g.lateLeft + i.left);
+    if (i.nextDue && (!g.nextDue || i.nextDue < g.nextDue)) g.nextDue = i.nextDue;
+    if ((rank[i.st] ?? 2) < (rank[g.st] ?? 2)) g.st = i.st;
+  });
+  return [...byKey.values()];
+}
+/* whether a client card belongs in a list filter (all/late/soon/part) and search (q already normalised): it does
+   when any of its contracts does, with the same buckets the single-contract list used (soon excludes overdue) */
+function loanGroupMatches(g, flt, q, todayKey, weekCut) {
+  return g.items.some(([l, i]) => {
+    if (q && !loanNameKey(loanWho(l) + " " + (l.note || "")).includes(q)) return false;
+    if (flt === "late") return !!i.nextDue && i.nextDue < todayKey;
+    if (flt === "soon") return !!i.nextDue && i.nextDue >= todayKey && i.nextDue <= weekCut;
+    if (flt === "part") return i.paid > 0 && i.left > 0;
+    return true;
+  });
+}
+/* the grouped card, after the CapitalFlow client header: name, an overdue badge with what the overdue contracts
+   still owe, "+N" for the other contracts, and the client's total debt; tapping expands the contract detail
+   below it (DETALHAMENTO DOS CONTRATOS), each contract with its own Receber. No Receber on the header itself:
+   receiving stays per contract. The representative loan id travels in data-v; expansion is remembered by it. */
+const LOAN_MOD_LABEL = {
+  MONTHLY: "Mensal",
+  BIWEEKLY: "Quinzenal",
+  WEEKLY: "Semanal",
+  INSTALLMENT_FIXED: "Parcelado",
+  DAILY_FIXED_TERM: "Diário",
+};
+function loanDueText(i) {
+  if (!i.nextDue) return "SEM VENCIMENTO";
+  const days = Math.round((+parseISO(i.nextDue) - +parseISO(today())) / 86400000),
+    dm = i.nextDue.slice(8, 10) + "/" + i.nextDue.slice(5, 7);
+  if (days < 0) return "ATRASADO HÁ " + -days + (-days === 1 ? " DIA" : " DIAS") + " • " + dm;
+  if (days === 0) return "VENCE HOJE • " + dm;
+  return "FALTAM " + days + (days === 1 ? " DIA" : " DIAS") + " • " + dm;
+}
+/* one contract inside the detail: modality/rate badge and short id when the sync brought them (the note's first
+   segments), the capital/interest split, the due text, what is still owed, and Receber (the same flow as the
+   list row: sbOpenReceiveSheet for CapitalFlow contracts, the loan sheet for local ones) */
+function loanContractRow(l, i) {
+  const seg = String(l.note || "").split(" · "),
+    mod = LOAN_MOD_LABEL[seg[0]] || "",
+    rate = /%$/.test(seg[1] || "") ? seg[1] : "",
+    shortId =
+      "#" +
+      String(l.id)
+        .replace(/^cf-loan-/, "")
+        .slice(0, 8),
+    split =
+      "CAP " +
+      hideFig(money(i.moneyLeft, i.cur)) +
+      (i.topLeft > 0 ? " + JUROS " + hideFig(money(i.topLeft, i.cur)) : "");
+  return (
+    '<div class="loanrow"><button class="tx stk" data-act="loan-open" data-v="' +
+    esc(l.id) +
+    '">' +
+    emblem(LOAN_EMB[l.kind], "em") +
+    '<span class="mid"><div class="d">' +
+    (mod ? '<span class="st active">' + esc(mod + (rate ? " · " + rate : "")) + "</span> " : "") +
+    '<span class="ct-id">' +
+    esc(shortId) +
+    '</span></div><div class="s">' +
+    esc(split) +
+    '</div><div class="s ct-due' +
+    (i.st === "overdue" ? " late" : "") +
+    '">' +
+    esc(loanDueText(i)) +
+    "</div></span>" +
+    '<span class="a">' +
+    figHTML(money(i.left, i.cur)) +
+    '<small><span class="st ' +
+    i.st +
+    '">' +
+    esc(stLabel(l, i.st)) +
+    '</span></small></span></button><button type="button" class="recvbtn" data-act="cf-recv-open" data-v="' +
+    esc(l.id) +
+    '">Receber</button></div>'
+  );
+}
+function loanGroupRow(g) {
+  const rep = g.items[0][0],
+    open = g.items.some(([l]) => l.id === V.loanGrpOpen),
+    when = g.nextDue ? T("loan.rowDue", { date: dayLabel(g.nextDue) }) : T("loan.noDue"),
+    badge =
+      g.lateLeft > 0 ? ' <span class="st overdue">EM ATRASO ' + esc(hideFig(money(g.lateLeft, g.cur))) + "</span>" : "",
+    items = g.items
+      .slice()
+      .sort((a, b) => cmpDay(a[1].nextDue || "9999-12-31", b[1].nextDue || "9999-12-31") || b[1].left - a[1].left);
+  return (
+    '<div><div class="loanrow"><button class="tx stk' +
+    (FX.row === rep.id ? " flash" : "") +
+    '" data-act="loan-group-toggle" data-v="' +
+    esc(rep.id) +
+    '" aria-expanded="' +
+    open +
+    '">' +
+    emblem(LOAN_EMB.lend, "em") +
+    '<span class="mid"><div class="d" dir="auto">' +
+    esc(g.who) +
+    badge +
+    ' <span class="grp-more">+' +
+    (g.items.length - 1) +
+    '</span></div><div class="s">' +
+    esc(g.items.length + " contratos · " + when) +
+    '</div></span><span class="a"><small class="grp-total-k">DÍVIDA TOTAL</small>' +
+    figHTML(money(g.left, g.cur)) +
+    '<small><span class="st ' +
+    g.st +
+    '">' +
+    esc(stLabel(rep, g.st)) +
+    '</span></small></span><span class="chev grp-chev' +
+    (open ? " open" : "") +
+    '">' +
+    ic("down") +
+    "</span></button></div>" +
+    (open
+      ? '<div class="grp-detail"><div class="grp-detail-h">DETALHAMENTO DOS CONTRATOS</div>' +
+        items.map(([l, i]) => loanContractRow(l, i)).join("") +
+        "</div>"
+      : "") +
+    "</div>"
+  );
+}
 /* people you already have an open loan/lending of the same kind + currency with (most recently drawn on first); with
    `chips`, the ones the user took out of the suggestions are left out (typing a hidden name still merges) */
 function personCandidates(kind, cur, q, chips) {

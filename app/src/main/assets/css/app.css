@@ -4049,17 +4049,56 @@ body.rail:not(.land) .loanbtns {
   color: var(--on-surface);
   font: inherit;
 }
-.lgroup {
-  margin-bottom: 12px;
-}
-.lgroup-h {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  padding: 6px 4px;
-  font-size: 0.85rem;
+/* one card per client on the Capital list: header (name, overdue badge, "+N", total debt) and the expandable
+   contract detail under it */
+.grp-more {
+  font-size: 0.72rem;
   font-weight: 700;
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: var(--surface-highest);
   color: var(--on-surface-variant);
+  vertical-align: 2px;
+}
+.grp-total-k {
+  display: block;
+  font-size: 0.62rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  color: var(--on-surface-variant);
+}
+.grp-chev {
+  flex: 0 0 auto;
+  align-self: center;
+  transition: transform 0.18s ease;
+}
+.grp-chev.open {
+  transform: rotate(180deg);
+}
+.grp-detail {
+  margin: 0 0 8px 14px;
+  border-left: 2px solid var(--outline-variant);
+  padding-left: 6px;
+}
+.grp-detail-h {
+  padding: 8px 10px 2px;
+  font-size: 0.66rem;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  color: var(--on-surface-variant);
+}
+.ct-id {
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--on-surface-variant);
+}
+.ct-due {
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+}
+.ct-due.late {
+  color: var(--error);
 }
 .cardsub-sum {
   display: flex;

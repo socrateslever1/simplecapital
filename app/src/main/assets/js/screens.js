@@ -733,38 +733,23 @@ function loanBucket(info, todayKey, weekCut) {
 function loansListHtml() {
   const todayKey = today(),
     weekCut = addDays(todayKey, 7),
-    q = String(V.loanQ || "")
-      .normalize("NFD")
-      .replace(/[\u0300-\u036f]/g, "")
-      .toLowerCase()
-      .trim(),
-    flt = V.loanFlt || "all",
-    grp = !!V.loanGrp;
+    q = loanNameKey(V.loanQ || ""),
+    flt = V.loanFlt || "all";
   const mine = S.loans.filter(l => l.kind === "lend").map(l => [l, loanInfo(l)]);
-  const open = mine
-    .filter(([, i]) => i.open)
-    .filter(([l, i]) => {
-      if (q) {
-        const hay = (loanWho(l) + " " + (l.note || ""))
-          .normalize("NFD")
-          .replace(/[\u0300-\u036f]/g, "")
-          .toLowerCase();
-        if (!hay.includes(q)) return false;
-      }
-      const bkt = loanBucket(i, todayKey, weekCut);
-      if (flt === "late") return bkt === "late";
-      if (flt === "soon") return bkt === "soon";
-      if (flt === "part") return i.paid > 0 && i.left > 0;
-      return true;
-    })
+  /* one card per client (loans.js): search and filters match the card when any of its contracts matches, and the
+     card always totals every open contract of the client, not only the matching ones */
+  const groupBucket = g =>
+    loanGroupMatches(g, "late", "", todayKey, weekCut)
+      ? "late"
+      : loanGroupMatches(g, "soon", "", todayKey, weekCut)
+        ? "soon"
+        : "ok";
+  const open = groupLoansByClient(mine.filter(([, i]) => i.open))
+    .filter(g => loanGroupMatches(g, flt, q, todayKey, weekCut))
     .sort((a, b) => {
-      const ba = loanBucket(a[1], todayKey, weekCut),
-        bb = loanBucket(b[1], todayKey, weekCut),
-        rank = { late: 0, soon: 1, ok: 2, done: 3 };
-      if (rank[ba] !== rank[bb]) return rank[ba] - rank[bb];
-      const da = a[1].nextDue || "9999-12-31",
-        db = b[1].nextDue || "9999-12-31";
-      return cmpDay(da, db) || b[1].left - a[1].left;
+      const rank = { late: 0, soon: 1, ok: 2 };
+      if (rank[groupBucket(a)] !== rank[groupBucket(b)]) return rank[groupBucket(a)] - rank[groupBucket(b)];
+      return cmpDay(a.nextDue || "9999-12-31", b.nextDue || "9999-12-31") || b.left - a.left;
     });
   const done = mine.filter(([, i]) => !i.open);
   let h = "";
@@ -773,29 +758,11 @@ function loansListHtml() {
       '<div class="empty">' +
       (q || flt !== "all" ? "Nenhum empréstimo nesse filtro." : TH("assets.owedHint")) +
       "</div>";
-  } else if (grp) {
-    const byPerson = new Map();
-    open.forEach(pair => {
-      const who = loanWho(pair[0]) || "Cliente";
-      if (!byPerson.has(who)) byPerson.set(who, []);
-      byPerson.get(who).push(pair);
-    });
-    byPerson.forEach((items, who) => {
-      const sum = rnd(items.reduce((s, [, i]) => s + i.left, 0)),
-        cur = items[0][1].cur;
-      h +=
-        '<div class="lgroup"><div class="lgroup-h"><span>' +
-        esc(who) +
-        " · " +
-        items.length +
-        "</span><span>" +
-        esc(hideFig(money(sum, cur))) +
-        "</span></div>" +
-        zoneList("lend-open", items.map(([l, i]) => loanRow(l, i)).join("")) +
-        "</div>";
-    });
   } else {
-    h += zoneList("lend-open", open.map(([l, i]) => loanRow(l, i)).join(""));
+    h += zoneList(
+      "lend-open",
+      open.map(g => (g.items.length > 1 ? loanGroupRow(g) : loanRow(g.items[0][0], g.items[0][1]))).join("")
+    );
   }
   if (done.length) {
     h +=
@@ -813,23 +780,25 @@ function renderLoansPane() {
 function assetsView() {
   const todayKey = today(),
     weekCut = addDays(todayKey, 7),
-    allOpen = S.loans
+    openPairs = S.loans
       .filter(l => l.kind === "lend")
-      .map(loanInfo)
-      .filter(i => i.open),
+      .map(l => [l, loanInfo(l)])
+      .filter(([, i]) => i.open),
+    allOpen = openPairs.map(([, i]) => i),
     tot = perCur(add => allOpen.forEach(i => add(i.cur, i.left))),
     late = allOpen.filter(i => loanBucket(i, todayKey, weekCut) === "late"),
     soon = allOpen.filter(i => loanBucket(i, todayKey, weekCut) === "soon"),
-    part = allOpen.filter(i => i.paid > 0 && i.left > 0),
+    /* counts are client cards, as the list shows them; the money sums still add every contract */
+    groups = groupLoansByClient(openPairs),
+    countOf = flt => groups.filter(g => loanGroupMatches(g, flt, "", todayKey, weekCut)).length,
     cur0 = S.settings.cur || "BRL",
     sumOf = list => hideFig(money(rnd(list.reduce((s, i) => s + i.left, 0)), cur0)),
     flt = V.loanFlt || "all",
-    grp = !!V.loanGrp,
     flts = [
-      ["all", "Todos", allOpen.length],
-      ["late", "Em atraso", late.length],
-      ["soon", "7 dias", soon.length],
-      ["part", "Parciais", part.length],
+      ["all", "Todos", groups.length],
+      ["late", "Em atraso", countOf("late")],
+      ["soon", "7 dias", countOf("soon")],
+      ["part", "Parciais", countOf("part")],
     ];
   const left =
     '<div class="sumcard soft"><div class="t">' +
@@ -839,17 +808,17 @@ function assetsView() {
     "</div>" +
     '<div class="lstats">' +
     '<div class="lstat late"><div class="k">Em atraso (' +
-    late.length +
+    countOf("late") +
     ')</div><div class="v">' +
     esc(sumOf(late)) +
     "</div></div>" +
     '<div class="lstat soon"><div class="k">Vence 7d (' +
-    soon.length +
+    countOf("soon") +
     ')</div><div class="v">' +
     esc(sumOf(soon)) +
     "</div></div>" +
     '<div class="lstat"><div class="k">Ativos</div><div class="v">' +
-    allOpen.length +
+    groups.length +
     "</div></div></div>" +
     '<input id="loan-q" class="lsearch" type="search" placeholder="Buscar cliente..." value="' +
     esc(V.loanQ || "") +
@@ -869,9 +838,7 @@ function assetsView() {
           "</span></button>"
       )
       .join("") +
-    '<button class="stab" data-act="loan-grp" aria-selected="' +
-    grp +
-    '">Por cliente</button></div>' +
+    "</div>" +
     '<button class="btn" data-act="loan-new" data-v="lend">' +
     ic("add") +
     TH("assets.lendBtn") +

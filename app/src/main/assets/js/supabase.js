@@ -1222,6 +1222,9 @@ async function sbPullWallet(opts) {
           ts,
           kind: "lend",
           person,
+          /* the CapitalFlow client, so the Capital list groups this client's contracts into one card (loans.js);
+             homonyms with different client ids never merge */
+          ...(ct.client_id ? { clientId: String(ct.client_id) } : {}),
           account: defaultLoanAcc,
           date,
           note,

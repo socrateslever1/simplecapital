@@ -133,9 +133,9 @@ document.addEventListener(
         V.loanFlt = v;
         render();
         break;
-      case "loan-grp":
-        V.loanGrp = !V.loanGrp;
-        render();
+      case "loan-group-toggle":
+        V.loanGrpOpen = V.loanGrpOpen === v ? null : v;
+        renderLoansPane();
         break;
       case "toggle-cleared":
         V.showCleared = !V.showCleared;
