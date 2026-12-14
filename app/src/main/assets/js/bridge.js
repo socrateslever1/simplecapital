@@ -130,7 +130,7 @@ function syncReminders() {
       ? []
       : S.loans
           .map(l => ({ l, i: loanInfo(l) }))
-          .filter(x => x.i.open)
+          .filter(x => x.i.open && !x.i.extraActive) // prazo extra vigente: sem alerta de vencimento
           .map(({ l, i }) => {
             // none, or Lock SimpleCapital on (no names leave a locked notebook): the shell says "Someone" in the phone's language
             const who = LOCK.on ? "" : l.person || "",

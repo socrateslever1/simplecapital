@@ -611,7 +611,6 @@
     "support": "Traktir saya kopi",
     "version": "Versi {{version}}",
     "by": "Oleh {{name}}",
-    "source": "Kode sumber di GitHub",
     "language": "Bahasa"
   },
   "privacy": {
@@ -997,7 +996,6 @@
     "contractCreated": "Kontrak dibuat di CapitalFlow ({{name}} · {{amount}}).",
     "contractError": "Kontrak tidak dapat dibuat.",
     "donationMin": "Masukkan minimal R$ 1,00.",
-    "donationHandle": "Masukkan InfiniteTag InfinitePay Anda.",
     "checkoutOpened": "Halaman pembayaran InfinitePay dibuka ({{amount}}).",
     "installmentPick": "Pilih cicilan yang belum lunas.",
     "positiveAmount": "Masukkan jumlah lebih dari nol.",

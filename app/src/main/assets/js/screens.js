@@ -724,14 +724,13 @@ const dropBox = (z, label, icon) =>
 const zoneList = (z, rows) => '<div class="list" data-src="' + z + '">' + rows + "</div>";
 const dragTip = () =>
   S.settings.dragTip ? "" : '<p class="hint" style="margin:8px 4px 0">' + TH("assets.dragTip") + "</p>";
+/* bucket rule lives in cf-engine.js (cfBucket/cfTotals): filters, sort and
+   the Em atraso/Vence 7d cards all derive from that single source */
 function loanBucket(info, todayKey, weekCut) {
-  if (!info.open) return "done";
-  if (info.nextDue && info.nextDue < todayKey) return "late";
-  if (info.nextDue && info.nextDue <= weekCut) return "soon";
-  return "ok";
+  return cfBucket(info, todayKey, weekCut);
 }
 function loansListHtml() {
-  const todayKey = today(),
+  const todayKey = cfTodayManaus(),
     weekCut = addDays(todayKey, 7),
     q = String(V.loanQ || "")
       .normalize("NFD")
@@ -781,7 +780,7 @@ function loansListHtml() {
       byPerson.get(who).push(pair);
     });
     byPerson.forEach((items, who) => {
-      const sum = rnd(items.reduce((s, [, i]) => s + i.left, 0)),
+      const sum = cfRound2(items.reduce((s, [, i]) => s + i.left, 0)),
         cur = items[0][1].cur;
       h +=
         '<div class="lgroup"><div class="lgroup-h"><span>' +
@@ -811,24 +810,23 @@ function renderLoansPane() {
   if (el) el.innerHTML = loansListHtml();
 }
 function assetsView() {
-  const todayKey = today(),
-    weekCut = addDays(todayKey, 7),
+  /* debt "today" is the civil date in America/Manaus (CapitalFlow parity) */
+  const todayKey = cfTodayManaus(),
     allOpen = S.loans
       .filter(l => l.kind === "lend")
       .map(loanInfo)
       .filter(i => i.open),
     tot = perCur(add => allOpen.forEach(i => add(i.cur, i.left))),
-    late = allOpen.filter(i => loanBucket(i, todayKey, weekCut) === "late"),
-    soon = allOpen.filter(i => loanBucket(i, todayKey, weekCut) === "soon"),
+    /* Em atraso/Vence 7d derive from cfTotals (single source, cf-engine.js) */
+    cfTot = cfTotals(allOpen, todayKey),
     part = allOpen.filter(i => i.paid > 0 && i.left > 0),
     cur0 = S.settings.cur || "BRL",
-    sumOf = list => hideFig(money(rnd(list.reduce((s, i) => s + i.left, 0)), cur0)),
     flt = V.loanFlt || "all",
     grp = !!V.loanGrp,
     flts = [
       ["all", "Todos", allOpen.length],
-      ["late", "Em atraso", late.length],
-      ["soon", "7 dias", soon.length],
+      ["late", "Em atraso", cfTot.lateCount],
+      ["soon", "7 dias", cfTot.soonCount],
       ["part", "Parciais", part.length],
     ];
   const left =
@@ -839,14 +837,14 @@ function assetsView() {
     "</div>" +
     '<div class="lstats">' +
     '<div class="lstat late"><div class="k">Em atraso (' +
-    late.length +
+    cfTot.lateCount +
     ')</div><div class="v">' +
-    esc(sumOf(late)) +
+    esc(hideFig(money(cfTot.lateTotal, cur0))) +
     "</div></div>" +
     '<div class="lstat soon"><div class="k">Vence 7d (' +
-    soon.length +
+    cfTot.soonCount +
     ')</div><div class="v">' +
-    esc(sumOf(soon)) +
+    esc(hideFig(money(cfTot.soonTotal, cur0))) +
     "</div></div>" +
     '<div class="lstat"><div class="k">Ativos</div><div class="v">' +
     allOpen.length +
@@ -1977,10 +1975,8 @@ function settingsView() {
     (ver ? ' <span class="muted small">· ' + TH("settings.version", { version: ver }) + "</span>" : "") +
     "</h3>" +
     '<p class="muted small" style="margin:2px 0 0">Finanças rápidas e simples · ' +
-    TH("settings.by", { name: { html: '<a href="https://github.com/socrateslever1">socrateslever1</a>' } }) +
-    '<br><a href="https://github.com/socrateslever1/simplecapital">' +
-    TH("settings.source") +
-    "</a></p></div></div>" +
+    TH("settings.by", { name: "socrateslever1" }) +
+    "</p></div></div>" +
     '<div class="gap"></div>' +
     '<div class="row">' +
     '<button class="btn" data-act="donate-open"><svg viewBox="0 -960 960 960" class="ic" aria-hidden="true"><path d="' +

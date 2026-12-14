@@ -629,7 +629,6 @@
     "support": "Угостить кофе",
     "version": "Версия {{version}}",
     "by": "Автор: {{name}}",
-    "source": "Исходный код на GitHub",
     "language": "Язык"
   },
   "privacy": {
@@ -1051,7 +1050,6 @@
     "contractCreated": "Договор создан в CapitalFlow ({{name}} · {{amount}}).",
     "contractError": "Не удалось создать договор.",
     "donationMin": "Введите не менее R$ 1,00.",
-    "donationHandle": "Введите свой InfiniteTag InfinitePay.",
     "checkoutOpened": "Открыта страница оплаты InfinitePay ({{amount}}).",
     "installmentPick": "Выберите непогашенный платёж.",
     "positiveAmount": "Введите сумму больше нуля.",

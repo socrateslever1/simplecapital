@@ -617,8 +617,7 @@
     "support": "Buy me a coffee",
     "version": "Version {{version}}",
     "by": "By {{name}}",
-    "language": "Language",
-    "source": "Source on GitHub"
+    "language": "Language"
   },
   "privacy": {
     "title": "Privacy",
@@ -1011,7 +1010,6 @@
     "contractCreated": "Contract created in CapitalFlow ({{name}} · {{amount}}).",
     "contractError": "Could not create the contract.",
     "donationMin": "Enter an amount of at least R$ 1.00.",
-    "donationHandle": "Enter your InfinitePay InfiniteTag.",
     "checkoutOpened": "InfinitePay checkout opened ({{amount}}).",
     "installmentPick": "Select an open installment.",
     "positiveAmount": "Enter an amount greater than zero.",

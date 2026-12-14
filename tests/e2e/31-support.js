@@ -58,7 +58,7 @@ const ok = (c, m) => {
     ok(a && a.href === "https://ko-fi.com/iamandelib", "it leads to SimpleCapital's Ko-fi page: " + (a && a.href));
     ok(a && a.afterAbout, "it opens the About section");
     ok(a && a.h >= 48, "it is at least 48px tall (" + (a && a.h) + ")");
-    ok((await page.textContent("#app")).includes("Source on GitHub"), "the rest of About stays");
+    ok(!(await page.textContent("#app")).includes("GitHub"), "About has no GitHub mention");
     await ctx.close();
   }
   for (const colorScheme of ["light", "dark"]) {

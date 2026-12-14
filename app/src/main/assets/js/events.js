@@ -322,6 +322,18 @@ document.addEventListener(
       case "cf-recv-submit":
         sbSubmitReceive();
         break;
+      case "cf-extra-open":
+        sbOpenExtraTermSheet(v);
+        break;
+      case "cf-extra-freeze":
+        sbToggleExtraFreeze();
+        break;
+      case "cf-extra-submit":
+        sbSubmitExtraTerm();
+        break;
+      case "cf-extra-cancel":
+        sbCancelExtraTerm();
+        break;
       /* Settings → History: search finds archived entries too (stored only when on) */
       case "search-arch":
         if (S.settings.searchArch === true) delete S.settings.searchArch;
@@ -1007,6 +1019,7 @@ document.addEventListener(
       renderLoansPane();
     } else if (id === "dn-val") sbUpdateDonateSum();
     else if (id && id.startsWith("rc-")) sbOnRecvChange(id, ev.target.value);
+    else if (id && id.startsWith("px-")) sbOnExtraChange(id, ev.target.value);
     else if (id && id.startsWith("cf-")) sbOnContractInput(id, ev.target.value);
     else if (id === "find-q") findInput(ev.target.value);
     else if (id === "hx-in") hexPreview();
