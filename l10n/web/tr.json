@@ -33,7 +33,11 @@
     "previous": "Önceki",
     "next": "Sonraki",
     "change": "Değiştir",
-    "done": "Bitti"
+    "done": "Bitti",
+    "discardQ": "Değişiklikler silinsin mi?",
+    "discardBody": "Buraya yazdıkların henüz kaydedilmedi.",
+    "keepEditing": "Düzenlemeye devam et",
+    "discard": "Sil"
   },
   "day": {
     "today": "Bugün",

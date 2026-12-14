@@ -34,6 +34,14 @@ SimpleCapital is an independent evolution of the original open-source work by [I
   condição (integral/parcial), como no CapitalFlow; vigência pela data de America/Manaus. Sync com
   fallback pré-migration como defesa: sem as colunas, sincroniza como antes. A migration aditiva já foi
   aplicada em produção pela coordenação (14/12/2026); o merge segue decisão do Sócrates.
+- Anti-fechar acidental: fechar um sheet de lançamento/edição de valores (despesa/receita, transferência,
+  conta/cartão, saldo real, ativo, categoria, empréstimo local, contrato e recebimento CapitalFlow,
+  planejamento, prazo extra, conexão com IA) com alterações não salvas pede "Descartar alterações?" — Continuar editando volta sem perder
+  nada, Descartar fecha. Vale para tocar fora, ✕ e voltar do Android/Esc, e também ao trocar de tela a
+  partir de um sheet sujo (Histórico/Editar conta com saldo real digitado, Dar prazo extra com pagamento
+  digitado, arquivar a conta, perdoar/reabrir/excluir o empréstimo ou um lançamento dele, mudar o
+  vencimento na ficha); formulário limpo e salvar fecham direto, sem perguntar.
+
 - SimpleCapital can now connect to the shared CapitalFlow account with sign-in or account creation.
 - Local mode remains available without an account; the notebook continues saving on the device.
 - Settings → AI connections ("Conexões com IA"), the same connections as in CapitalFlow: with a

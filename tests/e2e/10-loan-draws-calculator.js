@@ -385,7 +385,8 @@ const ok = (c, m) => {
     "divide-by-zero: field left unchanged (no crash, no silent NaN): " + (await page.inputValue("#f-amt"))
   );
   ok(errors.length === 0, "no page error from the divide-by-zero case");
-  await act("close");
+  await act("close"); // expression typed: closing asks to discard
+  await act("ask-ok");
 
   // calculator scoped to amount-style fields: present on transfer / loan / payment / edit-draw / balance-fix; absent on transfer's received/fee and asset value
   await act("tr-new");

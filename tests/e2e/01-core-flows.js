@@ -123,7 +123,10 @@ const ok = (c, m) => {
   await page.fill("#f-amt", "5");
   await sact("tx-save");
   ok(await page.isVisible("#f-catgrid"), "save blocked without category");
-  await sact("close");
+  await sact("close"); // amount typed: closing asks to discard (anti-fechar acidental)
+  await page.click('#pop [data-act="ask-ok"]');
+  await page.waitForTimeout(300);
+  ok(!(await page.$("#sheet .p")), "discarding closes the blocked expense");
   // income sheet cycling
   await act("add-in");
   await tagSheet();

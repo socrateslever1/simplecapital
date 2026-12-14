@@ -304,7 +304,8 @@ const ok = (c, m) => {
       (await page.$eval('#sheet .chip[data-v="savings"]', e => e.getAttribute("aria-pressed"))) === "true",
     'Add new "savings" brings the built-in back'
   );
-  await tap('#sheet [data-act="close"]');
+  await tap('#sheet [data-act="close"]'); // type/colour changed in the form: closing asks to discard
+  await tap('#pop [data-act="ask-ok"]');
   // colours elsewhere: hidden palette gone, but kept where used; hex brings back; custom removal
   await tap('[data-act="go"][data-v="settings"]');
   await tap('.ring.edit .tile[data-v="groceries"]');
@@ -327,7 +328,8 @@ const ok = (c, m) => {
   await tap('[data-act="hx-ok"]');
   S = await state();
   ok(!S.settings.hiddenCols.includes("#15a06f"), "typing a removed palette colour brings it back");
-  await tap('#sheet [data-act="close"]');
+  await tap('#sheet [data-act="close"]'); // colour picked in the form: closing asks to discard
+  await tap('#pop [data-act="ask-ok"]');
 
   // ---- 3. confirms are Material: delete account, wipe (cancel), restore
   await tap('[data-act="home"]');
@@ -354,7 +356,8 @@ const ok = (c, m) => {
   await tap('#sheet [data-act="acc-save"]');
   ok(await page.isVisible('#pop [data-act="ask-ok"]'), "negative starting balance on a non-card asks");
   await tap('#pop [data-act="pd-close"]');
-  await tap('#sheet [data-act="close"]');
+  await tap('#sheet [data-act="close"]'); // name/opening typed: closing asks to discard
+  await tap('#pop [data-act="ask-ok"]');
   await tap('[data-act="go"][data-v="settings"]');
   await tap('[data-act="wipe"]');
   await tap("#pop .cd-destroy"); // "No backup yet" → No (don't save one)
@@ -417,7 +420,8 @@ const ok = (c, m) => {
     "transfer larger than the source warns"
   );
   await tap('#pop [data-act="pd-close"]');
-  await tap('#sheet [data-act="close"]');
+  await tap('#sheet [data-act="close"]'); // amount typed: closing asks to discard
+  await tap('#pop [data-act="ask-ok"]');
   // lending from Bkash
   await tap('[data-act="loan-new"][data-v="lend"]');
   await page.waitForTimeout(100);
@@ -427,7 +431,8 @@ const ok = (c, m) => {
   await tap('#sheet [data-act="loan-save"]');
   ok(await page.isVisible('#pop [data-act="ask-ok"]'), "lending more than the source has warns");
   await tap('#pop [data-act="pd-close"]');
-  await tap('#sheet [data-act="close"]');
+  await tap('#sheet [data-act="close"]'); // person/amount typed: closing asks to discard
+  await tap('#pop [data-act="ask-ok"]');
   ok(dialogs === 0, "the browser dialog never appears");
 
   await page.setViewportSize({ width: 360, height: 760 });

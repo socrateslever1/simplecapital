@@ -33,7 +33,11 @@
     "previous": "Sebelumnya",
     "next": "Berikutnya",
     "change": "Ganti",
-    "done": "Selesai"
+    "done": "Selesai",
+    "discardQ": "Buang perubahan?",
+    "discardBody": "Yang kamu ketik di sini belum disimpan.",
+    "keepEditing": "Lanjut mengedit",
+    "discard": "Buang"
   },
   "day": {
     "today": "Hari ini",

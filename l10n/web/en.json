@@ -33,7 +33,11 @@
     "previous": "Previous",
     "next": "Next",
     "change": "Change",
-    "done": "Done"
+    "done": "Done",
+    "discardQ": "Discard changes?",
+    "discardBody": "What you typed here hasn't been saved yet.",
+    "keepEditing": "Keep editing",
+    "discard": "Discard"
   },
   "day": {
     "today": "Today",

@@ -33,7 +33,11 @@
     "previous": "Zurück",
     "next": "Weiter",
     "change": "Ändern",
-    "done": "Fertig"
+    "done": "Fertig",
+    "discardQ": "Änderungen verwerfen?",
+    "discardBody": "Was du hier eingegeben hast, ist noch nicht gespeichert.",
+    "keepEditing": "Weiter bearbeiten",
+    "discard": "Verwerfen"
   },
   "day": {
     "today": "Heute",

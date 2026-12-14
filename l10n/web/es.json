@@ -33,7 +33,11 @@
     "previous": "Anterior",
     "next": "Siguiente",
     "change": "Cambiar",
-    "done": "Listo"
+    "done": "Listo",
+    "discardQ": "¿Descartar los cambios?",
+    "discardBody": "Lo que escribiste aquí aún no se ha guardado.",
+    "keepEditing": "Seguir editando",
+    "discard": "Descartar"
   },
   "day": {
     "today": "Hoy",
