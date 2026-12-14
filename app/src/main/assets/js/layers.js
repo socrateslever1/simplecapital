@@ -386,8 +386,14 @@ function drawDp() {
 function dpSet(v) {
   const id = DP.id,
     el = $("#" + id);
+  if (!el) return closePop();
+  /* mudar o vencimento redesenha a ficha do empréstimo: com pagamento digitado, pergunta antes de descartar
+     (a foto ainda tem o vencimento antigo, então "sujo" aqui é o resto do sheet) */
+  if (id === "f-due2" && F && F.kind === "loan") return guardNavigate(() => dpApply(id, el, v));
+  dpApply(id, el, v);
+}
+function dpApply(id, el, v) {
   closePop();
-  if (!el) return;
   setDateField(el, v);
   formPreview(); // a payment's day changes what it covers
   if (id === "f-due2" && F && F.kind === "loan") {
@@ -666,13 +672,19 @@ function closeSheet2() {
 /* Anti-fechar acidental (14/12/2026): fechar um sheet de lançamento/edição de valores com alterações não salvas
    pede "Descartar alterações?" — Continuar editando volta sem perder nada, Descartar fecha. Só os gestos do
    usuário passam por requestCloseSheet()/requestCloseSheet2() (tocar fora, ✕, voltar do Android/Esc via
-   goBack); closeSheet()/closeSheet2() continuam forçando o fechamento, então salvar, excluir, desfazer e
-   navegar fecham direto, sem perguntar. Não há botão Cancelar nem gesto de arrastar para fechar nos sheets.
-   "Sujo" = o estado atual difere da foto tirada ao abrir (showSheet): valores dos campos, datas escolhidas,
+   goBack); closeSheet()/closeSheet2() continuam forçando o fechamento, então salvar e desfazer fecham
+   direto, sem perguntar. Trocar de sheet/tela a partir de um sheet de valores sujo também pergunta, via
+   guardNavigate() (events.js: Histórico e Editar conta a partir do saldo real digitado, Dar prazo extra a
+   partir do pagamento digitado no empréstimo — e, pelo mesmo padrão, arquivar/desarquivar a conta,
+   perdoar/reabrir/excluir o empréstimo ou um lançamento dele, e mudar o vencimento no sheet do empréstimo,
+   que redesenha a ficha; excluir o que está sendo editado e cancelar o prazo extra seguem diretos, são a
+   ação pedida). Não há botão Cancelar nem gesto de arrastar para fechar nos sheets.
+   "Sujo" = o estado atual difere da foto tirada ao abrir (showSheet): valores dos campos (inclusive os
+   checkboxes de escopo da conexão IA, sem id, pela chave data-ai-scope), datas escolhidas,
    chips/abas/switches marcados e o estado do formulário (F, CF_DRAFT, CF_RECV). Como a foto é tirada depois
    do preenchimento, padrões e campos automáticos (data de hoje, juros 20%, vencimento sugerido, valor da
-   parcela) não marcam sujo sozinhos; a data "hoje" (data-now) vira o marcador "now", para a virada da
-   meia-noite não sujar o formulário. Cobertos: lançamento (despesa/receita), transferência, conta/cartão
+   parcela) não marcam sujo sozinhos; a data "hoje" (data-now, ou hoje escolhido explicitamente) vira o
+   marcador "now", para a virada da meia-noite não sujar o formulário. Cobertos: lançamento (despesa/receita), transferência, conta/cartão
    (criar/editar), saldo real da conta, ativo, categoria, empréstimo local (criar, receber no sheet do
    empréstimo e editar lançamento dele no sheet2), contrato CapitalFlow (criar), recebimento CapitalFlow e
    planejamento, prazo extra e criar conexão com IA. Fora: listas e visões (entradas, resumo, notificações, planejamento-lista), filtros do
@@ -683,10 +695,14 @@ const GUARDED_KINDS = { tx: 1, tr: 1, accf: 1, assetf: 1, catf: 1, loanf: 1, loa
 function sheetSnapshot(root) {
   const parts = [];
   root.querySelectorAll("input, select, textarea").forEach(el => {
-    if (el.id) parts.push("i:" + el.id + "=" + (el.type === "checkbox" || el.type === "radio" ? el.checked : el.value));
+    /* os checkboxes de escopo da conexão IA não têm id: a chave é o escopo (data-ai-scope) */
+    const key = el.id || (el.dataset.aiScope && "ai-scope:" + el.dataset.aiScope);
+    if (key) parts.push("i:" + key + "=" + (el.type === "checkbox" || el.type === "radio" ? el.checked : el.value));
   });
   root.querySelectorAll('[data-act="pick-date"]').forEach(el => {
-    if (el.id) parts.push("d:" + el.id + "=" + (el.dataset.now ? "now" : el.dataset.v || ""));
+    /* hoje escolhido explicitamente é o mesmo "now" do padrão: não suja */
+    if (el.id)
+      parts.push("d:" + el.id + "=" + (el.dataset.now || el.dataset.v === today() ? "now" : el.dataset.v || ""));
   });
   root.querySelectorAll("[aria-pressed], [aria-selected], [aria-checked]").forEach(el => {
     parts.push(
@@ -764,6 +780,15 @@ function requestClose(layer) {
 }
 const requestCloseSheet = () => requestClose("#sheet");
 const requestCloseSheet2 = () => requestClose("#sheet2");
+/* trocar de sheet/tela (ou redesenhar a ficha) a partir de um sheet sujo perderia o digitado igual a fechar:
+   pergunta antes — Continuar editando fica onde está, Descartar segue para o destino */
+function guardNavigate(next) {
+  if (!sheetDirty("#sheet")) return next();
+  askDialog(T("common.discardQ"), T("common.discardBody"), T("common.discard"), next, {
+    cancel: T("common.keepEditing"),
+    danger: true,
+  });
+}
 const focusAmt = () =>
   setTimeout(() => {
     const el = $("#f-amt");

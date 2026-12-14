@@ -182,7 +182,8 @@ const ok = (c, m) => {
     (await page.inputValue("#f-amt")) === "778",
     "closing evaluates the final expression correctly: " + (await page.inputValue("#f-amt"))
   );
-  await act("close");
+  await act("close"); // amount typed: closing asks to discard
+  await act("ask-ok");
 
   ok(errors.length === 0, "no page errors " + JSON.stringify(errors));
   await browser.close();

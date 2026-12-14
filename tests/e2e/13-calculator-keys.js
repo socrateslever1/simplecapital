@@ -151,7 +151,8 @@ const ok = (c, m) => {
     "the real input's text is visible again after closing: " + afterState.inputColor
   );
   ok((await page.inputValue("#f-amt")) === "12", "the applied result (12) is in the field");
-  await act("close");
+  await act("close"); // amount typed: closing asks to discard
+  await act("ask-ok");
 
   ok(errors.length === 0, "no page errors " + JSON.stringify(errors));
   await browser.close();

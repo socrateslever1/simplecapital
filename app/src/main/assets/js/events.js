@@ -181,14 +181,15 @@ document.addEventListener(
         setPressed("ed-acc", v);
         formPreview();
         break;
+      /* sair da ficha do empréstimo com pagamento digitado pede confirmação (guardNavigate, layers.js) */
       case "loanpay-del":
-        deleteLoanEntry(v);
+        guardNavigate(() => deleteLoanEntry(v));
         break;
       case "loan-writeoff":
-        writeOffLoan();
+        guardNavigate(writeOffLoan);
         break;
       case "loan-del":
-        deleteLoan();
+        guardNavigate(deleteLoan);
         break;
       case "asset-edit":
         PEEK = v ? "asset:" + v : "";
@@ -323,7 +324,7 @@ document.addEventListener(
         sbSubmitReceive();
         break;
       case "cf-extra-open":
-        sbOpenExtraTermSheet(v);
+        guardNavigate(() => sbOpenExtraTermSheet(v)); // pagamento digitado na ficha não se perde sem perguntar
         break;
       case "cf-extra-freeze":
         sbToggleExtraFreeze();
@@ -613,13 +614,18 @@ document.addEventListener(
         fixOptToggle(el);
         break;
       case "hist-acc":
-        closeSheet();
-        openHistory({ acc: v });
-        scrollTo(0, 0);
+        guardNavigate(() => {
+          // saldo real digitado no sheet da conta não se perde sem perguntar
+          closeSheet();
+          openHistory({ acc: v });
+          scrollTo(0, 0);
+        });
         break;
       case "acc-form":
-        if (!v && !S.accounts.length && !sbIsConnected()) localStorage.setItem("sc_use_local", "1");
-        accForm(v);
+        guardNavigate(() => {
+          if (!v && !S.accounts.length && !sbIsConnected()) localStorage.setItem("sc_use_local", "1");
+          accForm(v);
+        });
         break;
       case "f-type":
         pickType(v);
@@ -726,15 +732,20 @@ document.addEventListener(
         break;
       case "acc-arch":
       case "acc-unarch": {
-        const id = F.id;
-        closeSheet();
-        setArchived(id, act === "acc-arch");
+        const id = F.id,
+          on = act === "acc-arch";
+        guardNavigate(() => {
+          closeSheet();
+          setArchived(id, on);
+        });
         break;
       }
       case "loan-reopen": {
         const id = F.id;
-        closeSheet();
-        reopenLoan(id);
+        guardNavigate(() => {
+          closeSheet();
+          reopenLoan(id);
+        });
         break;
       }
       case "acc-del":

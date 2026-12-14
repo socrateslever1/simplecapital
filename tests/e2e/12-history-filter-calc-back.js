@@ -130,7 +130,8 @@ const ok = (c, m) => {
     (await page.inputValue("#f-amt")) === "100",
     "the in-progress calculation (50×2) was applied on back, got " + (await page.inputValue("#f-amt"))
   );
-  await act("close");
+  await act("close"); // amount typed: closing asks to discard
+  await act("ask-ok");
 
   ok(errors.length === 0, "no page errors " + JSON.stringify(errors));
   ok(

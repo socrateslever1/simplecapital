@@ -202,7 +202,8 @@ const ok = (c, m) => {
     !S.types.some(x => x.id === tmp.id) && !(await page.$(`#sheet .chip[data-v="${tmp.id}"]`)) && dialogs === 0,
     "an unused type is removed after confirming (no browser dialog)"
   );
-  await tap('#sheet [data-act="close"]');
+  await tap('#sheet [data-act="close"]'); // type chips changed in the form: closing asks to discard
+  await tap('#pop [data-act="ask-ok"]');
 
   // ---- 4. custom hex colour
   await tap('[data-act="go"][data-v="settings"]');

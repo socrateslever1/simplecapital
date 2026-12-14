@@ -380,6 +380,90 @@ const ok = (c, m) => {
   await x(page);
   await discard(page);
   ok(!(await sheet(page)), "AI connection form discarded");
+  // só o escopo (checkbox sem id), sem tocar no nome: também suja; voltar ao padrão limpa
+  await page.evaluate(() => aiOpenCreate());
+  await tap(page, '[data-ai-scope="money_direct"]');
+  await backdrop(page);
+  ok((await dlg(page)) === "Discard changes?" && (await sheet(page)), "toggling only an AI scope asks first");
+  await keep(page);
+  ok(
+    (await page.evaluate(() => document.querySelector('[data-ai-scope="money_direct"]').checked)) === false,
+    "Keep editing preserves the toggled scope"
+  );
+  await tap(page, '[data-ai-scope="money_direct"]');
+  await x(page);
+  ok(!(await sheet(page)) && !(await dlg(page)), "toggling the scope back to the default is clean again");
+
+  // ---- navegar a partir de sheet sujo pergunta igual a fechar (Continuar fica, Descartar navega)
+  await page.evaluate(() => accOpen("a"));
+  await page.fill("#f-actual", "900");
+  await tap(page, '#sheet [data-act="hist-acc"]');
+  ok((await dlg(page)) === "Discard changes?" && (await sheet(page)), "History from a typed actual balance asks first");
+  await keep(page);
+  ok((await val(page, "#f-actual")) === "900", "Keep editing stays on the account sheet with the balance typed");
+  await tap(page, '#sheet [data-act="acc-form"]');
+  ok((await dlg(page)) === "Discard changes?", "Edit account from a typed actual balance asks first");
+  await discard(page);
+  ok((await sheet(page)) && (await val(page, "#f-name")) === "Bank", "Discard navigates to Edit account");
+  await x(page);
+  ok(!(await sheet(page)) && !(await dlg(page)), "untouched Edit account closes straight away");
+  await page.evaluate(() => accOpen("a"));
+  await page.fill("#f-actual", "900");
+  await tap(page, '#sheet [data-act="acc-arch"]');
+  ok((await dlg(page)) === "Discard changes?", "Archive from a typed actual balance asks first");
+  await keep(page);
+  ok((await val(page, "#f-actual")) === "900", "Keep editing cancels the archive, balance typed stays");
+  await tap(page, '#sheet [data-act="hist-acc"]');
+  await discard(page);
+  ok(!(await sheet(page)) && (await page.evaluate(() => V.screen)) === "history", "Discard navigates to History");
+  await page.evaluate(() => {
+    V.screen = "home";
+    render();
+  });
+
+  await page.evaluate(() => loanOpen("cf-loan-uuid1"));
+  await page.fill("#f-amt", "80");
+  await tap(page, '#sheet [data-act="cf-extra-open"]');
+  ok((await dlg(page)) === "Discard changes?" && (await sheet(page)), "extra term from a typed payment asks first");
+  await keep(page);
+  ok((await val(page, "#f-amt")) === "80", "Keep editing stays on the loan sheet with the payment typed");
+  await tap(page, '#sheet [data-act="cf-extra-open"]');
+  await discard(page);
+  ok(!!(await page.$("#px-until")), "Discard navigates to the extra-term sheet");
+  await x(page);
+  ok(!(await sheet(page)) && !(await dlg(page)), "untouched extra-term sheet closes straight away");
+
+  // mudar o vencimento redesenha a ficha: com pagamento digitado pergunta; limpo aplica direto
+  const dueDay = await page.evaluate(() => addDays(today(), 7));
+  await page.evaluate(() => loanOpen("l1"));
+  await page.fill("#f-amt", "80");
+  await tap(page, "#f-due2");
+  await tap(page, '#pop [data-act="dp-day"][data-v="' + dueDay + '"]');
+  ok((await dlg(page)) === "Discard changes?", "changing the due day over a typed payment asks first");
+  await keep(page);
+  ok(
+    (await val(page, "#f-amt")) === "80" && (await page.evaluate(() => $("#f-due2").dataset.v)) === "",
+    "Keep editing keeps the payment and the old due day"
+  );
+  await tap(page, "#f-due2");
+  await tap(page, '#pop [data-act="dp-day"][data-v="' + dueDay + '"]');
+  await discard(page);
+  ok((await page.evaluate(() => $("#f-due2").dataset.v)) === dueDay, "Discard applies the new due day");
+  await x(page);
+  ok(!(await sheet(page)) && !(await dlg(page)), "loan sheet after the due change closes straight away");
+
+  // ---- escolher "hoje" explicitamente não suja (o padrão já era hoje)
+  await page.evaluate(() => txSheet(null, "expense", "food"));
+  await tap(page, "#f-date");
+  const yesterday = await page.evaluate(() => addDays(today(), -1));
+  await tap(page, '#pop [data-act="dp-day"][data-v="' + yesterday + '"]');
+  await backdrop(page);
+  ok((await dlg(page)) === "Discard changes?", "picking yesterday dirties the entry");
+  await keep(page);
+  await tap(page, "#f-date");
+  await tap(page, '#pop [data-act="dp-set"]'); // o botão "Today" do seletor
+  await x(page);
+  ok(!(await sheet(page)) && !(await dlg(page)), "picking Today explicitly is clean again");
   await ctx.close();
 
   // ---- pt-BR: os textos que o Sócrates pediu

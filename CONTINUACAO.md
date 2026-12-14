@@ -252,12 +252,19 @@ Evidência das RPCs (somente leitura, nenhum dado alterado):
 ## 6. Anti-fechar acidental (2026-12-14, branch `feat/anti-fechar-acidental-20261214`)
 
 - **Mecanismo compartilhado em `js/layers.js`:** `showSheet` tira uma foto do estado ao abrir
-  (`sheetSnapshot`: valores dos campos, datas, chips/abas/switches marcados, `F`, `CF_DRAFT`, `CF_RECV`);
+  (`sheetSnapshot`: valores dos campos — inclusive os checkboxes de escopo da conexão IA, sem id, pela
+  chave `data-ai-scope` —, datas, chips/abas/switches marcados, `F`, `CF_DRAFT`, `CF_RECV`);
   "sujo" é diferir dessa foto, então padrões/automáticos (data de hoje, juros 20%, vencimento sugerido,
   parcela pré-preenchida) não sujam sozinhos. Só os gestos do usuário chamam
   `requestCloseSheet()`/`requestCloseSheet2()` (backdrop e ✕ em `events.js`, voltar/Esc em `goBack`,
-  `bridge.js`); `closeSheet()`/`closeSheet2()` seguem forçando — salvar, excluir, desfazer e navegar fecham
-  sem perguntar. Diálogo via `askDialog` ("Descartar alterações?" / Continuar editando / Descartar, chaves
+  `bridge.js`); `closeSheet()`/`closeSheet2()` seguem forçando — salvar e desfazer fecham sem perguntar.
+  Trocar de sheet/tela a partir de sheet sujo também pergunta, via `guardNavigate()` em `events.js`:
+  Histórico e Editar conta a partir do saldo real digitado, Dar prazo extra a partir do pagamento digitado
+  no empréstimo; pelo mesmo padrão, arquivar/desarquivar a conta, perdoar/reabrir/excluir o empréstimo ou
+  um lançamento dele e mudar o vencimento na ficha (redesenha e perderia o pagamento). Excluir o que está
+  sendo editado e cancelar o prazo extra seguem diretos (são a ação pedida); Add categoria/conta e editar
+  lançamento do empréstimo (sheet2) preservam o digitado e não perguntam. Escolher "hoje" explicitamente
+  no seletor de data não suja (mesmo marcador `now` do padrão). Diálogo via `askDialog` ("Descartar alterações?" / Continuar editando / Descartar, chaves
   `common.discardQ|discardBody|keepEditing|discard` nos 9 catálogos; regenerar com `tools/gen_i18n.py`).
 - **Cobertos:** despesa/receita, transferência, conta/cartão criar/editar, saldo real da conta, ativo,
   categoria, empréstimo local criar, receber no sheet do empréstimo, editar lançamento do empréstimo
@@ -266,8 +273,13 @@ Evidência das RPCs (somente leitura, nenhum dado alterado):
 - **Fora (de propósito):** listas/visões, filtros do Histórico (fechar descarta por desenho), seletores do
   sheet2 (moeda/ícone aplicam na hora), login, doação/apoio, ajuste de saldo (ver/excluir). Não há botão
   Cancelar nem gesto de arrastar para fechar nos sheets. Fechar a aba/app (beforeunload) não pergunta.
-- **Testes:** `tests/e2e/53-discard-guard.js` (sujo pergunta em backdrop/✕/voltar, limpo fecha direto,
-  continuar preserva, descartar fecha, salvar não pergunta, pt-BR). Lint verde.
+- **Testes:** `tests/e2e/56-discard-guard.js` (sujo pergunta em backdrop/✕/voltar, limpo fecha direto,
+  continuar preserva, descartar fecha, salvar não pergunta, pt-BR; escopo IA sozinho suja e voltar ao
+  padrão limpa; navegação suja pergunta e Descartar navega; vencimento sobre pagamento digitado; "hoje"
+  explícito limpo). Suítes que fechavam formulário sujo adaptadas para descartar explicitamente
+  (01, 06, 07, 10, 12, 13, 14): a 01 roda até o fim com os mesmos 11 FAIL de baseline da main
+  (65 checks = 64 + 1 novo); 06/07/10 morrem cedo no mesmo ponto/checks da main (baseline), antes dos
+  trechos adaptados. Lint verde.
 - **Conflitos:** esta frente não toca `supabase.js`/`screens.js`/`loans.js` (arquivos quentes das frentes
   paralelas). Durante a tarefa, #5 (paridade), #2 (prazo extra), #3 (apoio) e #4 (Conexões IA) mergearam na
   main; a branch foi rebaseada sobre a main nova — conflitos só em `CHANGELOG.md`/`CONTINUACAO.md` e nos
