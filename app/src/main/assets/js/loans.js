@@ -131,7 +131,7 @@ function loanInfo(l) {
     feeLeft = {};
   if (st === "writeoff" && l.kind === "lend")
     draws.forEach(t => fee[t.id] && (feeLeft[t.id] = owed(Math.min(fee[t.id].amount, mRem[t.id]))));
-  return {
+  const info = {
     draws,
     pays,
     total,
@@ -155,11 +155,59 @@ function loanInfo(l) {
     st,
     open: st !== "cleared" && st !== "writeoff",
   };
+  /* CapitalFlow parity: a synced contract's left/status/next due come from
+     cf-engine.js over the cached Supabase metadata, never from the synthetic
+     local draw/payment pair (kept only as an offline fallback and for the
+     account-balance alignment). Local (non-CF) loans are untouched. */
+  const cf = typeof cfSummaryForLoan === "function" ? cfSummaryForLoan(l.id) : null;
+  if (cf) {
+    info.cf = cf;
+    info.cfClass = cf.classification;
+    info.daysLate = cf.daysLate;
+    info.left = cf.total;
+    info.unpaid = cf.total;
+    info.paid = cf.paidTotal;
+    info.total = cfRound2(cf.total + cf.paidTotal);
+    info.moneyLeft = cf.principal;
+    info.topLeft = cf.interestAndCharges;
+    info.nextDue = cf.nextDue;
+    info.dueAmt = cf.dueAmt;
+    info.open = cf.open;
+    info.st =
+      cf.classification === "CRITICO"
+        ? "critical"
+        : cf.classification === "ATRASADO"
+          ? "overdue"
+          : cf.classification === "RENEGOCIADO"
+            ? "renegotiated"
+            : cf.classification === "EM_DIA"
+              ? cf.paidTotal > 0
+                ? "partly"
+                : "active"
+              : "cleared";
+  }
+  return info;
 }
 /* under the loan sheet's figure, the tab's own parts as chips (docs/specs/charges.md, "The loan sheet"): Lent or
    Borrowed, its transfer charges, its extras or charges on top, each only when it isn't 0; none for a loan without
    add-ons (every loan recorded before data version 8) */
 function loanChips(l, i) {
+  if (i.cf) {
+    /* CapitalFlow decomposition: capital, and interest+charges under the
+       same JUROS label CapitalFlow uses */
+    const chip = (label, value) =>
+      '<div class="lpart"><span class="lpc">' +
+      esc(label) +
+      '</span><span class="lpv">' +
+      esc(money(value, i.cur)) +
+      "</span></div>";
+    return (
+      '<div class="lparts">' +
+      chip("Capital", i.cf.principal) +
+      chip("Juros+encargos", i.cf.interestAndCharges) +
+      "</div>"
+    );
+  }
   const lend = l.kind === "lend",
     fees = rnd(Object.values(i.fee).reduce((s, f) => s + f.amount, 0));
   if (!(fees > 0) && !(i.top > 0)) return "";
@@ -179,6 +227,8 @@ function dueHead(l, i) {
   return T("tx.due") + (i.dueAmt < i.left && !hidden("loan:" + l.id) ? " · " + money(i.dueAmt, i.cur) : "");
 }
 function stLabel(l, st) {
+  if (st === "critical") return "Crítico";
+  if (st === "renegotiated") return "Renegociado";
   return T("loan.st." + (st === "writeoff" ? (l.kind === "lend" ? "writtenOff" : "forgiven") : st));
 }
 const loanWho = l => l.person || T("loan.someone");
@@ -239,7 +289,11 @@ function loanRow(l, i = loanInfo(l)) {
         ? T("loan.rowDue", { date })
         : T("loan.noDue")
       : T(lend ? "loan.lentOn" : "loan.borrowedOn", { date }),
-    sub = accTag(acc(l.account)) + " · " + esc(when);
+    sub =
+      accTag(acc(l.account)) +
+      " · " +
+      esc(when) +
+      (i.cf && i.daysLate > 0 ? " · " + i.daysLate + (i.daysLate === 1 ? " dia de atraso" : " dias de atraso") : "");
   const rowBtn =
     '<button class="tx stk' +
     (FX.row === l.id ? " flash" : "") +

@@ -726,12 +726,19 @@ const dragTip = () =>
   S.settings.dragTip ? "" : '<p class="hint" style="margin:8px 4px 0">' + TH("assets.dragTip") + "</p>";
 function loanBucket(info, todayKey, weekCut) {
   if (!info.open) return "done";
+  /* CapitalFlow contracts bucket by their classification: Em atraso is
+     ATRASADO + CRITICO (an installment under a valid offer is not late) */
+  if (info.cfClass) {
+    if (info.cfClass === "ATRASADO" || info.cfClass === "CRITICO") return "late";
+    if (info.nextDue && info.nextDue >= todayKey && info.nextDue <= weekCut) return "soon";
+    return "ok";
+  }
   if (info.nextDue && info.nextDue < todayKey) return "late";
   if (info.nextDue && info.nextDue <= weekCut) return "soon";
   return "ok";
 }
 function loansListHtml() {
-  const todayKey = today(),
+  const todayKey = cfTodayManaus(),
     weekCut = addDays(todayKey, 7),
     q = String(V.loanQ || "")
       .normalize("NFD")
@@ -781,7 +788,7 @@ function loansListHtml() {
       byPerson.get(who).push(pair);
     });
     byPerson.forEach((items, who) => {
-      const sum = rnd(items.reduce((s, [, i]) => s + i.left, 0)),
+      const sum = cfRound2(items.reduce((s, [, i]) => s + i.left, 0)),
         cur = items[0][1].cur;
       h +=
         '<div class="lgroup"><div class="lgroup-h"><span>' +
@@ -811,7 +818,8 @@ function renderLoansPane() {
   if (el) el.innerHTML = loansListHtml();
 }
 function assetsView() {
-  const todayKey = today(),
+  /* debt "today" is the civil date in America/Manaus (CapitalFlow parity) */
+  const todayKey = cfTodayManaus(),
     weekCut = addDays(todayKey, 7),
     allOpen = S.loans
       .filter(l => l.kind === "lend")
@@ -822,7 +830,10 @@ function assetsView() {
     soon = allOpen.filter(i => loanBucket(i, todayKey, weekCut) === "soon"),
     part = allOpen.filter(i => i.paid > 0 && i.left > 0),
     cur0 = S.settings.cur || "BRL",
-    sumOf = list => hideFig(money(rnd(list.reduce((s, i) => s + i.left, 0)), cur0)),
+    /* Em atraso = saldo cheio dos ATRASADO+CRITICO; Vence 7d = saldo dos que
+       vencem em [hoje, hoje+7] sem estar atrasados (derivação documentada em
+       cfTotals; o CapitalFlow não tem esse cartão) */
+    sumOf = list => hideFig(money(cfRound2(list.reduce((s, i) => s + i.left, 0)), cur0)),
     flt = V.loanFlt || "all",
     grp = !!V.loanGrp,
     flts = [
