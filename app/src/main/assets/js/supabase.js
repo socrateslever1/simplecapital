@@ -429,7 +429,12 @@ async function sbRest(table, query, token) {
   });
   if (!res.ok) {
     const err = await res.json().catch(() => ({}));
-    throw new Error(err.message || T("capitalflow.readError", { table }));
+    throw Object.assign(new Error(err.message || T("capitalflow.readError", { table })), {
+      code: err.code || "",
+      details: err.details || "",
+      hint: err.hint || "",
+      status: res.status,
+    });
   }
   return res.json();
 }
@@ -461,7 +466,12 @@ async function sbRpc(name, params, token) {
   });
   const data = await res.json().catch(() => null);
   if (!res.ok) {
-    throw new Error((data && (data.message || data.details || data.hint)) || T("capitalflow.rpcError"));
+    throw Object.assign(new Error((data && (data.message || data.details || data.hint)) || T("capitalflow.rpcError")), {
+      code: (data && data.code) || "",
+      details: (data && data.details) || "",
+      hint: (data && data.hint) || "",
+      status: res.status,
+    });
   }
   return data;
 }
@@ -950,6 +960,64 @@ function sbFilterReset(rows, resetArchive, collection) {
   return (rows || []).filter(r => r && !excluded.has(r.id));
 }
 
+/* ---- Prazo extra (contratos.prazo_extra_* + RPCs set/cancel_contract_extra_term_v1) ----
+   Fonte única é o Supabase do CapitalFlow; aqui só cache do sync (l.extraTerm) e escrita pela RPC.
+   Pré-migration: as colunas ainda não existem em produção até a coordenação aplicar a migration
+   aditiva (após revisão/testes); o probe abaixo falha por coluna inexistente e o sync segue com o
+   select atual, sem prazo extra. Depois da migration, o mesmo código passa a trazer os campos. */
+const SB_EXTRA_TERM_COLS =
+  "prazo_extra_ate,prazo_extra_congelar,prazo_extra_valor_congelado,prazo_extra_nota," +
+  "prazo_extra_criado_em,prazo_extra_criado_por,prazo_extra_atualizado_em";
+function sbIsMissingExtraTermColumn(e) {
+  const msg = String((e && e.message) || "") + " " + String((e && e.details) || "");
+  return (
+    (e && (e.code === "42703" || e.code === "PGRST204")) ||
+    (/prazo_extra_/.test(msg) && /(does not exist|not find|não existe|schema cache)/i.test(msg))
+  );
+}
+function sbIsMissingExtraTermRpc(e) {
+  const msg = String((e && e.message) || "") + " " + String((e && e.details) || "");
+  return (
+    (e && e.code === "PGRST202") ||
+    (/(set|cancel)_contract_extra_term_v1/.test(msg) &&
+      /(could not find|does not exist|not find|schema cache)/i.test(msg))
+  );
+}
+const SB_EXTRA_TERM_PENDING =
+  "Prazo extra ainda não está disponível no CapitalFlow: a migration/RPC será aplicada pela coordenação após a revisão. Nada foi salvo.";
+function sbExtraTermFromContract(ct) {
+  if (!ct || !ct.prazo_extra_ate) return null;
+  const until = String(ct.prazo_extra_ate).slice(0, 10);
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(until)) return null;
+  const frozen = ct.prazo_extra_valor_congelado;
+  return {
+    until,
+    freeze: ct.prazo_extra_congelar === true || ct.prazo_extra_congelar === "true",
+    frozenAmount: frozen === null || frozen === undefined || frozen === "" ? null : rnd(Number(frozen)),
+    note: String(ct.prazo_extra_nota || ""),
+    createdAt: String(ct.prazo_extra_criado_em || ""),
+    createdBy: String(ct.prazo_extra_criado_por || ""),
+    updatedAt: String(ct.prazo_extra_atualizado_em || ""),
+  };
+}
+function sbMergeExtraTerm(contratos, extraRows) {
+  const byId = new Map((extraRows || []).map(r => [r.id, r]));
+  return (contratos || []).map(ct => {
+    const ex = byId.get(ct.id);
+    return ex ? { ...ct, ...ex } : ct;
+  });
+}
+async function sbFetchContratos(token) {
+  const contratos = await sbRestAll("contratos", "select=*", token);
+  try {
+    const extraRows = await sbRestAll("contratos", "select=id," + SB_EXTRA_TERM_COLS, token);
+    return sbMergeExtraTerm(contratos, extraRows);
+  } catch (e) {
+    if (sbIsMissingExtraTermColumn(e)) return contratos; // pré-migration: sync atual intacto
+    throw e;
+  }
+}
+
 async function sbPullWallet(opts) {
   const silent = !!(opts && opts.silent);
   if (sbBusy) return;
@@ -985,7 +1053,7 @@ async function sbPullWallet(opts) {
       sbRestAll("personal_wallet_expenses", "select=*&status=neq.CANCELED", token),
       sbRestAll("personal_wallet_expense_installments", "select=*&status=eq.PENDING", token),
       sbRestAll("clientes", "select=*", token),
-      sbRestAll("contratos", "select=*", token),
+      sbFetchContratos(token),
       sbRestAll("parcelas", "select=*", token),
       sbRestAll("personal_wallet_payables", "select=*", token),
       safeRest("perfis_config_infinitepay", "select=infinitepay_handle&limit=1"),
@@ -1217,6 +1285,7 @@ async function sbPullWallet(opts) {
         const mod = ct.billing_cycle || ct.modalidade || "";
         const note = [mod, ct.interest_rate ? ct.interest_rate + "%" : "", ct.notes || ""].filter(Boolean).join(" · ");
 
+        const extraTerm = sbExtraTermFromContract(ct);
         sbUpsertById(S.loans, {
           id: loanId,
           ts,
@@ -1226,6 +1295,7 @@ async function sbPullWallet(opts) {
           date,
           note,
           status: "open",
+          ...(extraTerm ? { extraTerm } : {}),
         });
         sbUpsertById(S.txns, {
           id: "cf-ld-" + ct.id,
@@ -1707,6 +1777,178 @@ async function sbSubmitReceive() {
       btn.textContent = "Confirmar recebimento";
     }
     snack(String((e && e.message) || e || T("capitalflow.receiptError")));
+  }
+}
+
+/* ---- Prazo extra: dar / alterar / cancelar (só empréstimo CF, escrita só pela RPC atômica) ---- */
+let CF_EXTRA = null;
+
+function sbExtraHintHtml() {
+  if (!CF_EXTRA) return "";
+  return CF_EXTRA.freeze
+    ? "Congelar tudo: o banco guarda o total devido de hoje; quitar até a data honra esse valor congelado. Se expirar sem quitar, juros, multa e mora voltam a contar normalmente."
+    : "Sem congelar (padrão): juros, multa e mora continuam correndo; o prazo extra só para de alertar/cobrar até a data.";
+}
+function sbDrawExtraTermSheet() {
+  const d = CF_EXTRA;
+  if (!d) return;
+  showSheet(
+    "#sheet",
+    "sheet",
+    "sheet-bg",
+    "close",
+    "Prazo extra · " + d.person,
+    '<div class="field"><label for="px-until">Prazo extra até</label><input id="px-until" type="date" min="' +
+      today() +
+      '" value="' +
+      esc(d.until) +
+      '"></div>' +
+      '<div class="field" style="display:flex;align-items:center;gap:12px"><div style="flex:1"><label for="px-freeze">Congelar tudo</label>' +
+      '<p class="muted small" id="px-hint" style="margin:0">' +
+      esc(sbExtraHintHtml()) +
+      '</p></div><button type="button" class="sw" id="px-freeze" role="switch" data-act="cf-extra-freeze" aria-checked="' +
+      !!d.freeze +
+      '" aria-label="Congelar tudo"></button></div>' +
+      '<label class="field"><span>Observação (opcional)</span><input id="px-note" maxlength="500" placeholder="Ex.: cliente pediu prazo até janeiro para quitar" value="' +
+      esc(d.note) +
+      '"></label>' +
+      '<div class="gap"></div>' +
+      '<button class="btn" id="px-go" data-act="cf-extra-submit">' +
+      (d.active ? "Salvar prazo extra" : "Dar prazo extra") +
+      "</button>" +
+      (d.active
+        ? '<div class="gap"></div><button class="btn danger" id="px-cancel" data-act="cf-extra-cancel">Cancelar prazo extra</button>'
+        : "")
+  );
+}
+function sbOpenExtraTermSheet(loanId) {
+  const l = loan(loanId);
+  if (!l) return;
+  if (!String(loanId).startsWith("cf-loan-")) {
+    snack("Prazo extra é do contrato CapitalFlow; empréstimo só local não tem prazo extra.");
+    return;
+  }
+  if (!sbIsConnected()) {
+    snack("Conecte ao CapitalFlow para dar prazo extra (fica salvo no Supabase).");
+    return;
+  }
+  const i = loanInfo(l),
+    et = i.extraTerm;
+  CF_EXTRA = {
+    requestId: sbUuid(),
+    cancelRequestId: sbUuid(),
+    attempted: false,
+    loanId,
+    cfLoanId: String(loanId).slice("cf-loan-".length),
+    person: loanWho(l),
+    active: i.extraActive,
+    until: i.extraActive && et ? et.until : addDays(today(), 30),
+    freeze: i.extraActive && et ? !!et.freeze : false, // novo prazo: Congelar tudo desligado por padrão
+    note: i.extraActive && et ? et.note || "" : "",
+    note0: i.extraActive && et ? et.note || "" : "",
+  };
+  sbDrawExtraTermSheet();
+}
+function sbOnExtraChange(id, val) {
+  if (!CF_EXTRA) return;
+  if (id === "px-until") CF_EXTRA.until = val;
+  else if (id === "px-note") CF_EXTRA.note = val;
+  else return;
+  /* mudou depois de uma tentativa: novo p_request_id, para não reusar idempotência com outros parâmetros */
+  if (CF_EXTRA.attempted) {
+    CF_EXTRA.requestId = sbUuid();
+    CF_EXTRA.cancelRequestId = sbUuid();
+    CF_EXTRA.attempted = false;
+  }
+}
+function sbToggleExtraFreeze() {
+  if (!CF_EXTRA) return;
+  CF_EXTRA.freeze = !CF_EXTRA.freeze;
+  if (CF_EXTRA.attempted) {
+    CF_EXTRA.requestId = sbUuid();
+    CF_EXTRA.attempted = false;
+  }
+  const sw = $("#px-freeze");
+  if (sw) sw.setAttribute("aria-checked", String(!!CF_EXTRA.freeze));
+  const hint = $("#px-hint");
+  if (hint) hint.textContent = sbExtraHintHtml();
+}
+async function sbSubmitExtraTerm() {
+  if (sbBusy || !CF_EXTRA) return;
+  const d = CF_EXTRA;
+  const until = ($("#px-until") && $("#px-until").value) || d.until || "";
+  const note = String(($("#px-note") && $("#px-note").value) || d.note || "").trim();
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(until) || until < today()) {
+    snack("Escolha uma data de hoje em diante para o prazo extra.");
+    return;
+  }
+  d.until = until;
+  d.note = note;
+  d.attempted = true;
+  sbBusy = true;
+  const btn = $("#px-go");
+  if (btn) {
+    btn.disabled = true;
+    btn.textContent = "Salvando...";
+  }
+  try {
+    const sess = await sbEnsureSession();
+    await sbRpc(
+      "set_contract_extra_term_v1",
+      {
+        p_loan_id: d.cfLoanId,
+        p_until: until,
+        p_freeze: !!d.freeze,
+        p_note: note || null,
+        p_request_id: d.requestId,
+      },
+      sess.access_token
+    );
+    CF_EXTRA = null;
+    closeSheet();
+    sbBusy = false;
+    await sbPullWallet({ silent: true }); // ressincroniza: o selo vem do banco, não de estado local
+    snack("Prazo extra salvo até " + until.slice(8, 10) + "/" + until.slice(5, 7) + ".");
+  } catch (e) {
+    sbBusy = false;
+    if (btn) {
+      btn.disabled = false;
+      btn.textContent = d.active ? "Salvar prazo extra" : "Dar prazo extra";
+    }
+    snack(sbIsMissingExtraTermRpc(e) ? SB_EXTRA_TERM_PENDING : String((e && e.message) || e));
+  }
+}
+async function sbCancelExtraTerm() {
+  if (sbBusy || !CF_EXTRA) return;
+  const d = CF_EXTRA;
+  const typed = String(($("#px-note") && $("#px-note").value) || "").trim();
+  const reason = typed && typed !== d.note0 ? typed : ""; // observação antiga não vira motivo do cancelamento
+  d.attempted = true;
+  sbBusy = true;
+  const btn = $("#px-cancel");
+  if (btn) {
+    btn.disabled = true;
+    btn.textContent = "Cancelando...";
+  }
+  try {
+    const sess = await sbEnsureSession();
+    await sbRpc(
+      "cancel_contract_extra_term_v1",
+      { p_loan_id: d.cfLoanId, p_reason: reason || null, p_request_id: d.cancelRequestId },
+      sess.access_token
+    );
+    CF_EXTRA = null;
+    closeSheet();
+    sbBusy = false;
+    await sbPullWallet({ silent: true });
+    snack("Prazo extra cancelado.");
+  } catch (e) {
+    sbBusy = false;
+    if (btn) {
+      btn.disabled = false;
+      btn.textContent = "Cancelar prazo extra";
+    }
+    snack(sbIsMissingExtraTermRpc(e) ? SB_EXTRA_TERM_PENDING : String((e && e.message) || e));
   }
 }
 

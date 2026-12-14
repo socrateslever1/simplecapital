@@ -3069,6 +3069,10 @@ body.hasnav .snack {
   background: var(--spent-container);
   color: var(--on-spent-container);
 }
+.st.extra {
+  background: var(--secondary-container);
+  color: var(--on-secondary-container);
+}
 .st.cleared {
   background: var(--got-container);
   color: var(--on-got-container);

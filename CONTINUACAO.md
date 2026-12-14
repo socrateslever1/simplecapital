@@ -1,6 +1,6 @@
 # SimpleCapital — Arquivo de Continuação para IAs (Handoff)
 
-> **Última atualização:** 2026-12-09  
+> **Última atualização:** 2026-12-14  
 > **Repositório:** `C:\Users\socra\Documents\Github\simplecapital`  
 > **Projeto irmão (referência de marca, logos de bancos e Supabase):** `C:\Users\socra\Documents\Github\CapitalFlow`
 
@@ -74,3 +74,35 @@ O **SimpleCapital** é um fork/evolução do app open-source **SimpleCapital** (
 
 ### Decisões mantidas intencionalmente
 - `applicationId 'app.simplecapital.expenses'` (Gradle) e `LS = "simplecapital:v1"` (`localStorage`) preservados até a fase de publicação do APK próprio.
+
+
+---
+
+## 4. Prazo extra (14/12/2026, pedido do Sócrates)
+
+Situação nova do contrato: cliente pediu mais tempo (ex.: prazo até janeiro para quitar). **Fonte única é o
+Supabase do CapitalFlow** ("para não ficar solto"): colunas em `contratos` (`prazo_extra_ate`,
+`prazo_extra_congelar`, `prazo_extra_valor_congelado`, `prazo_extra_nota`, `prazo_extra_criado_em`,
+`prazo_extra_criado_por`, `prazo_extra_atualizado_em`) + RPCs atômicas com histórico/auditoria no banco.
+CapitalFlow e SimpleCapital leem/escrevem no mesmo lugar; no SimpleCapital `l.extraTerm` é só **cache do
+sync** (sobrescrito a cada ressync, preservado no `migrate()` só para `cf-loan-*`), nunca estado local
+paralelo. Empréstimo puramente local fica **fora de escopo** (sem fingir que é o mesmo dado).
+
+- **Regra:** por padrão **não congela nada** — juros, multa e mora continuam correndo; só para de
+  alertar/cobrar até a data. Toggle **"Congelar tudo"** (desligado por padrão): snapshot do total devido na
+  concessão; quitar enquanto vigente honra o valor congelado; expirando sem quitar, encargos voltam a
+  contar normalmente (texto na UI). Nenhum cálculo local de saldo/juros muda.
+- **Sync (`sbFetchContratos`):** `select=*` atual + probe `select=id,prazo_extra_*` com merge por id.
+  **Fallback pré-migration:** coluna inexistente (42703/PGRST204) → sync segue como antes, sem prazo extra.
+- **Status/exibição:** vigente (`prazo_extra_ate >= hoje`) → selo "Prazo extra até DD/MM" (+ "congelado R$ X"),
+  `loanInfo().st` nunca `overdue`, fora dos buckets atraso/7-dias e dos lembretes de vencimento
+  (`bridge.js`). Expirou → status derivado normal automaticamente.
+- **Ação:** ficha do empréstimo CF → "Dar/Alterar prazo extra" (data, toggle, observação) chama
+  `set_contract_extra_term_v1 {p_loan_id, p_until, p_freeze, p_note, p_request_id}`; cancelar chama
+  `cancel_contract_extra_term_v1 {p_loan_id, p_reason, p_request_id}`; `p_request_id` idempotente (retry sem
+  mudar reusa; mudou após tentativa, gera novo). Após sucesso, ressincroniza. RPC ausente (PGRST202) →
+  erro claro "ainda não está disponível… Nada foi salvo".
+- **Pendência:** a migration aditiva (lado CapitalFlow) será **aplicada em produção pela coordenação após
+  revisão independente e testes**, sem esperar o merge; até lá vale o fallback. **Merge desta PR segue
+  decisão do Sócrates.**
+- **Testes:** `tests/e2e/53-prazo-extra.js` (vigente/expirado/congelado, fallback, RPC ausente/sucesso/cancelar).

@@ -16,6 +16,7 @@ Este contrato define o padrão mínimo que **toda alteração** no SimpleCapital
   - Operações em conta: `personal_wallet_record_account_operation` (com `p_request_id`).
   - Despesa no cartão: `personal_wallet_create_expense`.
   - Recebimento de parcela: `process_payment_atomic_v2` / `process_payment_v3_selective`.
+  - Prazo extra em contrato: `set_contract_extra_term_v1` / `cancel_contract_extra_term_v1` (com `p_request_id` idempotente; fonte única `contratos.prazo_extra_*`, sem estado local paralelo).
 - **Nunca fazer `UPDATE` direto em saldos** de contas, cartões ou fontes.
 - **Escopo enxuto:** recursos complexos (jurídico, assinaturas, garantias, fotos/PDFs, acordos, cobrança WhatsApp, portal do cliente) ficam exclusivamente no CapitalFlow.
 

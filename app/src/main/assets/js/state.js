@@ -349,7 +349,7 @@ function migrate(o) {
         draw = newestDraw(id),
         account = okAcc.has(sid(l.account)) ? sid(l.account) : draw ? draw.account : null;
       if (!account) return null;
-      return {
+      const loanOut = {
         id,
         ts: stamp(l.ts),
         kind: l.kind,
@@ -359,6 +359,21 @@ function migrate(o) {
         note: str(l.note),
         status: l.status === "writeoff" ? "writeoff" : "open",
       };
+      /* Prazo extra (CapitalFlow): cache do sync do Supabase, fonte única é contratos.prazo_extra_*;
+         preservado no reload, sobrescrito a cada ressync. Só empréstimo CF (cf-loan-). */
+      const et = l.extraTerm;
+      if (id.startsWith("cf-loan-") && et && typeof et === "object" && isDay(et.until)) {
+        loanOut.extraTerm = {
+          until: day(et.until),
+          freeze: et.freeze === true,
+          frozenAmount: okNum(et.frozenAmount) && et.frozenAmount !== null ? rnd(+et.frozenAmount) : null,
+          note: str(et.note).slice(0, 500),
+          createdAt: str(et.createdAt).slice(0, 64),
+          createdBy: str(et.createdBy).slice(0, 64),
+          updatedAt: str(et.updatedAt).slice(0, 64),
+        };
+      }
+      return loanOut;
     })
     .filter(Boolean);
   uniq(s.loans);

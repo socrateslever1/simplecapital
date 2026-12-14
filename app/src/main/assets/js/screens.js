@@ -726,6 +726,7 @@ const dragTip = () =>
   S.settings.dragTip ? "" : '<p class="hint" style="margin:8px 4px 0">' + TH("assets.dragTip") + "</p>";
 function loanBucket(info, todayKey, weekCut) {
   if (!info.open) return "done";
+  if (info.extraActive) return "ok"; // prazo extra vigente: não é atraso nem vence-em-7d
   if (info.nextDue && info.nextDue < todayKey) return "late";
   if (info.nextDue && info.nextDue <= weekCut) return "soon";
   return "ok";
