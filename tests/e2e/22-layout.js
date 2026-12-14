@@ -384,7 +384,10 @@ function inspect() {
     // text past the screen edge (not inside something that scrolls sideways), as far as no box around it clips it
     const r = document.createRange();
     r.selectNodeContents(e);
-    const b = s.overflowX === "visible" ? r.getBoundingClientRect() : e.getBoundingClientRect(); // clipped: its box
+    /* a visually-hidden label (.vh, for a screen reader: "balance hidden" beside the dots) is not text on the
+       screen, however wide its long word measures inside its 1px box: the element's own box is what's seen */
+    const b =
+      s.overflowX === "visible" && !e.querySelector(".vh") ? r.getBoundingClientRect() : e.getBoundingClientRect();
     let sc = e.parentElement,
       inScroller = false,
       left = b.left,
@@ -453,26 +456,49 @@ function inspect() {
       out.push("the scrolling chip row does not fade");
   // 3. controls overlapping, 4. tap targets too small
   /* what History holds at the top while the entries scroll under it: its bar, the Filters row (sideways only once it
-     has come back) and the month headings (docs/specs/history-archive.md, A); Settings' bar and section headings (D) */
+     has come back) and the month headings (docs/specs/history-archive.md, A); Settings' bar and section headings (D);
+     and the side tabs (.sidetabs, sticky at the top of their pane or sheet since the redesign), under which the
+     pane's rows scroll the same way */
   const pinned = e =>
-    !!e.closest(".hpin, .hsec.pin > .hmon, .ssec > .sec") &&
+    !!e.closest(".hpin, .hsec.pin > .hmon, .ssec > .sec, .sidetabs") &&
     !(document.body.classList.contains("land") && e.closest(".hhd:not(.back)"));
   const ctl = all.filter(
     e =>
       e.matches("button, input, select, textarea, a[href], [role=switch]") &&
       !e.closest(".ring, .wheel, .cal, .mslider, .smchart, .sm, .strip")
   );
+  /* a control's visible part: its box cut by every ancestor that clips it (a pane scrolling inside the window, the
+     side tabs' own sideways strip). The part a scroller hides can't overlap anything on the screen, and is
+     reached by scrolling that scroller; the whole box still decides the tap target's size and middle below */
+  const clippedRect = e => {
+    const r = e.getBoundingClientRect();
+    let { left, right, top, bottom } = r;
+    for (let sc = e.parentElement; sc && sc !== document.body; sc = sc.parentElement) {
+      const s = getComputedStyle(sc),
+        c = sc.getBoundingClientRect();
+      if (s.overflowX !== "visible") {
+        left = Math.max(left, c.left);
+        right = Math.min(right, c.right);
+      }
+      if (s.overflowY !== "visible") {
+        top = Math.max(top, c.top);
+        bottom = Math.min(bottom, c.bottom);
+      }
+    }
+    return { left, right, top, bottom, width: r.width, height: r.height };
+  };
   const rects = ctl
-    .map(e => [e, e.getBoundingClientRect()])
+    .map(e => [e, e.getBoundingClientRect(), clippedRect(e)])
     .filter(([, r]) => r.bottom > 0 && r.top < vh && r.right > 0 && r.left < vw);
+  const at = r => " [" + [r.left, r.top, r.right, r.bottom].map(n => Math.round(n)).join(",") + "]";
   for (let i = 0; i < rects.length; i++) {
-    const [a, ra] = rects[i];
+    const [a, ra, ca] = rects[i];
     if (ra.width < 32 || ra.height < 32) {
       if (!a.matches("input[type=search], .x, .chip, a"))
         out.push("small target " + name(a) + " " + Math.round(ra.width) + "x" + Math.round(ra.height));
     }
     for (let j = i + 1; j < rects.length; j++) {
-      const [b, rb] = rects[j];
+      const [b, , rb] = rects[j];
       if (a.contains(b) || b.contains(a)) continue;
       // the calculator keypad slides over the form on purpose (the form scrolls above it)
       if (!!a.closest(".calc") !== !!b.closest(".calc")) continue;
@@ -482,9 +508,9 @@ function inspect() {
       if (a.closest(".pnav") && b.closest(".pnav")) continue;
       // and History's pinned block over the entries that scroll under it
       if (pinned(a) !== pinned(b)) continue;
-      const x = Math.min(ra.right, rb.right) - Math.max(ra.left, rb.left),
-        y = Math.min(ra.bottom, rb.bottom) - Math.max(ra.top, rb.top);
-      if (x > 2 && y > 2) out.push("overlap " + name(a) + " / " + name(b));
+      const x = Math.min(ca.right, rb.right) - Math.max(ca.left, rb.left),
+        y = Math.min(ca.bottom, rb.bottom) - Math.max(ca.top, rb.top);
+      if (x > 2 && y > 2) out.push("overlap " + name(a) + at(ca) + " / " + name(b) + at(rb));
     }
   }
   // 3b. every control in a top bar (the selection bar too) lies wholly within the window's width: a long title must
@@ -508,8 +534,12 @@ function inspect() {
       cy = r.top + r.height / 2;
     if (cx < 0 || cx > vw || cy < 0 || cy > Math.min(vh, navTop)) continue;
     let sc = e.parentElement,
-      clipped = false;
+      clipped = false,
+      scrolled = scrollY > 0;
     while (sc && sc !== document.body) {
+      /* the window isn't the only scroller: on a wide screen main or a pane scrolls inside it, and a sheet's
+         panel does too; content under a pinned block there is reached by scrolling that scroller back */
+      if (sc.scrollTop > 0 || sc.scrollLeft > 0) scrolled = true;
       if (/auto|scroll|hidden/.test(getComputedStyle(sc).overflowY)) {
         const c = sc.getBoundingClientRect();
         if (cy < c.top || cy > c.bottom || cx < c.left || cx > c.right) clipped = true;
@@ -526,10 +556,13 @@ function inspect() {
     // caret)
     // (under the bottom bar: reached by scrolling)
     if (hit && hit.closest("#nav")) continue;
-    // (under History's pinned block, scrolled: reached by scrolling back)
-    if (scrollY > 0 && hit && pinned(hit) && !pinned(e)) continue;
+    // (under a pinned block or the side tabs, scrolled: reached by scrolling back)
+    if (scrolled && hit && pinned(hit) && !pinned(e)) continue;
+    /* its own ancestor on top of its middle (a day's list, the side tabs' strip): the middle is in a part the
+       ancestor clips or a gap between its children, reached by scrolling, not covered by another control */
+    if (hit && hit.contains(e)) continue;
     if (hit && hit !== e && !e.contains(hit) && !hit.closest('[data-act="calc-pos"]'))
-      out.push("can't be tapped " + name(e) + " (under " + name(hit) + ")");
+      out.push("can't be tapped " + name(e) + at(r) + " (under " + name(hit) + at(hit.getBoundingClientRect()) + ")");
   }
   // 5. ring icons and labels never overlap each other (only checked on the screen itself)
   const tiles =
@@ -761,6 +794,18 @@ function inspect() {
       });
       if (open) await open();
       await page.waitForTimeout(80);
+      /* measured settled: a finite animation still running (the Filters row sliding back under the bar) is a
+         state on its way somewhere, not the layout; the caret's endless blink doesn't count */
+      await page
+        .waitForFunction(
+          () =>
+            !document
+              .getAnimations()
+              .some(a => a.playState === "running" && a.effect && a.effect.getTiming().iterations !== Infinity),
+          null,
+          { timeout: 2000 }
+        )
+        .catch(() => {});
       const probs = await page.evaluate(inspect);
       if (probs.length || ALL_SHOTS) await page.screenshot({ path: OUT + "/" + tag + "-" + label + ".png" });
       states.push(label);
