@@ -1331,7 +1331,7 @@ html[dir="rtl"] .strip.fade {
   font-size: 0.85rem;
 }
 .transfer-sheet .trswap {
-  margin-top: 0.1rem;
+  margin-top: 0;
   margin-bottom: -0.5rem;
 }
 .transfer-sheet .field {
