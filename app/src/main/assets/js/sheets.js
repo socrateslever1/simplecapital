@@ -1469,11 +1469,13 @@ function rowDelete(id) {
     a = p && rowAnchor(p, p),
     was = dayDrawn("#sheet"),
     screen = V.screen,
-    /* where the row sat in the sheet's panel, else in the window (the page scrolls): after the delete, the row that
-       follows takes that spot, and after its Undo the row itself (a scroll offset alone doesn't hold in a list drawn
-       anew, deep in a year; nor does render()'s rowAnchor, when the row in view is the one deleted) */
+    /* where the row sat in the sheet's panel, else from the top of whatever scrolls the screen's list (the window,
+       or main/the pane on desktop): after the delete, the row that follows takes that spot, and after its Undo the
+       row itself (a scroll offset alone doesn't hold in a list drawn anew, deep in a year; nor does render()'s
+       rowAnchor, when the row in view is the one deleted) */
     own = (p || $("#app")).querySelector('.tx.en[data-v="' + CSS.escape(id) + '"]'),
-    at = own ? own.getBoundingClientRect().top - (p ? p.getBoundingClientRect().top : 0) : null,
+    host = p || (own && scrollHost(own)),
+    at = own ? own.getBoundingClientRect().top - (host ? host.getBoundingClientRect().top : 0) : null,
     redraw = (undone, listed, row) => {
       if (undone && ((p && !listed) || V.screen !== screen || $("#sheet").innerHTML)) return;
       if (p) entriesSheet([a && a.v, id, row], was);

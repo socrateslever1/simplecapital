@@ -50,10 +50,22 @@ function render() {
   if (f) findRestore(f);
   if (a) toAnchor(a, $("#app"));
 }
+/* quem rola de verdade em volta de um elemento: no desktop (>= 840px) main ou o .pane, num sheet o painel dele;
+   null quando é a janela (celular). Sem isto, segurar a posição mexia na janela e a lista interna ficava onde
+   o redesenho a deixou (deletar fundo no Year pane andava centenas de px) */
+function scrollHost(el) {
+  for (let e = el; e && e !== document.body; e = e.parentElement) {
+    const oy = getComputedStyle(e).overflowY;
+    if ((oy === "auto" || oy === "scroll") && e.scrollHeight > e.clientHeight) return e;
+  }
+  return null;
+}
 /* The row in the middle of the view (an entry, an account) and where it is in it, {v, top}, so toAnchor() can put it back
    there once the list is drawn anew: a day's list off screen has only an estimated height (content-visibility, .dl),
-   so the same scroll position would show other rows. scroller: the sheet's panel, else the page. */
+   so the same scroll position would show other rows. scroller: the sheet's panel, else the list's own scroll host
+   (main/.pane on desktop), else the page. top is measured from that scroller's top. */
 function rowAnchor(box, scroller) {
+  if (!scroller) scroller = scrollHost(box.querySelector(".dl") || box);
   const r = scroller ? scroller.getBoundingClientRect() : { top: 0, height: innerHeight },
     y = Math.max(r.top, 0) + Math.min(r.height, innerHeight) / 2,
     lists = box.querySelectorAll(".dl"),
@@ -80,9 +92,11 @@ function toAnchor(a, box, scroller) {
   const fix = () => {
     if (box.firstElementChild !== drawn) return stop();
     const row = box.querySelector('.tx[data-v="' + CSS.escape(a.v) + '"]'),
-      d = row ? row.getBoundingClientRect().top - (scroller ? scroller.getBoundingClientRect().top : 0) - a.top : 0;
+      /* o scroller de agora, não o de antes do redesenho: o .pane é recriado, main fica */
+      host = scroller || (row && scrollHost(row)),
+      d = row ? row.getBoundingClientRect().top - (host ? host.getBoundingClientRect().top : 0) - a.top : 0;
     if (Math.abs(d) < 1) return;
-    if (scroller) scroller.scrollTop += d;
+    if (host) host.scrollTop += d;
     else scrollBy(0, d);
   };
   fix();

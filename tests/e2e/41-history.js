@@ -3170,7 +3170,7 @@ const ok = (c, m) => {
     await page.setViewportSize({ width: 300, height: 700 }); // upright: not the sideways layout
     await page.evaluate(() => (window.__drawn = $("#app .hpin")));
     ok((await pinNow()).pos === "sticky", "a narrower window: the month headings still pinned");
-    await page.setViewportSize({ width: 300, height: 340 });
+    await page.setViewportSize({ width: 300, height: 320 }); // block + heading (167px) over half of 320
     const short = await pinNow();
     ok(
       short.pos !== "sticky" && short.pad === short.pin,
@@ -3212,9 +3212,19 @@ const ok = (c, m) => {
       render();
     });
     await page.waitForTimeout(200);
-    await page.evaluate(() => scrollTo({ top: 1500, behavior: "instant" }));
+    /* desktop (>= 840px) scrolls inside main, not the window: scroll and measure whichever really scrolls */
+    const scrollNow = () =>
+      page.evaluate(() => {
+        const main = document.querySelector("main");
+        return /auto|scroll/.test(getComputedStyle(main).overflowY) ? main.scrollTop : scrollY;
+      });
+    await page.evaluate(() => {
+      const main = document.querySelector("main");
+      if (/auto|scroll/.test(getComputedStyle(main).overflowY)) main.scrollTop = 1500;
+      else scrollTo({ top: 1500, behavior: "instant" });
+    });
     await page.waitForTimeout(200);
-    const y0 = await page.evaluate(() => scrollY);
+    const y0 = await scrollNow();
     const fb = await page.evaluate(() => {
       const r = $('#app [data-act="hf-open"]').getBoundingClientRect();
       return { x: r.left + r.width / 2, y: r.top + r.height / 2 };
@@ -3224,14 +3234,17 @@ const ok = (c, m) => {
     else await page.evaluate(() => $('#app [data-act="hf-open"]').click());
     await page.waitForTimeout(300);
     const m = () =>
-      page.evaluate(() => ({
-        y: scrollY,
-        pin: Math.round($("#app .hpin").getBoundingClientRect().top),
-        bar: Math.round($("#app .hbar, #app .hpin").getBoundingClientRect().top),
-        mon: [...document.querySelectorAll("#app .hsec.pin > .hmon")].map(e =>
-          Math.round(e.getBoundingClientRect().top)
-        ),
-      }));
+      page.evaluate(() => {
+        const main = document.querySelector("main");
+        return {
+          y: /auto|scroll/.test(getComputedStyle(main).overflowY) ? main.scrollTop : scrollY,
+          pin: Math.round($("#app .hpin").getBoundingClientRect().top),
+          bar: Math.round($("#app .hbar, #app .hpin").getBoundingClientRect().top),
+          mon: [...document.querySelectorAll("#app .hsec.pin > .hmon")].map(e =>
+            Math.round(e.getBoundingClientRect().top)
+          ),
+        };
+      });
     const a = await m();
     ok(
       await page.evaluate(() => !!$("#sheet .p") && document.documentElement.classList.contains("lock")),
