@@ -1064,8 +1064,10 @@ function histPinSet() {
 function secHeld() {
   for (const s of document.querySelectorAll("#app .ssec")) {
     const h = s.firstElementChild;
-    const mt = parseFloat(getComputedStyle(h).marginTop) || 0;
-    h.classList.toggle("held", h.getBoundingClientRect().top > s.getBoundingClientRect().top + mt + 0.5);
+    /* the heading's margin collapses through its section, so unpinned the two tops are the same: held is the
+       heading's top below its section's (adding the margin would leave the first margin's worth of pinning
+       without the line) */
+    h.classList.toggle("held", h.getBoundingClientRect().top > s.getBoundingClientRect().top + 0.5);
   }
 }
 /* sideways, the Filters row comes back on the way up and goes on the way down (once a frame, on a change of way). The

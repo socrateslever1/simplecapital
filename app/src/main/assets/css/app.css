@@ -1389,11 +1389,13 @@ html[dir="rtl"] .strip.fade {
 .entry-sheet .amtwrap {
   margin-top: 4px;
 }
+/* at the largest text size the figure (2.4rem) outgrows a fixed 54px box and its top and bottom are clipped:
+   the box grows with the figure (1.2em of it), never below the 54px the sheet is laid out around */
 .entry-sheet .amtwrap input {
-  height: 54px;
+  height: max(54px, 1.2em);
 }
 .entry-sheet .caretmirror {
-  line-height: 54px;
+  line-height: max(54px, 1.2em);
 }
 .entry-sheet .notedate {
   margin-top: 6px;
@@ -4173,20 +4175,23 @@ body.rail.hasnav .snack {
 }
 .loanrow {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   border-bottom: 1px solid var(--outline-variant);
 }
 .loanrow:last-child {
   border-bottom: none;
 }
+/* the row keeps a readable width beside Receber; in a narrow pane (a sideways phone's half, where the window is
+   wide but the list is not) Receber drops below it instead of squeezing the figure smaller (fitFigures) */
 .loanrow > .tx {
-  flex: 1 1 auto;
+  flex: 1 1 220px;
   min-width: 0;
   border-bottom: none;
 }
 .recvbtn {
   flex: 0 0 auto;
-  margin-right: 12px;
+  margin: 0 12px 10px auto; /* at the right, beside the row or dropped below it */
   min-height: 48px;
   padding: 0 12px;
   border: none;
@@ -4212,9 +4217,6 @@ body.rail.hasnav .snack {
   }
   .loanrow .st {
     white-space: nowrap;
-  }
-  .loanrow .recvbtn {
-    margin: 0 12px 10px auto;
   }
 }
 /* two panes (only rendered when wanted: 840px+, or a phone held sideways) */
@@ -4297,7 +4299,9 @@ body.land .calc {
   max-width: none;
   margin: 0;
   border-radius: 20px 0 0 20px;
-  grid-template-rows: auto repeat(4, minmax(0, 1fr));
+  /* the bar and the keypad's five rows of keys (the last is = and +): every row shares the height, so the
+     last row's keys are as tall as the rest instead of shrinking to their text */
+  grid-template-rows: auto repeat(5, minmax(0, 1fr));
   padding: calc(6px + env(safe-area-inset-top, 0px)) calc(10px + env(safe-area-inset-right, 0px))
     calc(8px + env(safe-area-inset-bottom, 0px)) 10px;
   box-shadow: -4px 0 16px rgba(0, 0, 0, 0.22);
