@@ -156,6 +156,39 @@ const ok = (condition, message) => {
   const sheet = await page.textContent("#sheet");
   ok(sheet.includes("Capital") && sheet.includes("Juros") && sheet.includes("Encargos"), "decomposição no Receber");
   ok(sheet.includes("109,20"), "encargos decompostos no Receber: " + sheet.slice(0, 300));
+
+  /* P2.3: an active offer valid until 20/06 blocks a receipt dated 21/06
+     before any destination/RPC (CapitalFlow: validUntil >= paymentDate) */
+  await page.evaluate(() => {
+    const parcelas = JSON.parse(localStorage.getItem("sc_cf_parcelas"));
+    Object.assign(parcelas.rows[0], {
+      paymentOfferStatus: "ACTIVE",
+      paymentOfferType: "SETTLEMENT",
+      paymentOfferValidUntil: "2026-06-20",
+      paymentOfferAmount: 950,
+    });
+    localStorage.setItem("sc_cf_parcelas", JSON.stringify(parcelas));
+  });
+  await page.reload();
+  await page.click('[data-act="tab"][data-v="assets"]');
+  await page.click('[data-act="cf-recv-open"][data-v="cf-loan-c1"]');
+  ok((await page.inputValue("#rc-amt")) === "950", "Receber sugere o valor da condição especial");
+  await page.fill("#rc-date", "2026-06-21");
+  /* record every snack: an auto-sync snack can overwrite the block message */
+  await page.evaluate(() => {
+    window.__snacks = [];
+    new MutationObserver(() => window.__snacks.push(document.querySelector("#snack").textContent)).observe(
+      document.querySelector("#snack"),
+      { childList: true, subtree: true, characterData: true }
+    );
+  });
+  await page.click("#rc-go");
+  await page
+    .waitForFunction(() => (window.__snacks || []).some(t => t.includes("válida até")), null, { timeout: 5000 })
+    .catch(() => {});
+  const snackText = await page.evaluate(() => (window.__snacks || []).join(" | "));
+  ok(snackText.includes("válida até"), "data depois da validade é bloqueada: " + snackText);
+  ok((await page.textContent("#sheet")).includes("Confirmar recebimento"), "folha continua aberta após o bloqueio");
   ok(errors.length === 0, "sem erros de página: " + JSON.stringify(errors));
   await browser.close();
   console.log(fails ? fails + " FAILED" : "ALL PASSED");

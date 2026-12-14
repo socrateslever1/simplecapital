@@ -724,18 +724,10 @@ const dropBox = (z, label, icon) =>
 const zoneList = (z, rows) => '<div class="list" data-src="' + z + '">' + rows + "</div>";
 const dragTip = () =>
   S.settings.dragTip ? "" : '<p class="hint" style="margin:8px 4px 0">' + TH("assets.dragTip") + "</p>";
+/* bucket rule lives in cf-engine.js (cfBucket/cfTotals): filters, sort and
+   the Em atraso/Vence 7d cards all derive from that single source */
 function loanBucket(info, todayKey, weekCut) {
-  if (!info.open) return "done";
-  /* CapitalFlow contracts bucket by their classification: Em atraso is
-     ATRASADO + CRITICO (an installment under a valid offer is not late) */
-  if (info.cfClass) {
-    if (info.cfClass === "ATRASADO" || info.cfClass === "CRITICO") return "late";
-    if (info.nextDue && info.nextDue >= todayKey && info.nextDue <= weekCut) return "soon";
-    return "ok";
-  }
-  if (info.nextDue && info.nextDue < todayKey) return "late";
-  if (info.nextDue && info.nextDue <= weekCut) return "soon";
-  return "ok";
+  return cfBucket(info, todayKey, weekCut);
 }
 function loansListHtml() {
   const todayKey = cfTodayManaus(),
@@ -820,26 +812,21 @@ function renderLoansPane() {
 function assetsView() {
   /* debt "today" is the civil date in America/Manaus (CapitalFlow parity) */
   const todayKey = cfTodayManaus(),
-    weekCut = addDays(todayKey, 7),
     allOpen = S.loans
       .filter(l => l.kind === "lend")
       .map(loanInfo)
       .filter(i => i.open),
     tot = perCur(add => allOpen.forEach(i => add(i.cur, i.left))),
-    late = allOpen.filter(i => loanBucket(i, todayKey, weekCut) === "late"),
-    soon = allOpen.filter(i => loanBucket(i, todayKey, weekCut) === "soon"),
+    /* Em atraso/Vence 7d derive from cfTotals (single source, cf-engine.js) */
+    cfTot = cfTotals(allOpen, todayKey),
     part = allOpen.filter(i => i.paid > 0 && i.left > 0),
     cur0 = S.settings.cur || "BRL",
-    /* Em atraso = saldo cheio dos ATRASADO+CRITICO; Vence 7d = saldo dos que
-       vencem em [hoje, hoje+7] sem estar atrasados (derivação documentada em
-       cfTotals; o CapitalFlow não tem esse cartão) */
-    sumOf = list => hideFig(money(cfRound2(list.reduce((s, i) => s + i.left, 0)), cur0)),
     flt = V.loanFlt || "all",
     grp = !!V.loanGrp,
     flts = [
       ["all", "Todos", allOpen.length],
-      ["late", "Em atraso", late.length],
-      ["soon", "7 dias", soon.length],
+      ["late", "Em atraso", cfTot.lateCount],
+      ["soon", "7 dias", cfTot.soonCount],
       ["part", "Parciais", part.length],
     ];
   const left =
@@ -850,14 +837,14 @@ function assetsView() {
     "</div>" +
     '<div class="lstats">' +
     '<div class="lstat late"><div class="k">Em atraso (' +
-    late.length +
+    cfTot.lateCount +
     ')</div><div class="v">' +
-    esc(sumOf(late)) +
+    esc(hideFig(money(cfTot.lateTotal, cur0))) +
     "</div></div>" +
     '<div class="lstat soon"><div class="k">Vence 7d (' +
-    soon.length +
+    cfTot.soonCount +
     ')</div><div class="v">' +
-    esc(sumOf(soon)) +
+    esc(hideFig(money(cfTot.soonTotal, cur0))) +
     "</div></div>" +
     '<div class="lstat"><div class="k">Ativos</div><div class="v">' +
     allOpen.length +

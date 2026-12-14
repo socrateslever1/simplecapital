@@ -23,6 +23,22 @@ Este contrato define o padrão mínimo que **toda alteração** no SimpleCapital
     `process_interest_renewal_payment_offer`.
   - Valores/status de contrato sincronizado vêm do motor de paridade
     (`js/cf-engine.js`, porte do CapitalFlow), nunca de soma local de saldos gravados.
+  - Oferta × data: recebimento por condição especial só com
+    `payment_offer_valid_until >= data do pagamento` (regra do
+    `payments.service` do CapitalFlow); data posterior é bloqueada antes de
+    gravar destino ou chamar RPC.
+  - `legalInterestAmount` (parcela de acordo) é campo morto na prática:
+    existe no tipo `AgreementInstallment` e é somado em
+    `calculateTotalDue`, mas o adapter do CapitalFlow
+    (`services/adapters/dbAdapters.ts`) nunca o mapeia de `acordo_parcelas`
+    e não há coluna `legal_interest_amount` nas migrations/tipos gerados —
+    sempre `?? 0`. Não cachear/somar no SimpleCapital até existir coluna real.
+  - Homologação pendente da baixa comum: a definição de
+    `process_payment_atomic_v2` não está no repo do CapitalFlow (só a
+    assinatura em `supabase_types.ts`), então não está provado que ela aceita
+    `p_late_fee_amount`/juros recalculados pelo motor acima do
+    `late_fee_accrued` gravado. Antes do merge/uso real: 1 recebimento cheio
+    + 1 parcial em contrato atrasado real, conferidos no aparelho.
 - **Nunca fazer `UPDATE` direto em saldos** de contas, cartões ou fontes.
 - **Escopo enxuto:** recursos complexos (jurídico, assinaturas, garantias, fotos/PDFs, cobrança WhatsApp, portal do cliente) ficam exclusivamente no CapitalFlow; acordo/oferta só são recebidos aqui, não criados/editados.
 

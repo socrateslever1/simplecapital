@@ -25,6 +25,9 @@
 const CF_ZERO = 0.05;
 const CF_PAID_STATUSES = ["PAID", "PAGO", "QUITADO", "QUITADA", "FINALIZADO"];
 const CF_META_KEYS = {
+  /* single atomic cache key (v3); the three legacy keys below are only a
+     read fallback for installs written before it and are removed on save */
+  meta: "sc_cf_meta_v3",
   contracts: "sc_cf_contratos",
   installments: "sc_cf_parcelas",
   agreements: "sc_cf_acordos",
@@ -203,6 +206,17 @@ function cfOffer(inst, ref) {
     validUntil >= todayRef &&
     amount > CF_ZERO;
   return { active, amount, type, validUntil };
+}
+
+/*
+ * Offer x payment date (CapitalFlow payments.service): a payment offer only
+ * applies when offerValidUntil >= paymentDate, not just >= today. The
+ * Receber blocks a later date before recording any destination or RPC.
+ */
+function cfOfferAllowsDate(offer, paymentDate) {
+  if (!offer || !offer.active) return true;
+  const payDate = cfIsoDate(paymentDate);
+  return !!payDate && !!offer.validUntil && offer.validUntil >= payDate;
 }
 
 /* lateFeePolicy: fine repeats every started 30-day period; mora is daily */
@@ -396,21 +410,24 @@ function cfContractSummary(contract, installments, agreement, ref) {
   const schedule = agreementActive && Array.isArray(agreement.installments) ? agreement.installments : insts;
   const rows = schedule.map(inst => {
     const paid = cfIsPaidInstallment(inst, status);
-    const debt = settled
-      ? cfDebtResult(0, 0, 0, 0, 0, Math.max(0, cfDaysLate(cfDueDate(inst), todayRef)))
-      : agreementActive
-        ? cfAgreementDebt(inst, todayRef, status)
-        : cfInstallmentDebt(contract, inst, todayRef, null);
+    const debt =
+      settled || archived
+        ? cfDebtResult(0, 0, 0, 0, 0, Math.max(0, cfDaysLate(cfDueDate(inst), todayRef)))
+        : agreementActive
+          ? cfAgreementDebt(inst, todayRef, status)
+          : cfInstallmentDebt(contract, inst, todayRef, null);
     return { inst, paid, due: cfDueDate(inst), debt, offer: cfOffer(inst, todayRef) };
   });
   const openRows = rows.filter(
     r => !r.paid && !["RENEGOCIADO", "CANCELADO"].includes(cfStatus(r.inst && r.inst.status))
   );
   const sum = key => cfRound2(openRows.reduce((s, r) => s + cfNum(r.debt[key]), 0));
-  const total = settled ? 0 : sum("total");
-  const principal = settled ? 0 : sum("principal");
-  const interest = settled ? 0 : sum("interest");
-  const lateFee = settled ? 0 : sum("lateFee");
+  /* archived and settled contracts are zero, like CapitalFlow */
+  const zeroed = settled || archived;
+  const total = zeroed ? 0 : sum("total");
+  const principal = zeroed ? 0 : sum("principal");
+  const interest = zeroed ? 0 : sum("interest");
+  const lateFee = zeroed ? 0 : sum("lateFee");
 
   const paidTotal = cfRound2(
     schedule.reduce(
@@ -430,7 +447,9 @@ function cfContractSummary(contract, installments, agreement, ref) {
       .filter(Boolean)
       .sort()[0] || "";
   const dueBy = nextDue && nextDue > todayRef ? nextDue : todayRef;
-  const dueAmt = cfRound2(openRows.filter(r => r.due && r.due <= dueBy).reduce((s, r) => s + r.debt.total, 0));
+  const dueAmt = zeroed
+    ? 0
+    : cfRound2(openRows.filter(r => r.due && r.due <= dueBy).reduce((s, r) => s + r.debt.total, 0));
   /* delay ignores installments under a valid payment offer (normal contracts) */
   const daysLate = openRows.reduce((max, r) => {
     if (!agreementActive && r.offer.active) return max;
@@ -464,18 +483,38 @@ function cfContractSummary(contract, installments, agreement, ref) {
 }
 
 /*
- * Capital-tab totals over contract summaries. "Em atraso" is the sum of the
- * full balance of ATRASADO + CRITICO contracts (CapitalFlow has no such
- * card; this is the derivation), "Vence 7d" the balance of open contracts
- * whose next due date falls in [today, today+7] and are not late.
+ * Single bucket rule for the Capital tab (filters, sort and totals all read
+ * it): CapitalFlow contracts bucket by classification (Em atraso is
+ * ATRASADO + CRITICO; an installment under a valid offer is not late),
+ * local loans by next due date. "Vence 7d" is next due in [today, today+7]
+ * and not late. CapitalFlow has no Em atraso/Vence 7d cards; this is the
+ * documented derivation, kept in exactly one place.
  */
+function cfBucket(info, todayKey, weekCut) {
+  if (!info || !info.open) return "done";
+  const classification = info.classification || info.cfClass || "";
+  if (classification) {
+    if (classification === "ATRASADO" || classification === "CRITICO") return "late";
+    if (info.nextDue && info.nextDue >= todayKey && info.nextDue <= weekCut) return "soon";
+    return "ok";
+  }
+  if (info.nextDue && info.nextDue < todayKey) return "late";
+  if (info.nextDue && info.nextDue <= weekCut) return "soon";
+  return "ok";
+}
+
+/* Capital-tab totals over summaries/infos ({open, classification|cfClass,
+   nextDue, total|left}); the screen and the tests share this derivation. */
 function cfTotals(summaries, ref) {
   const todayRef = cfIsoDate(ref) || cfTodayManaus();
   const weekCut = cfAddDays(todayRef, 7);
   const open = (summaries || []).filter(s => s && s.open);
-  const late = open.filter(s => s.classification === "ATRASADO" || s.classification === "CRITICO");
-  const soon = open.filter(s => !late.includes(s) && s.nextDue && s.nextDue >= todayRef && s.nextDue <= weekCut);
-  const sum = list => cfRound2(list.reduce((sumAcc, s) => sumAcc + cfNum(s.total), 0));
+  const late = open.filter(s => cfBucket(s, todayRef, weekCut) === "late");
+  const soon = open.filter(s => cfBucket(s, todayRef, weekCut) === "soon");
+  /* loanInfo carries gross `total` plus balance `left`; summaries only
+     `total` (already the balance) — the balance always wins */
+  const amount = s => cfNum(s.left !== undefined && s.left !== null ? s.left : s.total);
+  const sum = list => cfRound2(list.reduce((sumAcc, s) => sumAcc + amount(s), 0));
   return {
     openTotal: sum(open),
     openCount: open.length,
@@ -493,20 +532,54 @@ let CF_META_CACHE = { raw: "", value: null };
 function cfInvalidateMetaCache() {
   CF_META_CACHE = { raw: "", value: null };
 }
+/*
+ * Atomic metadata store: contracts/installments/agreements are written in
+ * ONE localStorage key, so a quota failure can never leave new contracts
+ * beside old installments (the previous three-key write could). The legacy
+ * keys are removed only after the single write succeeds; on failure they
+ * (and any previous single-key snapshot) stay untouched. Returns false on
+ * failure so the pull can warn visibly.
+ */
+function cfStoreMeta(storage, meta) {
+  const payload = JSON.stringify({
+    v: 3,
+    contracts: (meta && meta.contracts) || [],
+    installments: (meta && meta.installments) || [],
+    agreements: (meta && meta.agreements) || [],
+  });
+  try {
+    storage.setItem(CF_META_KEYS.meta, payload);
+  } catch (e) {
+    return false;
+  }
+  [CF_META_KEYS.contracts, CF_META_KEYS.installments, CF_META_KEYS.agreements].forEach(key => {
+    try {
+      storage.removeItem(key);
+    } catch (e) {
+      /* best effort: the single key already wins on read */
+    }
+  });
+  cfInvalidateMetaCache();
+  return true;
+}
 function cfLoadMeta() {
   if (CF_META_CACHE.value) return CF_META_CACHE.value;
   if (typeof localStorage === "undefined") return null;
-  let rawContracts = "",
+  let rawMeta = "",
+    rawContracts = "",
     rawInstallments = "",
     rawAgreements = "";
   try {
-    rawContracts = localStorage.getItem(CF_META_KEYS.contracts) || "";
-    rawInstallments = localStorage.getItem(CF_META_KEYS.installments) || "";
-    rawAgreements = localStorage.getItem(CF_META_KEYS.agreements) || "";
+    rawMeta = localStorage.getItem(CF_META_KEYS.meta) || "";
+    if (!rawMeta) {
+      rawContracts = localStorage.getItem(CF_META_KEYS.contracts) || "";
+      rawInstallments = localStorage.getItem(CF_META_KEYS.installments) || "";
+      rawAgreements = localStorage.getItem(CF_META_KEYS.agreements) || "";
+    }
   } catch (e) {
     return null;
   }
-  const raw = rawContracts + "|" + rawInstallments + "|" + rawAgreements;
+  const raw = rawMeta || rawContracts + "|" + rawInstallments + "|" + rawAgreements;
   if (CF_META_CACHE.raw === raw) return CF_META_CACHE.value;
   const parse = text => {
     try {
@@ -516,19 +589,26 @@ function cfLoadMeta() {
       return [];
     }
   };
+  let metaRows = null;
+  if (rawMeta) {
+    try {
+      const parsed = JSON.parse(rawMeta);
+      if (parsed && typeof parsed === "object") metaRows = parsed;
+    } catch (e) {
+      metaRows = null;
+    }
+  }
   const contracts = new Map(
-    parse(rawContracts)
-      .filter(c => c && c.id)
-      .map(c => [c.id, c])
+    (metaRows ? metaRows.contracts || [] : parse(rawContracts)).filter(c => c && c.id).map(c => [c.id, c])
   );
   const installmentsByLoan = new Map();
-  parse(rawInstallments).forEach(inst => {
+  (metaRows ? metaRows.installments || [] : parse(rawInstallments)).forEach(inst => {
     if (!inst || !inst.loanId) return;
     if (!installmentsByLoan.has(inst.loanId)) installmentsByLoan.set(inst.loanId, []);
     installmentsByLoan.get(inst.loanId).push(inst);
   });
   const agreementsByLoan = new Map();
-  parse(rawAgreements).forEach(agreement => {
+  (metaRows ? metaRows.agreements || [] : parse(rawAgreements)).forEach(agreement => {
     if (!agreement || !agreement.loanId) return;
     const current = agreementsByLoan.get(agreement.loanId);
     /* keep the active agreement; otherwise the most recent one */
@@ -577,6 +657,10 @@ if (typeof module !== "undefined" && module.exports) {
     cfAgreementActive,
     cfIsPaidInstallment,
     cfOffer,
+    cfOfferAllowsDate,
+    cfFirstPositive,
+    cfBucket,
+    cfStoreMeta,
     cfLateCharges,
     cfAgreementDebt,
     cfInstallmentDebt,

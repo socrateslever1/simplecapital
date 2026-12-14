@@ -16,6 +16,11 @@ const {
   cfAllocate,
   cfContractSummary,
   cfTotals,
+  cfOfferAllowsDate,
+  cfFirstPositive,
+  cfBucket,
+  cfStoreMeta,
+  CF_META_KEYS,
 } = require("../app/src/main/assets/js/cf-engine.js");
 
 let checks = 0;
@@ -292,5 +297,79 @@ eq(cfTodayManaus(new Date("2026-12-14T05:00:00Z")), "2026-12-14", "Manaus mornin
 eq(cfIsoDate("2026-02-30"), "", "invalid calendar date");
 eq(cfIsoDate(""), "", "missing date");
 eq(cfIsoDate("2026-12-04T10:00:00Z"), "2026-12-04", "timestamp date part");
+
+/* --- review round 14/12 (PR #5): P2.3 offer x date, P3.4/5/6/9 --- */
+
+/* P2.3: offer valid until 20/12 does not allow a payment dated after it,
+   even though it is still active today (CapitalFlow: validUntil >= date) */
+const activeOffer = cfOffer(offerInst, TODAY);
+eq(cfOfferAllowsDate(activeOffer, "2026-12-20"), true, "offer allows payment on validity day");
+eq(cfOfferAllowsDate(activeOffer, "2026-12-21"), false, "offer blocks payment after validity");
+eq(cfOfferAllowsDate(activeOffer, TODAY), true, "offer allows payment today");
+eq(cfOfferAllowsDate({ active: false }, "2027-01-01"), true, "no offer, no date block");
+eq(cfOfferAllowsDate(activeOffer, ""), false, "offer blocks missing payment date");
+
+/* P3.4: archived is zero like settled, not just closed */
+const archivedSummary = cfContractSummary(Object.assign({}, monthly, { isArchived: true }), example, null, TODAY);
+eq(archivedSummary.total, 0, "archived total is zero");
+eq(archivedSummary.principal, 0, "archived principal is zero");
+eq(archivedSummary.lateFee, 0, "archived charges are zero");
+eq(archivedSummary.dueAmt, 0, "archived due amount is zero");
+eq(archivedSummary.open, false, "archived is closed");
+eq(cfContractSummary(Object.assign({}, monthly, { status: "QUITADO" }), example, null, TODAY).total, 0, "settled zero");
+eq(
+  cfContractSummary(Object.assign({}, monthly, { status: "ARQUIVADO" }), example, null, TODAY).total,
+  0,
+  "archived-by-status total is zero"
+);
+
+/* P3.6: first-positive rates (interest_rate=0, juros_mensal_percent=30 -> 30) */
+eq(cfFirstPositive([0, 30, null]), 30, "first positive wins over zero");
+eq(cfFirstPositive([25, 30]), 25, "first positive keeps order");
+eq(cfFirstPositive([0, 0]), 0, "all zero stays zero");
+eq(cfFirstPositive(["2", null]), 2, "numeric strings coerce");
+
+/* P3.9: one bucket/totals source for screen infos and summaries alike;
+   loanInfo gross total must never replace the balance */
+eq(cfBucket({ open: true, cfClass: "CRITICO", nextDue: "2026-11-14" }, TODAY, "2026-12-21"), "late", "bucket critico");
+eq(cfBucket({ open: true, cfClass: "EM_DIA", nextDue: "2026-12-20" }, TODAY, "2026-12-21"), "soon", "bucket soon");
+eq(cfBucket({ open: true, nextDue: "2026-12-10" }, TODAY, "2026-12-21"), "late", "bucket local late");
+eq(cfBucket({ open: false, cfClass: "ATRASADO" }, TODAY, "2026-12-21"), "done", "bucket closed");
+const infoTotals = cfTotals(
+  [
+    { open: true, cfClass: "ATRASADO", nextDue: "2026-12-04", total: 9999, left: 2475.2 },
+    { open: true, cfClass: "EM_DIA", nextDue: "2026-12-20", total: 130, left: 130 },
+    { open: true, nextDue: "2026-12-10", total: 500, left: 200 },
+  ],
+  TODAY
+);
+eq(infoTotals.lateTotal, 2675.2, "totals use balance, not gross total");
+eq(infoTotals.lateCount, 2, "totals late count mixes cf and local");
+eq(infoTotals.soonTotal, 130, "totals soon sum");
+eq(infoTotals.openTotal, 2805.2, "totals open sum");
+
+/* P3.5: metadata is one atomic key; quota failure touches nothing */
+const fakeStorage = seed => {
+  const data = Object.assign({}, seed || {});
+  return {
+    data,
+    getItem: k => (k in data ? data[k] : null),
+    setItem: (k, v) => {
+      data[k] = String(v);
+    },
+    removeItem: k => delete data[k],
+  };
+};
+const store = fakeStorage({ [CF_META_KEYS.contracts]: "old", [CF_META_KEYS.installments]: "old" });
+eq(cfStoreMeta(store, { contracts: [{ id: "c1" }], installments: [], agreements: [] }), true, "atomic store ok");
+eq(JSON.parse(store.data[CF_META_KEYS.meta]).contracts[0].id, "c1", "atomic store payload");
+eq(CF_META_KEYS.contracts in store.data, false, "legacy keys removed after atomic write");
+const quotaStore = fakeStorage({ [CF_META_KEYS.contracts]: "old-contracts", [CF_META_KEYS.meta]: "old-meta" });
+quotaStore.setItem = () => {
+  throw new Error("QuotaExceededError");
+};
+eq(cfStoreMeta(quotaStore, { contracts: [{ id: "new" }], installments: [], agreements: [] }), false, "quota fails");
+eq(quotaStore.data[CF_META_KEYS.contracts], "old-contracts", "quota failure leaves legacy snapshot whole");
+eq(quotaStore.data[CF_META_KEYS.meta], "old-meta", "quota failure leaves previous snapshot whole");
 
 console.log("cf-parity.unit: " + checks + " checks passed");

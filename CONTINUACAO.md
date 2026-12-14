@@ -116,3 +116,52 @@ pull; Supabase segue fonte única, loans locais intactos).
 - Sem teste contra o Supabase real nesta frente: RPCs de acordo/oferta
   espelham as chamadas do CF, mas a primeira baixa real deve ser conferida
   no aparelho (valor, destino e pull pós-baixa).
+
+### Rodada de revisão independente (2026-12-14, mesma branch/PR #5)
+
+Motor aprovado sem P1; corrigidos os achados do Receber/cache:
+
+- **P2.3 oferta × data:** `cfOfferAllowsDate` + bloqueio no
+  `sbSubmitReceive` antes de gravar destino/chamar RPC quando
+  `paymentDate > payment_offer_valid_until` (CapitalFlow
+  `services/payments.service.ts`: `offerValidUntil >= paymentDateStr`).
+  Mensagem clara com a validade; teste unitário + e2e 55.
+- **P3.4 arquivado:** `cfContractSummary` zera total/capital/juros/encargos/
+  dueAmt de arquivado (e quitado já zerava). Teste travando.
+- **P3.5 cache atômico:** metadados gravados numa chave única
+  `sc_cf_meta_v3` (`cfStoreMeta`); falha de quota mantém o snapshot anterior
+  inteiro e o aviso visível do pull; chaves legadas viram só fallback de
+  leitura e são removidas após a gravação. Teste com storage falso/quota.
+- **P3.6 taxas first-positive:** `sbNormContract` usa `cfFirstPositive`
+  igual ao adapter do CF (`dbAdapters.ts`): `interest_rate=0` +
+  `juros_mensal_percent=30` → 30 (idem multa/mora). Teste.
+- **P3.9 fonte única de totais:** `cfBucket`/`cfTotals` no motor; filtros,
+  ordenação e cartões Em atraso/Vence 7d da tela derivam deles (saldo
+  `left`, nunca o `total` bruto do `loanInfo`). Sem mudança de números.
+- **P3.7 `legalInterestAmount`:** campo morto na prática (ver
+  `CONSTRAINTS.md`) — tipo + soma em `calculateTotalDue`, mas o adapter do
+  CF nunca mapeia de `acordo_parcelas` e não há coluna nas migrations.
+  Nada a cachear/somar até existir coluna real.
+
+Evidência das RPCs (somente leitura, nenhum dado alterado):
+
+- **P2.1 `process_agreement_payment_routed`:** o conector Supabase
+  (`custom.supabase`) só enxerga o projeto CICOM; a consulta read-only a
+  `pg_proc` no projeto do CapitalFlow retornou **403** (sem privilégio) —
+  assinatura em produção NÃO verificada por esse caminho. No repo do CF, a
+  migration `20261212003000_agreement_explicit_receipt_destination.sql`
+  (linha 722) define exatamente os parâmetros que o SC envia
+  (`p_idempotency_key, p_agreement_id, p_installment_id, p_amount,
+  p_destination_account_id, p_destination_source_id, p_forgive_late_fee,
+  p_payment_date`), idênticos à chamada do próprio CF
+  (`features/agreements/services/agreementService.ts:104`). Falta: acesso
+  read-only ao projeto CF (token Management API da conta dona ou SQL no
+  painel) ou a primeira baixa de acordo conferida no aparelho.
+- **P2.2 `process_payment_atomic_v2`:** definição **ausente** do repo do CF
+  (nenhuma migration; só a assinatura gerada em `supabase_types.ts:5563`,
+  que casa com os parâmetros enviados). Não dá para provar pelo repo que
+  ela aloca `p_late_fee_amount`/juros recalculados acima do
+  `late_fee_accrued` gravado (ex.: gravado 0, motor R$ 109,20).
+  **Homologação pendente explícita:** 1 recebimento cheio + 1 parcial em
+  contrato atrasado real, decisão/aparelho do Sócrates, conferindo saldo,
+  destino e pull pós-baixa. Idem para a primeira baixa de acordo/oferta.

@@ -14,6 +14,7 @@ const SB_IP_HANDLE_LS = "sc_cf_infinitepay_handle";
 const SB_PARCELAS_LS = CF_META_KEYS.installments;
 const SB_CONTRATOS_LS = CF_META_KEYS.contracts;
 const SB_ACORDOS_LS = CF_META_KEYS.agreements;
+const SB_META_LS = CF_META_KEYS.meta;
 const SB_OUTBOX_LS = "sc_cf_offline_outbox";
 
 let sbBusy = false;
@@ -50,6 +51,7 @@ function sbClearLocalData() {
     SB_PARCELAS_LS,
     SB_CONTRATOS_LS,
     SB_ACORDOS_LS,
+    SB_META_LS,
     SB_OUTBOX_LS,
     LS,
     "sc_use_local",
@@ -305,9 +307,15 @@ function sbNormContract(ct) {
     isArchived: !!ct.is_archived,
     principal: cfRound2(Number(ct.principal || 0)),
     totalToReceive: cfRound2(Number(ct.total_to_receive || 0)),
-    interestRate: ct.interest_rate ?? ct.juros_mensal_percent ?? ct.juros_aplicado ?? null,
-    finePercent: ct.fine_percent ?? ct.multa_percent ?? null,
-    dailyInterestPercent: ct.daily_interest_percent ?? ct.mora_diaria_percent ?? null,
+    /* first-positive, like the CapitalFlow adapter: interest_rate=0 with
+       juros_mensal_percent=30 means 30, not 0 */
+    interestRate: cfFirstPositive([ct.interest_rate, ct.juros_mensal_percent, ct.juros_aplicado, snap.interestRate]),
+    finePercent: cfFirstPositive([ct.fine_percent, ct.multa_percent, snap.finePercent]),
+    dailyInterestPercent: cfFirstPositive([
+      ct.daily_interest_percent,
+      ct.mora_diaria_percent,
+      snap.dailyInterestPercent,
+    ]),
     policiesSnapshot: slimSnap,
     capitalOnlyRecovery:
       typeof ct.capital_only_recovery === "boolean"
@@ -389,16 +397,16 @@ function sbSaveCfMeta(contratos, parcelas, acordos, acordoParcelas) {
         )
         .map(ct => ct.id)
     );
-    localStorage.setItem(SB_CONTRATOS_LS, JSON.stringify({ v: 2, rows: normContracts }));
-    localStorage.setItem(
-      SB_PARCELAS_LS,
-      JSON.stringify({
-        v: 2,
-        rows: (parcelas || []).filter(p => p && p.id && p.loan_id && !settledLoans.has(p.loan_id)).map(sbNormParcela),
-      })
-    );
-    localStorage.setItem(SB_ACORDOS_LS, JSON.stringify({ v: 2, rows: normAgreements }));
-    cfInvalidateMetaCache();
+    /* one atomic key: a quota failure leaves the previous snapshot whole
+       instead of mixing new contracts with old installments */
+    const saved = cfStoreMeta(localStorage, {
+      contracts: normContracts,
+      installments: (parcelas || [])
+        .filter(p => p && p.id && p.loan_id && !settledLoans.has(p.loan_id))
+        .map(sbNormParcela),
+      agreements: normAgreements,
+    });
+    if (!saved) throw new Error("localStorage quota");
     return true;
   } catch (e) {
     console.warn("[SimpleCapital][Supabase] parity metadata cache", e && e.message ? e.message : e);
@@ -1878,6 +1886,14 @@ async function sbSubmitReceive() {
   }
   if (r.agreement && !destAcc) {
     snack("Selecione a conta de destino do recebimento do acordo.");
+    return;
+  }
+  if (!cfOfferAllowsDate(row.offer, payDate)) {
+    snack(
+      "A condição especial é válida até " +
+        dayLabel(row.offer.validUntil) +
+        ". A data do recebimento está depois da validade — ajuste a data ou receba pelo CapitalFlow."
+    );
     return;
   }
   if (row.offer.active && row.offer.type === "INTEREST_RENEWAL" && paid < row.cap - CF_ZERO) {

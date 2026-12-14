@@ -15,6 +15,13 @@ SimpleCapital is an independent evolution of the original open-source work by [I
   (`js/cf-engine.js`) instead of the stored installment sum. Active payment
   offers cap the receipt, agreement installments are received through the
   routed agreement RPC, and allocation is interest -> charges -> capital.
+- Review round on the parity work: a payment offer now blocks a receipt
+  dated after its validity (before any destination is recorded), archived
+  contracts total zero like settled ones, contract rates resolve
+  first-positive like the CapitalFlow adapter (`interest_rate=0` with
+  `juros_mensal_percent=30` means 30), the parity metadata cache is written
+  atomically in a single key (a quota failure keeps the previous snapshot
+  whole), and the Capital tab buckets/totals share one derivation.
 
 ### Added
 
