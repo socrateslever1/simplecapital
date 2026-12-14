@@ -15,6 +15,14 @@ Este contrato define o padrão mínimo que **toda alteração** no SimpleCapital
   - Origens de recursos: `list_capital_advance_origins_v1`.
   - Operações em conta: `personal_wallet_record_account_operation` (com `p_request_id`).
   - Despesa no cartão: `personal_wallet_create_expense`.
+  - Pagar fatura de cartão: `personal_wallet_pay_invoice_partial(p_card_id, p_due_month,
+    p_account_id, p_amount, p_request_id)` — um ciclo por vez (mês+valor do sync,
+    porte de `getEffectiveInvoiceCycles`/`getCardCreditPosition`); sem data de
+    pagamento (o banco registra hoje em America/Manaus), conta de origem obrigatória
+    aqui (o registro manual sem débito do CapitalFlow fica fora), teto = saldo do ciclo.
+  - Pagar dívida pessoal (payable): `personal_wallet_pay_payable(p_payable_id, p_amount,
+    p_account_id, p_proof_path, p_request_id, p_payment_date?)` — data só retroativa
+    (hoje é omitida, igual ao CapitalFlow); o caminho local nunca paga payable CF.
   - Recebimento de parcela: `process_payment_atomic_v2` / `process_payment_v3_selective` (baixa comum; migração p/
     `process_financial_operation_v4` pendente — exige preview/expected-preview,
     caixa livre e escolha de negócio do recebimento recorrente).

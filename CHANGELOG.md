@@ -35,6 +35,19 @@ SimpleCapital is an independent evolution of the original open-source work by [I
 
 ### Added
 
+- Pagar fatura de cartão e dívida (payable) do CapitalFlow pelas RPCs oficiais
+  `personal_wallet_pay_invoice_partial` (ficha do cartão: valor sugerido é o ciclo
+  pagável guardado no sync — mês + valor pelo porte de `getEffectiveInvoiceCycles`/
+  `getCardCreditPosition` do CapitalFlow — editável para parcial, conta de origem
+  `cf-acc-*` obrigatória, confirmação com valor/conta/cartão; a RPC não aceita data,
+  o banco registra hoje em America/Manaus) e `personal_wallet_pay_payable` (botão
+  Pagar na linha de A pagar e na ficha, substituindo o pagamento local que o sync
+  sobrescrevia; data retroativa opcional, futura recusada). `p_request_id`
+  idempotente (retry igual reusa a chave, mudou gera outra), botão desabilitado
+  durante o envio, erro da RPC visível no formulário sem sucesso fingido, pull
+  pós-pagamento e resultado real no aviso. Sem sessão/fatura conhecida/conta CF,
+  o botão fica desabilitado com o motivo. Textos nos 9 idiomas, anti-fechar
+  acidental no formulário e teste `tests/e2e/57-pagar-capitalflow.js`.
 - Prazo extra nos empréstimos CapitalFlow: selo "Prazo extra até DD/MM" (com valor congelado quando
   "Congelar tudo"), sem status de atraso nem alerta de vencimento enquanto vigente; dar/alterar/cancelar
   pela ficha do empréstimo, gravando só pelas RPCs `set_contract_extra_term_v1` /

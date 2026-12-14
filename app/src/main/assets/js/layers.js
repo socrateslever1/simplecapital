@@ -759,13 +759,20 @@ function sheetSnapshot(root) {
   if (root.querySelector("#cf-name") && CF_DRAFT) parts.push("cf=" + JSON.stringify(CF_DRAFT));
   if (root.querySelector("#rc-amt") && CF_RECV)
     parts.push("rc=" + JSON.stringify(CF_RECV, (k, v) => (k === "plist" ? undefined : v)));
+  if (root.querySelector("#pg-amt") && CF_PAY)
+    parts.push(
+      "pg=" + [CF_PAY.kind, CF_PAY.targetId, CF_PAY.amount, CF_PAY.account, CF_PAY.date, CF_PAY.dueMonth].join("|")
+    );
   return parts.join("\n");
 }
 function sheetGuarded(layer) {
   const root = $(layer);
   if (!root.innerHTML) return false;
   if (layer === "#sheet2") return !!(F && F.editTxn && root.querySelector("#ed-amt"));
-  return !!((F && GUARDED_KINDS[F.kind]) || root.querySelector("#cf-name, #rc-amt, #cp-title, #px-until, #ai-name"));
+  return !!(
+    (F && GUARDED_KINDS[F.kind]) ||
+    root.querySelector("#cf-name, #rc-amt, #cp-title, #px-until, #ai-name, #pg-amt")
+  );
 }
 const sheetDirty = layer =>
   sheetGuarded(layer) && SHEET_BASE[layer] != null && sheetSnapshot($(layer)) !== SHEET_BASE[layer];

@@ -320,6 +320,18 @@ document.addEventListener(
       case "cf-recv-open":
         sbOpenReceiveSheet(v);
         break;
+      case "cf-pay-invoice-open":
+        guardNavigate(() => sbOpenPayInvoiceSheet(v)); // saldo real digitado na ficha não se perde sem perguntar
+        break;
+      case "cf-pay-payable-open":
+        guardNavigate(() => sbOpenPayPayableSheet(v));
+        break;
+      case "cf-pay-acc":
+        sbPickPayAccount(v);
+        break;
+      case "cf-pay-submit":
+        sbSubmitPay();
+        break;
       case "cf-recv-submit":
         sbSubmitReceive();
         break;
@@ -1030,6 +1042,7 @@ document.addEventListener(
       renderLoansPane();
     } else if (id === "dn-val") sbUpdateDonateSum();
     else if (id && id.startsWith("rc-")) sbOnRecvChange(id, ev.target.value);
+    else if (id && id.startsWith("pg-")) sbOnPayChange(id, ev.target.value);
     else if (id && id.startsWith("px-")) sbOnExtraChange(id, ev.target.value);
     else if (id && id.startsWith("cf-")) sbOnContractInput(id, ev.target.value);
     else if (id === "find-q") findInput(ev.target.value);

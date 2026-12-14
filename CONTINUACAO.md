@@ -97,10 +97,11 @@ O **SimpleCapital** é um fork/evolução do app open-source **SimpleCapital** (
 - **Receber parcela direto na lista de empréstimos (Concluído):** botão rápido **Receber** em cada linha de empréstimo em aberto (`app/src/main/assets/js/loans.js` + `sbOpenReceiveSheet()` em `supabase.js`), pré-preenchendo a parcela em aberto (`parcelas` em `sc_cf_parcelas`), conta de destino (`personal_wallet_set_receipt_destination`) e baixa atômica via **`process_payment_atomic_v2`** com `p_idempotency_key`.
 - **Notificação de doação no usuário master (Concluído no código):** `C:\Users\socra\Documents\Github\CapitalFlow\supabase\functions\infinitepay-webhook\index.ts` trata `order_nsu` com prefixo `sc-doacao-`, valida o pagamento na InfinitePay e dispara notificação no sininho (`notificacoes`, `item_type: "doacao"`) e fila do WhatsApp (`whatsapp_queue`) para o perfil master. *(Requer `supabase functions deploy infinitepay-webhook` no repo CapitalFlow para publicar em produção.)*
 
-### Etapa 3 — Próximo passo (Escrita Bidirecional da Carteira)
+### Etapa 3 — Escrita Bidirecional da Carteira
 - **Despesa / Receita / Transferência em conta:** chamar RPC `personal_wallet_record_account_operation` com `p_request_id`.
 - **Compra no cartão:** chamar RPC `personal_wallet_create_expense` (1x padrão ou seletor de parcelas).
-- **Pagar dívida pessoal:** chamar RPC `personal_wallet_pay_payable`.
+- ~~**Pagar dívida pessoal:** chamar RPC `personal_wallet_pay_payable`.~~ **Concluído** (ver seção 7),
+  junto com pagar fatura de cartão (`personal_wallet_pay_invoice_partial`).
 
 ### O que FICA DE FORA (exclusivo do CapitalFlow)
 - `documentos_juridicos`, `assinaturas_documento`, `acordos_inadimplencia`, `campaigns`, `portal_sessions`, `cardVault`, `equipes`, `team_members`.
@@ -294,3 +295,70 @@ Evidência das RPCs (somente leitura, nenhum dado alterado):
 - Objetivo: Lint/e2e verde na main dispara o job Signed release e publica a v1.5.6 oficial assinada.
   APK oficial tem assinatura diferente do debug de teste: trocar exige desinstalar a versão de teste
   (exportar backup antes se houver dado local que não esteja no Supabase).
+
+---
+
+## 7. Pagar fatura e dívida (payable) do CapitalFlow (2026-12-14, branch `feat/pagar-fatura-payable-cf-20261214`)
+
+Fecha a pendência "pagar dívida pessoal" da Etapa 3 e o pagamento de fatura, que
+faltava: o SC sincronizava cartões/payables mas não pagava nenhum dos dois (o
+pagamento local na ficha do payable era sobrescrito no sync).
+
+- **RPCs confirmadas no repo do CapitalFlow** (`origin/main`): serviço
+  `services/personalWallet.service.ts` (`payInvoicePartial`/`payPayable`) +
+  migrations `20261120001000_wallet_invoice_credits_and_statement_installments.sql`
+  (`personal_wallet_pay_invoice_partial(p_card_id, p_due_month, p_account_id,
+  p_amount, p_request_id) -> numeric`, idempotente por `p_request_id`, teto =
+  saldo do ciclo, conta opcional no banco mas **obrigatória aqui**) e
+  `20261208180000_wallet_payable_payment_date.sql`
+  (`personal_wallet_pay_payable(p_payable_id, p_amount, p_account_id,
+  p_proof_path, p_request_id, p_payment_date? DEFAULT NULL) ->
+  {outstanding_balance, idempotent}`; data só retroativa, hoje omitida igual ao
+  `resolveRetroactivePaymentDate` do CF, futura recusada).
+- **Fatura é por ciclo:** a RPC paga um `p_due_month`, então o sync passou a
+  guardar em `sc_cf_cards_meta[id].invoice` o ciclo pagável `{dueMonth, amount,
+  dueDate, overdue}` + `linkedAccount`, pelo porte enxuto de
+  `getEffectiveInvoiceCycles`/`getCardCreditPosition`
+  (`sbCardInvoiceCycles`/`sbPickPayableInvoice` em `supabase.js`: crédito abate,
+  override fechado manda, abertura soma compra nova não absorvida; ativo =
+  primeira fatura com saldo não vencida, senão a primeira com saldo; vencidas
+  anteriores somam em `overdue` e são avisadas). Sem ciclo conhecido (ex.: só
+  `current_bill` sem parcelas) **não chuta mês**: botão desabilitado com motivo.
+  O pull só traz parcelas `PENDING`, então override quitado some do ciclo — mesmo
+  resultado pagável. Regras estendidas de ciclo do CF (`cycle_settings`,
+  fechamento N dias antes, dia útil) não foram portadas: vencimento exibido é
+  `invoice_due_dates[mês]` ou `due_day` nominal; o mês/valor pagos não dependem disso.
+- **Sem campo de data na fatura:** a RPC não aceita data de pagamento (o banco
+  registra hoje em America/Manaus); o formulário mostra mês/vencimento e avisa
+  isso, em vez de um campo editável ignorado. Payable tem data (retroativa).
+- **UI:** ficha do cartão CF ganha bloco "Pagar fatura" (`sheets.js` +
+  `sbPayInvoiceBlockHtml`); payable ganha botão **Pagar** na linha de A pagar e
+  na ficha (`loans.js`), onde o formulário local foi **removido** para `cf-pay-*`
+  e `payLoan()` redireciona para o oficial — sem duplicar. Sheet compartilhado
+  (`CF_PAY` em `supabase.js`): valor sugerido = fatura/saldo, teto, conta origem
+  `cf-acc-*` em chips (vinculada do cartão/origem do payable como padrão),
+  confirmação com valor/conta/alvo, erro da RPC inline sem fechar, sucesso fecha,
+  faz pull e avisa o resultado real (payable mostra o `outstanding_balance` da
+  RPC; pull falhando avisa para conferir antes de pagar de novo).
+- **Idempotência/duplo toque:** `p_request_id` por operação; retry com os mesmos
+  dados reusa a chave (replay no banco), mudou valor/conta/data gera chave nova;
+  botão desabilitado + guarda `sending` durante o envio.
+- **i18n/anti-fechar:** textos `capitalflow.pay*` nos 9 catálogos
+  (`tools/gen_i18n.py`); formulário entra no guard de descarte (`#pg-amt` em
+  `layers.js`, snapshot com estado `CF_PAY`).
+- **Teste:** `tests/e2e/57-pagar-capitalflow.js` (Supabase mockado stateful:
+  ciclo no sync, parcial/total, erro + retry mesma chave, duplo toque, teto,
+  desabilitado com motivo, payable linha/ficha sem local, retroativo/futuro,
+  payloads exatos, ciclos override/crédito/abertura). Sem teste contra o
+  Supabase real: conferir a primeira fatura/payable pagos no aparelho.
+- **Fora:** registro manual de fatura sem débito, pagamento de payable com
+  cartão/dividido/comprovante, destino do restante da fatura (rolar/parcelar),
+  pagar fatura futura fora do ciclo ativo, editar/excluir lançamentos `cf-*` na
+  ficha (segue local e sobrescrito no sync, como antes).
+- **Conflitos prováveis:** toca `supabase.js` (sync/meta + sheet), `loans.js`
+  (linha/ficha), `sheets.js` (ficha do cartão), `events.js`, `layers.js`,
+  catálogos i18n, CHANGELOG/CONTINUACAO/CONSTRAINTS. Com a #6 (agrupamento,
+  `loans.js`/`screens.js`) e a frente de ordenação saldo/crédito (`screens.js`/
+  meta de cartões) o conflito tende a ser textual nesses arquivos; com a #8
+  (atualização automática) não há arquivo comum esperado além de docs/i18n.
+  Não toca `screens.js`.

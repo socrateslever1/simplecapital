@@ -369,14 +369,18 @@ function loanRow(l, i = loanInfo(l)) {
     '">' +
     esc(i.extraActive ? extraTermLabel(l, i) : stLabel(l, i.st)) +
     "</span></small></span></button>";
-  if (!lend || !i.open) return rowBtn;
+  if (!i.open) return rowBtn;
+  /* dívida payable do CapitalFlow: Pagar oficial na linha (A pagar); local segue só na ficha */
+  if (!lend && !String(l.id).startsWith("cf-pay-")) return rowBtn;
   return (
     '<div class="loanrow">' +
     rowBtn +
-    '<button type="button" class="recvbtn" data-act="cf-recv-open" data-v="' +
+    '<button type="button" class="recvbtn" data-act="' +
+    (lend ? "cf-recv-open" : "cf-pay-payable-open") +
+    '" data-v="' +
     l.id +
     '">' +
-    TH("loan.receive") +
+    TH(lend ? "loan.receive" : "capitalflow.payNow") +
     "</button></div>"
   );
 }
@@ -625,32 +629,37 @@ function loanOpen(id, focusPay) {
         "</button></div>";
     }
     const payAccs = activeAccounts().filter(a => a.currency === i.cur);
-    h +=
-      '<div class="card out"><h3>' +
-      TH(lend ? "loan.gotBackQ" : "loan.paidBackQ") +
-      '</h3><p class="muted small" style="margin:0">' +
-      TH("loan.partOk") +
-      "</p>" +
-      amtField(
-        "f-amt",
-        i.cur,
-        hidden(own) ? "" : amtPre(i.nextDue && i.nextDue <= today() ? i.dueAmt : i.left, i.cur)
-      ) +
-      '<div class="lbl">' +
-      TH("common.account") +
-      "</div>" +
-      (payAccs.length
-        ? accChips("f-acc", F.account, null, payAccs)
-        : '<p class="hint">' + TH("loan.noPayAccount", { cur: i.cur }) + "</p>") +
-      '<div style="margin-top:12px">' +
-      dateField("f-date", today(), { min: i.draws.length ? i.draws[0].date : "", max: today(), now: true }) +
-      "</div>" +
-      addOnLine() +
-      loanAddOnCard(l, null, i.cur, "f") +
-      '<div class="gap"></div><button class="btn" data-act="loan-pay">' +
-      ic("check") +
-      TH("loan.record") +
-      "</button></div>";
+    /* payable CapitalFlow: o caminho oficial substitui o pagamento local (que o
+       sync sobrescrevia e podia duplicar); sem formulário local para ele */
+    if (String(l.id).startsWith("cf-pay-")) {
+      h += sbPayPayableBlockHtml(l, i);
+    } else
+      h +=
+        '<div class="card out"><h3>' +
+        TH(lend ? "loan.gotBackQ" : "loan.paidBackQ") +
+        '</h3><p class="muted small" style="margin:0">' +
+        TH("loan.partOk") +
+        "</p>" +
+        amtField(
+          "f-amt",
+          i.cur,
+          hidden(own) ? "" : amtPre(i.nextDue && i.nextDue <= today() ? i.dueAmt : i.left, i.cur)
+        ) +
+        '<div class="lbl">' +
+        TH("common.account") +
+        "</div>" +
+        (payAccs.length
+          ? accChips("f-acc", F.account, null, payAccs)
+          : '<p class="hint">' + TH("loan.noPayAccount", { cur: i.cur }) + "</p>") +
+        '<div style="margin-top:12px">' +
+        dateField("f-date", today(), { min: i.draws.length ? i.draws[0].date : "", max: today(), now: true }) +
+        "</div>" +
+        addOnLine() +
+        loanAddOnCard(l, null, i.cur, "f") +
+        '<div class="gap"></div><button class="btn" data-act="loan-pay">' +
+        ic("check") +
+        TH("loan.record") +
+        "</button></div>";
   }
   /* a lend's transfer charge is part of its draw: on the draw's line, never a line of its own */
   const hist = S.txns.filter(t => t.type === "loan" && t.loan === l.id && !isAddOn(t)).sort(byNewest);
@@ -1130,6 +1139,11 @@ function loanPreview(l, sc, pre, accId, t) {
 function payLoan() {
   const l = loan(F.id);
   if (!l) return;
+  /* payable CapitalFlow nunca paga pelo caminho local: vai para a RPC oficial */
+  if (String(l.id).startsWith("cf-pay-")) {
+    sbOpenPayPayableSheet(l.id);
+    return;
+  }
   const i = loanInfo(l),
     v = readVals(),
     amt = evalAmt(v.amount),
