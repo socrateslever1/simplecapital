@@ -37,6 +37,10 @@ public class UpdateLogicTest {
         assertTrue(UpdateLogic.isNewer(0, "1.5.7", 10506, "1.5.6"));
         assertFalse(UpdateLogic.isNewer(0, "1.5.6", 10506, "1.5.6"));
         assertFalse(UpdateLogic.isNewer(0, "1.5.5", 10506, "1.5.6"));
+        // the .txt fallback: unknown versionCode, different commit -> fetch and let verify() decide;
+        // same or already-rejected commit (-1) -> never offered again
+        assertTrue(UpdateLogic.isNewer(-2, "", 42, "1.5.6-dev.42"));
+        assertFalse(UpdateLogic.isNewer(-1, "", 42, "1.5.6-dev.42"));
     }
 
     @Test

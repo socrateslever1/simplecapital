@@ -63,6 +63,8 @@ public final class UpdateJob extends JobService {
     private static final long AUTO_MIN_MS = 60L * 60 * 1000; // opening the app re-checks at most hourly
     private static final ExecutorService IO = Executors.newSingleThreadExecutor();
     private static final AtomicBoolean RUNNING = new AtomicBoolean(false);
+    private static final AtomicBoolean INSTALLING = new AtomicBoolean(false);
+    private static final AtomicBoolean STOPPED = new AtomicBoolean(false);
     private static volatile long lastStart;
     private volatile boolean stopped;
 
@@ -140,6 +142,7 @@ public final class UpdateJob extends JobService {
         if (manual ? now - lastStart < 10000
                 : now - prefs(c).getLong("lastCheck", 0) < AUTO_MIN_MS && !staleReady(c)) return;
         if (!RUNNING.compareAndSet(false, true)) return;
+        STOPPED.set(false);
         lastStart = now;
         IO.execute(() -> { try { check(c); } finally { RUNNING.set(false); } });
     }
@@ -157,6 +160,7 @@ public final class UpdateJob extends JobService {
     @Override public boolean onStartJob(JobParameters p) {
         if (!RUNNING.compareAndSet(false, true)) return false;
         stopped = false;
+        STOPPED.set(false);
         lastStart = System.currentTimeMillis();
         IO.execute(() -> {
             try { if (!stopped) check(getApplicationContext()); }
@@ -167,7 +171,7 @@ public final class UpdateJob extends JobService {
         });
         return true;
     }
-    @Override public boolean onStopJob(JobParameters p) { stopped = true; return true; }
+    @Override public boolean onStopJob(JobParameters p) { stopped = true; STOPPED.set(true); return true; }
 
     private static long code(PackageInfo p) {
         return Build.VERSION.SDK_INT >= 28 ? p.getLongVersionCode() : p.versionCode;
@@ -321,8 +325,8 @@ public final class UpdateJob extends JobService {
             if (size > 0 && size <= MAX_APK) cand.size = size;
         } catch (Exception ignored) { }
         String mine = BuildConfig.GIT_SHA == null ? "" : BuildConfig.GIT_SHA.toLowerCase(Locale.ROOT);
-        if ((!mine.isEmpty() && mine.startsWith(cand.commit))
-                || cand.commit.equals(prefs(c).getString("rejectedCommit", ""))) cand.code = -1; // not newer
+        cand.code = (!mine.isEmpty() && mine.startsWith(cand.commit))
+                || cand.commit.equals(prefs(c).getString("rejectedCommit", "")) ? -1 : -2; // -2: fetch, verify decides
         return cand;
     }
 
@@ -333,6 +337,7 @@ public final class UpdateJob extends JobService {
         try (InputStream in = conn.getInputStream(); FileOutputStream out = new FileOutputStream(file)) {
             byte[] b = new byte[32768]; int n;
             while ((n = in.read(b)) != -1) {
+                if (STOPPED.get()) throw new Fail("stopped"); // Android took the job's constraints away
                 count += n;
                 if (count > MAX_APK || (cand.size > 0 && count > cand.size)) throw new Fail("integrity");
                 out.write(b, 0, n);
@@ -357,7 +362,7 @@ public final class UpdateJob extends JobService {
             long installed = installedCode(c);
             if (p.getLong("code", 0) > 0 && p.getLong("code", 0) <= installed) {
                 staged(c).delete();
-                p.edit().remove("code").remove("sha").remove("notes").remove("notifiedCode").apply();
+                p.edit().remove("code").remove("sha").remove("notes").remove("notifiedCode").remove("stagedVersion").apply();
                 NotificationManager nm = (NotificationManager) c.getSystemService(NOTIFICATION_SERVICE);
                 if (nm != null) nm.cancel(NOTICE);
             }
@@ -370,6 +375,11 @@ public final class UpdateJob extends JobService {
                     p.edit().putInt("progress", -1).remove("notes").apply();
                     state(c, "current", "", "");
                 }
+                return;
+            }
+            if (cand.sha != null && !cand.sha.isEmpty()
+                    && cand.sha.equalsIgnoreCase(p.getString("rejectedSha", ""))) {
+                state(c, "error", version, "integrity"); // this exact file already failed verification once
                 return;
             }
             // A differently-signed candidate is refused before a single byte is downloaded.
@@ -389,7 +399,7 @@ public final class UpdateJob extends JobService {
                 return;
             }
             state(c, "available", version, "");
-            notifyAvailable(c, version, cand.code);
+            notifyAvailable(c, version, cand.code, cand.commit);
             if (!dir(c).isDirectory() && !dir(c).mkdirs()) throw new Fail("storage");
             p.edit().putInt("progress", cand.size > 0 ? 0 : -1).apply();
             state(c, "downloading", version, "");
@@ -398,31 +408,37 @@ public final class UpdateJob extends JobService {
             try {
                 next = verify(c, tmp, cand.sha);
             } catch (Fail f) {
-                // The .txt fallback can't know the versionCode beforehand: a build that turns out not to
-                // be newer is remembered by commit, so it isn't downloaded again on every check.
-                if ("downgrade".equals(f.code) && !cand.commit.isEmpty()) {
-                    p.edit().putString("rejectedCommit", cand.commit).putInt("progress", -1).apply();
-                    state(c, "current", "", "");
-                    return;
+                // A build that deterministically can't install here (not newer, another package, another
+                // signature) is remembered by commit and by file hash, so it isn't downloaded again on
+                // every check. An integrity mismatch is not remembered: it can be a half-published file.
+                if ("downgrade".equals(f.code) || "package".equals(f.code) || "signature".equals(f.code)) {
+                    SharedPreferences.Editor e = p.edit().putInt("progress", -1);
+                    if (!cand.commit.isEmpty()) e.putString("rejectedCommit", cand.commit);
+                    if (cand.sha != null && !cand.sha.isEmpty()) e.putString("rejectedSha", cand.sha);
+                    e.apply();
+                    if ("downgrade".equals(f.code)) { state(c, "current", "", ""); return; }
                 }
                 throw f;
             }
             if (!tmp.renameTo(staged(c))) throw new Fail("storage");
             p.edit().putLong("code", next).putString("sha", cand.sha == null ? "" : cand.sha)
-                    .putInt("progress", 100).apply();
+                    .putString("stagedVersion", version).putInt("progress", 100).apply();
             state(c, "ready", version, "");
             notifyReady(c, version, next);
         } catch (Exception e) {
             String code = e instanceof Fail ? ((Fail) e).code : "server";
             try {
                 verify(c, staged(c), p.getString("sha", ""));
-                state(c, "ready", p.getString("version", ""), "");
+                // the staged file may be an older ready update than the candidate that just failed:
+                // name the version that would actually install
+                state(c, "ready", p.getString("stagedVersion", p.getString("version", "")), "");
             } catch (Exception invalid) {
                 staged(c).delete();
                 NotificationManager nm = (NotificationManager) c.getSystemService(NOTIFICATION_SERVICE);
                 if (nm != null) nm.cancel(NOTICE);
                 p.edit().putInt("progress", -1).apply();
-                state(c, "signature".equals(code) ? "signature"
+                if ("stopped".equals(code)) state(c, "idle", "", ""); // constraints lost; the job will retry
+                else state(c, "signature".equals(code) ? "signature"
                         : "unavailable".equals(code) ? "unavailable" : "error", version, code);
             }
         } finally { tmp.delete(); }
@@ -453,10 +469,12 @@ public final class UpdateJob extends JobService {
         return version == null || version.isEmpty() ? "SimpleCapital" : "SimpleCapital " + version;
     }
     /** Once per version: a newer build exists and is being fetched. */
-    private static void notifyAvailable(Context c, String version, long candCode) {
+    private static void notifyAvailable(Context c, String version, long candCode, String commit) {
         SharedPreferences p = prefs(c);
         if (candCode > 0 && p.getLong("notifiedCode", 0) == candCode) return;
+        if (commit != null && !commit.isEmpty() && commit.equals(p.getString("notifiedCommit", ""))) return;
         if (candCode > 0) p.edit().putLong("notifiedCode", candCode).apply();
+        if (commit != null && !commit.isEmpty()) p.edit().putString("notifiedCommit", commit).apply();
         post(c, notice(c, title(c, version), c.getString(R.string.n_update_available)));
     }
     private static void notifyProgress(Context c, String version, int pct) {
@@ -474,7 +492,9 @@ public final class UpdateJob extends JobService {
 
     /** Verify once more, then Android's installer — or its "allow installs from SimpleCapital" screen first. */
     static void install(Activity activity) {
-        if (!RUNNING.compareAndSet(false, true)) return;
+        // its own gate, not RUNNING: tapping Install during a background check queues behind it on the
+        // single IO thread instead of silently doing nothing
+        if (!INSTALLING.compareAndSet(false, true)) return;
         Context c = activity.getApplicationContext();
         IO.execute(() -> {
             try {
@@ -482,12 +502,12 @@ public final class UpdateJob extends JobService {
                 File apk = staged(c);
                 verify(c, apk, p.getString("sha", ""));
                 activity.runOnUiThread(() -> {
-                    if (activity.isFinishing() || activity.isDestroyed() || !activity.hasWindowFocus()) return;
+                    if (activity.isFinishing() || activity.isDestroyed()) return;
                     try {
                         if (Build.VERSION.SDK_INT >= 26 && !activity.getPackageManager().canRequestPackageInstalls()) {
                             activity.startActivity(new Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
                                     Uri.parse("package:" + c.getPackageName())));
-                            state(c, "permission", p.getString("version", ""), "");
+                            state(c, "permission", p.getString("stagedVersion", p.getString("version", "")), "");
                             return;
                         }
                         Uri uri = FileProvider.getUriForFile(c, c.getPackageName() + ".updates", apk);
@@ -501,7 +521,7 @@ public final class UpdateJob extends JobService {
             } catch (Exception e) {
                 String code = e instanceof Fail ? ((Fail) e).code : "integrity";
                 state(c, "signature".equals(code) ? "signature" : "error", "", code);
-            } finally { RUNNING.set(false); }
+            } finally { INSTALLING.set(false); }
         });
     }
 }

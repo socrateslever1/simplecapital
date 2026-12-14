@@ -47,8 +47,14 @@ final class UpdateLogic {
     }
 
     /** A candidate is offered only when it is strictly newer: a higher versionCode when the channel states
-     *  one, else a higher version name. Equal is "already current"; lower is a downgrade and never offered. */
+     *  one, else a higher version name. Equal is "already current"; lower is a downgrade and never offered.
+     *  Code -2 is the test channel without a metadata file: the published commit differs from the installed
+     *  one but its versionCode is unknown until the file is downloaded, so it is fetched and verify() has
+     *  the final say (a build that turns out not newer is remembered by commit and never fetched again).
+     *  Code -1 is that remembered/same-commit case: never offered. */
     static boolean isNewer(long candidateCode, String candidateVersion, long installedCode, String installedVersion) {
+        if (candidateCode == -2) return true;
+        if (candidateCode < 0) return false;
         if (candidateCode > 0) return candidateCode > installedCode;
         return compareVersions(candidateVersion, installedVersion) > 0;
     }
