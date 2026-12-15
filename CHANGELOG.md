@@ -7,8 +7,17 @@ SimpleCapital is an independent evolution of the original open-source work by [I
 
 ## [Unreleased]
 
+## [1.5.7] — 2026-12-14
+
 ### Fixed
 
+- Cobrança rápida (revisão da PR): o botão de WhatsApp do comprovante pós-quitação não nasce
+  mais morto (telefone guardado no snapshot, o empréstimo some no pull), telefone inválido do
+  cliente não bloqueia mais o `debtor_phone` válido, prazo extra congelado sem restante conhecido
+  não cita mais o valor da concessão como saldo nem encargos correndo, mensagem de atraso usa o
+  plural quando o valor soma várias parcelas, comprovante da ficha é rotulado como acumulado da
+  parcela (e fica desabilitado com acordo ativo, sem misturar cronogramas) e a saudação trata
+  24h como 0h. Logout também descarta o comprovante em memória.
 - Suíte e2e verde de novo: anel da Home encolhe no JS (tiles dentro do donut em
   tela baixa), alvos de toque de volta a 48px, drag de empréstimo/cartão e
   dropboxes na aba Capital, startup não quebra com localStorage bloqueado,
@@ -35,6 +44,44 @@ SimpleCapital is an independent evolution of the original open-source work by [I
 
 ### Added
 
+- Atualização automática de verdade, também na versão de teste (antes ela só via o aviso para instalar a
+  versão oficial): o app procura atualização ao abrir e a cada 12 horas em segundo plano, baixa sozinho a
+  versão nova com progresso visível, confere tamanho, SHA-256, pacote e assinatura antes de oferecer, e
+  avisa por notificação e no sino quando está pronta, com as novidades da versão. A instalação termina na
+  tela de confirmação do Android (nenhum app instala em silêncio), com orientação para a permissão de
+  instalar. Configurações ganhou a seção Atualizações: versão instalada, canal, última procura e
+  "Procurar atualização". Downgrade e atualização assinada com outra chave são bloqueados, nunca oferecidos.
+
+- Pagar fatura de cartão e dívida (payable) do CapitalFlow pelas RPCs oficiais
+  `personal_wallet_pay_invoice_partial` (ficha do cartão: valor sugerido é o ciclo
+  pagável guardado no sync — mês + valor pelo porte de `getEffectiveInvoiceCycles`/
+  `getCardCreditPosition` do CapitalFlow — editável para parcial, conta de origem
+  `cf-acc-*` obrigatória, confirmação com valor/conta/cartão; a RPC não aceita data,
+  o banco registra hoje em America/Manaus) e `personal_wallet_pay_payable` (botão
+  Pagar na linha de A pagar e na ficha, substituindo o pagamento local que o sync
+  sobrescrevia; data retroativa opcional, futura recusada). `p_request_id`
+  idempotente (retry igual reusa a chave, mudou gera outra), botão desabilitado
+  durante o envio, erro da RPC visível no formulário sem sucesso fingido, pull
+  pós-pagamento e resultado real no aviso. Sem sessão/fatura conhecida/conta CF,
+  o botão fica desabilitado com o motivo. Textos nos 9 idiomas, anti-fechar
+  acidental no formulário e teste `tests/e2e/59-pagar-capitalflow.js`.
+  Revisão da PR: override fechado quitado não vira fatura fantasma das compras
+  absorvidas; escolha do ciclo igual ao CapitalFlow (fechamento ausente, dia
+  útil, `cycle_settings` e datas reais por fatura lidos no sync); fatura
+  vencida anterior é oferecida primeiro, com seletor de ciclo; tentativa de
+  pagamento persistida antes do envio (fechar durante o envio bloqueado,
+  reabrir após erro reusa a mesma chave, pull falhando não reoferece a mesma
+  fatura); cartão bloqueado, valor/data apagados tratados.
+- Cobrança rápida na ficha do contrato CapitalFlow: "Cobrar no WhatsApp" abre o wa.me do cliente
+  com mensagem pronta em pt-BR (nome, valor devido hoje pelo motor de paridade, vencimento/dias de
+  atraso, saldo total e link do portal quando existe), "Copiar link do portal" copia o link no
+  formato do CapitalFlow (`capflow.pages.dev/?portal=…&portal_code=…`) e "Comprovante" gera texto
+  simples compartilhável (cliente, contrato, valor, data, saldo restante) — também aberto logo
+  após um recebimento, com o saldo do motor depois da sincronização. Só leitura: nada movimenta
+  dinheiro, nenhum token é gerado aqui (sem telefone/token, a ação fica desabilitada com o motivo
+  na tela). Prazo extra vigente suprime a cobrança de atraso: a mensagem vira lembrete neutro do
+  prazo combinado. O sync passa a guardar `portal_token`/`portal_shortcode`/`debtor_phone` no cache
+  de metadados (o `select=*` já trazia; o telefone do cliente já vinha em `sc_cf_clients`).
 - Prazo extra nos empréstimos CapitalFlow: selo "Prazo extra até DD/MM" (com valor congelado quando
   "Congelar tudo"), sem status de atraso nem alerta de vencimento enquanto vigente; dar/alterar/cancelar
   pela ficha do empréstimo, gravando só pelas RPCs `set_contract_extra_term_v1` /
@@ -52,6 +99,7 @@ SimpleCapital is an independent evolution of the original open-source work by [I
   digitado, arquivar a conta, perdoar/reabrir/excluir o empréstimo ou um lançamento dele, mudar o
   vencimento na ficha); formulário limpo e salvar fecham direto, sem perguntar.
 
+- Capital list groups a client's open contracts into one card (total debt, overdue badge, "+N"), expanding into a per-contract detail with its own Receber; single-contract clients keep the plain row. Grouping is presentation only — contracts stay separate for receiving and audit. Counts on the filter chips and summary cards now count client cards; money totals are unchanged.
 - SimpleCapital can now connect to the shared CapitalFlow account with sign-in or account creation.
 - Local mode remains available without an account; the notebook continues saving on the device.
 - Settings → AI connections ("Conexões com IA"), the same connections as in CapitalFlow: with a
@@ -65,6 +113,27 @@ SimpleCapital is an independent evolution of the original open-source work by [I
 
 ### Changed
 
+- Contas e cartões ordenados pelo maior valor primeiro (pedido de
+  14/12/2026): onde se misturam — topo da Home, conferência de saldo e
+  arquivados — a ordem é misturada pelo número exibido (saldo da conta ×
+  crédito disponível do cartão, não o limite total), e o chip/linha do
+  cartão mostra esse crédito disponível, com tag Conta/Cartão
+  diferenciando. Nas listas só de contas vale o saldo; só de cartões
+  (abas Contas/Cartões da Home larga, listas completas de A pagar), o
+  crédito disponível. Empate por nome; arquivado por último mesmo
+  misturado. Só apresentação: nenhum valor muda, e arrastar
+  conta/cartão/chip não reordena mais a exibição nem grava ordem
+  invisível (a ordem manual salva é ignorada; arrastar para
+  arquivar/desarquivar segue valendo).
+- Tela inicial fixa no celular em pé (pedido do Sócrates, 14/12/2026): a página não rola — topo,
+  chips de conta, rosca de categorias, barra de total, botões −/transferência/+, Dívida/Emprestar e
+  a navegação ficam sempre visíveis; só a fileira de chips rola na horizontal (e as linhas do card de
+  conferir saldo rolam dentro dele), e quem cede altura em tela curta é a rosca. O confirmador de
+  valores (folhas de lançamento, transferência, empréstimo e recebimento) fica suspenso sobre a
+  inicial com scroll interno próprio, sem arrastar a página atrás, e o botão de confirmar fica
+  grudado embaixo do painel, visível com o teclado aberto; fechar volta para a inicial como estava e
+  o anti-fechar acidental ("Descartar alterações?") segue intacto. Só apresentação: nenhum valor,
+  saldo ou regra de cálculo muda.
 - Support ("Me paga um café") now always pays the embedded InfinitePay account: the InfiniteTag field is gone and not editable, and the payer needs no InfinitePay account (Pix or card at checkout).
 - About no longer mentions or links to GitHub.
 - The Android package, website, documentation and release metadata now use the SimpleCapital identity.

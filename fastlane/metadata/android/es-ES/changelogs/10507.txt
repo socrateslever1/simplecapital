@@ -1,0 +1,1 @@
+Capital: contratos agrupados por cliente, cobro rápido por WhatsApp, enlace del portal y comprobante. Paga facturas de tarjeta y deudas de CapitalFlow en la app. Cuentas y tarjetas por mayor saldo/crédito disponible. Pantalla inicial fija y actualización automática también en la versión de prueba.

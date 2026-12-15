@@ -76,4 +76,11 @@
     <string name="lock_prompt">Unlock SimpleCapital</string>
     <string name="lock_prompt_change">Confirm it\'s you</string>
     <string name="lock_prompt_how">Use your fingerprint, face or screen lock</string>
+
+    <!-- automatic updates (UpdateJob) -->
+    <string name="ch_updates">Updates</string>
+    <string name="n_update_available">A new version is available and being downloaded.</string>
+    <string name="n_update_downloading">Downloading update… %1$d%%</string>
+    <string name="n_update_ready">Update downloaded. Tap to install.</string>
+    <string name="n_update_no_installer">Couldn\'t open the installer.</string>
 </resources>

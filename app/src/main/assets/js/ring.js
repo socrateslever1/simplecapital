@@ -82,11 +82,13 @@ function ringNamesFit(L, cats, d, f, share) {
 }
 function ringHTML(cats, o) {
   const home = o.mode === "home",
+    /* na Home fixa a rosca é quem cede altura para a tela não rolar: pode descer a 160px (fitHomeRing) */
+    floor = home && document.body.classList.contains("homefix") ? 160 : 240,
     W = Math.max(
-      240,
+      floor,
       Math.min(
         RINGW || $("#app").clientWidth - 24,
-        home && innerWidth < 600 ? Math.max(240, innerHeight - 385) : Infinity
+        home && innerWidth < 600 ? Math.max(floor, innerHeight - 385) : Infinity
       )
     ),
     L = ringLayout(Math.max(cats.length, 1), W);
@@ -114,7 +116,11 @@ function ringHTML(cats, o) {
     names = room >= dfit - 1 && ringNamesFit(L, cats, dfit, f, share),
     /* no name: only the % on Home, which still has to fit, clear of the next icon on the diagonal too (a small
        ring on a phone held sideways): the name's line less a little */
-    d = names ? dfit : Math.round(Math.max(u * 0.42, Math.min(d0, room + (home ? 1 * f : f * rows))));
+    d0fit = names ? dfit : Math.round(Math.max(u * 0.42, Math.min(d0, room + (home ? 1 * f : f * rows)))),
+    /* numa rosca cheia encolhida pela Home fixa os centros ficam mais perto que o tile: o ícone cede
+       para não encostar no vizinho, e o % some (como o nome já some) quando não cabe entre eles */
+    d = home ? Math.min(d0fit, Math.max(12, Math.floor(pitch - 6))) : d0fit,
+    showShare = !home || pitch >= 34;
   const pos = cats.map((c, i) => {
     const s = L.slots[i];
     return {
@@ -127,7 +133,7 @@ function ringHTML(cats, o) {
     };
   });
   const tile = p => {
-    const v = share(p.c);
+    const v = share(p.c); // o aria-label mantém o % mesmo quando ele não cabe desenhado
     return (
       '<button class="cat rt' +
       (home ? (FX.cat === p.c.id ? " saved" : "") : " tile") +
@@ -160,7 +166,7 @@ function ringHTML(cats, o) {
         ? '<span class="cp" style="color:' +
           inkOn(p.c.c) + // the category's colour, readable on the surface
           '">' +
-          esc(v) +
+          esc(showShare ? v : "") +
           "</span>"
         : "") +
       "</button>"
@@ -379,7 +385,8 @@ function ringHTML(cats, o) {
     '"' +
     (home ? ' id="ring"' : "") +
     ' style="' +
-    // centred in its pane (sideways phone: vertically too, the pane being the window's height)
+    // centred in its pane (sideways phone: vertically too, the pane being the window's height; on the
+    // fixed Home it stays right under the chips and the spare height goes above the −/＋ buttons)
     (home && RINGW
       ? "width:" +
         W.toFixed(1) +

@@ -75,4 +75,11 @@
     <string name="lock_prompt">Разблокировать SimpleCapital</string>
     <string name="lock_prompt_change">Подтвердите, что это вы</string>
     <string name="lock_prompt_how">Используйте отпечаток, лицо или блокировку экрана</string>
+
+    <!-- automatic updates (UpdateJob) -->
+    <string name="ch_updates">Обновления</string>
+    <string name="n_update_available">Доступна новая версия, она загружается.</string>
+    <string name="n_update_downloading">Загрузка обновления… %1$d%%</string>
+    <string name="n_update_ready">Обновление загружено. Нажмите, чтобы установить.</string>
+    <string name="n_update_no_installer">Не удалось открыть установщик.</string>
 </resources>

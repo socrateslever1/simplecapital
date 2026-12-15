@@ -75,4 +75,11 @@
     <string name="lock_prompt">Desbloquear o SimpleCapital</string>
     <string name="lock_prompt_change">Confirme que é você</string>
     <string name="lock_prompt_how">Use sua digital, seu rosto ou o bloqueio de tela</string>
+
+    <!-- automatic updates (UpdateJob) -->
+    <string name="ch_updates">Atualizações</string>
+    <string name="n_update_available">Uma nova versão está disponível e sendo baixada.</string>
+    <string name="n_update_downloading">Baixando atualização… %1$d%%</string>
+    <string name="n_update_ready">Atualização baixada. Toque para instalar.</string>
+    <string name="n_update_no_installer">Não foi possível abrir o instalador.</string>
 </resources>

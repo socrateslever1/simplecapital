@@ -349,11 +349,14 @@ function migrate(o) {
         draw = newestDraw(id),
         account = okAcc.has(sid(l.account)) ? sid(l.account) : draw ? draw.account : null;
       if (!account) return null;
+      /** @type {any} */
       const loanOut = {
         id,
         ts: stamp(l.ts),
         kind: l.kind,
         person: str(l.person),
+        /* CapitalFlow client id on synced contracts: the grouping key of the Capital list (loans.js) */
+        ...(str(l.clientId) ? { clientId: str(l.clientId) } : {}),
         account,
         date: isDay(l.date) ? day(l.date) : today(),
         note: str(l.note),

@@ -759,13 +759,20 @@ function sheetSnapshot(root) {
   if (root.querySelector("#cf-name") && CF_DRAFT) parts.push("cf=" + JSON.stringify(CF_DRAFT));
   if (root.querySelector("#rc-amt") && CF_RECV)
     parts.push("rc=" + JSON.stringify(CF_RECV, (k, v) => (k === "plist" ? undefined : v)));
+  if (root.querySelector("#pg-amt") && CF_PAY)
+    parts.push(
+      "pg=" + [CF_PAY.kind, CF_PAY.targetId, CF_PAY.amount, CF_PAY.account, CF_PAY.date, CF_PAY.dueMonth].join("|")
+    );
   return parts.join("\n");
 }
 function sheetGuarded(layer) {
   const root = $(layer);
   if (!root.innerHTML) return false;
   if (layer === "#sheet2") return !!(F && F.editTxn && root.querySelector("#ed-amt"));
-  return !!((F && GUARDED_KINDS[F.kind]) || root.querySelector("#cf-name, #rc-amt, #cp-title, #px-until, #ai-name"));
+  return !!(
+    (F && GUARDED_KINDS[F.kind]) ||
+    root.querySelector("#cf-name, #rc-amt, #cp-title, #px-until, #ai-name, #pg-amt")
+  );
 }
 const sheetDirty = layer =>
   sheetGuarded(layer) && SHEET_BASE[layer] != null && sheetSnapshot($(layer)) !== SHEET_BASE[layer];
@@ -787,6 +794,12 @@ function guardSyncField(layer, id) {
 }
 function requestClose(layer) {
   const force = layer === "#sheet2" ? closeSheet2 : closeSheet;
+  /* pagamento CF em envio não fecha: fechar no meio deixava o sucesso/erro
+     tardio sem sheet e convidava a repagar; espera a RPC responder */
+  if (layer === "#sheet" && typeof CF_PAY !== "undefined" && CF_PAY && CF_PAY.sending && $("#pg-amt")) {
+    snack(T("capitalflow.paying"));
+    return;
+  }
   if (!sheetDirty(layer)) return force();
   askDialog(T("common.discardQ"), T("common.discardBody"), T("common.discard"), force, {
     cancel: T("common.keepEditing"),
@@ -798,6 +811,10 @@ const requestCloseSheet2 = () => requestClose("#sheet2");
 /* trocar de sheet/tela (ou redesenhar a ficha) a partir de um sheet sujo perderia o digitado igual a fechar:
    pergunta antes — Continuar editando fica onde está, Descartar segue para o destino */
 function guardNavigate(next) {
+  if (typeof CF_PAY !== "undefined" && CF_PAY && CF_PAY.sending && $("#pg-amt")) {
+    snack(T("capitalflow.paying"));
+    return;
+  }
   if (!sheetDirty("#sheet")) return next();
   askDialog(T("common.discardQ"), T("common.discardBody"), T("common.discard"), next, {
     cancel: T("common.keepEditing"),

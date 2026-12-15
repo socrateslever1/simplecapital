@@ -43,6 +43,7 @@
     "../app/src/main/assets/js/bridge.js",
     "../app/src/main/assets/js/backup.js",
     "../app/src/main/assets/js/supabase.js",
+    "../app/src/main/assets/js/cf-collect.js",
     "../app/src/main/assets/js/ai-connections.js",
     "../app/src/main/assets/js/gestures.js",
     "../app/src/main/assets/js/events.js",

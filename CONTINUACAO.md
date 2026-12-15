@@ -97,10 +97,11 @@ O **SimpleCapital** é um fork/evolução do app open-source **SimpleCapital** (
 - **Receber parcela direto na lista de empréstimos (Concluído):** botão rápido **Receber** em cada linha de empréstimo em aberto (`app/src/main/assets/js/loans.js` + `sbOpenReceiveSheet()` em `supabase.js`), pré-preenchendo a parcela em aberto (`parcelas` em `sc_cf_parcelas`), conta de destino (`personal_wallet_set_receipt_destination`) e baixa atômica via **`process_payment_atomic_v2`** com `p_idempotency_key`.
 - **Notificação de doação no usuário master (Concluído no código):** `C:\Users\socra\Documents\Github\CapitalFlow\supabase\functions\infinitepay-webhook\index.ts` trata `order_nsu` com prefixo `sc-doacao-`, valida o pagamento na InfinitePay e dispara notificação no sininho (`notificacoes`, `item_type: "doacao"`) e fila do WhatsApp (`whatsapp_queue`) para o perfil master. *(Requer `supabase functions deploy infinitepay-webhook` no repo CapitalFlow para publicar em produção.)*
 
-### Etapa 3 — Próximo passo (Escrita Bidirecional da Carteira)
+### Etapa 3 — Escrita Bidirecional da Carteira
 - **Despesa / Receita / Transferência em conta:** chamar RPC `personal_wallet_record_account_operation` com `p_request_id`.
 - **Compra no cartão:** chamar RPC `personal_wallet_create_expense` (1x padrão ou seletor de parcelas).
-- **Pagar dívida pessoal:** chamar RPC `personal_wallet_pay_payable`.
+- ~~**Pagar dívida pessoal:** chamar RPC `personal_wallet_pay_payable`.~~ **Concluído** (ver seção 7),
+  junto com pagar fatura de cartão (`personal_wallet_pay_invoice_partial`).
 
 ### O que FICA DE FORA (exclusivo do CapitalFlow)
 - `documentos_juridicos`, `assinaturas_documento`, `acordos_inadimplencia`, `campaigns`, `portal_sessions`, `cardVault`, `equipes`, `team_members`.
@@ -294,3 +295,350 @@ Evidência das RPCs (somente leitura, nenhum dado alterado):
 - Objetivo: Lint/e2e verde na main dispara o job Signed release e publica a v1.5.6 oficial assinada.
   APK oficial tem assinatura diferente do debug de teste: trocar exige desinstalar a versão de teste
   (exportar backup antes se houver dado local que não esteja no Supabase).
+---
+
+## 7. Agrupamento de contratos por cliente na aba Capital (2026-12-14, branch `feat/agrupa-contratos-cliente-20261214`)
+
+- **Pedido:** cliente com mais de um contrato vira **uma só conta/cartão do cliente** na lista da aba Capital (antes: um cartão por contrato, cada um com Receber; o antigo toggle "Por cliente" só punha cabeçalho e mantinha os cartões — foi removido, o agrupamento é o comportamento padrão).
+- **Cartão agrupado** (espelho do cabeçalho do CapitalFlow, visual do SimpleCapital): nome, selo **EM ATRASO R$ …** (soma do que os contratos vencidos ainda devem), indicador **+N** (demais contratos), **DÍVIDA TOTAL** (soma em aberto de todos os contratos do cliente), pior status e próximo vencimento. Tocar expande **DETALHAMENTO DOS CONTRATOS**: um cartão por contrato com selo de modalidade/taxa e `#id` curto (quando o sync trouxe), quebra **CAP + JUROS**, prazo (**ATRASADO HÁ X DIAS • DD/MM** / **FALTAM X DIAS**), valor e **Receber** (mesmo fluxo `sbOpenReceiveSheet`/`process_payment_atomic_v2`). Cliente com um contrato só continua exatamente como antes.
+- **Chave de agrupamento:** `clientId` no loan local, gravado pelo sync a partir de `contratos.client_id` (`supabase.js`) e preservado no `migrate()` (`state.js`). Sem `clientId` (empréstimo local), agrupa por nome normalizado (sem acento/caixa/espaços extras). Homônimos com `clientId` diferente **não** agrupam; empréstimo local não entra no cartão de cliente sincronizado de mesmo nome. Moeda faz parte da chave (somas nunca misturam moedas). Agrupamento é **só apresentação**: contratos seguem separados no Supabase/CapitalFlow.
+- **Busca/filtros:** o cartão aparece se **algum** contrato casa (Todos/Em atraso/7 dias/Parciais e busca por nome); o total do cartão soma **todos** os contratos abertos do cliente, não só os que casam. **Contagens** dos chips e dos cartões do topo (Em atraso/Vence 7d/Ativos) contam **cartões de cliente**, como a lista mostra; os **totais em dinheiro** continuam somando contrato a contrato, sem mudança.
+- **Divergência de valores conhecida (não corrigida nesta mod):** o valor em aberto exibido é `total_to_receive − Σ paid_total` (principal + juros − pago), **sem multa/mora**. O sync já traz `parcelas.late_fee_accrued` (guardado em `sc_cf_parcelas` como `late`, usado só no Receber: `principal_remaining + interest_remaining + late`), mas o mapeamento para `S.loans` ignora encargos. Somar o `late_fee_accrued` guardado **não** reproduz o CapitalFlow: lá o saldo exibido estima multa % + mora diária ao vivo por modalidade (`calculateTotalDue`/`displayedBalance.ts`), com exceções (parcial mensal registrado usa os saldos guardados; renovação mensal usa o maior entre multa preservada e estimativa). Caminho seguro: RPC/view no CapitalFlow devolvendo o saldo exibido por contrato (fonte única), ou portar o cálculo com testes de paridade — frente de paridade separada.
+- **Testes:** `tests/loan-grouping.unit.js` (28 checks: agrupamento, total/pior status, homônimos, nome normalizado, moeda, busca/filtros), ligado no gate via script `unit` do `tests/package.json` (rodado pelo `npm test`, junto do `capital-plans.unit.js`), e `tests/e2e/57-agrupa-contratos.js` (17 checks no app). Evidência da consolidação (§13): lint e suíte completa verdes sobre a `main` atual.
+---
+
+## 8. Atualização automática (2026-12-14, branch `feat/atualizacao-automatica-20261214`)
+
+Ordem do Sócrates: "implementa atualização automática no SC". Antes, `UpdateJob` só rodava na build
+oficial (release) e a build de teste — a que ele usa — só via "Versão de teste: instale a versão oficial
+assinada para receber atualizações"; como a release oficial ainda não existe, ninguém recebia atualização.
+
+- **Canais (nunca cruzam — pacote e assinatura diferentes):** build de teste (`.dev`, chave debug fixa)
+  segue o **canal de teste** = build mais nova da `main` publicada na branch `builds`
+  (`SimpleCapital-main.apk`); release assinada segue o **canal oficial** = última release estável.
+  Quando a oficial existir, ela se atualiza sozinha por esse canal; migrar do teste para a oficial segue
+  manual (backup → desinstalar teste → instalar oficial → restaurar), porque são apps diferentes.
+- **Metadados do canal de teste:** o passo de publicação do CI (`build-apk.yml`, branch `builds`) deve
+  publicar `SimpleCapital-main.json` ao lado do APK — **mudança pronta mas fora desta PR**: o token da
+  sessão não tem escopo `workflow` e o push foi recusado; falta o Sócrates aprovar/aplicar esse trecho
+  (patch entregue à coordenação). Até lá vale o fallback `.apk.txt` abaixo, que já atualiza de verdade.
+  Com o JSON: `versionName`, `versionCode` (número do run, igual ao
+  APK), `size`, `sha256`, `certSha256` (certificado de assinatura) e `commit`. Com isso o app recusa
+  downgrade e assinatura divergente **antes** de baixar. Publicações antigas (só `.apk.txt`) têm fallback:
+  compara o commit com `BuildConfig.GIT_SHA` (novo, via `GITHUB_SHA` no Gradle), baixa e verifica
+  pacote/assinatura/versionCode no arquivo; build que não é mais nova é lembrada pelo commit
+  (`rejectedCommit`) para não baixar de novo a cada checagem.
+- **Fluxo (`UpdateJob.java` + regras puras em `UpdateLogic.java`):** checagem ao abrir (no máximo 1×/hora)
+  e JobScheduler periódico de **12h** (rede qualquer, bateria não-baixa, persistido; substitui o job de
+  15 min anterior) → versão nova: notificação + sino → download automático com **progresso** (painel e
+  notificação) → verificação tamanho/SHA-256/pacote/assinatura/versionCode → notificação "pronta" →
+  toque abre o painel → **Instalar** abre o instalador do Android (confirmação final é sempre do usuário;
+  sem permissão de instalar, vai para a tela do Android e o painel orienta a voltar e tocar de novo).
+  Notas da versão oficial vêm do corpo da release, limpas (sem links/host) por `UpdateLogic.cleanNotes`.
+- **Tela:** mesmo cartão no sino e em **Configurações → Atualizações** (versão instalada, canal, última
+  procura, "Procurar atualização", progresso, notas, estágios: atual/procurando/disponível/baixando/
+  pronta/permissão/assinatura divergente/indisponível/erro). Textos em `update.*` nos 9 catálogos i18n;
+  notificações nativas em `strings.xml` dos 9 idiomas. Nenhuma menção visível ao host de download.
+- **Testes:** `UpdateLogicTest` (canal, comparação de versão nova/igual/downgrade, assinatura divergente
+  bloqueia, certificado, progresso, notas) e `tests/e2e/58-auto-update.js` (ponte mockada: todos os
+  estágios, progresso, permissão, assinatura sem botão de instalar, pt-BR).
+- **Pendências:** merge do Sócrates; a primeira build de teste com o atualizador precisa vir da `main`
+  pós-merge (é o CI dela que publica o `.json`; antes disso o fallback `.txt` cobre); validar no aparelho
+  (baixar/instalar por cima mantendo dados, permissão de instalar); release oficial v1.5.6 segue
+  dependendo da suíte Lint/e2e verde na main.
+
+---
+
+## 9. Pagar fatura e dívida (payable) do CapitalFlow (2026-12-14, branch `feat/pagar-fatura-payable-cf-20261214`)
+
+Fecha a pendência "pagar dívida pessoal" da Etapa 3 e o pagamento de fatura, que
+faltava: o SC sincronizava cartões/payables mas não pagava nenhum dos dois (o
+pagamento local na ficha do payable era sobrescrito no sync).
+
+- **RPCs confirmadas no repo do CapitalFlow** (`origin/main`): serviço
+  `services/personalWallet.service.ts` (`payInvoicePartial`/`payPayable`) +
+  migrations `20261120001000_wallet_invoice_credits_and_statement_installments.sql`
+  (`personal_wallet_pay_invoice_partial(p_card_id, p_due_month, p_account_id,
+  p_amount, p_request_id) -> numeric`, idempotente por `p_request_id`, teto =
+  saldo do ciclo, conta opcional no banco mas **obrigatória aqui**) e
+  `20261208180000_wallet_payable_payment_date.sql`
+  (`personal_wallet_pay_payable(p_payable_id, p_amount, p_account_id,
+  p_proof_path, p_request_id, p_payment_date? DEFAULT NULL) ->
+  {outstanding_balance, idempotent}`; data só retroativa, hoje omitida igual ao
+  `resolveRetroactivePaymentDate` do CF, futura recusada).
+- **Fatura é por ciclo:** a RPC paga um `p_due_month`, então o sync guarda em
+  `sc_cf_cards_meta[id].invoice` todos os ciclos com saldo
+  `{dueMonth, amount, dueDate, overdue, cycles[]}` + `linkedAccount`/`status`,
+  pelo porte de `getEffectiveInvoiceCycles`/`getCardCreditPosition`/
+  `resolveCardCycleDates` (`sbCardInvoiceCycles`/`sbPickPayableInvoice`/
+  `sbInvoiceCycleDates` em `supabase.js`: crédito abate, override fechado manda,
+  abertura soma compra nova não absorvida). O pull só traz parcelas `PENDING`,
+  mas traz as despesas não canceladas: override fechado **quitado** continua
+  registrado pela despesa e suprime as compras absorvidas daquele mês (sem
+  fatura fantasma). Regras de ciclo portadas: `closing_day` ausente (regra
+  incompleta nunca vence, igual ao CF), `due_business_days` (dia útil bancário
+  nacional, com feriados móveis), fechamento N dias antes e
+  `cycle_settings.due_day` vigente — `cycle_settings` e as datas reais por
+  fatura não são colunas do cartão: o pull lê
+  `personal_wallet_card_cycle_settings` + `personal_wallet_card_invoice_facts`
+  (como o `withCardCycleData` do CF); se essa leitura falhar, o sync segue mas
+  pagar fatura desabilita. Padrão de pagamento: **a vencida mais antiga
+  primeiro**, com seletor de ciclo no formulário; sem vencida, o ativo do CF
+  (primeira com saldo não vencida, senão a primeira com saldo). Sem ciclo
+  conhecido (ex.: só `current_bill` sem parcelas) **não chuta mês**: botão
+  desabilitado com motivo; cartão `BLOCKED` também desabilita com motivo.
+- **Sem campo de data na fatura:** a RPC não aceita data de pagamento (o banco
+  registra hoje em America/Manaus); o formulário mostra mês/vencimento e avisa
+  isso, em vez de um campo editável ignorado. Payable tem data (retroativa).
+- **UI:** ficha do cartão CF ganha bloco "Pagar fatura" (`sheets.js` +
+  `sbPayInvoiceBlockHtml`); payable ganha botão **Pagar** na linha de A pagar e
+  na ficha (`loans.js`), onde o formulário local foi **removido** para `cf-pay-*`
+  e `payLoan()` redireciona para o oficial — sem duplicar. Sheet compartilhado
+  (`CF_PAY` em `supabase.js`): valor sugerido = fatura/saldo, teto, conta origem
+  `cf-acc-*` em chips (vinculada do cartão/origem do payable como padrão),
+  confirmação com valor/conta/alvo, erro da RPC inline sem fechar, sucesso fecha
+  (só o próprio sheet), faz pull e avisa o resultado real (payable mostra o
+  `outstanding_balance` da RPC). Valor/data apagados invalidam, sem cair para o
+  anterior. Pull pós-pagamento falhando deixa aviso persistente e não reoferece
+  a mesma fatura/dívida até um pull dar certo.
+- **Idempotência/duplo toque:** `p_request_id` por operação; a tentativa (alvo +
+  assinatura + chave) é persistida em `sc_cf_pay_attempts` **antes** do envio e
+  só sai quando um pull confirma — fechar durante o envio é bloqueado, e
+  fechar/reabrir depois de erro ambíguo reabre com os mesmos dados/chave
+  (mudou valor/conta/data/ciclo, chave nova). Botão/campos desabilitados +
+  guarda `sending` durante o envio.
+- **i18n/anti-fechar:** textos `capitalflow.pay*` nos 9 catálogos
+  (`tools/gen_i18n.py`); formulário entra no guard de descarte (`#pg-amt` em
+  `layers.js`, snapshot com estado `CF_PAY`).
+- **Teste:** `tests/e2e/59-pagar-capitalflow.js` (Supabase mockado stateful:
+  ciclo no sync, parcial/total, erro + retry mesma chave, duplo toque, teto,
+  desabilitado com motivo, payable linha/ficha sem local, retroativo/futuro,
+  payloads exatos, ciclos override/crédito/abertura, override quitado sem
+  fantasma, closing ausente/dia útil/`cycle_settings`, vencida anterior
+  pagável com seletor, fechar durante envio, reabrir após erro reusando a
+  chave, pull falhando sem reoferecer, `BLOCKED`, valor/data apagados). Sem
+  teste contra o Supabase real: conferir a primeira fatura/payable pagos no
+  aparelho.
+- **Fora:** registro manual de fatura sem débito, pagamento de payable com
+  cartão/dividido/comprovante, destino do restante da fatura (rolar/parcelar),
+  editar/excluir lançamentos `cf-*` na ficha (segue local e sobrescrito no
+  sync, como antes).
+- **Conflitos prováveis:** toca `supabase.js` (sync/meta + sheet), `loans.js`
+  (linha/ficha), `sheets.js` (ficha do cartão), `events.js`, `layers.js`,
+  catálogos i18n, CHANGELOG/CONTINUACAO/CONSTRAINTS. Com a #6 (agrupamento,
+  `loans.js`/`screens.js`) e a frente de ordenação saldo/crédito (`screens.js`/
+  meta de cartões) o conflito tende a ser textual nesses arquivos; com a #8
+  (atualização automática) não há arquivo comum esperado além de docs/i18n.
+  Não toca `screens.js`.
+
+---
+
+## 10. Ordenar por maior saldo/crédito (2026-12-14, branch `feat/ordenar-saldo-credito-20261214`)
+
+Pedido do Sócrates (14/12 19:05, print da seção Cartões do CapitalFlow): "Primeiro as contas que tem mais
+dinheiro e os cartoes que tem mais credito. No simplecapital, na parte de cima ficam as contam, entao Primeiro
+as q tem mais, se houver nessa lista de certao, coloca uma tag que diferencia". Complemento dele no mesmo dia
+(20:14, vídeo da tela inicial): a fileira de cima mistura contas e cartões e deve ser ordenada pelo **maior
+valor primeiro, misturada** (saldo da conta / crédito disponível do cartão, pelo número exibido), com o cartão
+com tag visível "Cartão" — a primeira versão da PR (contas primeiro, depois cartões) foi reprovada na revisão
+independente por isso e corrigida nesta branch.
+
+- **Critério (número exibido, igual à PR #184 do CapitalFlow):** conta pelo saldo exibido
+  (`balances()[id]`), cartão pelo crédito **disponível** (meta sincronizada `available` de
+  `sbLoadCardMeta()`, o mesmo número de "Crédito disponível"/"Disp." em `cardsBlock` — nunca o limite total
+  quando diferem; cartão local sem meta mostra 0 e ordena como 0). Helpers em `js/screens.js`:
+  `sortAccountsByBalance`, `sortCardsByAvailable`, `mixedValueOf`, `sortMixedAccounts`, `kindTag`. Só
+  apresentação: ordena cópias, `S.accounts`/saldos/cálculos intactos. Empate estável por nome.
+- **Onde vale:** onde contas e cartões se misturam — topo da Home no celular (strip), cartão de conferência
+  de saldo (`checkCard`) e arquivados — um comparador único (`sortMixedAccounts`) mistura os dois tipos pelo
+  maior valor (`mixedValueOf`: saldo × disponível), arquivado rebaixado como primeira chave global (por
+  último mesmo misturado, por maior que seja o valor), e o chip/linha do cartão nesses lugares exibe o
+  crédito disponível pelo qual ordena (não o saldo/fatura), para a ordem bater com o número visível; conta
+  segue exibindo o saldo. Nas listas de um tipo só: abas Contas/Cartões da Home larga e listas completas de
+  A pagar (contas por saldo; cartões nas três sub-abas Faturas/Crédito/Comprometido sempre pelo disponível,
+  não pela figura da sub-aba).
+- **Fora de escopo (seletores, sem mudança):** `accChips` (escolha de lançamento nos formulários),
+  `capitalPlanOptions` (select do planejamento), destino de recebimento (`sbReceiveDestinationChips`),
+  filtros do histórico e a notificação de conferência (`checkText` em `bridge.js`) — são escolha/alerta,
+  não lista de resumo/completa.
+- **Tag Conta × Cartão:** a lista de cartões só tem cartões de verdade (`type === "card"`), então nela não há
+  tag; a tag (pill `.st.kindtag`, chaves `account.tagAccount`/`account.tagCard` nos 9 catálogos +
+  `tools/gen_i18n.py`) aparece onde contas e cartões se misturam: strip do topo e arquivados com as duas
+  (Conta/Cartão); na conferência de saldo só o cartão leva tag "Cartão" — nome + tag Conta + saldo + Fix não
+  cabe mais na linha da conferência (suíte 28), e é a tag do cartão que diferencia a figura de crédito
+  disponível. Na strip a tag é 0.65rem (≥10px a 1×; 0.62rem reprovava na suíte 22).
+- **Ordem manual superseded:** arrastar conta/cartão/chip não reordena mais a exibição e não grava mais ordem
+  invisível (`rowDrop` em `js/gestures.js`: drop entre linhas só volta para a ordem pelo valor, sem tocar
+  `S.accounts` nem `settings.chipOrder`; drop na caixa de seção segue arquivando/desarquivando; um
+  `chipOrder` salvo de antes é mantido por compatibilidade mas ignorado). Teste 39 adaptado a esse
+  comportamento sem apagar checks de gesto (lift/tick/swipe seguem travados, e agora trava também que o drag
+  não grava ordem; empréstimos e outros ativos continuam reordenáveis por drag). Se o Sócrates quiser que o
+  drag manual vença a ordenação, é decisão dele numa frente seguinte.
+- **Teste:** `tests/e2e/60-ordenar-saldo-credito.js` (número 58: main até 56, PR #8 já usa 57; PR #6 usa 54).
+  Trava ordem misturada no topo/conferência/arquivados com as figuras visíveis descendendo junto, listas de
+  um tipo só, abas larga, disponível × limite, empate por nome, arquivado por último mesmo misturado, tags
+  en/pt-BR e apresentação sem tocar armazenamento.
+- **Conflitos prováveis:** PR #6 (agrupamento) mexe em `screens.js`/`state.js`/CHANGELOG/CONTINUACAO — conflito
+  textual possível em `screens.js` (áreas distintas: empréstimos × contas/cartões) e nos docs; PR #8
+  (atualização automática) mexe nos catálogos i18n e gerados — conflito textual nas chaves novas, resolver
+  mantendo as duas e regenerando com `tools/gen_i18n.py`.
+
+---
+
+## 11. Cobrança rápida: WhatsApp + portal + comprovante (14/12/2026, branch `feat/cobranca-rapida-whatsapp-20261214`)
+
+Pedido do Sócrates; escopo seguro sem movimentar dinheiro e sem Edge Function nova. Arquivo novo
+`js/cf-collect.js` (carregado depois de `supabase.js`); ganchos mínimos em `loans.js` (card na
+ficha, logo após o card de prazo extra), `events.js` (ações `cf-collect-*`/`cf-receipt-*`) e
+`supabase.js` (cache + comprovante pós-recebimento). Não toca as frentes de agrupamento (#6),
+atualização automática (#8) nem ordenação saldo/crédito; conflito provável com elas é só textual
+em CHANGELOG/CONTINUACAO/catálogos i18n (regenerar com `tools/gen_i18n.py`), e com quem mexer na
+ficha em `loans.js`/`events.js`/`sbSubmitReceive`.
+
+- **Dados (evidência):** `clientes select=*` já gravava a linha inteira em `sc_cf_clients`
+  (telefone incluso) e `contratos select=*` já trazia `portal_token`/`portal_shortcode`/
+  `debtor_phone` — só o cache slim descartava. Aditivo: `sbNormContract` guarda
+  `portalToken`/`portalShortcode`/`debtorPhone` em `sc_cf_meta_v3` (sai no logout com o meta).
+  Nenhuma busca nova, nenhuma escrita. Telefone: `clientes.phone` e, reserva,
+  `contratos.debtor_phone`; normalização nacional 10–11 dígitos → prefixo 55 (como o hub do
+  CapitalFlow), internacional não-BR ou inválido → ação desabilitada com motivo, nunca inventa.
+- **Link do portal:** formato conferido no CapitalFlow (`utils/portalLink.ts` +
+  `utils/publicAppUrl.ts`): `https://capflow.pages.dev/?portal=<token>&portal_code=<shortcode>`
+  (domínio = `DEFAULT_PUBLIC_APP_ORIGIN`; se a build de lá usar `VITE_PUBLIC_APP_ORIGIN` outro,
+  acompanhar aqui). Sem token/shortcode: desabilitado com motivo — gerar token é escrita no
+  contrato (o CapitalFlow gera ao copiar; contrato novo criado aqui já nasce com token/shortcode
+  e o pull seguinte cacheia). Token no localStorage é credencial do portal: mesmo nível dos dados
+  de cliente já cacheados, limpo no logout.
+- **Mensagem WhatsApp pt-BR fixa** (padrão das telas CF do SC e do hub de mensagens do
+  CapitalFlow; rótulos da tela são i18n `capitalflow.collect*` nos 9 catálogos): saudação pela
+  hora de Manaus, primeiro nome, valor devido hoje do motor (`dueAmt`, com saldo total `left`
+  quando maior), vencimento/dias de atraso, bloco do portal. **Prazo extra vigente suprime a
+  cobrança de atraso** (escolha documentada): botão continua, mensagem neutra citando o prazo
+  combinado e o saldo (congelado: restante da condição), ficha avisa. wa.me é navegação externa
+  (`window.open`, padrão do apoio InfinitePay; Android manda https fora do host p/ `ACTION_VIEW`
+  no `MainActivity`), CSP inalterada.
+- **Comprovante simples em texto** (sem PDF): cliente, contrato (8 primeiros do id), valor, data,
+  saldo restante e portal. Pós-recebimento: abre após a RPC+pull com o saldo do motor (quitar
+  some com o empréstimo no pull, por isso o snapshot é capturado antes; pull falhou → saldo
+  estimado avisado na folha, sem esconder o aviso antigo). Da ficha: último recebimento do cache
+  (parcela com `lastPaymentDate` mais recente, valor pago acumulado dela); sem dado, desabilitado.
+  Copiar/compartilhar (Web Share com fallback p/ copiar) e enviar no WhatsApp.
+- **Fora desta rodada (próximos passos):** PIX QR/copia-e-cola e checkout InfinitePay de parcela
+  (exigem Edge Function/RPC de cobrança do CapitalFlow), régua automática (fila
+  `whatsapp_queue`/campanhas ficam lá), criar acordo/oferta, gerar token do portal aqui.
+- **Revisão independente (P2/P3, corrigidos):** telefone do comprovante guardado no snapshot
+  (`CF_RECEIPT.phone`) — pós-quitação o empréstimo some no pull e re-derivar nascia morto;
+  `clientes.phone` inválido não bloqueia a reserva válida de `debtor_phone` (valida cada fonte);
+  congelado cita `remaining`, sem ele o valor da concessão só rotulado como concessão (parcial
+  abate) e sem nenhum dos dois nenhum valor — nunca `left` com encargos furando o congelamento;
+  `dueAmt` somado = "parcelas vencidas desde…" (singular só com 1 vencida); comprovante da ficha
+  rotulado/aviso de acumulado da parcela e, com acordo ativo, desabilitado com motivo (cronograma
+  do acordo não tem data de pagamento no cache; não misturar com o original); saudação trata
+  `24h` como `0h`; logout (`sbClearLocalData`) descarta o comprovante em memória.
+- **Teste:** `tests/e2e/61-cobranca-rapida.js` (53 checks: mensagem com valor do motor
+  1.695,20/2.475,20, plural/singular das vencidas, prazo extra neutro e congelado com/sem
+  `remaining`, fallback `debtor_phone`, acordo ativo, sem telefone/portal/recebimento desabilita
+  com motivo, link copiado, comprovante da ficha acumulado e pós-recebimento com pull mockado,
+  pull falhando com saldo estimado, quitação que some no pull com WhatsApp do snapshot, limpeza
+  no logout, cache do pull).
+
+## 12. Tela inicial fixa + confirmador suspenso (2026-12-14, branch `feat/tela-inicial-fixa-confirmador-suspenso-20261214`)
+
+Pedido do Sócrates com vídeo da inicial: "Deixe fixa essa tela, o confirmador de valores deixe suspenso
+acima com um scroll interno." Só apresentação/comportamento de tela; nenhum valor, saldo ou regra muda,
+e nenhum texto novo (sem i18n).
+
+- **O que era o "confirmador de valores" no código:** as folhas `.sheet` (`showSheet` em `layers.js`) de
+  lançamento (`txSheet`, `entry-sheet`), transferência (`transfer-sheet`), empréstimo local e — pelo
+  mesmo padrão — recebimento CapitalFlow (`sbOpenReceiveSheet`, `cf-recv-submit`) e demais folhas de
+  valores. Elas já eram overlay fixo com scroll no painel `.p`; faltava não arrastar a página atrás e
+  o confirmar não sumir atrás do teclado/scroll.
+- **Inicial fixa (celular em pé, <600px, com contas ativas):** `body.homefix` (toggle em `drawScreen`,
+  `screens.js`): body `100dvh` sem rolagem, `main` em coluna exatamente entre topo e navegação, rosca
+  com margens auto absorvendo a sobra. Quem cede altura é a rosca: `fitHomeRing` mede o excesso e
+  redesenha menor (piso 160px na homefix, subindo com o nº de categorias para os tiles não se
+  encostarem; 240px nos demais modos — rosca cheia encolhida perde o % e o ícone cede, como o nome já
+  sumia), com muitas categorias quem compacta é o resto (`body.homecompact`), e em último caso o card
+  de conferir saldo cede com as linhas rolando dentro dele (`.ckrows`, teto `min(220px,30dvh)`;
+  confirmar sempre visível; tela curta com texto grande espreme o card sem saudação/pergunta). Só a fileira de chips (`.strip`) rola na horizontal. Tela curta (<=680px de altura):
+  respiros e Dívida/Emprestar compactam. Sem contas (boas-vindas), todas arquivadas, deitado e tablet
+  (dois painéis) seguem como antes; fora da inicial nada fica fixo.
+- **Confirmador suspenso:** `.sheet` com `touch-action:none` (arrastar o fundo não rola a página atrás),
+  `.p` com `touch-action:pan-y` + `overscroll-behavior:contain` e `max-height:94dvh` (scroll interno
+  próprio); botão de confirmar das folhas de valores (`tx-save`, `tr-save`, `cf-recv-submit`,
+  `loan-save`, `loan-pay`, `loandraw-save`, `acc-save`, `asset-save`, `cat-save`, `capital-save`,
+  `fix-save`) com `position:sticky;bottom` dentro do painel — visível sem rolar até o fim e acima do
+  teclado (janela encolhe: `adjustResize` no Android + `interactive-widget=resizes-content` no
+  viewport). Fechar não redesenha a inicial: volta exatamente como estava (período, total, scroll
+  lateral dos chips). Anti-fechar acidental intacto (nenhum caminho de fechar mudou).
+- **Snapshot EN (90) regenerado:** só o estado `home-check` muda — com o card de conferir saldo a
+  rosca encolhe para a tela fixa caber e os nomes das categorias somem (como já sumiam quando não
+  cabiam inteiros); o % e o aria-label com % continuam.
+- **Teste 22 atualizado:** o verificador de sobreposição/toque ganhou a exceção do confirmar suspenso
+  (igual à do rodapé grudado dos Filtros `.hfs-foot` e à da calculadora: o conteúdo rola atrás dele e é
+  alcançado rolando a folha). Nenhum outro teste foi enfraquecido; a 04 tem um flake pré-existente no
+  toque do chip Today (reproduz na main sem esta frente).
+- **Teste:** `tests/e2e/62-tela-fixa-confirmador.js` — inicial sem scroll de página e tudo visível em
+  393x852/360x640/320x568/412x915 e com card de saldo, chips rolando na horizontal, folha suspensa com
+  scroll interno sem mover a inicial, confirmar visível com "teclado" (janela encolhida), sujo pergunta
+  e Continuar preserva, Descartar volta à inicial idêntica, transferência/empréstimo idem, aba Capital
+  não fixa.
+- **Conflitos prováveis:** #6 agrupamento e frente de ordenação saldo/crédito mexem em `screens.js`
+  (esta frente: `drawScreen`/`fitHomeRing`/`checkCard` `.ckrows`) e `css/app.css`; #8 atualização
+  automática não toca nesses arquivos (conflito só se mexer em CHANGELOG/CONTINUACAO). Merge segue a
+  fila do Sócrates; validar no aparelho (teclado real) após merge.
+
+---
+
+## 13. Consolidação num único commit (14/12/2026, ordem do Sócrates)
+
+As PRs #6 (agrupamento por cliente), #8 (atualização automática), #10 (pagar
+fatura/payable pelas RPCs oficiais), #11 (ordenação maior saldo/crédito +
+tag Conta/Cartão), #12 (cobrança WhatsApp/portal/comprovante) e #13 (tela
+inicial fixa + confirmador suspenso) foram fundidas num **único commit**
+sobre a `main` `e57959a` (suíte verde, oficial v1.5.6 já publicada),
+com bump para **1.5.7/10507** no mesmo commit: ao mergear, o Signed
+release publica a v1.5.7 e a atualização chega pela notificação no app
+(pedido do Sócrates 14/12 22:52 — nada de link de APK avulso), preservando o que já estava na main: paridade CapitalFlow,
+prazo extra, anti-fechar acidental, apoio InfinitePay embutido e Conexões
+com IA. Método daqui em diante (Sócrates, 14/12 21:09): **um só PR por
+sistema**, terminar uma coisa e começar outra em sequência, sem frentes
+paralelas.
+
+- **Suítes e2e renumeradas** (colisões 54/57/58/59): 57-agrupa-contratos,
+  58-auto-update, 59-pagar-capitalflow, 60-ordenar-saldo-credito,
+  61-cobranca-rapida, 62-tela-fixa-confirmador. Referências atualizadas.
+- **Filtro do agrupamento** (Em atraso/7 dias) usa `cfBucket`
+  (`cf-engine.js`, fonte única dos totais): classificação CapitalFlow e
+  prazo extra vigente contam, não só o próximo vencimento — a #6 era
+  anterior à paridade/prazo extra. Contagens dos chips/cartões do topo
+  contam cartões de cliente; dinheiro segue `cfTotals` contrato a
+  contrato. Rótulos dos chips são os i18n (a #6 tinha pt fixo); textos
+  `assets.client`/`assets.byClient` removidos dos 9 catálogos (toggle
+  "Por cliente" não existe mais).
+- **Snapshot EN (90) regenerado**: sai o toggle "By client" (#6) e, na tela
+  de conferir saldo a 360×800, os nomes das categorias da rosca somem
+  porque a rosca cede altura na Home fixa (#13) — `aria-label` permanece.
+- **Datas das suítes 53/55** relativas ao hoje de America/Manaus (correção
+  que entrou pela branch da #8): era a causa do Lint/e2e vermelho das PRs
+  #10/#12 na janela 00h–04h UTC, não regressão delas.
+- **Limitação conhecida (não forçada):** o trecho que publica
+  `SimpleCapital-main.json` mexe em `.github/workflows/build-apk.yml` e o
+  token não tem escopo `workflow`. O fallback do app cobre (commit +
+  verificação no arquivo baixado); aplicar o trecho do CI quando houver
+  token com escopo — ver §8.
+- **Heads conferidos por último (14/12 22:22, "consolide, pq vamos acabar
+  deixando de fora"):** a primeira montagem absorveu versões anteriores de
+  três frentes; foram portadas as correções finais das PRs — #10
+  `31fa2af` (ciclo igual ao CF, vencida pagável primeiro, tentativa
+  persistida), #12 `37be590` (snapshot do comprovante, fallback de
+  telefone, congelado honesto) e #13 `63f188f` final (rosca sem tiles se
+  encostarem, `homecompact`, card espremido, confirmar volta ao lugar com
+  a calculadora aberta, exceção do confirmar suspenso na suíte 22).
+  #6 `483c9f4`, #8 `f4a0d9a` e #11 `e725dc3` já estavam inteiros
+  (e2e idênticas salvo renumeração/adaptação). Continua **um commit só**.
+- **Pendente:** revisão independente desta consolidação, merge (um commit
+  na main), fechar as PRs absorvidas (#6/#8/#10/#11/#12/#13; #1 fora) e
+  validação no aparelho (primeira fatura/payable pagos, atualização
+  automática por cima, teclado sobre o confirmar, Home fixa em tela
+  curta).
