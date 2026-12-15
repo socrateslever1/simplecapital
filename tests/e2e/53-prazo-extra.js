@@ -31,15 +31,11 @@ const ok = (c, m) => {
   const errors = [];
   page.on("pageerror", e => errors.push(e.message));
   await page.goto(appUrl);
+  /* datas pelo hoje de Manaus: é ele que decide a vigência do prazo extra; perto da
+     meia-noite UTC o relógio do harness já virou o dia e Manaus ainda não */
   const d = await page.evaluate(() => {
-    const f = n => {
-      const y = new Date();
-      y.setDate(y.getDate() + n);
-      return (
-        y.getFullYear() + "-" + String(y.getMonth() + 1).padStart(2, "0") + "-" + String(y.getDate()).padStart(2, "0")
-      );
-    };
-    return { t: f(0), m1: f(-1), m3: f(-3), p30: f(30) };
+    const t = todayManaus();
+    return { t, m1: addDays(t, -1), m3: addDays(t, -3), p30: addDays(t, 30) };
   });
   const settle = () => page.waitForTimeout(200);
   const cfLoan = (id, person, extraTerm) =>

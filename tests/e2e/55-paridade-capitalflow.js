@@ -6,8 +6,10 @@ const ok = (condition, message) => {
   if (!condition) fails++;
 };
 
-/* CapitalFlow parity on screen: the real 14/12/2026 example shifted to the
-   harness date (2026-06-17, America/Manaus). CAP 700+210 due 10 days ago,
+/* CapitalFlow parity on screen: the real 14/12/2026 example shifted to
+   Manaus today (relative dates: near UTC midnight Manaus is still on the
+   previous day and fixed dates would count 9 days late instead of 10).
+   CAP 700+210 due 10 days ago,
    500+150 due 2 days ago, 260 and 520 on time: debt R$ 2.475,20, first
    installment R$ 1.019,20 — charges included, not the old stored sum. */
 (async () => {
@@ -22,7 +24,28 @@ const ok = (condition, message) => {
   const errors = [];
   page.on("pageerror", error => errors.push(error.message));
   await page.goto(appUrl);
-  await page.evaluate(() => {
+  const manaustoday = new Intl.DateTimeFormat("en-CA", {
+    timeZone: "America/Manaus",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).format(new Date());
+  const addD = (isoDate, n) => {
+    const d = new Date(isoDate + "T12:00:00Z");
+    d.setUTCDate(d.getUTCDate() + n);
+    return d.toISOString().slice(0, 10);
+  };
+  const D = {
+    today: manaustoday,
+    start: addD(manaustoday, -44),
+    m10: addD(manaustoday, -10),
+    m2: addD(manaustoday, -2),
+    p3: addD(manaustoday, 3),
+    p4: addD(manaustoday, 4),
+    p20: addD(manaustoday, 20),
+    p28: addD(manaustoday, 28),
+  };
+  await page.evaluate(D => {
     const contract = {
       id: "c1",
       clientId: "cli-1",
@@ -41,8 +64,8 @@ const ok = (condition, message) => {
       sourceId: "src-1",
       ownerId: "owner-1",
       profileId: "owner-1",
-      startDate: "2026-05-04",
-      nextDueDate: "2026-06-07",
+      startDate: D.start,
+      nextDueDate: D.m10,
     };
     const inst = (number, principal, interest, dueDate) => ({
       id: "p" + number,
@@ -71,12 +94,7 @@ const ok = (condition, message) => {
       "sc_cf_parcelas",
       JSON.stringify({
         v: 2,
-        rows: [
-          inst(1, 700, 210, "2026-06-07"),
-          inst(2, 500, 150, "2026-06-15"),
-          inst(3, 200, 60, "2026-07-07"),
-          inst(4, 400, 120, "2026-07-15"),
-        ],
+        rows: [inst(1, 700, 210, D.m10), inst(2, 500, 150, D.m2), inst(3, 200, 60, D.p20), inst(4, 400, 120, D.p28)],
       })
     );
     localStorage.setItem("sc_cf_acordos", JSON.stringify({ v: 2, rows: [] }));
@@ -94,7 +112,7 @@ const ok = (condition, message) => {
       "simplecapital:v1",
       JSON.stringify({
         v: 8,
-        settings: { cur: "BRL", lastCheck: "2026-06-17" },
+        settings: { cur: "BRL", lastCheck: D.today },
         accounts: [{ id: "cf-acc-a1", name: "Conta", type: "bank", currency: "BRL", opening: 0 }],
         txns: [
           {
@@ -105,9 +123,9 @@ const ok = (condition, message) => {
             principal: true,
             amount: 1800,
             onTop: 675.2,
-            due: "2026-06-07",
+            due: D.m10,
             account: "cf-acc-a1",
-            date: "2026-05-04",
+            date: D.start,
             note: "MONTHLY",
             ts: 1,
           },
@@ -119,7 +137,7 @@ const ok = (condition, message) => {
             kind: "lend",
             person: "Cliente Exemplo",
             account: "cf-acc-a1",
-            date: "2026-05-04",
+            date: D.start,
             note: "MONTHLY",
             status: "open",
           },
@@ -128,7 +146,7 @@ const ok = (condition, message) => {
         assets: [],
       })
     );
-  });
+  }, D);
   await page.reload();
   await page.click('[data-act="tab"][data-v="assets"]');
   const text = await page.textContent("#app");
@@ -157,23 +175,23 @@ const ok = (condition, message) => {
   ok(sheet.includes("Capital") && sheet.includes("Juros") && sheet.includes("Encargos"), "decomposição no Receber");
   ok(sheet.includes("109,20"), "encargos decompostos no Receber: " + sheet.slice(0, 300));
 
-  /* P2.3: an active offer valid until 20/06 blocks a receipt dated 21/06
-     before any destination/RPC (CapitalFlow: validUntil >= paymentDate) */
-  await page.evaluate(() => {
+  /* P2.3: an active offer valid for 3 more days blocks a receipt dated after
+     its validity, before any destination/RPC (validUntil >= paymentDate) */
+  await page.evaluate(D => {
     const parcelas = JSON.parse(localStorage.getItem("sc_cf_parcelas"));
     Object.assign(parcelas.rows[0], {
       paymentOfferStatus: "ACTIVE",
       paymentOfferType: "SETTLEMENT",
-      paymentOfferValidUntil: "2026-06-20",
+      paymentOfferValidUntil: D.p3,
       paymentOfferAmount: 950,
     });
     localStorage.setItem("sc_cf_parcelas", JSON.stringify(parcelas));
-  });
+  }, D);
   await page.reload();
   await page.click('[data-act="tab"][data-v="assets"]');
   await page.click('[data-act="cf-recv-open"][data-v="cf-loan-c1"]');
   ok((await page.inputValue("#rc-amt")) === "950", "Receber sugere o valor da condição especial");
-  await page.fill("#rc-date", "2026-06-21");
+  await page.fill("#rc-date", D.p4);
   /* record every snack: an auto-sync snack can overwrite the block message */
   await page.evaluate(() => {
     window.__snacks = [];
