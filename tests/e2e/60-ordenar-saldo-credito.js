@@ -1,0 +1,236 @@
+// Ordenar por maior saldo/crédito (Sócrates, 14/12/2026 + complemento no vídeo da tela inicial): onde contas e
+// cartões se misturam (strip do topo da Home, conferência de saldo, arquivados) a ordem é pelo MAIOR VALOR
+// primeiro, misturada — saldo da conta × crédito DISPONÍVEL do cartão (meta `available`, nunca o limite total
+// quando diferem; cartão sem meta sincronizada mostra 0 e ordena como 0) — e o chip/linha do cartão exibe esse
+// disponível (não o saldo/fatura), com tag Account/Card diferenciando, para a ordem bater com o número visível.
+// Nas listas só de contas vale o saldo; só de cartões (abas Contas/Cartões da Home larga, Faturas/Crédito/
+// Comprometido em A pagar), o disponível. Empate estável por nome; arquivado é a primeira chave global (por
+// último mesmo misturado, por maior que seja o valor). Só apresentação: S.accounts e saldos intactos.
+// Número 58: a main vai até 56 e a PR #8 (atualização automática) já usa 57.
+const { chromium, appUrl, launchOptions } = require("./harness");
+let fails = 0;
+const ok = (c, m) => {
+  console.log((c ? "PASS " : "FAIL ") + m);
+  if (!c) fails++;
+};
+const ACC_ORDER = ["acc-high", "acc-tie-a", "acc-tie-b", "acc-low", "acc-neg"];
+const CARD_ORDER = ["card-avail", "card-tie-a", "card-tie-b", "card-biglimit", "card-nometa"];
+/* mixed by the displayed figure: 900 card (Credito Livre, name tie-break) = 900 account, 500s, 300 cards, 200
+   card, 100 account, 0 card, -50 account — kinds interleaved, never accounts-then-cards */
+const MIXED_ORDER = [
+  "card-avail",
+  "acc-high",
+  "acc-tie-a",
+  "acc-tie-b",
+  "card-tie-a",
+  "card-tie-b",
+  "card-biglimit",
+  "acc-low",
+  "card-nometa",
+  "acc-neg",
+];
+const MIXED_FIGURES = ["900.00", "900.00", "500.00", "500.00", "300.00", "300.00", "200.00", "100.00", "0.00", "50.00"];
+(async () => {
+  const browser = await chromium.launch(launchOptions);
+  const errors = [];
+  const open = async (o = {}) => {
+    const ctx = await browser.newContext({ viewport: { width: 393, height: 852 }, locale: "en-US", ...o });
+    await ctx.addInitScript(() => {
+      window.Android = { getColors: () => null, setBars() {} };
+    });
+    const page = await ctx.newPage();
+    page.on("pageerror", e => errors.push(e.message));
+    await page.goto(appUrl);
+    await page.evaluate(() => {
+      S = blank();
+      S.settings.cur = "USD";
+      S.settings.lastCheck = today();
+      const add = (id, name, type, opening, archived) =>
+        S.accounts.push({ id, name, type, currency: "USD", opening, archived: !!archived });
+      /* insertion order scrambled on purpose: display order must come from the figures, not from storage */
+      add("card-biglimit", "Limite Alto", "card", -800);
+      add("acc-low", "Beta", "bank", 100);
+      add("acc-tie-b", "Bravo", "cash", 500);
+      add("card-tie-b", "Cartao Bravo", "card", -50);
+      add("acc-high", "Zulu", "bank", 900);
+      add("arch-acc", "Arquivada Rica", "bank", 99999, true);
+      add("card-avail", "Credito Livre", "card", -100);
+      add("acc-tie-a", "Alpha", "wallet", 500);
+      add("card-nometa", "Sem Meta", "card", -10);
+      add("acc-neg", "Negativa", "bank", -50);
+      add("card-tie-a", "Cartao Alpha", "card", -50);
+      add("arch-card", "Cartao Arquivado", "card", -1, true);
+      /* available is the displayed credit: Limite Alto has 10x the limit of Credito Livre but less available */
+      sbSaveCardMeta({
+        "card-biglimit": { limit: 10000, current: 800, future: 9000, committed: 9800, available: 200 },
+        "card-avail": { limit: 1000, current: 100, future: 0, committed: 100, available: 900 },
+        "card-tie-a": { limit: 400, current: 50, future: 50, committed: 100, available: 300 },
+        "card-tie-b": { limit: 400, current: 50, future: 50, committed: 100, available: 300 },
+        "arch-card": { limit: 100001, current: 1, future: 0, committed: 1, available: 100000 },
+      });
+      save();
+      V.screen = "home";
+      render();
+    });
+    return { ctx, page };
+  };
+  const ids = (page, sel) => page.evaluate(s => [...document.querySelectorAll(s)].map(e => e.dataset.v), sel);
+
+  {
+    const { ctx, page } = await open();
+    const storedBefore = await page.evaluate(() => S.accounts.map(a => a.id).join());
+    ok(
+      (await ids(page, ".strip .acc[data-v]")).join() === MIXED_ORDER.join(),
+      "Home top strip: accounts and cards mixed by largest displayed value first: " +
+        (await ids(page, ".strip .acc[data-v]"))
+    );
+    const chips = await page.evaluate(() =>
+      [...document.querySelectorAll(".strip .acc[data-v]")].map(c => ({
+        id: c.dataset.v,
+        tag: c.querySelector(".kindtag").dataset.kind + ":" + c.querySelector(".kindtag").textContent,
+        fig: (c.querySelector(".b").textContent.match(/[\d,]+\.\d{2}/) || [""])[0],
+      }))
+    );
+    ok(
+      chips.map(c => c.tag).join() ===
+        "card:Card,account:Account,account:Account,account:Account,card:Card,card:Card,card:Card,account:Account,card:Card,account:Account",
+      "Home top strip: every chip tagged Account/Card, interleaved with the mixed order: " +
+        chips.map(c => c.tag).join()
+    );
+    ok(
+      chips.map(c => c.fig).join() === MIXED_FIGURES.join(),
+      "Home top strip: visible figures descend with the order (card = available credit, not its bill): " +
+        chips.map(c => c.id + "=" + c.fig).join()
+    );
+    ok(
+      (await page.evaluate(() => S.accounts.map(a => a.id).join())) === storedBefore &&
+        (await page.evaluate(() => balances()["acc-high"])) === 900,
+      "presentation only: stored account order and balances untouched"
+    );
+
+    /* balance-check card (mixed list at the top when due) follows the same mixed order, tags and figures */
+    const check = await page.evaluate(() => {
+      const box = document.createElement("div");
+      box.innerHTML = checkCard(balances(), "USD");
+      return {
+        ids: [...box.querySelectorAll(".ckrow")].map(e => e.dataset.v),
+        tags: [...box.querySelectorAll(".ckrow")].map(r => (r.querySelector(".kindtag") || {}).textContent || ""),
+        figs: [...box.querySelectorAll(".ckrow .ckv b")].map(e => (e.textContent.match(/[\d,]+\.\d{2}/) || [""])[0]),
+      };
+    });
+    ok(
+      check.ids.join() === MIXED_ORDER.join() &&
+        check.tags.join() === "Card,,,,Card,Card,Card,,Card," &&
+        check.figs.join() === MIXED_FIGURES.join(),
+      "balance-check card: same mixed order, Cartão tag on cards only (Conta tag breaks the row line, 28), available-credit figures: " +
+        check.ids.join() +
+        " / " +
+        check.tags.join() +
+        " / " +
+        check.figs.join()
+    );
+    /* archived is the first key globally: even in one mixed list with actives, the rich archived pair comes last
+       (and between themselves, by value: the card's 100000 available beats the account's 99999 balance) */
+    const all = await page.evaluate(() => sortMixedAccounts(S.accounts.slice(), balances()).map(a => a.id));
+    ok(
+      all.join() === MIXED_ORDER.concat(["arch-card", "arch-acc"]).join(),
+      "mixed comparator: archived last however large, archived pair mixed by value: " + all.join()
+    );
+
+    await page.evaluate(() => {
+      V.screen = "liabs";
+      render();
+    });
+    ok(
+      (await ids(page, '[data-src="acc"] .tx')).join() === ACC_ORDER.join(),
+      "Liabs accounts list by balance desc (tie by name, negative last, archived absent): " +
+        (await ids(page, '[data-src="acc"] .tx'))
+    );
+    for (const sub of ["faturas", "credito", "futuro"]) {
+      await page.evaluate(s => {
+        V.cardSub = s;
+        render();
+      }, sub);
+      ok(
+        (await ids(page, '[data-src="cards"] .tx')).join() === CARD_ORDER.join(),
+        "Liabs cards (" +
+          sub +
+          ") by available credit desc, not by limit/bill: " +
+          (await ids(page, '[data-src="cards"] .tx'))
+      );
+    }
+    const shown = await page.evaluate(() => {
+      V.cardSub = "credito";
+      render();
+      return [...document.querySelectorAll('[data-src="cards"] .tx .a')].map(e => e.textContent.trim());
+    });
+    ok(
+      shown.join("|").includes("900") && shown[0].includes("900") && shown[shown.length - 1].includes("0"),
+      "Crédito tab shows the available figures the order follows: " + shown.join(" | ")
+    );
+
+    await page.evaluate(() => {
+      V.showArchived = true;
+      render();
+    });
+    const arch = await page.evaluate(() => ({
+      ids: [...document.querySelectorAll('[data-src="arch"] .tx')].map(e => e.dataset.v),
+      tags: [...document.querySelectorAll('[data-src="arch"] .kindtag')].map(t => t.dataset.kind + ":" + t.textContent),
+      figs: [...document.querySelectorAll('[data-src="arch"] .tx .a')].map(
+        e => (e.textContent.match(/[\d,]+\.\d{2}/) || [""])[0]
+      ),
+    }));
+    ok(
+      arch.ids.join() === "arch-card,arch-acc" &&
+        arch.tags.join() === "card:Card,account:Account" &&
+        arch.figs.join() === "100,000.00,99,999.00",
+      "archived (mixed) stay in their own section, mixed by value with the card showing available credit, tagged: " +
+        arch.ids.join() +
+        " / " +
+        arch.tags.join() +
+        " / " +
+        arch.figs.join()
+    );
+    await ctx.close();
+  }
+
+  /* wide Home: Contas tab by balance, Cartões tab by available credit */
+  {
+    const { ctx, page } = await open({ viewport: { width: 1100, height: 800 } });
+    await page.evaluate(() => {
+      V.screen = "home";
+      V.sideTab = "accounts";
+      render();
+    });
+    ok(
+      (await ids(page, '[data-src="home"] .tx')).join() === ACC_ORDER.join(),
+      "wide Home accounts tab by balance desc: " + (await ids(page, '[data-src="home"] .tx'))
+    );
+    await page.evaluate(() => {
+      V.sideTab = "cards";
+      render();
+    });
+    ok(
+      (await ids(page, '[data-src="cards"] .tx')).join() === CARD_ORDER.join(),
+      "wide Home cards tab by available credit desc: " + (await ids(page, '[data-src="cards"] .tx'))
+    );
+    await ctx.close();
+  }
+
+  /* pt-BR tags read Conta/Cartão */
+  {
+    const { ctx, page } = await open({ locale: "pt-BR", uiLang: "pt-BR" });
+    const tags = await page.evaluate(() =>
+      [...document.querySelectorAll(".strip .acc[data-v] .kindtag")].map(t => t.textContent)
+    );
+    ok(
+      tags.join() === "Cartão,Conta,Conta,Conta,Cartão,Cartão,Cartão,Conta,Cartão,Conta",
+      "pt-BR strip tags are Conta/Cartão, interleaved with the mixed order: " + tags.join()
+    );
+    await ctx.close();
+  }
+
+  ok(!errors.length, "no page errors: " + errors.join("; "));
+  await browser.close();
+  process.exit(fails ? 1 : 0);
+})();

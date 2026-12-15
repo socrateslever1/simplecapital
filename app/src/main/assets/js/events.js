@@ -77,6 +77,9 @@ document.addEventListener(
       case "update-install":
         updateInstall();
         break;
+      case "update-check":
+        updateCheck();
+        break;
       case "home":
         V.screen = "home";
         render();
@@ -133,9 +136,9 @@ document.addEventListener(
         V.loanFlt = v;
         render();
         break;
-      case "loan-grp":
-        V.loanGrp = !V.loanGrp;
-        render();
+      case "loan-group-toggle":
+        V.loanGrpOpen = V.loanGrpOpen === v ? null : v;
+        renderLoansPane();
         break;
       case "toggle-cleared":
         V.showCleared = !V.showCleared;
@@ -320,6 +323,21 @@ document.addEventListener(
       case "cf-recv-open":
         sbOpenReceiveSheet(v);
         break;
+      case "cf-pay-invoice-open":
+        guardNavigate(() => sbOpenPayInvoiceSheet(v)); // saldo real digitado na ficha não se perde sem perguntar
+        break;
+      case "cf-pay-payable-open":
+        guardNavigate(() => sbOpenPayPayableSheet(v)); // idem: digitado na ficha não se perde sem perguntar
+        break;
+      case "cf-pay-acc":
+        sbPickPayAccount(v);
+        break;
+      case "cf-pay-cycle":
+        sbPickPayCycle(v);
+        break;
+      case "cf-pay-submit":
+        sbSubmitPay();
+        break;
       case "cf-recv-submit":
         sbSubmitReceive();
         break;
@@ -334,6 +352,24 @@ document.addEventListener(
         break;
       case "cf-extra-cancel":
         sbCancelExtraTerm();
+        break;
+      case "cf-collect-wa":
+        cfCollectWhats(v);
+        break;
+      case "cf-collect-portal":
+        cfCollectPortal(v);
+        break;
+      case "cf-collect-receipt":
+        guardNavigate(() => cfCollectReceipt(v)); // troca a folha: pagamento digitado não se perde sem perguntar
+        break;
+      case "cf-receipt-copy":
+        cfReceiptCopy();
+        break;
+      case "cf-receipt-share":
+        cfReceiptShare();
+        break;
+      case "cf-receipt-wa":
+        cfReceiptWhats();
         break;
       /* Settings → History: search finds archived entries too (stored only when on) */
       case "search-arch":
@@ -1030,6 +1066,7 @@ document.addEventListener(
       renderLoansPane();
     } else if (id === "dn-val") sbUpdateDonateSum();
     else if (id && id.startsWith("rc-")) sbOnRecvChange(id, ev.target.value);
+    else if (id && id.startsWith("pg-")) sbOnPayChange(id, ev.target.value);
     else if (id && id.startsWith("px-")) sbOnExtraChange(id, ev.target.value);
     else if (id && id.startsWith("cf-")) sbOnContractInput(id, ev.target.value);
     else if (id === "find-q") findInput(ev.target.value);

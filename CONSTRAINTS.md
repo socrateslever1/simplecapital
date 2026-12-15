@@ -15,6 +15,19 @@ Este contrato define o padrão mínimo que **toda alteração** no SimpleCapital
   - Origens de recursos: `list_capital_advance_origins_v1`.
   - Operações em conta: `personal_wallet_record_account_operation` (com `p_request_id`).
   - Despesa no cartão: `personal_wallet_create_expense`.
+  - Pagar fatura de cartão: `personal_wallet_pay_invoice_partial(p_card_id, p_due_month,
+    p_account_id, p_amount, p_request_id)` — um ciclo por vez (ciclos mês+valor do
+    sync, porte de `getEffectiveInvoiceCycles`/`getCardCreditPosition`/
+    `resolveCardCycleDates`, incl. override quitado suprimindo absorvidas, closing
+    ausente, dia útil e `cycle_settings`/invoice facts lidos no pull; vencida mais
+    antiga oferecida primeiro, com seletor); sem data de pagamento (o banco registra
+    hoje em America/Manaus), conta de origem obrigatória aqui (o registro manual sem
+    débito do CapitalFlow fica fora), teto = saldo do ciclo. Tentativa persistida
+    antes do envio (`sc_cf_pay_attempts`): mesma assinatura reusa o `p_request_id`
+    mesmo fechando/reabrindo; pagamento confirmado sem pull não é reoferecido.
+  - Pagar dívida pessoal (payable): `personal_wallet_pay_payable(p_payable_id, p_amount,
+    p_account_id, p_proof_path, p_request_id, p_payment_date?)` — data só retroativa
+    (hoje é omitida, igual ao CapitalFlow); o caminho local nunca paga payable CF.
   - Recebimento de parcela: `process_payment_atomic_v2` / `process_payment_v3_selective` (baixa comum; migração p/
     `process_financial_operation_v4` pendente — exige preview/expected-preview,
     caixa livre e escolha de negócio do recebimento recorrente).
@@ -41,7 +54,7 @@ Este contrato define o padrão mínimo que **toda alteração** no SimpleCapital
     + 1 parcial em contrato atrasado real, conferidos no aparelho.
   - Prazo extra em contrato: `set_contract_extra_term_v1` / `cancel_contract_extra_term_v1` (com `p_request_id` idempotente; fonte única `contratos.prazo_extra_*`, sem estado local paralelo).
 - **Nunca fazer `UPDATE` direto em saldos** de contas, cartões ou fontes.
-- **Escopo enxuto:** recursos complexos (jurídico, assinaturas, garantias, fotos/PDFs, cobrança WhatsApp, portal do cliente) ficam exclusivamente no CapitalFlow; acordo/oferta só são recebidos aqui, não criados/editados.
+- **Escopo enxuto:** recursos complexos (jurídico, assinaturas, garantias, fotos/PDFs, régua automática de cobrança, tela do portal do cliente) ficam exclusivamente no CapitalFlow; acordo/oferta só são recebidos aqui, não criados/editados. Exceção (14/12/2026, pedido do Sócrates): **cobrança rápida** na ficha do contrato — WhatsApp com mensagem pronta, copiar link do portal já existente e comprovante simples em texto (`js/cf-collect.js`), só leitura do cache/motor, sem movimentar dinheiro, sem gerar token e sem Edge Function nova. Prazo extra vigente suprime a cobrança de atraso (mensagem neutra).
 
 ## 3. UI & Regressão Visual
 - **Desktop (`>= 840px`):** barra de navegação no topo (`z-index: 5`, sempre abaixo de modais `.sheet`/`.pop`), página sem rolagem externa (`100dvh`) e scroll interno por coluna/tela.

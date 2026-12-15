@@ -504,6 +504,13 @@ function inspect() {
       if (!!a.closest(".calc") !== !!b.closest(".calc")) continue;
       // and the Filters sheet's sticky foot over the chips that scroll up behind it
       if (!!a.closest(".hfs-foot") !== !!b.closest(".hfs-foot")) continue;
+      // and a value sheet's suspended confirm button, stuck to the panel's bottom while the form
+      // scrolls behind it (tela fixa + confirmador suspenso, 14/12/2026): reached by scrolling
+      const confirm = e =>
+        e.matches(
+          '[data-act="tx-save"],[data-act="tr-save"],[data-act="cf-recv-submit"],[data-act="loan-save"],[data-act="loan-pay"],[data-act="loandraw-save"],[data-act="acc-save"],[data-act="asset-save"],[data-act="cat-save"],[data-act="capital-save"],[data-act="fix-save"]'
+        ) && getComputedStyle(e).position === "sticky";
+      if (confirm(a) !== confirm(b)) continue;
       // so do the period arrows over the label's padding (on top of it, each keeping its 48px)
       if (a.closest(".pnav") && b.closest(".pnav")) continue;
       // and History's pinned block over the entries that scroll under it
@@ -550,6 +557,12 @@ function inspect() {
     if (pad && cy > pad.getBoundingClientRect().top - 1) clipped = true; // (a middle on its edge: half under it)
     const foot = document.querySelector(".hfs-foot");
     if (foot && vis(foot) && !e.closest(".hfs-foot") && cy > foot.getBoundingClientRect().top) clipped = true;
+    // under a value sheet's suspended confirm button: reached by scrolling the sheet (as the foot above)
+    const sheetEl = e.closest(".sheet"),
+      confirmBtn =
+        sheetEl &&
+        [...sheetEl.querySelectorAll(".p .btn")].find(b => vis(b) && getComputedStyle(b).position === "sticky");
+    if (confirmBtn && e !== confirmBtn && cy > confirmBtn.getBoundingClientRect().top) clipped = true;
     if (clipped) continue;
     const hit = document.elementFromPoint(cx, cy);
     // (the calculator's caret mirror, its blinking caret too, lies over the amount on purpose: a tap there places the

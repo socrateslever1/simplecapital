@@ -75,4 +75,11 @@
     <string name="lock_prompt">Déverrouiller SimpleCapital</string>
     <string name="lock_prompt_change">Confirmez que c’est vous</string>
     <string name="lock_prompt_how">Utilisez votre empreinte, votre visage ou le verrouillage de l’écran</string>
+
+    <!-- automatic updates (UpdateJob) -->
+    <string name="ch_updates">Mises à jour</string>
+    <string name="n_update_available">Une nouvelle version est disponible et en cours de téléchargement.</string>
+    <string name="n_update_downloading">Téléchargement de la mise à jour… %1$d%%</string>
+    <string name="n_update_ready">Mise à jour téléchargée. Touchez pour installer.</string>
+    <string name="n_update_no_installer">Impossible d\'ouvrir l\'installateur.</string>
 </resources>

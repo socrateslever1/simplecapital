@@ -959,6 +959,8 @@ function accOpen(id) {
       ? '<div class="t">' + TH("account.startedWith", { amount: money(start, a.currency) }) + "</div>"
       : "") +
     "</div>";
+  /* cartão CapitalFlow: pagar a fatura pela RPC oficial (supabase.js) */
+  if (String(a.id).startsWith("cf-card-")) h += sbPayInvoiceBlockHtml(a) + '<div class="gap"></div>';
   h +=
     '<div class="card"><h3>' +
     TH("account.mismatch") +

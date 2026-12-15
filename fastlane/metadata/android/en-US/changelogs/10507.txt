@@ -1,0 +1,1 @@
+Capital: contracts grouped by client, quick WhatsApp charge, portal link and receipt. Pay CapitalFlow card invoices and debts in the app. Accounts and cards sorted by highest balance/available credit. Fixed home screen with suspended confirm button. Automatic updates also on test builds.

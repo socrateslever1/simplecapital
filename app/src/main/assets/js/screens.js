@@ -149,6 +149,53 @@ function drawThrough(root, id) {
   }
   return root.querySelector(sel);
 }
+/* Home fixa: se o conteúdo passar da altura entre o topo e a navegação, a rosca encolhe exatamente o
+   excesso (nunca abaixo de 160px) e é redesenhada — a página em si nunca rola. Duas passadas no máximo:
+   redesenhar pode recolocar o rótulo de encargos numa linha própria (fitChargeLabel, dentro de
+   fitFigures), que também come altura. Se mesmo assim passar (card de conferir saldo com muitas
+   contas numa tela curta), é o card que cede: as linhas dele rolam por dentro (.ckrows) e o botão
+   de confirmar continua visível. */
+function fitHomeRing(app) {
+  if (!document.body.classList.contains("homefix") || !HOME_RING) return;
+  /* piso da rosca sem os tiles se encostarem: tile mínimo de 34px ao redor do círculo (ringLayout);
+     com muitas categorias o piso sobe e quem compacta é o resto da tela (body.homecompact) */
+  const n = HOME_RING[0].length,
+    floorN = Math.max(160, Math.min(240, Math.ceil(34 + (n * 34 * 0.96) / Math.PI))),
+    shrink = floor => {
+      for (let i = 0; i < 2; i++) {
+        const ring = app.querySelector("#ring"),
+          over = app.scrollHeight - app.clientHeight;
+        if (!ring || over <= 0 || RINGW <= floor) break;
+        RINGW = Math.max(floor, RINGW - over);
+        ring.outerHTML = ringHTML(HOME_RING[0], HOME_RING[1]);
+        fitFigures(app);
+      }
+    };
+  shrink(floorN);
+  if (app.scrollHeight - app.clientHeight > 0 && !document.body.classList.contains("homecompact")) {
+    document.body.classList.add("homecompact");
+    fitFigures(app);
+  }
+  const check = app.querySelector(".check"),
+    over = app.scrollHeight - app.clientHeight;
+  if (check && over > 0) {
+    /* o piso é o card sem as linhas (título, pergunta, confirmar, respiros): abaixo disso o botão
+       vazaria sobre a rosca; as linhas é que rolam dentro do que sobra */
+    const rows = check.querySelector(".ckrows"),
+      floor = check.getBoundingClientRect().height - (rows ? rows.clientHeight : 0);
+    check.style.maxHeight = Math.max(floor, check.getBoundingClientRect().height - over) + "px";
+    /* tela curta com texto grande: nem assim cabe — o card espreme (saudação e pergunta somem, as
+       linhas e o confirmar ficam) em vez de empurrar o resto para baixo da navegação */
+    if (app.scrollHeight - app.clientHeight > 0) {
+      check.classList.add("squeezed");
+      const rows2 = check.querySelector(".ckrows"),
+        floor2 = check.getBoundingClientRect().height - (rows2 ? rows2.clientHeight : 0);
+      check.style.maxHeight =
+        Math.max(floor2, check.getBoundingClientRect().height - (app.scrollHeight - app.clientHeight)) + "px";
+    }
+  }
+  shrink(160); // último recurso: melhor a rosca menor que botão escondido atrás da navegação
+}
 function drawScreen() {
   const app = $("#app");
   RBC = LPC = null;
@@ -163,6 +210,13 @@ function drawScreen() {
   }
   const tabs = ["home", "assets", "liabs"].includes(V.screen) && S.accounts.length > 0; // archived ones too
   const land = phoneLand();
+  /* Home fixa (14/12/2026, pedido do Sócrates): no celular em pé a inicial não rola — topo, chips de conta
+     (a fileira rola na horizontal), rosca, total, botões −/transferência/+ e Dívida/Emprestar ficam sempre
+     visíveis acima da navegação; quem cede altura é a rosca (fitHomeRing). Sem contas (boas-vindas) ou com
+     todas arquivadas a tela segue rolando como antes, e deitada/tablet mantém os dois painéis. */
+  const homeFix = V.screen === "home" && innerWidth < 600 && !land && homeAccounts().length > 0;
+  document.body.classList.toggle("homefix", homeFix);
+  document.body.classList.remove("homecompact"); // fitHomeRing recoloca se esta tela precisar
   document.body.classList.toggle("hasnav", tabs);
   document.body.classList.toggle("land", land);
   document.body.classList.toggle("rail", innerWidth >= RAIL_AT || land);
@@ -179,8 +233,10 @@ function drawScreen() {
       : Math.max(300, Math.min(pw, ((screen && screen.availHeight) || innerHeight) - 400));
   } else if (V.screen === "home" && innerWidth < 600) {
     /* upright phone: the ring shrinks with a short window so Home fits above the bottom nav
-       (in JS, not a CSS max-width the absolutely-placed tiles would overflow) */
-    RINGW = Math.max(240, Math.min(app.clientWidth - 24, innerHeight - 385));
+       (in JS, not a CSS max-width the absolutely-placed tiles would overflow); on the fixed Home it may
+       go below 240px, and fitHomeRing then takes off exactly what the rest of the screen grew by
+       (the balance-check card instead of the chips, the back-to-today row, a taller total bar) */
+    RINGW = Math.max(homeFix ? 160 : 240, Math.min(app.clientWidth - 24, innerHeight - 385));
   }
   if (V.screen === "history") {
     app.innerHTML = historyView();
@@ -197,11 +253,13 @@ function drawScreen() {
   updateBell();
   dayWatch("#app"); // Home's pane: its period's rows past the first chunk
   fitFigures(app);
+  fitHomeRing(app);
   histCenter(app);
   histPin();
   if (document.fonts.status === "loading")
     document.fonts.ready.then(() => {
       fitFigures(app);
+      fitHomeRing(app);
       histCenter(app);
       histPinSet(); // the month headings' height in the web font
     });
@@ -320,7 +378,10 @@ function homeView() {
   let side = "";
   if (wide) {
     const stab = V.sideTab || "accounts";
-    const bankAccs = act.filter(a => a.type !== "card"),
+    const bankAccs = sortAccountsByBalance(
+        act.filter(a => a.type !== "card"),
+        b
+      ),
       cardAccs = act.filter(a => a.type === "card"),
       list = periodTxns().sort(byNewest),
       tabs = [
@@ -373,7 +434,7 @@ function homeView() {
     else
       side =
         '<div class="strip">' +
-        act
+        sortMixedAccounts(act, b)
           .map(
             a =>
               '<button class="acc" data-act="acc-open" data-v="' +
@@ -383,7 +444,9 @@ function homeView() {
               '<span dir="auto">' +
               esc(a.name) +
               '</span></span><span class="b">' +
-              figHTML(money(b[a.id], a.currency)) +
+              figHTML(money(mixedValueOf(a, b), a.currency)) +
+              " " +
+              kindTag(a) +
               "</span></button>"
           )
           .join("") +
@@ -476,8 +539,8 @@ function checkCard(b, cur) {
     "</h2><p>" +
     TH("home.checkQ") +
     (ySpent ? " " + TH("home.checkYesterday", { amount: money(ySpent, cur) }) : "") +
-    "</p>" +
-    activeAccounts()
+    '</p><div class="ckrows">' +
+    sortMixedAccounts(activeAccounts(), b)
       .map(
         a =>
           '<button class="ckrow" data-act="acc-open" data-v="' +
@@ -486,14 +549,18 @@ function checkCard(b, cur) {
           emblem(accEmb(a), "sm") +
           '<span class="nm" dir="auto">' +
           esc(a.name) +
-          '</span></span><span class="ckv"><b>' +
-          figHTML(money(b[a.id], a.currency)) +
+          "</span>" +
+          /* only the card is tagged here: name + Conta tag + balance + Fix no longer fits the row's line
+             (28-hunt-fixes), and the Cartão tag is the one that tells the available-credit figure apart */
+          (a.type === "card" ? kindTag(a) : "") +
+          '</span><span class="ckv"><b>' +
+          figHTML(money(mixedValueOf(a, b), a.currency)) +
           '</b><span class="fx">' +
           TH("home.fix") +
           "</span></span></button>"
       )
       .join("") +
-    '<button class="btn" data-act="check-ok">' +
+    '</div><button class="btn" data-act="check-ok">' +
     ic("check") +
     TH("home.allMatch") +
     "</button></section>"
@@ -715,7 +782,61 @@ function netWorth() {
     });
   });
 }
-function accRow(a, b) {
+/* Order by the figure the screen shows (Sócrates, 14/12/2026: "primeiro as contas que têm mais dinheiro e os
+   cartões que têm mais crédito"; complement the same evening, video of the Home top row: that row mixes
+   accounts and cards and is ordered by the LARGEST VALUE first, mixed): an account's key is its displayed
+   balance (balances()[id]), a card's key is its available credit (card meta `available`, the same number
+   cardsBlock shows as Crédito disponível / Disp. — never the total limit when the two differ; a card with no
+   synced meta shows 0 available and sorts as 0). In a mixed list (Home top strip, balance check, archived)
+   the two kinds interleave in ONE comparator by that key, and the card's chip/row shows the available credit
+   it sorts by — not its balance/bill — so the order matches the visible number; the Conta/Cartão tag
+   (kindTag) tells them apart. Presentation only: copies are sorted, S.accounts and every value stay
+   untouched. Archived is the first key globally: an archived row never leads an active one, however large
+   its figure; ties break by name, then keep the previous order (stable sort). */
+function byNameTie(x, y) {
+  return String(x.name || "").localeCompare(String(y.name || ""));
+}
+function sortAccountsByBalance(list, b) {
+  return list
+    .slice()
+    .sort((x, y) => (x.archived ? 1 : 0) - (y.archived ? 1 : 0) || (b[y.id] || 0) - (b[x.id] || 0) || byNameTie(x, y));
+}
+function cardAvailableOf(a, meta) {
+  const m = (meta || sbLoadCardMeta())[a.id],
+    v = m ? Number(m.available) : 0;
+  return Number.isFinite(v) ? v : 0;
+}
+function sortCardsByAvailable(list, meta) {
+  const m = meta || sbLoadCardMeta();
+  return list
+    .slice()
+    .sort(
+      (x, y) =>
+        (x.archived ? 1 : 0) - (y.archived ? 1 : 0) || cardAvailableOf(y, m) - cardAvailableOf(x, m) || byNameTie(x, y)
+    );
+}
+/* the figure a mixed list sorts by and shows: balance for an account, available credit for a card */
+function mixedValueOf(a, b, meta) {
+  return a.type === "card" ? cardAvailableOf(a, meta) : b[a.id] || 0;
+}
+function sortMixedAccounts(list, b) {
+  const meta = sbLoadCardMeta();
+  return list
+    .slice()
+    .sort(
+      (x, y) =>
+        (x.archived ? 1 : 0) - (y.archived ? 1 : 0) ||
+        mixedValueOf(y, b, meta) - mixedValueOf(x, b, meta) ||
+        byNameTie(x, y)
+    );
+}
+const kindTag = a =>
+  '<span class="st kindtag" data-kind="' +
+  (a.type === "card" ? "card" : "account") +
+  '">' +
+  TH(a.type === "card" ? "account.tagCard" : "account.tagAccount") +
+  "</span>";
+function accRow(a, b, tag) {
   return (
     '<button class="tx stk' +
     (FX.row === a.id ? " flash" : "") +
@@ -728,9 +849,11 @@ function accRow(a, b) {
     '<span class="mid"><div class="d" dir="auto">' +
     esc(a.name) +
     '</div><div class="s">' +
+    (tag ? kindTag(a) + " " : "") +
     esc(typeName(a.type) + " · " + a.currency) +
     '</div></span><span class="a">' +
-    figHTML(money(b[a.id], a.currency)) +
+    /* tagged rows are the mixed archived list: a card there shows the available credit it sorts by */
+    figHTML(money(tag ? mixedValueOf(a, b) : b[a.id], a.currency)) +
     (a.archived ? '<small><span class="st">' + TH("account.archivedSt") + "</span></small>" : "") +
     "</span></button>"
   );
@@ -744,72 +867,36 @@ const dragTip = () =>
   S.settings.dragTip ? "" : '<p class="hint" style="margin:8px 4px 0">' + TH("assets.dragTip") + "</p>";
 /* bucket rule lives in cf-engine.js (cfBucket/cfTotals): filters, sort and
    the Em atraso/Vence 7d cards all derive from that single source */
-function loanBucket(info, todayKey, weekCut) {
-  return cfBucket(info, todayKey, weekCut);
-}
 function loansListHtml() {
   const todayKey = cfTodayManaus(),
     weekCut = addDays(todayKey, 7),
-    q = String(V.loanQ || "")
-      .normalize("NFD")
-      .replace(/[\u0300-\u036f]/g, "")
-      .toLowerCase()
-      .trim(),
-    flt = V.loanFlt || "all",
-    grp = !!V.loanGrp;
+    q = loanNameKey(V.loanQ || ""),
+    flt = V.loanFlt || "all";
   const mine = S.loans.filter(l => l.kind === "lend").map(l => [l, loanInfo(l)]);
-  const open = mine
-    .filter(([, i]) => i.open)
-    .filter(([l, i]) => {
-      if (q) {
-        const hay = (loanWho(l) + " " + (l.note || ""))
-          .normalize("NFD")
-          .replace(/[\u0300-\u036f]/g, "")
-          .toLowerCase();
-        if (!hay.includes(q)) return false;
-      }
-      const bkt = loanBucket(i, todayKey, weekCut);
-      if (flt === "late") return bkt === "late";
-      if (flt === "soon") return bkt === "soon";
-      if (flt === "part") return i.paid > 0 && i.left > 0;
-      return true;
-    })
+  /* one card per client (loans.js): search and filters match the card when any of its contracts matches, and the
+     card always totals every open contract of the client, not only the matching ones */
+  const groupBucket = g =>
+    loanGroupMatches(g, "late", "", todayKey, weekCut)
+      ? "late"
+      : loanGroupMatches(g, "soon", "", todayKey, weekCut)
+        ? "soon"
+        : "ok";
+  const open = groupLoansByClient(mine.filter(([, i]) => i.open))
+    .filter(g => loanGroupMatches(g, flt, q, todayKey, weekCut))
     .sort((a, b) => {
-      const ba = loanBucket(a[1], todayKey, weekCut),
-        bb = loanBucket(b[1], todayKey, weekCut),
-        rank = { late: 0, soon: 1, ok: 2, done: 3 };
-      if (rank[ba] !== rank[bb]) return rank[ba] - rank[bb];
-      const da = a[1].nextDue || "9999-12-31",
-        db = b[1].nextDue || "9999-12-31";
-      return cmpDay(da, db) || b[1].left - a[1].left || mine.indexOf(a) - mine.indexOf(b); // stable on a tie
+      const rank = { late: 0, soon: 1, ok: 2 };
+      if (rank[groupBucket(a)] !== rank[groupBucket(b)]) return rank[groupBucket(a)] - rank[groupBucket(b)];
+      return cmpDay(a.nextDue || "9999-12-31", b.nextDue || "9999-12-31") || b.left - a.left;
     });
   const done = mine.filter(([, i]) => !i.open);
   let h = "";
   if (!open.length) {
     h += '<div class="empty">' + (q || flt !== "all" ? TH("assets.noLoansFilter") : TH("assets.owedHint")) + "</div>";
-  } else if (grp) {
-    const byPerson = new Map();
-    open.forEach(pair => {
-      const who = loanWho(pair[0]) || T("assets.client");
-      if (!byPerson.has(who)) byPerson.set(who, []);
-      byPerson.get(who).push(pair);
-    });
-    byPerson.forEach((items, who) => {
-      const sum = cfRound2(items.reduce((s, [, i]) => s + i.left, 0)),
-        cur = items[0][1].cur;
-      h +=
-        '<div class="lgroup"><div class="lgroup-h"><span>' +
-        esc(who) +
-        " · " +
-        items.length +
-        "</span><span>" +
-        figHTML(money(sum, cur)) +
-        "</span></div>" +
-        zoneList("lend-open", items.map(([l, i]) => loanRow(l, i)).join("")) +
-        "</div>";
-    });
   } else {
-    h += zoneList("lend-open", open.map(([l, i]) => loanRow(l, i)).join(""));
+    h += zoneList(
+      "lend-open",
+      open.map(g => (g.items.length > 1 ? loanGroupRow(g) : loanRow(g.items[0][0], g.items[0][1]))).join("")
+    );
   }
   /* drag targets like loanSection's, once even when grouped (each group has its own lend-open list) */
   h +=
@@ -831,22 +918,25 @@ function renderLoansPane() {
 function assetsView() {
   /* debt "today" is the civil date in America/Manaus (CapitalFlow parity) */
   const todayKey = cfTodayManaus(),
-    allOpen = S.loans
+    weekCut = addDays(todayKey, 7),
+    openPairs = S.loans
       .filter(l => l.kind === "lend")
-      .map(loanInfo)
-      .filter(i => i.open),
+      .map(l => [l, loanInfo(l)])
+      .filter(([, i]) => i.open),
+    allOpen = openPairs.map(([, i]) => i),
     tot = perCur(add => allOpen.forEach(i => add(i.cur, i.left))),
-    /* Em atraso/Vence 7d derive from cfTotals (single source, cf-engine.js) */
+    /* Em atraso/Vence 7d money derives from cfTotals (single source, cf-engine.js);
+       counts are client cards, as the list shows them */
     cfTot = cfTotals(allOpen, todayKey),
-    part = allOpen.filter(i => i.paid > 0 && i.left > 0),
+    groups = groupLoansByClient(openPairs),
+    countOf = flt => groups.filter(g => loanGroupMatches(g, flt, "", todayKey, weekCut)).length,
     cur0 = S.settings.cur || "BRL",
     flt = V.loanFlt || "all",
-    grp = !!V.loanGrp,
     flts = [
-      ["all", T("history.all"), allOpen.length],
-      ["late", T("loan.st.overdue"), cfTot.lateCount],
-      ["soon", T("assets.days7"), cfTot.soonCount],
-      ["part", T("assets.partial"), part.length],
+      ["all", T("history.all"), groups.length],
+      ["late", T("loan.st.overdue"), countOf("late")],
+      ["soon", T("assets.days7"), countOf("soon")],
+      ["part", T("assets.partial"), countOf("part")],
     ];
   const left =
     '<div class="sumcard soft"><div class="t">' +
@@ -858,19 +948,19 @@ function assetsView() {
     '<div class="lstat late"><div class="k">' +
     TH("loan.st.overdue") +
     " (" +
-    cfTot.lateCount +
+    countOf("late") +
     ')</div><div class="v">' +
     figHTML(money(cfTot.lateTotal, cur0)) +
     "</div></div>" +
     '<div class="lstat soon"><div class="k">' +
-    TH("assets.due7Stat", { count: cfTot.soonCount }) +
+    TH("assets.due7Stat", { count: countOf("soon") }) +
     '</div><div class="v">' +
     figHTML(money(cfTot.soonTotal, cur0)) +
     "</div></div>" +
     '<div class="lstat"><div class="k">' +
     TH("assets.activeStat") +
     '</div><div class="v">' +
-    allOpen.length +
+    groups.length +
     "</div></div></div>" +
     '<input id="loan-q" class="lsearch" type="search" placeholder="' +
     TH("assets.searchClient") +
@@ -892,11 +982,7 @@ function assetsView() {
           "</span></button>"
       )
       .join("") +
-    '<button class="stab" data-act="loan-grp" aria-selected="' +
-    grp +
-    '">' +
-    TH("assets.byClient") +
-    "</button></div>" +
+    "</div>" +
     '<button class="btn" data-act="loan-new" data-v="lend">' +
     ic("add") +
     TH("assets.lendBtn") +
@@ -969,7 +1055,7 @@ function cardsBlock(cardAccs, b) {
       ? TH("liabs.creditAvailable") + " · " + TH("liabs.limit") + " " + figHTML(money(totLim, cur0))
       : TH(mode === "futuro" ? "liabs.totalCommitted" : "liabs.openBills");
   const sumVal = money(mode === "credito" ? totAvail : mode === "futuro" ? -totComm : -totCur, cur0);
-  const rows = cardAccs
+  const rows = sortCardsByAvailable(cardAccs, meta)
     .map(a => {
       const m = infoOf(a);
       let sub = "",
@@ -1039,8 +1125,14 @@ function cardsBlock(cardAccs, b) {
 }
 function liabsView() {
   const b = balances();
-  const accs = activeAccounts().filter(a => a.type !== "card"),
-    arch = S.accounts.filter(a => a.archived),
+  const accs = sortAccountsByBalance(
+      activeAccounts().filter(a => a.type !== "card"),
+      b
+    ),
+    arch = sortMixedAccounts(
+      S.accounts.filter(a => a.archived),
+      b
+    ),
     cards = activeAccounts().filter(a => a.type === "card"),
     cashTot = perCur(add => accs.forEach(a => add(a.currency, b[a.id] || 0))),
     openBorrow = S.loans
@@ -1083,7 +1175,7 @@ function liabsView() {
       "</button>";
   left +=
     dropBox("arch", T("assets.dropArchive"), icArchive()) +
-    (arch.length && V.showArchived ? zoneList("arch", arch.map(a => accRow(a, b)).join("")) + dragTip() : "");
+    (arch.length && V.showArchived ? zoneList("arch", arch.map(a => accRow(a, b, true)).join("")) + dragTip() : "");
   let right = '<div class="sumcard soft"><div class="t">' + TH("liabs.owe") + "</div>" + curLines(owed) + "</div>";
   if (cards.length) right += '<div class="sec">' + TH("liabs.cards") + "</div>" + cardsBlock(cards, b);
   right += loanSection("borrow", T("liabs.loans"), T("liabs.loansHint"), T("liabs.borrowBtn"));
@@ -1996,6 +2088,8 @@ function settingsView() {
           }
         })()
       : "";
+  const upd = updateSettingsHtml();
+  if (upd) h += sec(TH("update.title")) + upd;
   h +=
     sec(TH("settings.about")) +
     '<div class="card">' +

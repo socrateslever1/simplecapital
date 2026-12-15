@@ -75,4 +75,11 @@
     <string name="lock_prompt">SimpleCapital’nin kilidini aç</string>
     <string name="lock_prompt_change">Sen olduğunu doğrula</string>
     <string name="lock_prompt_how">Parmak izini, yüzünü veya ekran kilidini kullan</string>
+
+    <!-- automatic updates (UpdateJob) -->
+    <string name="ch_updates">Güncellemeler</string>
+    <string name="n_update_available">Yeni bir sürüm var ve indiriliyor.</string>
+    <string name="n_update_downloading">Güncelleme indiriliyor… %1$d%%</string>
+    <string name="n_update_ready">Güncelleme indirildi. Kurmak için dokunun.</string>
+    <string name="n_update_no_installer">Yükleyici açılamadı.</string>
 </resources>

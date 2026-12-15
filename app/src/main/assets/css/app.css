@@ -371,6 +371,19 @@ html[dir="rtl"] .strip.fade {
   font-size: 1rem;
   white-space: nowrap;
 }
+/* Conta/Cartão tag in a mixed accounts+cards list (Home strip, balance check, archived): the .st pill, kept
+   whole beside the figure/name it labels */
+.kindtag {
+  white-space: nowrap;
+  vertical-align: 1px;
+}
+.acc .b .kindtag {
+  font-size: 0.65rem; /* >= 10px at 1x text: 22-layout's smallest readable text */
+  font-weight: 600;
+}
+.ckrow .kindtag {
+  flex: none;
+}
 .acc.add {
   min-width: 56px;
   align-items: center;
@@ -2654,6 +2667,9 @@ mark.hl {
 }
 
 /* sheet, dialog layer, snackbar */
+/* a folha é suspensa sobre a tela (overlay fixo): arrastar o fundo escurecido nunca rola a página
+   atrás (touch-action), e o conteúdo que passar da altura rola dentro do painel (.p), sem encadear
+   para trás (overscroll-behavior) — o "confirmador de valores" suspenso com scroll interno */
 .sheet {
   position: fixed;
   inset: 0;
@@ -2662,17 +2678,58 @@ mark.hl {
   display: flex;
   align-items: flex-end;
   justify-content: center;
+  touch-action: none;
 }
 .sheet .p {
   overscroll-behavior: contain;
+  touch-action: pan-y;
   background: var(--surface-low);
   width: 100%;
   max-width: 560px;
   max-height: 94%;
+  max-height: 94dvh;
   overflow: auto;
   border-radius: 28px 28px 0 0;
   padding: 8px 20px calc(20px + env(safe-area-inset-bottom, 0px));
   animation: up 0.22s cubic-bezier(0.2, 0, 0, 1);
+}
+/* o botão de confirmar das folhas de valores (lançamento, transferência, recebimento, empréstimo,
+   conta, categoria, planejamento…) fica grudado embaixo do painel enquanto o conteúdo rola por trás:
+   com o teclado aberto a janela encolhe (adjustResize / interactive-widget) e ele continua visível
+   acima do teclado, sem precisar rolar até o fim. A sombra espalhada é o fundo do rodapé. */
+.sheet .p .btn[data-act="tx-save"],
+.sheet .p .btn[data-act="tr-save"],
+.sheet .p .btn[data-act="cf-recv-submit"],
+.sheet .p .btn[data-act="loan-save"],
+.sheet .p .btn[data-act="loan-pay"],
+.sheet .p .btn[data-act="loandraw-save"],
+.sheet .p .btn[data-act="acc-save"],
+.sheet .p .btn[data-act="asset-save"],
+.sheet .p .btn[data-act="cat-save"],
+.sheet .p .btn[data-act="capital-save"],
+.sheet .p .btn[data-act="fix-save"] {
+  position: sticky;
+  bottom: calc(4px + env(safe-area-inset-bottom, 0px));
+  z-index: 2;
+  box-shadow:
+    0 0 0 20px var(--surface-low),
+    0 -8px 16px rgba(0, 0, 0, 0.08);
+}
+/* com a calculadora aberta quem confirma é o teclado dela, grudado embaixo da tela: o botão volta
+   para o lugar dele no formulário, sem cobrir o campo que está sendo preenchido */
+body.calcopen .sheet .p .btn[data-act="tx-save"],
+body.calcopen .sheet .p .btn[data-act="tr-save"],
+body.calcopen .sheet .p .btn[data-act="cf-recv-submit"],
+body.calcopen .sheet .p .btn[data-act="loan-save"],
+body.calcopen .sheet .p .btn[data-act="loan-pay"],
+body.calcopen .sheet .p .btn[data-act="loandraw-save"],
+body.calcopen .sheet .p .btn[data-act="acc-save"],
+body.calcopen .sheet .p .btn[data-act="asset-save"],
+body.calcopen .sheet .p .btn[data-act="cat-save"],
+body.calcopen .sheet .p .btn[data-act="capital-save"],
+body.calcopen .sheet .p .btn[data-act="fix-save"] {
+  position: static;
+  box-shadow: none;
 }
 .sheet .handle {
   width: 32px;
@@ -2983,6 +3040,106 @@ mark.hl {
 body.hasnav main {
   padding-bottom: calc(100px + env(safe-area-inset-bottom, 0px));
 }
+/* Home fixa no celular em pé (body.homefix, screens.js): a página não rola — main ocupa exatamente a
+   altura entre o topo e a navegação, em coluna; a rosca (margens auto) absorve a sobra e encolhe
+   quando falta (fitHomeRing), e só a fileira de chips de conta rola, na horizontal (.strip). */
+body.homefix {
+  height: 100dvh;
+  overflow: hidden;
+  overscroll-behavior: none;
+}
+body.homefix.hasnav main {
+  height: calc(100% - 76px);
+  padding-bottom: 12px;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+body.homefix main > * {
+  flex: none;
+}
+/* a sobra de altura fica acima dos botões −/transferência/+: topo, chips, rosca e total nas posições
+   de sempre, e o grupo de botões + Dívida/Emprestar grudado acima da navegação */
+body.homefix.hasnav .fabs {
+  margin-top: auto;
+  padding-top: 10px;
+}
+body.homefix .strip {
+  overscroll-behavior-x: contain;
+}
+/* o card de conferir saldo no lugar dos chips: com muitas contas as linhas rolam dentro dele
+   (fitHomeRing pode baixar mais o teto numa tela curta), o confirmar fica sempre visível */
+body.homefix .check {
+  display: flex;
+  flex-direction: column;
+  max-height: min(220px, 30dvh);
+  overflow: hidden;
+}
+body.homefix .ckrows {
+  overflow-y: auto;
+  min-height: 0;
+  overscroll-behavior: contain;
+}
+body.homefix .check .btn {
+  flex: none;
+}
+body.homefix .check.squeezed h2,
+body.homefix .check.squeezed p {
+  display: none;
+}
+/* muitas categorias numa tela curta: a rosca não pode encolher sem os tiles se encostarem, então o
+   resto compacta (fitHomeRing liga body.homecompact só quando precisa) */
+body.homefix.homecompact.hasnav main {
+  padding-bottom: 6px;
+}
+body.homefix.homecompact .appbar {
+  height: 48px;
+}
+body.homefix.homecompact .strip {
+  padding-top: 2px;
+  padding-bottom: 4px;
+}
+body.homefix.homecompact .acc {
+  padding-top: 6px;
+  padding-bottom: 6px;
+}
+body.homefix.homecompact .balbar {
+  margin-top: 6px;
+  padding-top: 6px;
+  padding-bottom: 6px;
+  min-height: 44px;
+}
+body.homefix.homecompact .fabs {
+  padding-top: 6px;
+}
+body.homefix.homecompact .fab {
+  width: 60px;
+  height: 52px;
+}
+body.homefix.homecompact .loanbtns {
+  margin-top: 6px;
+}
+body.homefix.homecompact .loanbtns .fbtn {
+  min-height: 44px;
+}
+/* tela curta (ou card de saldo + rosca no mínimo): os respiros e o Dívida/Emprestar compactam um
+   pouco para tudo continuar cabendo sem rolar */
+@media (max-height: 680px) {
+  body.homefix.hasnav main {
+    padding-bottom: 8px;
+  }
+  body.homefix .balbar {
+    margin-top: 8px;
+    padding-top: 8px;
+    padding-bottom: 8px;
+  }
+  body.homefix .loanbtns {
+    margin-top: 10px;
+  }
+  body.homefix .loanbtns .fbtn {
+    min-height: 52px;
+  }
+}
 body.hasnav .snack {
   bottom: calc(88px + env(safe-area-inset-bottom, 0px));
 }
@@ -3120,6 +3277,9 @@ body.hasnav .snack {
 .sumcard .t {
   font-size: 0.85rem;
   opacity: 0.85;
+}
+.updnotes {
+  white-space: pre-wrap;
 }
 .sumcard .big {
   font-size: 1.7rem;
@@ -4087,17 +4247,56 @@ body.rail.hasnav .snack {
   color: var(--on-surface);
   font: inherit;
 }
-.lgroup {
-  margin-bottom: 12px;
-}
-.lgroup-h {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  padding: 6px 4px;
-  font-size: 0.85rem;
+/* one card per client on the Capital list: header (name, overdue badge, "+N", total debt) and the expandable
+   contract detail under it */
+.grp-more {
+  font-size: 0.72rem;
   font-weight: 700;
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: var(--surface-highest);
   color: var(--on-surface-variant);
+  vertical-align: 2px;
+}
+.grp-total-k {
+  display: block;
+  font-size: 0.62rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  color: var(--on-surface-variant);
+}
+.grp-chev {
+  flex: 0 0 auto;
+  align-self: center;
+  transition: transform 0.18s ease;
+}
+.grp-chev.open {
+  transform: rotate(180deg);
+}
+.grp-detail {
+  margin: 0 0 8px 14px;
+  border-left: 2px solid var(--outline-variant);
+  padding-left: 6px;
+}
+.grp-detail-h {
+  padding: 8px 10px 2px;
+  font-size: 0.66rem;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  color: var(--on-surface-variant);
+}
+.ct-id {
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--on-surface-variant);
+}
+.ct-due {
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+}
+.ct-due.late {
+  color: var(--error);
 }
 .cardsub-sum {
   display: flex;
