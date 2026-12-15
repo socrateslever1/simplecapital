@@ -176,24 +176,6 @@ function fitHomeRing(app) {
     document.body.classList.add("homecompact");
     fitFigures(app);
   }
-  const check = app.querySelector(".check"),
-    over = app.scrollHeight - app.clientHeight;
-  if (check && over > 0) {
-    /* o piso é o card sem as linhas (título, pergunta, confirmar, respiros): abaixo disso o botão
-       vazaria sobre a rosca; as linhas é que rolam dentro do que sobra */
-    const rows = check.querySelector(".ckrows"),
-      floor = check.getBoundingClientRect().height - (rows ? rows.clientHeight : 0);
-    check.style.maxHeight = Math.max(floor, check.getBoundingClientRect().height - over) + "px";
-    /* tela curta com texto grande: nem assim cabe — o card espreme (saudação e pergunta somem, as
-       linhas e o confirmar ficam) em vez de empurrar o resto para baixo da navegação */
-    if (app.scrollHeight - app.clientHeight > 0) {
-      check.classList.add("squeezed");
-      const rows2 = check.querySelector(".ckrows"),
-        floor2 = check.getBoundingClientRect().height - (rows2 ? rows2.clientHeight : 0);
-      check.style.maxHeight =
-        Math.max(floor2, check.getBoundingClientRect().height - (app.scrollHeight - app.clientHeight)) + "px";
-    }
-  }
   shrink(160); // último recurso: melhor a rosca menor que botão escondido atrás da navegação
 }
 function drawScreen() {
@@ -409,7 +391,7 @@ function homeView() {
         .join("") +
       "</div>";
     if (stab === "accounts") {
-      if (checkDue()) side += checkCard(b, cur);
+      if (checkDue()) side += checkTrigger();
       side +=
         (bankAccs.length
           ? zoneList("home", bankAccs.map(a => accRow(a, b)).join(""))
@@ -430,10 +412,9 @@ function homeView() {
       side += dayList(list, "#app", DRAWAT ? drawTo(list, DRAWAT.ids, DRAWAT.pane) : 0);
     }
   } else {
-    if (checkDue()) side = checkCard(b, cur);
-    else
-      side =
+    side =
         '<div class="strip">' +
+        (checkDue() ? checkTrigger() : "") +
         sortMixedAccounts(act, b)
           .map(
             a =>
@@ -527,6 +508,14 @@ function checkDue() {
   const d = new Date(),
     [h, m] = r.checkTime.split(":").map(Number);
   return d.getHours() * 60 + d.getMinutes() >= h * 60 + m;
+}
+function checkTrigger() {
+  return '<button type="button" class="acc check-trigger" data-act="check-open" aria-haspopup="dialog">' +
+    ic("check") + '<span>' + TH("home.checkQ") + '</span></button>';
+}
+function openBalanceCheck() {
+  if (!activeAccounts().length || !checkDue()) return;
+  openSheet(T("home.checkQ"), checkCard(balances(), viewCur()));
 }
 function checkCard(b, cur) {
   const hr = new Date().getHours();
