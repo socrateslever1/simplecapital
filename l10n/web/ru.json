@@ -46,6 +46,8 @@
   },
   "account": {
     "fallbackName": "Счёт",
+    "tagAccount": "Счёт",
+    "tagCard": "Карта",
     "addFirst": "Сначала добавьте счёт",
     "archivedMsg": "Счёт «{{name}}» в архиве",
     "backMsg": "Счёт «{{name}}» снова на месте",

@@ -46,6 +46,8 @@
   },
   "account": {
     "fallbackName": "账户",
+    "tagAccount": "账户",
+    "tagCard": "信用卡",
     "addFirst": "请先添加账户",
     "archivedMsg": "{{name}}已归档",
     "backMsg": "{{name}}已取消归档",

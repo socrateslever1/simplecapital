@@ -294,3 +294,39 @@ Evidência das RPCs (somente leitura, nenhum dado alterado):
 - Objetivo: Lint/e2e verde na main dispara o job Signed release e publica a v1.5.6 oficial assinada.
   APK oficial tem assinatura diferente do debug de teste: trocar exige desinstalar a versão de teste
   (exportar backup antes se houver dado local que não esteja no Supabase).
+
+---
+
+## 7. Ordenar por maior saldo/crédito (2026-12-14, branch `feat/ordenar-saldo-credito-20261214`)
+
+Pedido do Sócrates (14/12 19:05, print da seção Cartões do CapitalFlow): "Primeiro as contas que tem mais
+dinheiro e os cartoes que tem mais credito. No simplecapital, na parte de cima ficam as contam, entao Primeiro
+as q tem mais, se houver nessa lista de certao, coloca uma tag que diferencia".
+
+- **Critério (número exibido, igual à PR #184 do CapitalFlow):** conta pelo saldo exibido
+  (`balances()[id]`), cartão pelo crédito **disponível** exibido (meta sincronizada `available` de
+  `sbLoadCardMeta()`, o mesmo número de "Crédito disponível"/"Disp." em `cardsBlock` — nunca o limite total
+  quando diferem; cartão local sem meta mostra 0 e ordena como 0). Helpers em `js/screens.js`:
+  `sortAccountsByBalance`, `sortCardsByAvailable`, `sortMixedAccounts`, `kindTag`. Só apresentação: ordena
+  cópias, `S.accounts`/saldos/cálculos intactos. Empate estável por nome; arquivado/inativo nunca lidera ativo.
+- **Onde vale:** topo da Home no celular (strip mista: contas por saldo primeiro, depois cartões por crédito
+  disponível), abas Contas/Cartões da Home larga, listas completas de A pagar (contas; cartões nas três
+  sub-abas Faturas/Crédito/Comprometido — o critério é sempre o disponível, não a figura da sub-aba;
+  arquivados em seção própria) e cartão de conferência de saldo (`checkCard`). Seletores de conta dos
+  formulários (`accChips`) ficaram fora: são escolha de lançamento, não lista de resumo/completa.
+- **Tag Conta × Cartão:** a lista de cartões só tem cartões de verdade (`type === "card"`), então nela não há
+  tag; a tag (pill `.st.kindtag`, chaves `account.tagAccount`/`account.tagCard` nos 9 catálogos +
+  `tools/gen_i18n.py`) aparece onde contas e cartões se misturam: strip do topo, conferência de saldo e
+  arquivados.
+- **Ordem manual superseded:** arrastar conta/cartão/chip não reordena mais a exibição (o gesto continua, ex.:
+  arrastar para arquivar; `settings.chipOrder` salvo é mantido por compatibilidade mas ignorado). Teste 39
+  adaptado a esse comportamento novo sem apagar checks de gesto (lift/tick/swipe seguem travados; empréstimos
+  e outros ativos continuam reordenáveis por drag). Se o Sócrates quiser que o drag manual vença a ordenação,
+  é decisão dele numa frente seguinte.
+- **Teste:** `tests/e2e/58-ordenar-saldo-credito.js` (número 58: main até 56, PR #8 já usa 57; PR #6 usa 54).
+  Trava ordem no topo/listas/abas larga/conferência, disponível × limite, empate por nome, arquivado fora da
+  liderança, tags en/pt-BR e apresentação sem tocar armazenamento.
+- **Conflitos prováveis:** PR #6 (agrupamento) mexe em `screens.js`/`state.js`/CHANGELOG/CONTINUACAO — conflito
+  textual possível em `screens.js` (áreas distintas: empréstimos × contas/cartões) e nos docs; PR #8
+  (atualização automática) mexe nos catálogos i18n e gerados — conflito textual nas chaves novas, resolver
+  mantendo as duas e regenerando com `tools/gen_i18n.py`.

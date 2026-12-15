@@ -371,6 +371,19 @@ html[dir="rtl"] .strip.fade {
   font-size: 1rem;
   white-space: nowrap;
 }
+/* Conta/Cartão tag in a mixed accounts+cards list (Home strip, balance check, archived): the .st pill, kept
+   whole beside the figure/name it labels */
+.kindtag {
+  white-space: nowrap;
+  vertical-align: 1px;
+}
+.acc .b .kindtag {
+  font-size: 0.62rem;
+  font-weight: 600;
+}
+.ckrow .kindtag {
+  flex: none;
+}
 .acc.add {
   min-width: 56px;
   align-items: center;

@@ -1,9 +1,9 @@
 // Accounts at a glance (#37, #33). History rows name each account on a line of its own with its balance, after a dot of
 // its colour (a transfer, a line per account), the name readable (WCAG AA) in light and dark; a card without a colour of its own is
-// purple, not the bank's blue. Hold and drag reorders every list in Assets and Liabilities (accounts, cards, money owed
-// either way, other assets) and Home's balance chips; Home keeps an order of its own (settings.chipOrder, new accounts
-// last), Assets the accounts' order, other kinds keep their places among them, and a drop onto a section's box still
-// archives instead of reordering.
+// purple, not the bank's blue. Hold and drag reorders money owed either way and other assets; accounts and cards
+// are ordered by the figure shown (balance / available credit, 58-ordenar-saldo-credito.js), so dragging them no
+// longer reorders the display (a saved settings.chipOrder is kept for compatibility but ignored), and a drop onto
+// a section's box still archives instead of reordering.
 const { chromium, appUrl, launchOptions } = require("./harness");
 let fails = 0;
 const ok = (c, m) => {
@@ -171,17 +171,12 @@ const ok = (c, m) => {
       await page.waitForTimeout(250);
     };
     const ids = key => page.evaluate(k => JSON.parse(localStorage.getItem("simplecapital:v1"))[k].map(x => x.id), key);
+    /* balances: Cash and Savings 100 (tie by name), Bank 80 after the two lends */
+    const accRows = () =>
+      page.evaluate(() => [...document.querySelectorAll('[data-src="acc"] .tx')].map(r => r.dataset.v).join());
+    ok((await accRows()) === "c,s,b", "Liabs lists accounts by balance: " + (await accRows()));
     await drag('[data-src="acc"] [data-v="s"]', '[data-src="acc"] [data-v="b"]');
-    ok(
-      (await ids("accounts")).join() === "s,k,b,c,k2",
-      "Savings above Bank; the cards keep their places: " + (await ids("accounts"))
-    );
-    ok(
-      (await page.evaluate(() =>
-        [...document.querySelectorAll('[data-src="acc"] .tx')].map(r => r.dataset.v).join()
-      )) === "s,b,c",
-      "Liabs lists them in the new order"
-    );
+    ok((await accRows()) === "c,s,b", "dragging an account no longer reorders the balance order: " + (await accRows()));
     await page.evaluate(() => {
       V.screen = "assets"; // only the lend reorder happens on assets/Capital
       render();
@@ -195,14 +190,19 @@ const ok = (c, m) => {
     await drag('[data-src="assets"] [data-v="a2"]', '[data-src="assets"] [data-v="a1"]');
     ok((await ids("assets")).join() === "a2,a1", "other assets reorder: " + (await ids("assets")));
     await drag('[data-src="cards"] [data-v="k2"]', '[data-src="cards"] [data-v="k"]');
-    ok((await ids("accounts")).join() === "s,k2,b,c,k", "cards reorder among themselves: " + (await ids("accounts")));
+    ok(
+      (await page.evaluate(() =>
+        [...document.querySelectorAll('[data-src="cards"] .tx')].map(r => r.dataset.v).join()
+      )) === "k,k2",
+      "cards stay ordered by available credit (both 0 here, tie by name), not by drag"
+    );
     await page.evaluate(() => {
       V.screen = "home";
       render();
     });
     const chips = () =>
       page.evaluate(() => [...document.querySelectorAll(".strip .acc[data-v]")].map(c => c.dataset.v).join());
-    ok((await chips()) === "s,k2,b,c,k", "with no order of their own yet, Home's chips follow the accounts' order");
+    ok((await chips()) === "c,s,b,k,k2", "Home's chips: accounts by balance, then cards: " + (await chips()));
     /* mid-drag: the chip's place is faded where it will land, the lifted copy at its own size */
     const look = await (async () => {
       await page.evaluate(() => document.querySelector('.strip .acc[data-v="b"]').scrollIntoView({ inline: "center" }));
@@ -229,13 +229,13 @@ const ok = (c, m) => {
         window.__ticks = 0;
         Android.haptic = k => k === "tick" && window.__ticks++;
       });
-      await page.evaluate(() => document.querySelector('.strip .acc[data-v="c"]').scrollIntoView({ inline: "center" }));
-      const [x0, y0] = await mid('.strip .acc[data-v="c"]');
-      const [kx, , , kw] = await mid('.strip .acc[data-v="k"]');
+      await page.evaluate(() => document.querySelector('.strip .acc[data-v="k"]').scrollIntoView({ inline: "center" }));
+      const [x0, y0] = await mid('.strip .acc[data-v="k"]');
+      const [kx] = await mid('.strip .acc[data-v="k2"]');
       await T("touchStart", x0, y0);
       await page.waitForTimeout(450);
-      for (let k = 1; k <= 6; k++) await T("touchMove", x0 + ((kx + kw / 4 - x0) * k) / 6, y0);
-      for (let k = 0; k < 10; k++) await T("touchMove", kx + kw / 4 + (k % 2 ? 6 : -6), y0);
+      for (let k = 1; k <= 6; k++) await T("touchMove", x0 + ((kx - x0) * k) / 6, y0);
+      for (let k = 0; k < 10; k++) await T("touchMove", kx + (k % 2 ? 6 : -6), y0);
       const n = await page.evaluate(() => window.__ticks);
       await T("touchEnd");
       await page.waitForTimeout(250);
@@ -258,7 +258,7 @@ const ok = (c, m) => {
           return { l: r.left, r: r.right, m: r.left + r.width / 2, y: r.top + r.height / 2 };
         }, sel);
       const b = await box('.strip .acc[data-v="b"]'),
-        c = await box('.strip .acc[data-v="c"]'),
+        c = await box('.strip .acc[data-v="k"]'),
         x0 = b.l + 10,
         x1 = x0 + (c.m - b.r) + 8; // the chip's right edge 8px past c's middle; the finger still short of it
       await T("touchStart", x0, b.y);
@@ -267,8 +267,9 @@ const ok = (c, m) => {
       await T("touchEnd");
       await page.waitForTimeout(250);
       ok(
-        (await chips()) === "s,k2,c,b,k",
-        "past the neighbour's middle by the chip's own edge, it swaps: " + (await chips())
+        (await chips()) === "c,s,b,k,k2",
+        "past the neighbour's middle by the chip's own edge it swaps mid-drag, then the balance order wins: " +
+          (await chips())
       );
       await page.evaluate(() => {
         delete S.settings.chipOrder;
@@ -277,17 +278,18 @@ const ok = (c, m) => {
         document.querySelector(".strip").scrollLeft = 0;
       });
     }
-    await drag('.strip .acc[data-v="b"]', '.strip .acc[data-v="s"]', true);
+    await drag('.strip .acc[data-v="b"]', '.strip .acc[data-v="c"]', true);
     ok(
-      (await chips()) === "b,s,k2,c,k" && (await ids("accounts")).join() === "s,k2,b,c,k",
-      "a chip dragged to the front moves on Home only; Assets keeps its order: " + (await chips())
+      (await chips()) === "c,s,b,k,k2",
+      "a chip dragged to the front returns to the balance order: " + (await chips())
     );
-    ok(
-      (await page.evaluate(() => JSON.parse(localStorage.getItem("simplecapital:v1")).settings.chipOrder.join())) ===
-        "b,s,k2,c,k",
-      "Home's order is kept as its own"
-    );
-    /* and the other way round: reordering accounts in Liabs leaves Home as it is */
+    await page.evaluate(() => {
+      S.settings.chipOrder = ["k2", "k", "b", "s", "c"]; // a saved manual order from before
+      save();
+      render();
+    });
+    ok((await chips()) === "c,s,b,k,k2", "a saved chipOrder no longer overrides the balance order: " + (await chips()));
+    /* and a drag in Liabs leaves Home's balance order as it is */
     await page.evaluate(() => {
       V.screen = "liabs";
       render();
@@ -297,23 +299,19 @@ const ok = (c, m) => {
       V.screen = "home";
       render();
     });
-    ok(
-      (await ids("accounts")).join() === "c,k2,s,b,k" && (await chips()) === "b,s,k2,c,k",
-      "a drag in Liabs doesn't move Home's chips: " + (await ids("accounts")) + " / " + (await chips())
-    );
-    /* a new account comes last on Home; a deleted one drops out of Home's order on the next start */
+    ok((await chips()) === "c,s,b,k,k2", "a drag in Liabs doesn't move Home's chips: " + (await chips()));
+    /* a new account slots in by its balance (0: after Bank, before the cards); a deleted one drops out of a saved
+       chipOrder on the next start (migrate keeps only known accounts) */
     const after = await page.evaluate(() => {
       S.accounts.push({ id: "n", name: "New", type: "bank", currency: "USD", opening: 0, archived: false });
       save();
       render();
-      const chipsNow = homeAccounts()
-        .map(a => a.id)
-        .join();
+      const chipsNow = [...document.querySelectorAll(".strip .acc[data-v]")].map(c => c.dataset.v).join();
       const m = migrate({ v: 7, settings: { cur: "USD", chipOrder: ["b", "gone", "b", 5, "c"] }, accounts: S.accounts })
         .settings.chipOrder;
       return { chipsNow, m: m.join() };
     });
-    ok(after.chipsNow === "b,s,k2,c,k,n", "a new account comes last on Home: " + after.chipsNow);
+    ok(after.chipsNow === "c,s,b,n,k,k2", "a new account slots into Home by balance: " + after.chipsNow);
     ok(after.m === "b,c", "a broken saved order keeps only known accounts, once: " + after.m);
     /* a short hold that moves at once is a scroll of the strip, not a drag */
     const [x, y] = await mid('.strip .acc[data-v="c"]');
@@ -321,7 +319,7 @@ const ok = (c, m) => {
     await T("touchMove", x - 60, y);
     await T("touchEnd");
     await page.waitForTimeout(250);
-    ok((await chips()) === "b,s,k2,c,k,n", "a quick swipe on the chips changes nothing");
+    ok((await chips()) === "c,s,b,n,k,k2", "a quick swipe on the chips changes nothing");
     await ctx.close();
   }
 

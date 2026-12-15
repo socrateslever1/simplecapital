@@ -46,6 +46,8 @@
   },
   "account": {
     "fallbackName": "Hesap",
+    "tagAccount": "Hesap",
+    "tagCard": "Kart",
     "addFirst": "Önce bir hesap ekle",
     "archivedMsg": "{{name}} arşivlendi",
     "backMsg": "{{name}} geri geldi",

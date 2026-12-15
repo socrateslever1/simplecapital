@@ -46,6 +46,8 @@
   },
   "account": {
     "fallbackName": "Cuenta",
+    "tagAccount": "Cuenta",
+    "tagCard": "Tarjeta",
     "addFirst": "Primero añade una cuenta",
     "archivedMsg": "Se archivó {{name}}",
     "backMsg": "Se desarchivó {{name}}",

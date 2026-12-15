@@ -46,6 +46,8 @@
   },
   "account": {
     "fallbackName": "Compte",
+    "tagAccount": "Compte",
+    "tagCard": "Carte",
     "addFirst": "Ajoutez d’abord un compte",
     "archivedMsg": "Compte archivé : {{name}}",
     "backMsg": "{{name}} est de retour",

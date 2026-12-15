@@ -65,6 +65,15 @@ SimpleCapital is an independent evolution of the original open-source work by [I
 
 ### Changed
 
+- Contas e cartões ordenados pelo número exibido (pedido de 14/12/2026):
+  contas da maior para a menor pelo saldo, cartões do maior para o menor
+  pelo crédito disponível (não pelo limite total). Vale no topo da Home
+  (contas primeiro, depois cartões, cada chip com tag Conta/Cartão), nas
+  abas Contas/Cartões da Home larga, nas listas completas de A pagar
+  (contas, cartões e arquivados) e na conferência de saldo. Empate por
+  nome; arquivado nunca lidera ativo. Só apresentação: nenhum valor muda,
+  e arrastar conta/cartão não reordena mais a exibição (a ordem manual
+  salva é ignorada).
 - Support ("Me paga um café") now always pays the embedded InfinitePay account: the InfiniteTag field is gone and not editable, and the payer needs no InfinitePay account (Pix or card at checkout).
 - About no longer mentions or links to GitHub.
 - The Android package, website, documentation and release metadata now use the SimpleCapital identity.

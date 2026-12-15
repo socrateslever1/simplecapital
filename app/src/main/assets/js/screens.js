@@ -320,7 +320,10 @@ function homeView() {
   let side = "";
   if (wide) {
     const stab = V.sideTab || "accounts";
-    const bankAccs = act.filter(a => a.type !== "card"),
+    const bankAccs = sortAccountsByBalance(
+        act.filter(a => a.type !== "card"),
+        b
+      ),
       cardAccs = act.filter(a => a.type === "card"),
       list = periodTxns().sort(byNewest),
       tabs = [
@@ -373,7 +376,7 @@ function homeView() {
     else
       side =
         '<div class="strip">' +
-        act
+        sortMixedAccounts(act, b)
           .map(
             a =>
               '<button class="acc" data-act="acc-open" data-v="' +
@@ -384,6 +387,8 @@ function homeView() {
               esc(a.name) +
               '</span></span><span class="b">' +
               figHTML(money(b[a.id], a.currency)) +
+              " " +
+              kindTag(a) +
               "</span></button>"
           )
           .join("") +
@@ -477,7 +482,7 @@ function checkCard(b, cur) {
     TH("home.checkQ") +
     (ySpent ? " " + TH("home.checkYesterday", { amount: money(ySpent, cur) }) : "") +
     "</p>" +
-    activeAccounts()
+    sortMixedAccounts(activeAccounts(), b)
       .map(
         a =>
           '<button class="ckrow" data-act="acc-open" data-v="' +
@@ -486,7 +491,9 @@ function checkCard(b, cur) {
           emblem(accEmb(a), "sm") +
           '<span class="nm" dir="auto">' +
           esc(a.name) +
-          '</span></span><span class="ckv"><b>' +
+          "</span>" +
+          kindTag(a) +
+          '</span><span class="ckv"><b>' +
           figHTML(money(b[a.id], a.currency)) +
           '</b><span class="fx">' +
           TH("home.fix") +
@@ -715,7 +722,48 @@ function netWorth() {
     });
   });
 }
-function accRow(a, b) {
+/* Order by the figure the screen shows (Sócrates, 14/12/2026: "primeiro as contas que têm mais dinheiro e os
+   cartões que têm mais crédito"): accounts by displayed balance (balances()[id]), cards by displayed available
+   credit (card meta `available`, the same number cardsBlock shows as Crédito disponível / Disp. — never the
+   total limit when the two differ; a card with no synced meta shows 0 available and sorts as 0). Presentation
+   only: copies are sorted, S.accounts and every value stay untouched. Archived/inactive never lead an active
+   account or card; ties break by name, then keep the previous order (stable sort). In a mixed list accounts
+   come first (by balance), then cards (by available credit), each row tagged Conta/Cartão (kindTag). */
+function byNameTie(x, y) {
+  return String(x.name || "").localeCompare(String(y.name || ""));
+}
+function sortAccountsByBalance(list, b) {
+  return list
+    .slice()
+    .sort((x, y) => (x.archived ? 1 : 0) - (y.archived ? 1 : 0) || (b[y.id] || 0) - (b[x.id] || 0) || byNameTie(x, y));
+}
+function cardAvailableOf(a, meta) {
+  const m = (meta || sbLoadCardMeta())[a.id],
+    v = m ? Number(m.available) : 0;
+  return Number.isFinite(v) ? v : 0;
+}
+function sortCardsByAvailable(list, meta) {
+  const m = meta || sbLoadCardMeta();
+  return list
+    .slice()
+    .sort(
+      (x, y) =>
+        (x.archived ? 1 : 0) - (y.archived ? 1 : 0) || cardAvailableOf(y, m) - cardAvailableOf(x, m) || byNameTie(x, y)
+    );
+}
+function sortMixedAccounts(list, b) {
+  return sortAccountsByBalance(
+    list.filter(a => a.type !== "card"),
+    b
+  ).concat(sortCardsByAvailable(list.filter(a => a.type === "card")));
+}
+const kindTag = a =>
+  '<span class="st kindtag" data-kind="' +
+  (a.type === "card" ? "card" : "account") +
+  '">' +
+  TH(a.type === "card" ? "account.tagCard" : "account.tagAccount") +
+  "</span>";
+function accRow(a, b, tag) {
   return (
     '<button class="tx stk' +
     (FX.row === a.id ? " flash" : "") +
@@ -728,6 +776,7 @@ function accRow(a, b) {
     '<span class="mid"><div class="d" dir="auto">' +
     esc(a.name) +
     '</div><div class="s">' +
+    (tag ? kindTag(a) + " " : "") +
     esc(typeName(a.type) + " · " + a.currency) +
     '</div></span><span class="a">' +
     figHTML(money(b[a.id], a.currency)) +
@@ -969,7 +1018,7 @@ function cardsBlock(cardAccs, b) {
       ? TH("liabs.creditAvailable") + " · " + TH("liabs.limit") + " " + figHTML(money(totLim, cur0))
       : TH(mode === "futuro" ? "liabs.totalCommitted" : "liabs.openBills");
   const sumVal = money(mode === "credito" ? totAvail : mode === "futuro" ? -totComm : -totCur, cur0);
-  const rows = cardAccs
+  const rows = sortCardsByAvailable(cardAccs, meta)
     .map(a => {
       const m = infoOf(a);
       let sub = "",
@@ -1039,8 +1088,14 @@ function cardsBlock(cardAccs, b) {
 }
 function liabsView() {
   const b = balances();
-  const accs = activeAccounts().filter(a => a.type !== "card"),
-    arch = S.accounts.filter(a => a.archived),
+  const accs = sortAccountsByBalance(
+      activeAccounts().filter(a => a.type !== "card"),
+      b
+    ),
+    arch = sortMixedAccounts(
+      S.accounts.filter(a => a.archived),
+      b
+    ),
     cards = activeAccounts().filter(a => a.type === "card"),
     cashTot = perCur(add => accs.forEach(a => add(a.currency, b[a.id] || 0))),
     openBorrow = S.loans
@@ -1083,7 +1138,7 @@ function liabsView() {
       "</button>";
   left +=
     dropBox("arch", T("assets.dropArchive"), icArchive()) +
-    (arch.length && V.showArchived ? zoneList("arch", arch.map(a => accRow(a, b)).join("")) + dragTip() : "");
+    (arch.length && V.showArchived ? zoneList("arch", arch.map(a => accRow(a, b, true)).join("")) + dragTip() : "");
   let right = '<div class="sumcard soft"><div class="t">' + TH("liabs.owe") + "</div>" + curLines(owed) + "</div>";
   if (cards.length) right += '<div class="sec">' + TH("liabs.cards") + "</div>" + cardsBlock(cards, b);
   right += loanSection("borrow", T("liabs.loans"), T("liabs.loansHint"), T("liabs.borrowBtn"));

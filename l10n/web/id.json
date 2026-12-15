@@ -46,6 +46,8 @@
   },
   "account": {
     "fallbackName": "Akun",
+    "tagAccount": "Akun",
+    "tagCard": "Kartu",
     "addFirst": "Tambahkan akun dulu",
     "archivedMsg": "{{name}} diarsipkan",
     "backMsg": "{{name}} kembali",
