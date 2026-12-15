@@ -425,6 +425,32 @@ html[dir="rtl"] .strip.fade {
   border: 1px dashed var(--outline-variant);
 }
 
+/* morning check: the entry point stays in the strip, never replacing the graph or account chips. */
+.acc.check-trigger:not(.add) {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  max-width: 9rem;
+  min-width: 7rem;
+  color: var(--on-primary-container);
+  background: var(--primary-container);
+  font-size: 0.78rem;
+  line-height: 1.25;
+}
+.check-trigger .ic {
+  width: 18px;
+  height: 18px;
+}
+#sheet .check {
+  margin: 0;
+}
+#sheet .check .ckrows {
+  max-height: 48dvh;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
 /* morning check */
 .check {
   background: var(--primary-container);
