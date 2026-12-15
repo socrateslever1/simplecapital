@@ -1849,7 +1849,7 @@ function settingsView() {
   };
   const th = S.settings.theme || "system";
   h +=
-    sec("CapitalFlow · Supabase") +
+    sec(TH("capitalflow.section")) +
     sbSettingsHtml() +
     sec(TH("ai.title")) +
     aiSettingsHtml() +

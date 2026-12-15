@@ -161,7 +161,7 @@ const goSettings = async page => {
     await goSettings(page);
     const text = await page.textContent("#app");
     ok(text.includes("Conexões com IA"), "settings shows the AI connections section");
-    ok(text.includes("Conecte ao CapitalFlow para criar conexões com IA"), "without a session it explains itself");
+    ok(text.includes("Entre na sua conta para criar conexões com IA"), "without a session it explains itself");
     ok((await page.locator('[data-act="ai-new"]').count()) === 0, "no create button without a session");
     ok((await page.locator('[data-act="theme"]').count()) > 0, "the rest of Settings is intact");
     ok(!errors.length, "no page errors without a session: " + errors.join("; "));

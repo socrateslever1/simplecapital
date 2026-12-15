@@ -718,7 +718,7 @@ async function sbEnsureSession() {
 
 async function sbRefreshSession() {
   const sess = sbLoadSession();
-  if (!sess || !sess.access_token) throw new Error("Conecte sua conta CapitalFlow primeiro.");
+  if (!sess || !sess.access_token) throw new Error("Conecte sua conta primeiro.");
   const nowSec = Math.floor(Date.now() / 1000);
   if (sess.expires_at && sess.expires_at > nowSec + 60) return sess;
   if (!sess.refresh_token) {
@@ -1028,10 +1028,10 @@ function sbDrawContractSheet() {
   ).join("");
   showSheet(
     "#sheet",
-    "sheet",
+    "sheet cf-contract",
     "sheet-bg",
     "close",
-    "Novo Contrato · CapitalFlow",
+    "Novo Contrato",
     '<div class="field"><label for="cf-name">Devedor (buscar ou cadastrar)</label><input id="cf-name" type="text" autocomplete="off" placeholder="Digite o nome ou selecione um cliente" value="' +
       esc(d.name) +
       '"><div id="cf-sugs" class="cfsugs"></div></div>' +
@@ -1330,7 +1330,7 @@ function sbIsMissingExtraTermRpc(e) {
   );
 }
 const SB_EXTRA_TERM_PENDING =
-  "Prazo extra ainda não está disponível no CapitalFlow: a migration/RPC será aplicada pela coordenação após a revisão. Nada foi salvo.";
+  "Prazo extra ainda não está disponível: a atualização do banco será aplicada após a revisão. Nada foi salvo.";
 function sbExtraTermFromContract(ct) {
   if (!ct || !ct.prazo_extra_ate) return null;
   const until = String(ct.prazo_extra_ate).slice(0, 10);
@@ -1739,7 +1739,7 @@ async function sbPullWallet(opts) {
             amount: paidSum,
             account: defaultLoanAcc,
             date,
-            note: "Recebido (CapitalFlow)",
+            note: "Recebido",
             ts: ts + 1,
           });
         }
@@ -1796,7 +1796,7 @@ async function sbPullWallet(opts) {
             amount: paid,
             account: accId,
             date,
-            note: "Pago (CapitalFlow)",
+            note: "Pago",
             ts: ts + 1,
           });
         }
@@ -2102,7 +2102,7 @@ function sbReceiveDestinationChips(list, selected, required) {
       ? ""
       : '<button class="chip" data-act="cf-recv-dest" data-v="" aria-pressed="' +
         !selected +
-        '"><span class="chn">Padrão do CapitalFlow</span></button>') +
+        '"><span class="chn">Padrão</span></button>') +
     choices
       .map(
         a =>
@@ -2331,7 +2331,7 @@ async function sbSubmitReceive() {
     /* congelamento vigente sem condição ativa nesta parcela no cache: não furar pelo fluxo normal
        (late_fee_accrued segue crescendo no banco durante o congelamento) */
     snack(
-      "Contrato com valor congelado vigente, mas sem condição ativa nesta parcela. Sincronize e confira; se persistir, receba pelo CapitalFlow."
+      "Contrato com valor congelado vigente, mas sem condição ativa nesta parcela. Sincronize e confira; se persistir, tente de novo após sincronizar."
     );
     return;
   }
@@ -2343,7 +2343,7 @@ async function sbSubmitReceive() {
     snack(
       "A condição especial é válida até " +
         dayLabel(row.offer.validUntil) +
-        ". A data do recebimento está depois da validade — ajuste a data ou receba pelo CapitalFlow."
+        ". A data do recebimento está depois da validade — ajuste a data do recebimento."
     );
     return;
   }
@@ -2383,7 +2383,7 @@ async function sbSubmitReceive() {
       );
     } else if (row.offer.active) {
       const sourceId = r.contract && r.contract.sourceId;
-      if (!sourceId) throw new Error("Fonte do contrato indisponível. Sincronize e confira no CapitalFlow.");
+      if (!sourceId) throw new Error("Fonte do contrato indisponível. Sincronize e confira.");
       const ownerId = (r.contract && (r.contract.profileId || r.contract.ownerId)) || pid;
       const caixaLivreId = await sbCaixaLivreId(ownerId, token);
       if (destAcc) {
@@ -3053,11 +3053,11 @@ function sbOpenExtraTermSheet(loanId) {
   const l = loan(loanId);
   if (!l) return;
   if (!String(loanId).startsWith("cf-loan-")) {
-    snack("Prazo extra é do contrato CapitalFlow; empréstimo só local não tem prazo extra.");
+    snack("Prazo extra é do contrato sincronizado; empréstimo só local não tem prazo extra.");
     return;
   }
   if (!sbIsConnected()) {
-    snack("Conecte ao CapitalFlow para dar prazo extra (fica salvo no Supabase).");
+    snack("Conecte sua conta para dar prazo extra (fica salvo na nuvem).");
     return;
   }
   const i = loanInfo(l),
@@ -3189,7 +3189,7 @@ function sbOpenSheet(mode) {
     "sheet",
     "sheet-bg",
     "close",
-    "SimpleCapital · CapitalFlow",
+    TH(SB_AUTH_MODE === "signup" ? "welcome.signup" : "welcome.login"),
     '<p class="muted small" style="margin:0 0 12px">' +
       TH(SB_AUTH_MODE === "signup" ? "capitalflow.authSignupHint" : "capitalflow.authLoginHint") +
       "</p>" +
@@ -3341,7 +3341,7 @@ function sbOpenUnifySheet(clientId) {
   const candidates = sbUnifyCandidates(clientId);
   if (candidates.length < 2 || !sbIsConnected()) {
     snack(
-      "Unificação exige pelo menos dois contratos abertos do mesmo cliente, sem acordo ativo, com conexão ao CapitalFlow."
+      "Unificação exige pelo menos dois contratos abertos do mesmo cliente, sem acordo ativo, com a conta conectada."
     );
     return;
   }
@@ -3386,7 +3386,7 @@ function sbRenderUnifySheet() {
     "sheet-bg",
     "close",
     "Unificar contratos · " + u.person,
-    '<p class="muted small" style="margin:0 0 8px">Os contratos abaixo viram um só no CapitalFlow: o saldo é consolidado no contrato principal e os demais são marcados como renegociados, com o histórico de cada um preservado e registro de auditoria. Toque num contrato para ele ser o principal.</p>' +
+    '<p class="muted small" style="margin:0 0 8px">Os contratos abaixo viram um só: o saldo é consolidado no contrato principal e os demais são marcados como renegociados, com o histórico de cada um preservado e registro de auditoria. Toque num contrato para ele ser o principal.</p>' +
       '<div class="chips cf-recv-chips" role="group" aria-label="Contrato principal">' +
       rows +
       "</div>" +

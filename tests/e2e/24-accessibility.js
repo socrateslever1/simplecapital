@@ -1522,7 +1522,7 @@ const ok = (c, m) => {
         order.h1 === "Settings" &&
         JSON.stringify(order.heads) ===
           JSON.stringify([
-            "CapitalFlow · Supabase",
+            "Account and sync",
             "AI connections",
             "Theme",
             "Feel",
