@@ -1,6 +1,8 @@
 // Cobrança rápida (CapitalFlow): WhatsApp com mensagem pronta (valor do motor de paridade),
 // link do portal copiável, comprovante simples e prazo extra suprimindo a cobrança de atraso.
-// Supabase mockado na rede; nenhum dado real é tocado. Data do harness: 2026-06-17 (Manaus).
+// Supabase mockado na rede; nenhum dado real é tocado. Datas relativas ao hoje de Manaus da
+// página (o harness fixa 2026-06-17 no relógio do Node; perto da meia-noite UTC, Manaus ainda
+// está no dia anterior — data fixa quebraria o teste sem o app estar errado).
 const { chromium, appUrl, launchOptions } = require("./harness");
 
 let fails = 0;
@@ -10,7 +12,30 @@ const ok = (c, m) => {
 };
 
 /* mesmo exemplo da suíte 55: dívida R$ 2.475,20, vencido hoje R$ 1.695,20
-   (1.019,20 há 10 dias + 676,00 há 2 dias), próximo vencimento 07/06/2026 */
+   (1.019,20 há 10 dias + 676,00 há 2 dias) */
+const manaustoday = new Intl.DateTimeFormat("en-CA", {
+  timeZone: "America/Manaus",
+  year: "numeric",
+  month: "2-digit",
+  day: "2-digit",
+}).format(new Date());
+const addD = (isoDate, n) => {
+  const d = new Date(isoDate + "T12:00:00Z");
+  d.setUTCDate(d.getUTCDate() + n);
+  return d.toISOString().slice(0, 10);
+};
+const D = {
+  today: manaustoday,
+  start: addD(manaustoday, -44),
+  m10: addD(manaustoday, -10),
+  m7: addD(manaustoday, -7),
+  m2: addD(manaustoday, -2),
+  p3: addD(manaustoday, 3),
+  p14: addD(manaustoday, 14),
+  p20: addD(manaustoday, 20),
+  p28: addD(manaustoday, 28),
+};
+const br = isoDate => isoDate.slice(8, 10) + "/" + isoDate.slice(5, 7) + "/" + isoDate.slice(0, 4);
 const contract = (id, clientId, extra) =>
   Object.assign(
     {
@@ -34,8 +59,8 @@ const contract = (id, clientId, extra) =>
       sourceId: "src-1",
       ownerId: "owner-1",
       profileId: "owner-1",
-      startDate: "2026-05-04",
-      nextDueDate: "2026-06-07",
+      startDate: D.start,
+      nextDueDate: D.m10,
     },
     extra || {}
   );
@@ -66,10 +91,10 @@ const inst = (loanId, number, principal, interest, dueDate, extra) =>
     extra || {}
   );
 const schedule = loanId => [
-  inst(loanId, 1, 700, 210, "2026-06-07", { paidTotal: 300, lastPaymentDate: "2026-06-10" }),
-  inst(loanId, 2, 500, 150, "2026-06-15"),
-  inst(loanId, 3, 200, 60, "2026-07-07"),
-  inst(loanId, 4, 400, 120, "2026-07-15"),
+  inst(loanId, 1, 700, 210, D.m10, { paidTotal: 300, lastPaymentDate: D.m7 }),
+  inst(loanId, 2, 500, 150, D.m2),
+  inst(loanId, 3, 200, 60, D.p20),
+  inst(loanId, 4, 400, 120, D.p28),
 ];
 
 (async () => {
@@ -85,7 +110,7 @@ const schedule = loanId => [
   page.on("pageerror", e => errors.push(e.message));
   await page.goto(appUrl);
   await page.evaluate(
-    ([contractFn, instFn, scheduleFn]) => {
+    ([contractFn, instFn, scheduleFn, D]) => {
       const contract = eval("(" + contractFn + ")");
       const inst = eval("(" + instFn + ")");
       const schedule = eval("(" + scheduleFn + ")");
@@ -94,7 +119,7 @@ const schedule = loanId => [
         contract("c2", "cli-2"),
         contract("c3", "cli-3", { portalToken: "", portalShortcode: "" }),
       ];
-      const installments = [...schedule("c1"), ...schedule("c2"), inst("c3", 1, 100, 30, "2026-06-20")];
+      const installments = [...schedule("c1"), ...schedule("c2"), inst("c3", 1, 100, 30, D.p3)];
       localStorage.setItem("sc_cf_meta_v3", JSON.stringify({ contracts, installments, agreements: [] }));
       localStorage.setItem(
         "sc_cf_clients",
@@ -107,13 +132,13 @@ const schedule = loanId => [
       localStorage.removeItem("sc_supabase_session");
       const loanRow = (id, person, extraTerm) =>
         Object.assign(
-          { id, kind: "lend", person, account: "k", date: "2026-05-04", note: "MONTHLY", status: "open" },
+          { id, kind: "lend", person, account: "k", date: D.start, note: "MONTHLY", status: "open" },
           extraTerm ? { extraTerm } : {}
         );
       const draw = (id, loanId, amount) => ({
         id,
         ts: 1,
-        date: "2026-05-04",
+        date: D.start,
         type: "loan",
         dir: "out",
         loan: loanId,
@@ -121,19 +146,19 @@ const schedule = loanId => [
         onTop: 675.2,
         account: "k",
         principal: true,
-        due: "2026-06-07",
+        due: D.m10,
       });
       localStorage.setItem(
         "simplecapital:v1",
         JSON.stringify({
           v: 8,
-          settings: { cur: "BRL", lastCheck: "2026-06-17" },
+          settings: { cur: "BRL", lastCheck: D.today },
           accounts: [{ id: "k", name: "Conta", type: "bank", currency: "BRL", opening: 10000 }],
           txns: [draw("d1", "cf-loan-c1", 1800), draw("d2", "cf-loan-c2", 1800), draw("d3", "cf-loan-c3", 100)],
           loans: [
             loanRow("cf-loan-c1", "Maria Exemplo"),
             loanRow("cf-loan-c2", "João Prazo", {
-              until: "2026-07-01",
+              until: D.p14,
               freeze: false,
               frozenAmount: null,
               note: "",
@@ -164,7 +189,7 @@ const schedule = loanId => [
         value: async data => window.__shared.push(data),
       });
     },
-    [contract.toString(), inst.toString(), schedule.toString()]
+    [contract.toString(), inst.toString(), schedule.toString(), D]
   );
   await page.reload();
   await page.waitForTimeout(300);
@@ -218,7 +243,7 @@ const schedule = loanId => [
   const msg = decodeURIComponent(opened[0].split("?text=")[1]);
   ok(msg.includes("Maria"), "mensagem saúda pelo primeiro nome");
   ok(msg.includes("R$ 1.695,20"), "mensagem com o vencido do motor (1.695,20): " + msg);
-  ok(msg.includes("07/06/2026 (há 10 dias)"), "mensagem com vencimento e dias de atraso");
+  ok(msg.includes(br(D.m10) + " (há 10 dias)"), "mensagem com vencimento e dias de atraso");
   ok(msg.includes("Saldo total do contrato hoje: *R$ 2.475,20*"), "mensagem com saldo total do motor");
   ok(
     msg.includes("https://capflow.pages.dev/?portal=tok-abc&portal_code=123456"),
@@ -238,7 +263,7 @@ const schedule = loanId => [
   const receipt = await page.inputValue("#cf-receipt-text");
   ok(receipt.includes("Cliente: Maria Exemplo"), "comprovante com cliente: " + receipt);
   ok(receipt.includes("Valor recebido: R$ 300,00"), "comprovante com último valor recebido");
-  ok(receipt.includes("Data: 10/06/2026"), "comprovante com data do recebimento");
+  ok(receipt.includes("Data: " + br(D.m7)), "comprovante com data do recebimento");
   ok(receipt.includes("Saldo restante: R$ 2.475,20"), "comprovante com saldo restante do motor");
   await page.click('[data-act="cf-receipt-copy"]');
   await page.click('[data-act="cf-receipt-share"]');
@@ -260,11 +285,11 @@ const schedule = loanId => [
   await page.evaluate(() => loanOpen("cf-loan-c2"));
   await page.waitForTimeout(200);
   const card2 = await page.textContent("#sheet");
-  ok(card2.includes("Prazo extra até 01/07/2026"), "ficha avisa o prazo extra na cobrança: " + card2.slice(0, 300));
+  ok(card2.includes("Prazo extra até " + br(D.p14)), "ficha avisa o prazo extra na cobrança: " + card2.slice(0, 300));
   await page.click('[data-act="cf-collect-wa"][data-v="cf-loan-c2"]');
   const opened2 = await page.evaluate(() => window.__opened);
   const msg2 = decodeURIComponent(opened2[opened2.length - 1].split("?text=")[1]);
-  ok(msg2.includes("prazo extra até *01/07/2026*"), "mensagem neutra cita o prazo combinado: " + msg2);
+  ok(msg2.includes("prazo extra até *" + br(D.p14) + "*"), "mensagem neutra cita o prazo combinado: " + msg2);
   ok(!/vencida|atraso|há \d+ dias/i.test(msg2), "mensagem sem cobrança de atraso durante o prazo extra");
   ok(msg2.includes("R$ 2.475,20"), "mensagem neutra com o saldo em aberto");
 
@@ -300,9 +325,9 @@ const schedule = loanId => [
     source_id: "src-1",
     owner_id: "owner-1",
     profile_id: "owner-1",
-    start_date: "2026-05-04",
-    created_at: "2026-05-04T00:00:00Z",
-    next_due_date: "2026-06-07",
+    start_date: D.start,
+    created_at: D.start + "T00:00:00Z",
+    next_due_date: D.m10,
   };
   const rawInst = (number, principal, interest, dueDate, extra) =>
     Object.assign(
@@ -332,7 +357,7 @@ const schedule = loanId => [
     if (url.includes("/rest/v1/rpc/")) return json("owner-1");
     if (url.includes("id=gt.")) return json([]);
     if (url.includes("/rest/v1/personal_wallet_accounts"))
-      return json([{ id: "a1", nickname: "Conta", balance: 1000, created_at: "2026-05-01T00:00:00Z" }]);
+      return json([{ id: "a1", nickname: "Conta", balance: 1000, created_at: D.start + "T00:00:00Z" }]);
     if (url.includes("/rest/v1/clientes"))
       return json([{ id: "cli-1", name: "Maria Exemplo", phone: "(92) 99999-0000" }]);
     if (url.includes("/rest/v1/contratos")) return json([rawContract]);
@@ -342,20 +367,20 @@ const schedule = loanId => [
           1,
           700,
           210,
-          "2026-06-07",
+          D.m10,
           paid
             ? {
                 status: "PAID",
                 principal_remaining: 0,
                 interest_remaining: 0,
                 paid_total: 1019.2,
-                last_payment_date: "2026-06-17",
+                last_payment_date: D.today,
               }
-            : { paid_total: 300, last_payment_date: "2026-06-10" }
+            : { paid_total: 300, last_payment_date: D.m7 }
         ),
-        rawInst(2, 500, 150, "2026-06-15"),
-        rawInst(3, 200, 60, "2026-07-07"),
-        rawInst(4, 400, 120, "2026-07-15"),
+        rawInst(2, 500, 150, D.m2),
+        rawInst(3, 200, 60, D.p20),
+        rawInst(4, 400, 120, D.p28),
       ]);
     return json([]);
   });
@@ -380,7 +405,7 @@ const schedule = loanId => [
   await page.waitForSelector("#cf-receipt-text", { timeout: 5000 });
   const receipt2 = await page.inputValue("#cf-receipt-text");
   ok(receipt2.includes("Valor recebido: R$ 1.019,20"), "comprovante pós-recebimento com o valor pago: " + receipt2);
-  ok(receipt2.includes("Data: 17/06/2026"), "comprovante pós-recebimento com a data");
+  ok(receipt2.includes("Data: " + br(D.today)), "comprovante pós-recebimento com a data");
   ok(receipt2.includes("Saldo restante: R$ 1.456,00"), "saldo restante após o pull (676+260+520)");
   const metaAfter = await page.evaluate(() => JSON.parse(localStorage.getItem("sc_cf_meta_v3")));
   ok(
