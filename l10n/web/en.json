@@ -1084,7 +1084,7 @@
     "paying": "Paying...",
     "payInvoiceOf": "{{month}} bill: {{amount}} outstanding.",
     "payDueOn": "due {{date}}",
-    "payOverdueNote": "There is also {{amount}} from earlier overdue bills; pay this one first and sync to see the next.",
+    "payOverdueNote": "There is {{amount}} from earlier overdue bills; the oldest is offered first and you can switch the cycle in the form.",
     "payInvoiceDateNote": "The payment is recorded today in CapitalFlow; a smaller amount pays part of the bill.",
     "payPayableQ": "Pay this debt?",
     "payPayableHint": "Outstanding balance: {{amount}}. The payment goes straight to CapitalFlow (full or partial).",
@@ -1105,7 +1105,11 @@
     "payInvoiceDone": "{{card}} card {{month}} bill: {{amount}} payment recorded in CapitalFlow.",
     "payPayableDone": "Payment of {{amount}} to {{creditor}} recorded in CapitalFlow.",
     "payRemaining": "Remaining balance: {{amount}}.",
-    "paySyncFailed": "But syncing failed {{error}} Check before paying again."
+    "paySyncFailed": "But syncing failed {{error}} Check before paying again.",
+    "payCycle": "Bill cycle",
+    "payCardBlocked": "Card blocked in CapitalFlow: unblock it there to pay the bill.",
+    "paySyncPending": "Payment already recorded, but syncing failed: sync to confirm before paying again.",
+    "payAttemptPending": "Earlier attempt unconfirmed: retrying with the same details reuses the same key and does not pay twice."
   },
   "ai": {
     "title": "AI connections",

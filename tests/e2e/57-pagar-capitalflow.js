@@ -6,6 +6,11 @@
 // sem sucesso fingido e retry com a mesma chave, duplo toque sem pagar duas
 // vezes, anti-fechar no formulário, payable pela linha de A pagar e pela ficha
 // (sem formulário local duplicando), data retroativa e futura recusada.
+// Revisão PR #10: override fechado quitado não vira fatura fantasma, escolha do
+// ciclo igual ao CF (closing ausente, dia útil, cycle_settings.due_day),
+// vencida anterior pagável primeiro (com seletor), tentativa persistida
+// (fechar durante envio bloqueado; reabrir após erro reusa a chave), cartão
+// BLOCKED, valor/data apagados e pull pós-pagamento falhando sem reoferecer.
 const { chromium, appUrl, launchOptions, outDir } = require("./harness");
 outDir("57-pagar-capitalflow");
 let fails = 0;
@@ -24,6 +29,10 @@ const nextMonth = (() => {
   const [y, m] = dueMonth.split("-").map(Number);
   return new Date(Date.UTC(y, m, 1)).toISOString().slice(0, 10);
 })();
+const prevMonth = (() => {
+  const [y, m] = dueMonth.split("-").map(Number);
+  return new Date(Date.UTC(y, m - 2, 1)).toISOString().slice(0, 10);
+})();
 const pastDate = (() => {
   const d = new Date(manausToday + "T00:00:00Z");
   d.setUTCDate(d.getUTCDate() - 3);
@@ -34,6 +43,7 @@ const state = {
   rpc: [],
   seenRequests: new Set(),
   failInvoice: false,
+  failPull: false,
   rpcGate: null,
   account: {
     id: ACC,
@@ -123,6 +133,7 @@ async function mockSupabase(page) {
       return json(null);
     }
     const table = url.pathname.replace("/rest/v1/", "");
+    if (state.failPull && table === "personal_wallet_accounts") return json({ message: "pull falhou" }, 500);
     if ((url.searchParams.get("id") || "").startsWith("gt.")) return json([]); // keyset: 2ª página vazia
     const tables = {
       personal_wallet_accounts: [state.account],
@@ -362,6 +373,197 @@ async function mockSupabase(page) {
     disabled.disabled && disabled.text.includes("Sem fatura em aberto conhecida"),
     "sem fatura conhecida: botão desabilitado com motivo"
   );
+
+  // ---- P2-3: fatura vencida anterior é oferecida primeiro e pagável (seletor de ciclo)
+  await page.evaluate(() => closeSheet());
+  await settle(page);
+  state.installments.push({
+    id: "inst-3",
+    expense_id: "exp-1",
+    amount: 150,
+    paid_amount: 0,
+    due_month: prevMonth,
+    status: "PENDING",
+  });
+  await page.evaluate(() => sbPullWallet({ silent: true }));
+  await settle(page);
+  const metaOver = await page.evaluate(id => sbLoadCardMeta()[id], "cf-card-" + CARD);
+  ok(
+    metaOver.invoice &&
+      metaOver.invoice.dueMonth === prevMonth &&
+      metaOver.invoice.amount === 150 &&
+      metaOver.invoice.overdue === 150 &&
+      metaOver.invoice.cycles.length === 2,
+    "vencida mais antiga oferecida primeiro: " + JSON.stringify(metaOver.invoice)
+  );
+  await goLiabs();
+  await page.click('[data-act="acc-open"][data-v="cf-card-' + CARD + '"]');
+  await settle(page);
+  ok(
+    (await page.textContent("#sheet")).includes("a mais antiga é oferecida primeiro"),
+    "ficha avisa que a vencida antiga vem primeiro"
+  );
+  await page.click('#sheet [data-act="cf-pay-invoice-open"]');
+  await settle(page);
+  ok((await page.inputValue("#pg-amt")) === "150", "sugerido = fatura vencida anterior");
+  ok((await page.locator('[data-act="cf-pay-cycle"]').count()) === 2, "seletor de ciclo com os dois meses");
+  await page.click('[data-act="cf-pay-cycle"][data-v="' + nextMonth + '"]');
+  await settle(page);
+  ok((await page.inputValue("#pg-amt")) === "200", "trocar o ciclo troca valor/mês");
+  await page.click('[data-act="cf-pay-cycle"][data-v="' + prevMonth + '"]');
+  await settle(page);
+  ok((await page.inputValue("#pg-amt")) === "150", "voltar ao ciclo vencido");
+  await page.click('[data-act="cf-pay-submit"]');
+  await settle(page);
+  await page.click('#pop [data-act="ask-ok"]');
+  await settle(page);
+  await settle(page);
+  const overCall = state.rpc.filter(r => r.name === "personal_wallet_pay_invoice_partial").pop();
+  ok(
+    overCall.body.p_due_month === prevMonth && overCall.body.p_amount === 150,
+    "vencida anterior paga pelo mês dela: " + JSON.stringify(overCall.body)
+  );
+  const metaOver2 = await page.evaluate(id => sbLoadCardMeta()[id], "cf-card-" + CARD);
+  ok(
+    metaOver2.invoice && metaOver2.invoice.dueMonth === nextMonth && metaOver2.invoice.amount === 200,
+    "depois da vencida, o próximo ciclo é oferecido"
+  );
+
+  // ---- P2-4: fechar durante o envio é bloqueado; erro + fechar/reabrir reusa a chave
+  await goLiabs();
+  await page.click('[data-act="acc-open"][data-v="cf-card-' + CARD + '"]');
+  await settle(page);
+  await page.click('#sheet [data-act="cf-pay-invoice-open"]');
+  await settle(page);
+  await page.fill("#pg-amt", "50");
+  state.failInvoice = true;
+  let release2;
+  state.rpcGate = new Promise(r => (release2 = r));
+  await page.click('[data-act="cf-pay-submit"]');
+  await settle(page);
+  await page.click('#pop [data-act="ask-ok"]');
+  await settle(page);
+  await page.click('#sheet [data-act="close"]');
+  await settle(page);
+  ok((await page.locator("#pg-amt").count()) === 1, "fechar durante o envio não fecha o sheet");
+  const attemptDuring = await page.evaluate(() => JSON.parse(localStorage.getItem("sc_cf_pay_attempts") || "{}"));
+  ok(
+    Object.values(attemptDuring).some(a => a.state === "sending" && a.amount === 50),
+    "tentativa persistida antes/durante o envio: " + JSON.stringify(attemptDuring)
+  );
+  release2();
+  await settle(page);
+  ok((await page.textContent("#pg-error")).includes("Saldo insuficiente"), "erro ambíguo aparece no formulário");
+  const gatedCall = state.rpc.filter(r => r.name === "personal_wallet_pay_invoice_partial").pop();
+  await page.click('#sheet [data-act="close"]');
+  await settle(page);
+  await page.click('#pop [data-act="ask-ok"]'); // Descartar
+  await settle(page);
+  await goLiabs();
+  await page.click('[data-act="acc-open"][data-v="cf-card-' + CARD + '"]');
+  await settle(page);
+  await page.click('#sheet [data-act="cf-pay-invoice-open"]');
+  await settle(page);
+  ok((await page.inputValue("#pg-amt")) === "50", "reabrir após erro volta com o valor da tentativa");
+  ok((await page.locator("#pg-attempt").count()) === 1, "reabrir avisa da tentativa sem confirmação");
+  state.failInvoice = false;
+  await page.click('[data-act="cf-pay-submit"]');
+  await settle(page);
+  await page.click('#pop [data-act="ask-ok"]');
+  await settle(page);
+  await settle(page);
+  const retryCall = state.rpc.filter(r => r.name === "personal_wallet_pay_invoice_partial").pop();
+  ok(
+    retryCall.body.p_request_id === gatedCall.body.p_request_id && retryCall.body.p_amount === 50,
+    "reabrir após erro reusa o mesmo p_request_id"
+  );
+  ok(state.installments[1].paid_amount === 50, "parcial aplicado uma vez só");
+
+  // ---- P3: pull pós-pagamento falhando não reoferece a mesma fatura
+  await goLiabs();
+  await page.click('[data-act="acc-open"][data-v="cf-card-' + CARD + '"]');
+  await settle(page);
+  await page.click('#sheet [data-act="cf-pay-invoice-open"]');
+  await settle(page);
+  await page.fill("#pg-amt", "10");
+  state.failPull = true;
+  await page.click('[data-act="cf-pay-submit"]');
+  await settle(page);
+  await page.click('#pop [data-act="ask-ok"]');
+  await settle(page);
+  await settle(page);
+  await goLiabs();
+  await page.click('[data-act="acc-open"][data-v="cf-card-' + CARD + '"]');
+  await settle(page);
+  const blockedBySync = await page.evaluate(() => {
+    const btn = document.querySelector('#sheet [data-act="cf-pay-invoice-open"]');
+    return { disabled: !!btn.disabled, text: document.querySelector("#sheet").textContent };
+  });
+  ok(
+    blockedBySync.disabled && blockedBySync.text.includes("sincronização falhou"),
+    "pull falhando: mesma fatura não é reoferecida, com aviso persistente"
+  );
+  state.failPull = false;
+  await page.evaluate(() => sbPullWallet({ silent: true }));
+  await settle(page);
+  await page.evaluate(id => accOpen(id), "cf-card-" + CARD);
+  await settle(page);
+  ok(
+    !(await page.evaluate(() => document.querySelector('#sheet [data-act="cf-pay-invoice-open"]').disabled)),
+    "pull OK libera pagar de novo"
+  );
+  await page.click('#sheet [data-act="close"]');
+  await settle(page);
+
+  // ---- P3: cartão BLOCKED desabilita com motivo
+  state.card.status = "BLOCKED";
+  await page.evaluate(() => sbPullWallet({ silent: true }));
+  await settle(page);
+  await page.evaluate(id => accOpen(id), "cf-card-" + CARD);
+  await settle(page);
+  const blockedCard = await page.evaluate(() => {
+    const btn = document.querySelector('#sheet [data-act="cf-pay-invoice-open"]');
+    return { disabled: !!btn.disabled, text: document.querySelector("#sheet").textContent };
+  });
+  ok(
+    blockedCard.disabled && blockedCard.text.includes("Cartão bloqueado no CapitalFlow"),
+    "cartão BLOCKED: desabilitado com motivo"
+  );
+  state.card.status = "ACTIVE";
+  await page.evaluate(() => sbPullWallet({ silent: true }));
+  await settle(page);
+  await page.click('#sheet [data-act="close"]');
+  await settle(page);
+
+  // ---- P3: valor/data apagados invalidam (não caem para o anterior)
+  state.payable.outstanding_balance = 80;
+  state.payable.status = "PENDING";
+  await page.evaluate(() => sbPullWallet({ silent: true }));
+  await settle(page);
+  await goLiabs();
+  await page.click('[data-act="cf-pay-payable-open"]');
+  await settle(page);
+  const rpcBeforeErase = state.rpc.length;
+  await page.fill("#pg-amt", "");
+  await page.click('[data-act="cf-pay-submit"]');
+  await settle(page);
+  ok(
+    (await page.textContent("#pg-error")).includes("Informe um valor") && state.rpc.length === rpcBeforeErase,
+    "valor apagado invalida sem chamar a RPC"
+  );
+  await page.fill("#pg-amt", "80");
+  await page.fill("#pg-date", "");
+  await page.click('[data-act="cf-pay-submit"]');
+  await settle(page);
+  ok(
+    (await page.textContent("#pg-error")).includes("data de pagamento válida") && state.rpc.length === rpcBeforeErase,
+    "data apagada invalida sem chamar a RPC"
+  );
+  await page.click('#sheet [data-act="close"]');
+  await settle(page);
+  if (await page.locator('#pop [data-act="ask-ok"]').count()) await page.click('#pop [data-act="ask-ok"]');
+  await settle(page);
+
   // ciclos com override/crédito/abertura (porte do getEffectiveInvoiceCycles do CF)
   const cycles = await page.evaluate(() => {
     const ex = (id, extra) => Object.assign({ id, card_id: "c1", status: "PENDING", entry_type: "PURCHASE" }, extra);
@@ -395,6 +597,76 @@ async function mockSupabase(page) {
         { dueMonth: "2026-08-01", amount: 430 },
       ]),
     "ciclos: crédito abate, override fechado manda, abertura soma compra nova: " + JSON.stringify(cycles)
+  );
+  // P2-1: override fechado QUITADO (parcela PAID fora do pull) suprime as absorvidas
+  const ghost = await page.evaluate(() => {
+    const ex = (id, extra) => Object.assign({ id, card_id: "c1", status: "PENDING", entry_type: "PURCHASE" }, extra);
+    const inst = (id, expense_id, amount, extra) =>
+      Object.assign({ id, expense_id, amount, paid_amount: 0, due_month: "2026-09-01", status: "PENDING" }, extra);
+    const list = sbCardInvoiceCycles(
+      [
+        ex("o1", { entry_type: "INVOICE_OVERRIDE", invoice_due_month: "2026-09-01", status: "PAID" }),
+        ex("p1"),
+        ex("p2"),
+        ex("o2", { entry_type: "INVOICE_OVERRIDE", invoice_due_month: "2026-11-01", status: "CANCELED" }),
+        ex("p3"),
+      ],
+      [
+        inst("g1", "p1", 999), // absorvida pelo override quitado: não vira fatura fantasma
+        inst("g2", "p2", 100, { due_month: "2026-10-01" }),
+        inst("g3", "p3", 70, { due_month: "2026-11-01" }), // override cancelado não suprime
+      ]
+    ).get("c1");
+    return { list, pick: sbPickPayableInvoice({ closing_day: 20, due_day: 28 }, list) };
+  });
+  ok(
+    ghost.list.every(c => c.dueMonth !== "2026-09-01" || c.amount === 0) &&
+      ghost.pick.cycles.map(c => c.dueMonth).join(",") === "2026-10-01,2026-11-01",
+    "override quitado suprime absorvidas, sem fatura fantasma: " + JSON.stringify(ghost)
+  );
+  // P2-2: escolha do ciclo igual ao CF (closing ausente / dia útil / cycle_settings)
+  const cycleRules = await page.evaluate(() => {
+    const noClosing = sbPickPayableInvoice({ closing_day: null, due_day: 10 }, [
+      { dueMonth: "2026-05-01", amount: 111 },
+      { dueMonth: "2026-06-01", amount: 222 },
+    ]);
+    const business = { closing_day: 20, due_day: 13, due_business_days: true };
+    const settingCard = {
+      closing_day: 1,
+      due_day: 10,
+      cycle_settings: [
+        {
+          effective_month: "2026-06-01",
+          closing_mode: "FIXED_DAY",
+          closing_day: 1,
+          closing_days_before_due: null,
+          due_day: 25,
+          due_business_days: false,
+        },
+      ],
+    };
+    return {
+      noClosingMonth: noClosing.dueMonth,
+      noClosingOverdue: noClosing.overdue,
+      businessDue: sbInvoiceDueDate(business, "2026-06-01"), // 13/06/2026 sábado -> 15/06 segunda
+      businessNotYetDue: sbCycleNotYetDue(business, "2026-06-01", "2026-06-14"),
+      nominalNotYetDue: sbCycleNotYetDue({ closing_day: 20, due_day: 13 }, "2026-06-01", "2026-06-14"),
+      settingDue: sbInvoiceDueDate(settingCard, "2026-06-01"),
+      settingNotYetDue: sbCycleNotYetDue(settingCard, "2026-06-01", "2026-06-17"),
+      plainNotYetDue: sbCycleNotYetDue({ closing_day: 1, due_day: 10 }, "2026-06-01", "2026-06-17"),
+    };
+  });
+  ok(
+    cycleRules.noClosingMonth === "2026-05-01" && cycleRules.noClosingOverdue === 0,
+    "closing ausente: igual ao CF, fatura antiga não é vencida: " + JSON.stringify(cycleRules)
+  );
+  ok(
+    cycleRules.businessDue === "2026-06-15" && cycleRules.businessNotYetDue && !cycleRules.nominalNotYetDue,
+    "dia útil: vencimento sábado passa para segunda e não vence antes"
+  );
+  ok(
+    cycleRules.settingDue === "2026-06-25" && cycleRules.settingNotYetDue && !cycleRules.plainNotYetDue,
+    "cycle_settings.due_day vigente muda o vencimento do mês"
   );
   ok(!errors.length, "sem erros de página: " + errors.join("; "));
 

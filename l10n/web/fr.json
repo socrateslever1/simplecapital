@@ -1108,7 +1108,7 @@
     "paying": "Paiement...",
     "payInvoiceOf": "Facture de {{month}} : {{amount}} restant.",
     "payDueOn": "échéance le {{date}}",
-    "payOverdueNote": "Il reste aussi {{amount}} de factures antérieures échues ; payez celle-ci d'abord et synchronisez pour voir la suivante.",
+    "payOverdueNote": "Il reste {{amount}} de factures antérieures échues ; la plus ancienne est proposée d'abord et vous pouvez changer de cycle dans le formulaire.",
     "payInvoiceDateNote": "Le paiement est enregistré aujourd'hui dans CapitalFlow ; un montant inférieur paie une partie de la facture.",
     "payPayableQ": "Payer cette dette ?",
     "payPayableHint": "Solde restant : {{amount}}. Le paiement va directement dans CapitalFlow (total ou partiel).",
@@ -1129,7 +1129,11 @@
     "payInvoiceDone": "Facture de {{month}} de la carte {{card}} : paiement de {{amount}} enregistré dans CapitalFlow.",
     "payPayableDone": "Paiement de {{amount}} à {{creditor}} enregistré dans CapitalFlow.",
     "payRemaining": "Solde restant : {{amount}}.",
-    "paySyncFailed": "Mais la synchronisation a échoué {{error}} Vérifiez avant de payer à nouveau."
+    "paySyncFailed": "Mais la synchronisation a échoué {{error}} Vérifiez avant de payer à nouveau.",
+    "payCycle": "Cycle de la facture",
+    "payCardBlocked": "Carte bloquée dans CapitalFlow : débloquez-la là-bas pour payer la facture.",
+    "paySyncPending": "Paiement déjà enregistré, mais la synchronisation a échoué : synchronisez pour confirmer avant de payer à nouveau.",
+    "payAttemptPending": "Tentative précédente non confirmée : réessayer avec les mêmes données réutilise la même clé et ne paie pas deux fois."
   },
   "ai": {
     "title": "Connexions IA",

@@ -1068,7 +1068,7 @@
     "paying": "Membayar...",
     "payInvoiceOf": "Tagihan {{month}}: {{amount}} belum dibayar.",
     "payDueOn": "jatuh tempo {{date}}",
-    "payOverdueNote": "Masih ada {{amount}} dari tagihan sebelumnya yang lewat jatuh tempo; bayar ini dulu dan sinkronkan untuk melihat berikutnya.",
+    "payOverdueNote": "Masih ada {{amount}} dari tagihan sebelumnya yang lewat jatuh tempo; yang terlama ditawarkan lebih dulu dan Anda dapat mengganti siklus di formulir.",
     "payInvoiceDateNote": "Pembayaran dicatat hari ini di CapitalFlow; jumlah yang lebih kecil membayar sebagian tagihan.",
     "payPayableQ": "Bayar utang ini?",
     "payPayableHint": "Saldo belum dibayar: {{amount}}. Pembayaran langsung ke CapitalFlow (penuh atau sebagian).",
@@ -1089,7 +1089,11 @@
     "payInvoiceDone": "Tagihan {{month}} kartu {{card}}: pembayaran {{amount}} dicatat di CapitalFlow.",
     "payPayableDone": "Pembayaran {{amount}} ke {{creditor}} dicatat di CapitalFlow.",
     "payRemaining": "Sisa saldo: {{amount}}.",
-    "paySyncFailed": "Tetapi sinkronisasi gagal {{error}} Periksa sebelum membayar lagi."
+    "paySyncFailed": "Tetapi sinkronisasi gagal {{error}} Periksa sebelum membayar lagi.",
+    "payCycle": "Siklus tagihan",
+    "payCardBlocked": "Kartu diblokir di CapitalFlow: buka blokirnya di sana untuk membayar tagihan.",
+    "paySyncPending": "Pembayaran sudah tercatat, tetapi sinkronisasi gagal: sinkronkan untuk mengonfirmasi sebelum membayar lagi.",
+    "payAttemptPending": "Percobaan sebelumnya belum terkonfirmasi: mengulang dengan data yang sama memakai kunci yang sama dan tidak membayar dua kali."
   },
   "ai": {
     "title": "Koneksi AI",

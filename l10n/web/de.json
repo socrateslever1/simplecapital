@@ -1088,7 +1088,7 @@
     "paying": "Bezahlen...",
     "payInvoiceOf": "Rechnung {{month}}: {{amount}} offen.",
     "payDueOn": "fällig am {{date}}",
-    "payOverdueNote": "Es sind noch {{amount}} aus früheren überfälligen Rechnungen offen; bezahlen Sie zuerst diese und synchronisieren Sie für die nächste.",
+    "payOverdueNote": "Es sind {{amount}} aus früheren überfälligen Rechnungen offen; die älteste wird zuerst angeboten und der Zyklus kann im Formular gewechselt werden.",
     "payInvoiceDateNote": "Die Zahlung wird heute in CapitalFlow gebucht; ein kleinerer Betrag bezahlt einen Teil der Rechnung.",
     "payPayableQ": "Diese Schuld bezahlen?",
     "payPayableHint": "Offener Saldo: {{amount}}. Die Zahlung geht direkt an CapitalFlow (ganz oder teilweise).",
@@ -1109,7 +1109,11 @@
     "payInvoiceDone": "Rechnung {{month}} der Karte {{card}}: Zahlung von {{amount}} in CapitalFlow gebucht.",
     "payPayableDone": "Zahlung von {{amount}} an {{creditor}} in CapitalFlow gebucht.",
     "payRemaining": "Restbetrag: {{amount}}.",
-    "paySyncFailed": "Die Synchronisierung ist aber fehlgeschlagen {{error}} Prüfen Sie, bevor Sie erneut bezahlen."
+    "paySyncFailed": "Die Synchronisierung ist aber fehlgeschlagen {{error}} Prüfen Sie, bevor Sie erneut bezahlen.",
+    "payCycle": "Rechnungszyklus",
+    "payCardBlocked": "Karte in CapitalFlow gesperrt: Entsperren Sie sie dort, um die Rechnung zu bezahlen.",
+    "paySyncPending": "Zahlung bereits erfasst, aber die Synchronisierung ist fehlgeschlagen: Synchronisieren Sie zur Bestätigung, bevor Sie erneut zahlen.",
+    "payAttemptPending": "Früherer Versuch unbestätigt: Ein erneuter Versuch mit denselben Daten verwendet denselben Schlüssel und zahlt nicht doppelt."
   },
   "ai": {
     "title": "KI-Verbindungen",

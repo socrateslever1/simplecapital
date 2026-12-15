@@ -16,10 +16,15 @@ Este contrato define o padrão mínimo que **toda alteração** no SimpleCapital
   - Operações em conta: `personal_wallet_record_account_operation` (com `p_request_id`).
   - Despesa no cartão: `personal_wallet_create_expense`.
   - Pagar fatura de cartão: `personal_wallet_pay_invoice_partial(p_card_id, p_due_month,
-    p_account_id, p_amount, p_request_id)` — um ciclo por vez (mês+valor do sync,
-    porte de `getEffectiveInvoiceCycles`/`getCardCreditPosition`); sem data de
-    pagamento (o banco registra hoje em America/Manaus), conta de origem obrigatória
-    aqui (o registro manual sem débito do CapitalFlow fica fora), teto = saldo do ciclo.
+    p_account_id, p_amount, p_request_id)` — um ciclo por vez (ciclos mês+valor do
+    sync, porte de `getEffectiveInvoiceCycles`/`getCardCreditPosition`/
+    `resolveCardCycleDates`, incl. override quitado suprimindo absorvidas, closing
+    ausente, dia útil e `cycle_settings`/invoice facts lidos no pull; vencida mais
+    antiga oferecida primeiro, com seletor); sem data de pagamento (o banco registra
+    hoje em America/Manaus), conta de origem obrigatória aqui (o registro manual sem
+    débito do CapitalFlow fica fora), teto = saldo do ciclo. Tentativa persistida
+    antes do envio (`sc_cf_pay_attempts`): mesma assinatura reusa o `p_request_id`
+    mesmo fechando/reabrindo; pagamento confirmado sem pull não é reoferecido.
   - Pagar dívida pessoal (payable): `personal_wallet_pay_payable(p_payable_id, p_amount,
     p_account_id, p_proof_path, p_request_id, p_payment_date?)` — data só retroativa
     (hoje é omitida, igual ao CapitalFlow); o caminho local nunca paga payable CF.

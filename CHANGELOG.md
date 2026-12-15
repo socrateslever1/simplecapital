@@ -48,6 +48,13 @@ SimpleCapital is an independent evolution of the original open-source work by [I
   pós-pagamento e resultado real no aviso. Sem sessão/fatura conhecida/conta CF,
   o botão fica desabilitado com o motivo. Textos nos 9 idiomas, anti-fechar
   acidental no formulário e teste `tests/e2e/57-pagar-capitalflow.js`.
+  Revisão da PR: override fechado quitado não vira fatura fantasma das compras
+  absorvidas; escolha do ciclo igual ao CapitalFlow (fechamento ausente, dia
+  útil, `cycle_settings` e datas reais por fatura lidos no sync); fatura
+  vencida anterior é oferecida primeiro, com seletor de ciclo; tentativa de
+  pagamento persistida antes do envio (fechar durante o envio bloqueado,
+  reabrir após erro reusa a mesma chave, pull falhando não reoferece a mesma
+  fatura); cartão bloqueado, valor/data apagados tratados.
 - Prazo extra nos empréstimos CapitalFlow: selo "Prazo extra até DD/MM" (com valor congelado quando
   "Congelar tudo"), sem status de atraso nem alerta de vencimento enquanto vigente; dar/alterar/cancelar
   pela ficha do empréstimo, gravando só pelas RPCs `set_contract_extra_term_v1` /

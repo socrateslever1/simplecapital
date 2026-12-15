@@ -324,10 +324,13 @@ document.addEventListener(
         guardNavigate(() => sbOpenPayInvoiceSheet(v)); // saldo real digitado na ficha não se perde sem perguntar
         break;
       case "cf-pay-payable-open":
-        guardNavigate(() => sbOpenPayPayableSheet(v));
+        guardNavigate(() => sbOpenPayPayableSheet(v)); // idem: digitado na ficha não se perde sem perguntar
         break;
       case "cf-pay-acc":
         sbPickPayAccount(v);
+        break;
+      case "cf-pay-cycle":
+        sbPickPayCycle(v);
         break;
       case "cf-pay-submit":
         sbSubmitPay();

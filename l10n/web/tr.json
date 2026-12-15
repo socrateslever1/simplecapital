@@ -1088,7 +1088,7 @@
     "paying": "Ödeniyor...",
     "payInvoiceOf": "{{month}} faturası: {{amount}} açık.",
     "payDueOn": "son ödeme {{date}}",
-    "payOverdueNote": "Önceki vadesi geçmiş faturalardan {{amount}} daha var; önce bunu ödeyin ve sonrakini görmek için eşitleyin.",
+    "payOverdueNote": "Önceki vadesi geçmiş faturalardan {{amount}} var; önce en eskisi önerilir ve döngüyü formda değiştirebilirsiniz.",
     "payInvoiceDateNote": "Ödeme bugün CapitalFlow'a işlenir; daha küçük bir tutar faturanın bir kısmını öder.",
     "payPayableQ": "Bu borcu öde?",
     "payPayableHint": "Açık bakiye: {{amount}}. Ödeme doğrudan CapitalFlow'a gider (tam veya kısmi).",
@@ -1109,7 +1109,11 @@
     "payInvoiceDone": "{{card}} kartı {{month}} faturası: {{amount}} ödeme CapitalFlow'a işlendi.",
     "payPayableDone": "{{creditor}} kişisine {{amount}} ödeme CapitalFlow'a işlendi.",
     "payRemaining": "Kalan bakiye: {{amount}}.",
-    "paySyncFailed": "Ancak eşitleme başarısız oldu {{error}} Tekrar ödemeden önce kontrol edin."
+    "paySyncFailed": "Ancak eşitleme başarısız oldu {{error}} Tekrar ödemeden önce kontrol edin.",
+    "payCycle": "Fatura döngüsü",
+    "payCardBlocked": "Kart CapitalFlow'da engelli: faturayı ödemek için orada engeli kaldırın.",
+    "paySyncPending": "Ödeme zaten kaydedildi ancak eşitleme başarısız oldu: tekrar ödemeden önce onaylamak için eşitleyin.",
+    "payAttemptPending": "Önceki deneme onaylanmadı: aynı bilgilerle tekrar denemek aynı anahtarı kullanır ve iki kez ödemez."
   },
   "ai": {
     "title": "Yapay zekâ bağlantıları",

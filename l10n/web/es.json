@@ -1108,7 +1108,7 @@
     "paying": "Pagando...",
     "payInvoiceOf": "Factura de {{month}}: {{amount}} pendiente.",
     "payDueOn": "vence el {{date}}",
-    "payOverdueNote": "También hay {{amount}} de facturas anteriores vencidas; paga esta primero y sincroniza para ver la siguiente.",
+    "payOverdueNote": "Hay {{amount}} de facturas anteriores vencidas; se ofrece primero la más antigua y puedes cambiar el ciclo en el formulario.",
     "payInvoiceDateNote": "El pago se registra hoy en CapitalFlow; un importe menor paga parte de la factura.",
     "payPayableQ": "¿Pagar esta deuda?",
     "payPayableHint": "Saldo pendiente: {{amount}}. El pago va directo a CapitalFlow (total o parcial).",
@@ -1129,7 +1129,11 @@
     "payInvoiceDone": "Factura de {{month}} de la tarjeta {{card}}: pago de {{amount}} registrado en CapitalFlow.",
     "payPayableDone": "Pago de {{amount}} a {{creditor}} registrado en CapitalFlow.",
     "payRemaining": "Saldo restante: {{amount}}.",
-    "paySyncFailed": "Pero la sincronización falló {{error}} Comprueba antes de pagar de nuevo."
+    "paySyncFailed": "Pero la sincronización falló {{error}} Comprueba antes de pagar de nuevo.",
+    "payCycle": "Ciclo de la factura",
+    "payCardBlocked": "Tarjeta bloqueada en CapitalFlow: desbloquéala allí para pagar la factura.",
+    "paySyncPending": "Pago ya registrado, pero la sincronización falló: sincroniza para confirmar antes de pagar de nuevo.",
+    "payAttemptPending": "Intento anterior sin confirmar: repetir con los mismos datos reutiliza la misma clave y no paga dos veces."
   },
   "ai": {
     "title": "Conexiones con IA",

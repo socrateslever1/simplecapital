@@ -315,19 +315,27 @@ pagamento local na ficha do payable era sobrescrito no sync).
   p_proof_path, p_request_id, p_payment_date? DEFAULT NULL) ->
   {outstanding_balance, idempotent}`; data só retroativa, hoje omitida igual ao
   `resolveRetroactivePaymentDate` do CF, futura recusada).
-- **Fatura é por ciclo:** a RPC paga um `p_due_month`, então o sync passou a
-  guardar em `sc_cf_cards_meta[id].invoice` o ciclo pagável `{dueMonth, amount,
-  dueDate, overdue}` + `linkedAccount`, pelo porte enxuto de
-  `getEffectiveInvoiceCycles`/`getCardCreditPosition`
-  (`sbCardInvoiceCycles`/`sbPickPayableInvoice` em `supabase.js`: crédito abate,
-  override fechado manda, abertura soma compra nova não absorvida; ativo =
-  primeira fatura com saldo não vencida, senão a primeira com saldo; vencidas
-  anteriores somam em `overdue` e são avisadas). Sem ciclo conhecido (ex.: só
-  `current_bill` sem parcelas) **não chuta mês**: botão desabilitado com motivo.
-  O pull só traz parcelas `PENDING`, então override quitado some do ciclo — mesmo
-  resultado pagável. Regras estendidas de ciclo do CF (`cycle_settings`,
-  fechamento N dias antes, dia útil) não foram portadas: vencimento exibido é
-  `invoice_due_dates[mês]` ou `due_day` nominal; o mês/valor pagos não dependem disso.
+- **Fatura é por ciclo:** a RPC paga um `p_due_month`, então o sync guarda em
+  `sc_cf_cards_meta[id].invoice` todos os ciclos com saldo
+  `{dueMonth, amount, dueDate, overdue, cycles[]}` + `linkedAccount`/`status`,
+  pelo porte de `getEffectiveInvoiceCycles`/`getCardCreditPosition`/
+  `resolveCardCycleDates` (`sbCardInvoiceCycles`/`sbPickPayableInvoice`/
+  `sbInvoiceCycleDates` em `supabase.js`: crédito abate, override fechado manda,
+  abertura soma compra nova não absorvida). O pull só traz parcelas `PENDING`,
+  mas traz as despesas não canceladas: override fechado **quitado** continua
+  registrado pela despesa e suprime as compras absorvidas daquele mês (sem
+  fatura fantasma). Regras de ciclo portadas: `closing_day` ausente (regra
+  incompleta nunca vence, igual ao CF), `due_business_days` (dia útil bancário
+  nacional, com feriados móveis), fechamento N dias antes e
+  `cycle_settings.due_day` vigente — `cycle_settings` e as datas reais por
+  fatura não são colunas do cartão: o pull lê
+  `personal_wallet_card_cycle_settings` + `personal_wallet_card_invoice_facts`
+  (como o `withCardCycleData` do CF); se essa leitura falhar, o sync segue mas
+  pagar fatura desabilita. Padrão de pagamento: **a vencida mais antiga
+  primeiro**, com seletor de ciclo no formulário; sem vencida, o ativo do CF
+  (primeira com saldo não vencida, senão a primeira com saldo). Sem ciclo
+  conhecido (ex.: só `current_bill` sem parcelas) **não chuta mês**: botão
+  desabilitado com motivo; cartão `BLOCKED` também desabilita com motivo.
 - **Sem campo de data na fatura:** a RPC não aceita data de pagamento (o banco
   registra hoje em America/Manaus); o formulário mostra mês/vencimento e avisa
   isso, em vez de um campo editável ignorado. Payable tem data (retroativa).
@@ -337,24 +345,33 @@ pagamento local na ficha do payable era sobrescrito no sync).
   e `payLoan()` redireciona para o oficial — sem duplicar. Sheet compartilhado
   (`CF_PAY` em `supabase.js`): valor sugerido = fatura/saldo, teto, conta origem
   `cf-acc-*` em chips (vinculada do cartão/origem do payable como padrão),
-  confirmação com valor/conta/alvo, erro da RPC inline sem fechar, sucesso fecha,
-  faz pull e avisa o resultado real (payable mostra o `outstanding_balance` da
-  RPC; pull falhando avisa para conferir antes de pagar de novo).
-- **Idempotência/duplo toque:** `p_request_id` por operação; retry com os mesmos
-  dados reusa a chave (replay no banco), mudou valor/conta/data gera chave nova;
-  botão desabilitado + guarda `sending` durante o envio.
+  confirmação com valor/conta/alvo, erro da RPC inline sem fechar, sucesso fecha
+  (só o próprio sheet), faz pull e avisa o resultado real (payable mostra o
+  `outstanding_balance` da RPC). Valor/data apagados invalidam, sem cair para o
+  anterior. Pull pós-pagamento falhando deixa aviso persistente e não reoferece
+  a mesma fatura/dívida até um pull dar certo.
+- **Idempotência/duplo toque:** `p_request_id` por operação; a tentativa (alvo +
+  assinatura + chave) é persistida em `sc_cf_pay_attempts` **antes** do envio e
+  só sai quando um pull confirma — fechar durante o envio é bloqueado, e
+  fechar/reabrir depois de erro ambíguo reabre com os mesmos dados/chave
+  (mudou valor/conta/data/ciclo, chave nova). Botão/campos desabilitados +
+  guarda `sending` durante o envio.
 - **i18n/anti-fechar:** textos `capitalflow.pay*` nos 9 catálogos
   (`tools/gen_i18n.py`); formulário entra no guard de descarte (`#pg-amt` em
   `layers.js`, snapshot com estado `CF_PAY`).
 - **Teste:** `tests/e2e/57-pagar-capitalflow.js` (Supabase mockado stateful:
   ciclo no sync, parcial/total, erro + retry mesma chave, duplo toque, teto,
   desabilitado com motivo, payable linha/ficha sem local, retroativo/futuro,
-  payloads exatos, ciclos override/crédito/abertura). Sem teste contra o
-  Supabase real: conferir a primeira fatura/payable pagos no aparelho.
+  payloads exatos, ciclos override/crédito/abertura, override quitado sem
+  fantasma, closing ausente/dia útil/`cycle_settings`, vencida anterior
+  pagável com seletor, fechar durante envio, reabrir após erro reusando a
+  chave, pull falhando sem reoferecer, `BLOCKED`, valor/data apagados). Sem
+  teste contra o Supabase real: conferir a primeira fatura/payable pagos no
+  aparelho.
 - **Fora:** registro manual de fatura sem débito, pagamento de payable com
   cartão/dividido/comprovante, destino do restante da fatura (rolar/parcelar),
-  pagar fatura futura fora do ciclo ativo, editar/excluir lançamentos `cf-*` na
-  ficha (segue local e sobrescrito no sync, como antes).
+  editar/excluir lançamentos `cf-*` na ficha (segue local e sobrescrito no
+  sync, como antes).
 - **Conflitos prováveis:** toca `supabase.js` (sync/meta + sheet), `loans.js`
   (linha/ficha), `sheets.js` (ficha do cartão), `events.js`, `layers.js`,
   catálogos i18n, CHANGELOG/CONTINUACAO/CONSTRAINTS. Com a #6 (agrupamento,

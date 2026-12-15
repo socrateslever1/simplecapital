@@ -1068,7 +1068,7 @@
     "paying": "支付中...",
     "payInvoiceOf": "{{month}} 账单：待付 {{amount}}。",
     "payDueOn": "到期日 {{date}}",
-    "payOverdueNote": "另有 {{amount}} 的以往逾期账单；请先支付本期并同步查看下一期。",
+    "payOverdueNote": "另有 {{amount}} 的以往逾期账单；会先提供最旧的一期，您可以在表单中切换周期。",
     "payInvoiceDateNote": "付款将于今天记入 CapitalFlow；金额较小则为部分支付。",
     "payPayableQ": "支付这笔债务？",
     "payPayableHint": "待付余额：{{amount}}。付款直接记入 CapitalFlow（全额或部分）。",
@@ -1089,7 +1089,11 @@
     "payInvoiceDone": "{{card}} 卡 {{month}} 账单：{{amount}} 付款已记入 CapitalFlow。",
     "payPayableDone": "向 {{creditor}} 支付 {{amount}} 已记入 CapitalFlow。",
     "payRemaining": "剩余余额：{{amount}}。",
-    "paySyncFailed": "但同步失败 {{error}} 再次付款前请先确认。"
+    "paySyncFailed": "但同步失败 {{error}} 再次付款前请先确认。",
+    "payCycle": "账单周期",
+    "payCardBlocked": "卡片在 CapitalFlow 中被冻结：请先在那里解冻再支付账单。",
+    "paySyncPending": "付款已记录，但同步失败：再次付款前请先同步确认。",
+    "payAttemptPending": "之前的尝试未确认：用相同信息重试会复用同一密钥，不会重复付款。"
   },
   "ai": {
     "title": "AI 连接",

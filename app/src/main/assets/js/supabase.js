@@ -53,6 +53,7 @@ function sbClearLocalData() {
     SB_ACORDOS_LS,
     SB_META_LS,
     SB_OUTBOX_LS,
+    "sc_cf_pay_attempts",
     LS,
     "sc_use_local",
   ].forEach(key => {
@@ -266,14 +267,19 @@ function sbLoadCardMeta() {
 }
 
 /*
- * Fatura pagável do cartão: porte enxuto de getEffectiveInvoiceCycles +
- * getCardCreditPosition (CapitalFlow, components/wallet/invoiceStatementDomain.ts).
+ * Fatura pagável do cartão: porte de getEffectiveInvoiceCycles +
+ * getCardCreditPosition + resolveCardCycleDates/getInvoiceCycleDates
+ * (CapitalFlow, components/wallet/invoiceStatementDomain.ts).
  * A RPC personal_wallet_pay_invoice_partial paga UM mês (p_due_month), então o
- * sync guarda, além do agregado exibido, o ciclo ativo (primeira fatura com
- * saldo ainda não vencida; senão a primeira com saldo) e as vencidas anteriores.
+ * sync guarda, além do agregado exibido, todos os ciclos com saldo (mês, valor,
+ * vencimento, vencida?) e o ciclo oferecido por padrão: a vencida mais antiga,
+ * se houver; senão o ativo do CF (primeira fatura com saldo ainda não vencida;
+ * senão a primeira com saldo). O formulário deixa trocar o ciclo.
  * Sem ciclo conhecido não há chute de mês: o botão fica desabilitado com motivo.
- * O pull só traz parcelas PENDING: override já quitado some do ciclo, o que é
- * o mesmo resultado pagável (nada a pagar naquele mês).
+ * O pull só traz parcelas PENDING, mas traz TODAS as despesas não canceladas:
+ * um override fechado já quitado (parcela PAID fora do pull) continua registrado
+ * pela despesa e suprime as compras absorvidas PENDING daquele mês — sem isso
+ * elas somariam uma fatura fantasma de mês já quitado, que a RPC recusa.
  */
 function sbCardInvoiceCycles(expenses, installments) {
   const byCard = new Map();
@@ -282,9 +288,12 @@ function sbCardInvoiceCycles(expenses, installments) {
     if (ex && ex.id && ex.status !== "CANCELED") expenseById.set(ex.id, ex);
   });
   const openingOverrideOf = new Map(); // cardId|dueMonth -> expense id (snapshot de abertura)
+  const closedOverrideMonths = new Set(); // cardId|dueMonth com valor fechado (mesmo já quitado)
   expenseById.forEach(ex => {
-    if (ex.entry_type === "INVOICE_OVERRIDE" && ex.is_opening_summary && ex.invoice_due_month && ex.card_id)
-      openingOverrideOf.set(ex.card_id + "|" + String(ex.invoice_due_month).slice(0, 7) + "-01", ex.id);
+    if (ex.entry_type !== "INVOICE_OVERRIDE" || !ex.invoice_due_month || !ex.card_id) return;
+    const key = ex.card_id + "|" + String(ex.invoice_due_month).slice(0, 7) + "-01";
+    if (ex.is_opening_summary) openingOverrideOf.set(key, ex.id);
+    else closedOverrideMonths.add(key);
   });
   (installments || []).forEach(inst => {
     const ex = expenseById.get(inst.expense_id);
@@ -300,6 +309,7 @@ function sbCardInvoiceCycles(expenses, installments) {
       cycle.override = rem;
     } else if (
       inst.status === "PENDING" &&
+      !closedOverrideMonths.has(ex.card_id + "|" + dueMonth) &&
       (!openingOverrideOf.has(ex.card_id + "|" + dueMonth) ||
         inst.opening_invoice_id !== openingOverrideOf.get(ex.card_id + "|" + dueMonth))
     ) {
@@ -321,32 +331,160 @@ function sbCardInvoiceCycles(expenses, installments) {
   });
   return out;
 }
-/* vencimento nominal do ciclo: data exata informada p/ o mês, senão due_day (clamp) */
+/* ---- datas do ciclo: porte fiel de invoiceStatementDomain.ts do CF ----
+   Precedência: data informada do mês (invoice facts) → regra vigente no mês
+   (personal_wallet_card_cycle_settings, anexada ao cartão no pull) → modo do
+   cartão (dia fixo ou N dias antes) → ajuste de dia útil bancário nacional.
+   closing_day/due_day ausentes em dia fixo = regra incompleta: o CF mantém o
+   cálculo anterior e NÃO toma fatura alguma como vencida (notYetDue sempre
+   true), mesmo com regra estendida — é o que decide qual mês é o ativo. */
+const sbDaysInMonth = (y, m0) => new Date(Date.UTC(y, m0 + 1, 0)).getUTCDate();
+const sbAddDaysIso = (day, days) => {
+  const d = new Date(day + "T00:00:00Z");
+  d.setUTCDate(d.getUTCDate() + days);
+  return d.toISOString().slice(0, 10);
+};
+function sbBrEaster(year) {
+  const a = year % 19,
+    b = Math.floor(year / 100),
+    c = year % 100,
+    d = Math.floor(b / 4),
+    e = b % 4;
+  const f = Math.floor((b + 8) / 25),
+    g = Math.floor((b - f + 1) / 3),
+    h = (19 * a + b - d - g + 15) % 30;
+  const i = Math.floor(c / 4),
+    k = c % 4,
+    l = (32 + 2 * e + 2 * i - h - k) % 7;
+  const m = Math.floor((a + 11 * h + 22 * l) / 451);
+  const month = Math.floor((h + l - 7 * m + 114) / 31),
+    day = ((h + l - 7 * m + 114) % 31) + 1;
+  return year + "-" + String(month).padStart(2, "0") + "-" + String(day).padStart(2, "0");
+}
+const SB_FIXED_HOLIDAYS = new Set(["01-01", "04-21", "05-01", "09-07", "10-12", "11-02", "11-15", "11-20", "12-25"]);
+function sbIsBrBusinessDay(day) {
+  const weekday = new Date(day + "T00:00:00Z").getUTCDay();
+  if (weekday === 0 || weekday === 6) return false;
+  if (SB_FIXED_HOLIDAYS.has(day.slice(5, 10))) return false;
+  const easter = sbBrEaster(Number(day.slice(0, 4)));
+  return ![-48, -47, -2, 60].some(offset => sbAddDaysIso(easter, offset) === day);
+}
+function sbNextBrBusinessDay(day) {
+  let cur = day;
+  while (!sbIsBrBusinessDay(cur)) cur = sbAddDaysIso(cur, 1);
+  return cur;
+}
+const sbIsIncompleteFixedDay = card =>
+  ((card && card.closing_mode) || "FIXED_DAY") === "FIXED_DAY" &&
+  (!(card && card.closing_day) || !(card && card.due_day));
+const sbHasExtendedCycleRules = card =>
+  !!(
+    card &&
+    ((card.cycle_settings && card.cycle_settings.length > 0) ||
+      (card.closing_mode && card.closing_mode !== "FIXED_DAY") ||
+      card.due_business_days ||
+      (card.invoice_closing_dates && Object.keys(card.invoice_closing_dates).length > 0) ||
+      (card.invoice_due_dates && Object.keys(card.invoice_due_dates).length > 0))
+  );
+/* resolveCardCycleDates do CF (só chamado com regra estendida completa) */
+function sbResolveCardCycleDates(card, dueMonth) {
+  const monthKey = String(dueMonth).slice(0, 7) + "-01";
+  const [year, month] = monthKey.split("-").map(Number);
+  const setting = [...(card.cycle_settings || [])]
+    .filter(item => String(item.effective_month).slice(0, 10) <= monthKey)
+    .sort((a, b) => String(b.effective_month).localeCompare(String(a.effective_month)))[0];
+  const mode = setting ? setting.closing_mode : card.closing_mode || "FIXED_DAY";
+  const closingDay = setting ? setting.closing_day : card.closing_day;
+  const daysBefore = setting ? setting.closing_days_before_due : (card.closing_days_before_due ?? null);
+  const dueDay = setting ? setting.due_day : card.due_day;
+  const business = setting ? setting.due_business_days : !!card.due_business_days;
+  const sameMonth = value =>
+    value && /^\d{4}-\d{2}-\d{2}$/.test(value) && value.slice(0, 7) === monthKey.slice(0, 7) ? value : null;
+  const factDue = sameMonth(card.invoice_due_dates && card.invoice_due_dates[monthKey]);
+  const factClosing = (card.invoice_closing_dates && card.invoice_closing_dates[monthKey]) || null;
+  const nextMonth = new Date(Date.UTC(year, month, 1)).toISOString().slice(0, 10);
+  if (!dueDay) return { closingDate: factClosing || nextMonth, dueDate: factDue || monthKey };
+  const nominalDue = monthKey.slice(0, 8) + String(Math.min(dueDay, sbDaysInMonth(year, month - 1))).padStart(2, "0");
+  const dueDate = factDue || (business ? sbNextBrBusinessDay(nominalDue) : nominalDue);
+  if (factClosing) return { closingDate: factClosing, dueDate };
+  if (mode === "DAYS_BEFORE_DUE" && daysBefore) return { closingDate: sbAddDaysIso(dueDate, -daysBefore), dueDate };
+  if (!closingDay) return { closingDate: nextMonth, dueDate };
+  const prior = closingDay >= dueDay;
+  const closeMonth = new Date(Date.UTC(year, month - 1 - (prior ? 1 : 0), 1));
+  const closeDay = Math.min(closingDay, sbDaysInMonth(closeMonth.getUTCFullYear(), closeMonth.getUTCMonth()));
+  return {
+    closingDate: closeMonth.toISOString().slice(0, 8) + String(closeDay).padStart(2, "0"),
+    dueDate,
+  };
+}
+/* getInvoiceCycleDates do CF: estendida completa resolve; senão dia fixo simples */
+function sbInvoiceCycleDates(card, dueMonth) {
+  if (sbHasExtendedCycleRules(card) && !sbIsIncompleteFixedDay(card)) return sbResolveCardCycleDates(card, dueMonth);
+  const [year, month] = String(dueMonth).slice(0, 7).split("-").map(Number);
+  const dueDay = card && card.due_day;
+  const due = Math.min(Math.max(Number(dueDay || 1), 1), sbDaysInMonth(year, month - 1));
+  const inferredDue = year + "-" + String(month).padStart(2, "0") + "-" + String(due).padStart(2, "0");
+  const exact = card && card.invoice_due_dates && card.invoice_due_dates[String(dueMonth).slice(0, 7) + "-01"];
+  const dueDate =
+    exact && /^\d{4}-\d{2}-\d{2}$/.test(exact) && exact.slice(0, 7) === String(dueMonth).slice(0, 7)
+      ? exact
+      : inferredDue;
+  const referenceDueDay = dueDay ? due : Number(dueDate.slice(8));
+  const closing = Math.min(Math.max(Number((card && card.closing_day) || 1), 1), 31);
+  const prior = closing >= referenceDueDay;
+  const closeMonthDate = new Date(Date.UTC(year, month - 1 - (prior ? 1 : 0), 1));
+  const closingDate =
+    closeMonthDate.toISOString().slice(0, 8) +
+    String(Math.min(closing, sbDaysInMonth(closeMonthDate.getUTCFullYear(), closeMonthDate.getUTCMonth()))).padStart(
+      2,
+      "0"
+    );
+  return { closingDate, dueDate };
+}
+/* vencimento exibido: sem due_day nem data informada não inventa dia (o CF usa
+   dia 1 só internamente; a escolha do ciclo segue sbCycleNotYetDue) */
 function sbInvoiceDueDate(card, dueMonth) {
-  const exact = card && card.invoice_due_dates && card.invoice_due_dates[dueMonth];
-  if (typeof exact === "string" && /^\d{4}-\d{2}-\d{2}$/.test(exact) && exact.slice(0, 7) === dueMonth.slice(0, 7))
-    return exact;
-  const dueDay = Number(card && card.due_day) || 0;
-  if (!dueDay) return "";
-  const [y, m] = dueMonth.split("-").map(Number);
-  const last = new Date(Date.UTC(y, m, 0)).getUTCDate();
-  return dueMonth.slice(0, 8) + String(Math.min(dueDay, last)).padStart(2, "0");
+  const monthKey = String(dueMonth).slice(0, 7) + "-01";
+  const exact = card && card.invoice_due_dates && card.invoice_due_dates[monthKey];
+  if (!(card && card.due_day) && !exact) {
+    const setting = [...((card && card.cycle_settings) || [])]
+      .filter(item => String(item.effective_month).slice(0, 10) <= monthKey)
+      .sort((a, b) => String(b.effective_month).localeCompare(String(a.effective_month)))[0];
+    if (!(setting && setting.due_day)) return "";
+  }
+  return sbInvoiceCycleDates(card, dueMonth).dueDate;
+}
+/* notYetDue do getCardCreditPosition: regra incompleta nunca vence */
+function sbCycleNotYetDue(card, dueMonth, todayRef) {
+  if (
+    !(sbHasExtendedCycleRules(card) && !sbIsIncompleteFixedDay(card)) &&
+    (!(card && card.closing_day) || !(card && card.due_day))
+  )
+    return true;
+  return sbInvoiceCycleDates(card, dueMonth).dueDate >= todayRef;
 }
 function sbPickPayableInvoice(card, cycles) {
-  const list = (cycles || []).filter(c => c.amount > 0);
-  if (!list.length) return null;
   const todayRef = todayManaus();
-  let idx = list.findIndex(c => {
-    const due = sbInvoiceDueDate(card, c.dueMonth);
-    return !due || due >= todayRef; // sem due_day: igual ao CF, não toma como vencida
-  });
-  if (idx < 0) idx = 0;
-  const active = list[idx];
+  const list = (cycles || [])
+    .filter(c => c.amount > 0)
+    .map(c => ({
+      dueMonth: c.dueMonth,
+      amount: c.amount,
+      dueDate: sbInvoiceDueDate(card, c.dueMonth),
+      overdue: !sbCycleNotYetDue(card, c.dueMonth, todayRef),
+    }));
+  if (!list.length) return null;
+  let activeIdx = list.findIndex(c => !c.overdue);
+  if (activeIdx < 0) activeIdx = 0;
+  /* padrão de pagamento: a vencida mais antiga primeiro (antes ela era
+     inalcançável — pagar a ativa e sincronizar escolhia a ativa de novo) */
+  const offered = list.find(c => c.overdue) || list[activeIdx];
   return {
-    dueMonth: active.dueMonth,
-    amount: active.amount,
-    dueDate: sbInvoiceDueDate(card, active.dueMonth),
-    overdue: rnd(list.slice(0, idx).reduce((s, c) => s + c.amount, 0)),
+    dueMonth: offered.dueMonth,
+    amount: offered.amount,
+    dueDate: offered.dueDate,
+    overdue: rnd(list.filter(c => c.overdue).reduce((sum, c) => sum + c.amount, 0)),
+    cycles: list,
   };
 }
 
@@ -1217,6 +1355,42 @@ async function sbFetchContratos(token) {
   }
 }
 
+/* Regras de ciclo por mês + datas reais por fatura (withCardCycleData do CF):
+   cycle_settings e invoice_due/closing_dates NÃO são colunas do cartão, vivem
+   em personal_wallet_card_cycle_settings / personal_wallet_card_invoice_facts.
+   Se a leitura falhar, o sync segue mas pagar fatura desabilita (invoice null):
+   sem a regra vigente o mês escolhido poderia divergir do CapitalFlow. */
+async function sbFetchCardCycleData(token) {
+  try {
+    const [settings, facts] = await Promise.all([
+      sbRestAll(
+        "personal_wallet_card_cycle_settings",
+        "select=id,card_id,effective_month,closing_mode,closing_day,closing_days_before_due,due_day,due_business_days",
+        token
+      ),
+      sbRestAll("personal_wallet_card_invoice_facts", "select=id,card_id,due_month,due_date,closing_date", token),
+    ]);
+    return { ok: true, settings: settings || [], facts: facts || [] };
+  } catch (e) {
+    console.warn("[SimpleCapital][Supabase] card cycle rules", e && e.message ? e.message : e);
+    return { ok: false, settings: [], facts: [] };
+  }
+}
+function sbAttachCardCycleData(card, cycleData) {
+  const closing = {};
+  const due = {};
+  (cycleData.facts || []).forEach(fact => {
+    if (!fact || fact.card_id !== card.id) return;
+    const month = String(fact.due_month).slice(0, 7) + "-01";
+    if (fact.closing_date) closing[month] = String(fact.closing_date).slice(0, 10);
+    if (fact.due_date) due[month] = String(fact.due_date).slice(0, 10);
+  });
+  card.cycle_settings = (cycleData.settings || []).filter(setting => setting && setting.card_id === card.id);
+  card.invoice_closing_dates = closing;
+  card.invoice_due_dates = due;
+  return card;
+}
+
 async function sbPullWallet(opts) {
   const silent = !!(opts && opts.silent);
   if (sbBusy) return { ok: false, error: "Sincronização já em andamento." };
@@ -1243,6 +1417,7 @@ async function sbPullWallet(opts) {
       acordoParcelas,
       rawPayables,
       ipCfgRows,
+      cardCycleData,
     ] = await Promise.all([
       safeRest(
         "personal_wallet_reset_archives",
@@ -1260,6 +1435,7 @@ async function sbPullWallet(opts) {
       sbRestAll("acordo_parcelas", "select=*", token),
       sbRestAll("personal_wallet_payables", "select=*", token),
       safeRest("perfis_config_infinitepay", "select=infinitepay_handle&limit=1"),
+      sbFetchCardCycleData(token),
     ]);
 
     if (sbLoadSession()?.user?.id !== sess.user.id) throw new Error("A sessão mudou durante a sincronização.");
@@ -1352,15 +1528,18 @@ async function sbPullWallet(opts) {
       const limit = rnd(Math.max(0, Number(c.credit_limit || 0)));
       const committed = rnd(Math.max(0, owed + future));
       const available = rnd(Math.max(0, limit - committed));
-      /* ciclo pagável (mês + valor) p/ personal_wallet_pay_invoice_partial; conta vinculada
-         do cartão vira a origem sugerida. Sem ciclo, invoice fica null e pagar desabilita. */
+      /* ciclos pagáveis (mês + valor + vencimento) p/ personal_wallet_pay_invoice_partial,
+         com a regra de ciclo do CF anexada; conta vinculada vira a origem sugerida.
+         Sem ciclo — ou sem as regras de ciclo legíveis — invoice fica null e pagar desabilita. */
+      sbAttachCardCycleData(c, cardCycleData);
       cardMeta[id] = {
         limit,
         current: owed,
         future,
         committed,
         available,
-        invoice: sbPickPayableInvoice(c, invoiceCycles.get(c.id) || []),
+        status: String(c.status || ""),
+        invoice: cardCycleData.ok ? sbPickPayableInvoice(c, invoiceCycles.get(c.id) || []) : null,
         linkedAccount: c.account_id ? "cf-acc-" + c.account_id : "",
       };
       targetBalances.set(id, -owed);
@@ -1632,6 +1811,7 @@ async function sbPullWallet(opts) {
 
     sess.lastSync = Date.now();
     sbSaveSession(sess);
+    sbClearConfirmedPayAttempts(); // snapshot confirmado: libera o bloqueio pós-pagamento
     save();
     if (!cfMetaSaved)
       snack("Sincronizado, mas sem espaço para guardar os detalhes dos contratos; valores podem ficar defasados.");
@@ -2229,9 +2409,57 @@ async function sbSubmitReceive() {
  *     idempotent}. Data só retroativa (hoje é omitida, igual ao CF; futura o
  *     banco recusa — agendamento é outro fluxo).
  * p_request_id idempotente: retry com os mesmos dados reusa a chave (replay
- * sem pagar de novo); mudou valor/conta/data depois de tentar, chave nova.
+ * sem pagar de novo); mudou valor/conta/data/ciclo depois de tentar, chave nova.
+ * A tentativa (alvo + assinatura + chave) é PERSISTIDA antes do envio e só sai
+ * quando um pull confirma o snapshot: fechar/reabrir (ou o app morrer) depois
+ * de um erro ambíguo reabre com os mesmos dados e a mesma chave, em vez de
+ * gerar outra e repagar um parcial que talvez já tenha entrado. Pagamento
+ * confirmado pela RPC mas com pull falhando fica "paid" persistido e bloqueia
+ * reoferecer a mesma fatura/dívida até um pull dar certo.
  */
 let CF_PAY = null;
+const SB_PAY_ATTEMPTS_LS = "sc_cf_pay_attempts";
+function sbLoadPayAttempts() {
+  try {
+    const raw = localStorage.getItem(SB_PAY_ATTEMPTS_LS);
+    const map = raw ? JSON.parse(raw) : {};
+    return map && typeof map === "object" && !Array.isArray(map) ? map : {};
+  } catch (e) {
+    return {};
+  }
+}
+function sbSavePayAttempts(map) {
+  try {
+    if (map && Object.keys(map).length) localStorage.setItem(SB_PAY_ATTEMPTS_LS, JSON.stringify(map));
+    else localStorage.removeItem(SB_PAY_ATTEMPTS_LS);
+  } catch (e) {
+    /* ignore storage errors */
+  }
+}
+const sbPayAttemptKey = (kind, cfId, dueMonth) => kind + ":" + cfId + ":" + (dueMonth || "");
+function sbPayAttemptFor(kind, cfId, dueMonth) {
+  const map = sbLoadPayAttempts();
+  if (dueMonth !== undefined) return map[sbPayAttemptKey(kind, cfId, dueMonth)] || null;
+  const hits = Object.values(map).filter(a => a && a.kind === kind && a.cfId === cfId);
+  return hits.sort((x, y) => String(y.updatedAt || "").localeCompare(String(x.updatedAt || "")))[0] || null;
+}
+function sbStorePayAttempt(attempt) {
+  const map = sbLoadPayAttempts();
+  map[sbPayAttemptKey(attempt.kind, attempt.cfId, attempt.dueMonth)] = attempt;
+  sbSavePayAttempts(map);
+}
+/* pull OK = snapshot do servidor: tentativas já pagas saem do bloqueio */
+function sbClearConfirmedPayAttempts() {
+  const map = sbLoadPayAttempts();
+  let changed = false;
+  Object.keys(map).forEach(key => {
+    if (map[key] && map[key].state === "paid") {
+      delete map[key];
+      changed = true;
+    }
+  });
+  if (changed) sbSavePayAttempts(map);
+}
 
 function sbCfPayAccounts() {
   return activeAccounts().filter(a => a.type !== "card" && String(a.id).startsWith("cf-acc-"));
@@ -2240,14 +2468,21 @@ function sbCfPayAccounts() {
 function sbPayInvoiceBlockReason(accId) {
   const a = acc(accId);
   if (a && a.archived) return T("capitalflow.payNoInvoice"); // a RPC exige cartão ACTIVE
-  if (!sbIsConnected()) return T("capitalflow.payConnectFirst");
   const meta = sbLoadCardMeta()[accId];
+  if (meta && String(meta.status || "").toUpperCase() === "BLOCKED") return T("capitalflow.payCardBlocked");
+  if (!sbIsConnected()) return T("capitalflow.payConnectFirst");
   if (!meta || !meta.invoice || !(meta.invoice.amount > 0)) return T("capitalflow.payNoInvoice");
+  const attempt = sbPayAttemptFor("invoice", String(accId).slice("cf-card-".length));
+  if (attempt && attempt.state === "paid") return T("capitalflow.paySyncPending");
   if (!sbCfPayAccounts().length) return T("capitalflow.payNoAccount");
   return "";
 }
-function sbPayPayableBlockReason() {
+function sbPayPayableBlockReason(loanId) {
   if (!sbIsConnected()) return T("capitalflow.payConnectFirst");
+  if (loanId) {
+    const attempt = sbPayAttemptFor("payable", String(loanId).slice("cf-pay-".length));
+    if (attempt && attempt.state === "paid") return T("capitalflow.paySyncPending");
+  }
   if (!sbCfPayAccounts().length) return T("capitalflow.payNoAccount");
   return "";
 }
@@ -2284,7 +2519,7 @@ function sbPayInvoiceBlockHtml(a) {
 /* bloco oficial na ficha da dívida payable CF (loans.js loanOpen): substitui o
    formulário local, que era sobrescrito no sync e podia duplicar o pagamento */
 function sbPayPayableBlockHtml(l, i) {
-  const reason = sbPayPayableBlockReason();
+  const reason = sbPayPayableBlockReason(l.id);
   return (
     '<div class="card out"><h3>' +
     TH("capitalflow.payPayableQ") +
@@ -2348,7 +2583,36 @@ function sbDrawPaySheet() {
               T("capitalflow.payInvoiceDateNote")
           : T("capitalflow.payPayableHint", { amount: money(d.ceiling, "BRL") })
       ) +
-      '</p><div class="cfrow2"><div class="field"><label for="pg-amt">' +
+      "</p>" +
+      (d.attemptPending
+        ? '<p class="muted small" id="pg-attempt" style="margin:0 0 8px">' +
+          esc(T("capitalflow.payAttemptPending")) +
+          "</p>"
+        : "") +
+      (invoice && d.cycles && d.cycles.length > 1
+        ? '<div class="lbl cf-recv-label">' +
+          esc(T("capitalflow.payCycle")) +
+          '</div><div class="chips cf-recv-chips" role="group" aria-label="' +
+          esc(T("capitalflow.payCycle")) +
+          '">' +
+          d.cycles
+            .map(
+              c =>
+                '<button class="chip lead acchip" data-act="cf-pay-cycle" data-v="' +
+                esc(c.dueMonth) +
+                '" aria-pressed="' +
+                (c.dueMonth === d.dueMonth) +
+                '"><span class="chn">' +
+                esc(sbMonthLabel(c.dueMonth)) +
+                '</span><span class="muted small">' +
+                esc(money(c.amount, "BRL")) +
+                (c.dueDate ? " · " + esc(dayLabel(c.dueDate)) : "") +
+                "</span></button>"
+            )
+            .join("") +
+          "</div>"
+        : "") +
+      '<div class="cfrow2"><div class="field"><label for="pg-amt">' +
       esc(T("capitalflow.payAmount")) +
       '</label><input id="pg-amt" type="number" step="0.01" min="0.01" max="' +
       d.ceiling +
@@ -2390,20 +2654,35 @@ function sbOpenPayInvoiceSheet(accId) {
   const meta = sbLoadCardMeta()[accId];
   const inv = meta.invoice;
   const accounts = sbCfPayAccounts();
+  const cfId = String(accId).slice("cf-card-".length);
+  const cycles =
+    inv.cycles && inv.cycles.length
+      ? inv.cycles
+      : [{ dueMonth: inv.dueMonth, amount: inv.amount, dueDate: inv.dueDate || "", overdue: inv.overdue > 0 }];
+  /* tentativa anterior sem confirmação: reabre no mesmo ciclo/dados/chave */
+  const attempt = sbPayAttemptFor("invoice", cfId);
+  const attemptCycle = attempt && attempt.state !== "paid" ? cycles.find(c => c.dueMonth === attempt.dueMonth) : null;
+  const cycle = attemptCycle || cycles.find(c => c.dueMonth === inv.dueMonth) || cycles[0];
   CF_PAY = {
     kind: "invoice",
     targetId: accId,
-    cfId: String(accId).slice("cf-card-".length),
+    cfId,
     targetName: a.name,
-    dueMonth: inv.dueMonth,
-    dueDate: inv.dueDate || "",
-    ceiling: inv.amount,
-    amount: String(inv.amount),
+    cycles,
+    dueMonth: cycle.dueMonth,
+    dueDate: cycle.dueDate || "",
+    ceiling: cycle.amount,
+    amount: attemptCycle ? String(attempt.amount) : String(cycle.amount),
     account:
-      meta.linkedAccount && accounts.some(x => x.id === meta.linkedAccount) ? meta.linkedAccount : accounts[0].id,
+      attemptCycle && accounts.some(x => x.id === attempt.account)
+        ? attempt.account
+        : meta.linkedAccount && accounts.some(x => x.id === meta.linkedAccount)
+          ? meta.linkedAccount
+          : accounts[0].id,
     date: todayManaus(),
-    requestId: sbUuid(),
-    attemptedSig: "",
+    requestId: attemptCycle ? attempt.requestId : sbUuid(),
+    attemptedSig: attemptCycle ? attempt.sig : "",
+    attemptPending: !!attemptCycle,
     sending: false,
     error: "",
   };
@@ -2413,7 +2692,7 @@ function sbOpenPayInvoiceSheet(accId) {
 function sbOpenPayPayableSheet(loanId) {
   const l = loan(loanId);
   if (!l || !String(loanId).startsWith("cf-pay-")) return;
-  const reason = sbPayPayableBlockReason();
+  const reason = sbPayPayableBlockReason(loanId);
   if (reason) {
     snack(reason);
     return;
@@ -2424,22 +2703,43 @@ function sbOpenPayPayableSheet(loanId) {
     return;
   }
   const accounts = sbCfPayAccounts();
+  const cfId = String(loanId).slice("cf-pay-".length);
+  const attempt = sbPayAttemptFor("payable", cfId, "");
+  const pending = attempt && attempt.state !== "paid" ? attempt : null;
   CF_PAY = {
     kind: "payable",
     targetId: loanId,
-    cfId: String(loanId).slice("cf-pay-".length),
+    cfId,
     targetName: loanWho(l),
+    cycles: [],
     dueMonth: "",
     dueDate: "",
     ceiling: i.left,
-    amount: String(i.left),
-    account: accounts.some(x => x.id === l.account) ? l.account : accounts[0].id,
-    date: todayManaus(),
-    requestId: sbUuid(),
-    attemptedSig: "",
+    amount: pending ? String(pending.amount) : String(i.left),
+    account:
+      pending && accounts.some(x => x.id === pending.account)
+        ? pending.account
+        : accounts.some(x => x.id === l.account)
+          ? l.account
+          : accounts[0].id,
+    date: pending && pending.date ? pending.date : todayManaus(),
+    requestId: pending ? pending.requestId : sbUuid(),
+    attemptedSig: pending ? pending.sig : "",
+    attemptPending: !!pending,
     sending: false,
     error: "",
   };
+  sbDrawPaySheet();
+}
+function sbPickPayCycle(dueMonth) {
+  if (!CF_PAY || CF_PAY.sending || CF_PAY.kind !== "invoice") return;
+  const cycle = (CF_PAY.cycles || []).find(c => c.dueMonth === dueMonth);
+  if (!cycle || cycle.dueMonth === CF_PAY.dueMonth) return;
+  CF_PAY.dueMonth = cycle.dueMonth;
+  CF_PAY.dueDate = cycle.dueDate || "";
+  CF_PAY.ceiling = cycle.amount;
+  CF_PAY.amount = String(cycle.amount);
+  CF_PAY.error = "";
   sbDrawPaySheet();
 }
 
@@ -2471,10 +2771,14 @@ function sbSubmitPay() {
   if (!CF_PAY || CF_PAY.sending) return;
   if (sbBusy) return sbPayError(T("capitalflow.wait"));
   const d = CF_PAY;
-  const rawAmount = Number(($("#pg-amt") && $("#pg-amt").value) || d.amount || 0);
+  /* campo apagado invalida: não cai para o valor/data anteriores do estado */
+  const amtEl = $("#pg-amt");
+  const amtText = amtEl ? String(amtEl.value).trim() : String(d.amount || "").trim();
+  const rawAmount = amtText === "" ? NaN : Number(amtText);
   const amount = rnd(rawAmount);
-  const date = d.kind === "payable" ? String(($("#pg-date") && $("#pg-date").value) || d.date || "") : d.date;
-  d.amount = String(amount || "");
+  const dateEl = d.kind === "payable" ? $("#pg-date") : null;
+  const date = d.kind === "payable" ? String(dateEl ? dateEl.value : d.date || "") : d.date;
+  d.amount = amtText;
   d.date = date;
   if (!(rawAmount > 0) || Math.abs(rawAmount * 100 - Math.round(rawAmount * 100)) > 0.000001)
     return sbPayError(T("capitalflow.payAmountInvalid"));
@@ -2517,15 +2821,36 @@ async function sbDoPay(amount, date) {
   const d = CF_PAY;
   if (!d || d.sending) return; // duplo toque não paga duas vezes
   const sig = [d.kind, d.cfId, d.dueMonth, d.account, amount.toFixed(2), d.kind === "payable" ? date : ""].join(":");
-  if (d.attemptedSig && d.attemptedSig !== sig) d.requestId = sbUuid(); // mudou: operação nova
+  /* mesma assinatura de uma tentativa persistida (fechou/reabriu, erro ambíguo):
+     reusa a chave dela; mudou qualquer dado, é operação nova com chave nova */
+  const stored = sbPayAttemptFor(d.kind, d.cfId, d.dueMonth);
+  if (stored && stored.sig === sig && stored.state !== "paid") d.requestId = stored.requestId;
+  else if (d.attemptedSig && d.attemptedSig !== sig) d.requestId = sbUuid();
   d.attemptedSig = sig;
   d.sending = true;
   sbBusy = true;
+  const attemptBase = {
+    kind: d.kind,
+    cfId: d.cfId,
+    targetId: d.targetId,
+    dueMonth: d.dueMonth,
+    sig,
+    requestId: d.requestId,
+    amount,
+    account: d.account,
+    date: d.kind === "payable" ? date : "",
+  };
+  /* persiste ANTES de enviar: se o app morrer no meio, a reabertura reusa a chave */
+  sbStorePayAttempt({ ...attemptBase, state: "sending", updatedAt: new Date().toISOString() });
   const btn = $("#pg-go");
   if (btn) {
     btn.disabled = true;
     btn.textContent = T("capitalflow.paying");
   }
+  ["#pg-amt", "#pg-date"].forEach(sel => {
+    const el = $(sel);
+    if (el) el.disabled = true;
+  });
   try {
     const sess = await sbEnsureSession();
     let resultText;
@@ -2564,21 +2889,38 @@ async function sbDoPay(amount, date) {
           ? " " + T("capitalflow.payRemaining", { amount: money(left, "BRL") })
           : "");
     }
-    CF_PAY = null;
-    closeSheet();
+    /* RPC confirmou: a tentativa vira "paid" até o pull confirmar o snapshot;
+       se o pull falhar, ela bloqueia reoferecer o mesmo alvo (aviso persistente) */
+    sbStorePayAttempt({ ...attemptBase, state: "paid", updatedAt: new Date().toISOString() });
+    /* sucesso tardio só fecha o PRÓPRIO sheet: se o usuário já está em outro,
+       não fecha o sheet alheio nem apaga o estado dele */
+    if (CF_PAY === d) {
+      CF_PAY = null;
+      if ($("#pg-amt")) closeSheet();
+    }
     sbBusy = false;
     const pulled = await sbPullWallet({ silent: true });
     if (pulled && pulled.ok) snack(resultText);
     else snack(resultText + " " + T("capitalflow.paySyncFailed", { error: (pulled && pulled.error) || "" }).trim());
   } catch (e) {
-    /* erro da RPC aparece no formulário, sem fingir sucesso; retry igual reusa a chave */
+    /* erro da RPC aparece no formulário, sem fingir sucesso; a tentativa fica
+       persistida ("unknown"): retry igual — aqui ou reabrindo — reusa a chave */
     sbBusy = false;
-    if (CF_PAY) CF_PAY.sending = false;
-    if (btn) {
-      btn.disabled = false;
-      btn.textContent = T(d.kind === "invoice" ? "capitalflow.payInvoice" : "capitalflow.payNow");
+    d.sending = false;
+    sbStorePayAttempt({ ...attemptBase, state: "unknown", updatedAt: new Date().toISOString() });
+    if (CF_PAY === d && $("#pg-amt")) {
+      if (btn) {
+        btn.disabled = false;
+        btn.textContent = T(d.kind === "invoice" ? "capitalflow.payInvoice" : "capitalflow.payNow");
+      }
+      ["#pg-amt", "#pg-date"].forEach(sel => {
+        const el = $(sel);
+        if (el) el.disabled = false;
+      });
+      sbPayError(String((e && e.message) || e || T("capitalflow.rpcError")));
+    } else {
+      snack(String((e && e.message) || e || T("capitalflow.rpcError")));
     }
-    sbPayError(String((e && e.message) || e || T("capitalflow.rpcError")));
   }
 }
 

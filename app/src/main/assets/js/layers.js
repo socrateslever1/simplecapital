@@ -794,6 +794,12 @@ function guardSyncField(layer, id) {
 }
 function requestClose(layer) {
   const force = layer === "#sheet2" ? closeSheet2 : closeSheet;
+  /* pagamento CF em envio não fecha: fechar no meio deixava o sucesso/erro
+     tardio sem sheet e convidava a repagar; espera a RPC responder */
+  if (layer === "#sheet" && typeof CF_PAY !== "undefined" && CF_PAY && CF_PAY.sending && $("#pg-amt")) {
+    snack(T("capitalflow.paying"));
+    return;
+  }
   if (!sheetDirty(layer)) return force();
   askDialog(T("common.discardQ"), T("common.discardBody"), T("common.discard"), force, {
     cancel: T("common.keepEditing"),
@@ -805,6 +811,10 @@ const requestCloseSheet2 = () => requestClose("#sheet2");
 /* trocar de sheet/tela (ou redesenhar a ficha) a partir de um sheet sujo perderia o digitado igual a fechar:
    pergunta antes — Continuar editando fica onde está, Descartar segue para o destino */
 function guardNavigate(next) {
+  if (typeof CF_PAY !== "undefined" && CF_PAY && CF_PAY.sending && $("#pg-amt")) {
+    snack(T("capitalflow.paying"));
+    return;
+  }
   if (!sheetDirty("#sheet")) return next();
   askDialog(T("common.discardQ"), T("common.discardBody"), T("common.discard"), next, {
     cancel: T("common.keepEditing"),
