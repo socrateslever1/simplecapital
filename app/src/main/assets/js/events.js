@@ -494,8 +494,13 @@ document.addEventListener(
           f(entries);
         }
         break;
+      case "check-open":
+        openBalanceCheck();
+        break;
       case "check-ok":
         S.settings.lastCheck = today();
+        BACKTO = null;
+        closeSheet();
         commit();
         snack(T("home.checked"));
         break;
@@ -653,6 +658,7 @@ document.addEventListener(
         break;
       }
       case "acc-open":
+        if (el.closest("#sheet .check")) BACKTO = { screen: V.screen, open: openBalanceCheck };
         PEEK = "acc:" + v;
         accOpen(v);
         break;
