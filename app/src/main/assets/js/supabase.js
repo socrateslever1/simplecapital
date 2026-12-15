@@ -315,6 +315,12 @@ function sbNormContract(ct) {
         : String(ct.notes || "").includes("[CAPITAL_ONLY_RECOVERY]"),
     interestFreeInstallment: ct.interest_free_installment === true || snap.interestFreeInstallment === true,
     acordoAtivoId: ct.acordo_ativo_id || "",
+    /* cobrança rápida (cf-collect.js): contratos select=* já traz estes campos; só faltava
+       guardar no cache slim. portal_token é a credencial do link do portal — sai no logout
+       junto com o resto do meta (sbClearLocalData) e nunca é gerado/alterado aqui. */
+    portalToken: String(ct.portal_token || ""),
+    portalShortcode: String(ct.portal_shortcode || ""),
+    debtorPhone: String(ct.debtor_phone || ""),
     sourceId: ct.source_id || "",
     ownerId: ct.owner_id || "",
     profileId: ct.profile_id || "",
@@ -2000,6 +2006,8 @@ async function sbSubmitReceive() {
     return;
   }
   const alloc = cfAllocate(paid, row.debt);
+  const collectBefore = cfCollectData(r.loanId); // comprovante: quitar some com o empréstimo no pull
+  const leftBefore = collectBefore ? collectBefore.info.left : 0;
 
   sbBusy = true;
   const btn = $("#rc-go");
@@ -2100,15 +2108,21 @@ async function sbSubmitReceive() {
     closeSheet();
     sbBusy = false;
     const pulled = await sbPullWallet({ silent: true });
-    if (pulled && pulled.ok) snack(T("capitalflow.receiptCreated", { amount: money(paid, "BRL") }));
-    else
-      snack(
-        "Recebimento de " +
-          money(paid, "BRL") +
-          " registrado, mas a sincronização falhou" +
-          (pulled && pulled.error ? ": " + pulled.error : ".") +
-          " Confira antes de receber de novo."
-      );
+    /* comprovante simples pós-recebimento (cf-collect.js): saldo restante do motor após o pull;
+       se o pull falhou, estimado (saldo de antes − recebido) e avisado na folha, sem esconder */
+    const after = pulled && pulled.ok ? (loan(r.loanId) ? loanInfo(loan(r.loanId)).left : 0) : null;
+    cfOpenReceiptSheet(
+      r.loanId,
+      { amount: paid, date: payDate, remaining: after !== null ? after : Math.max(0, cfRound2(leftBefore - paid)) },
+      pulled && pulled.ok
+        ? T("capitalflow.receiptCreated", { amount: money(paid, "BRL") })
+        : "Recebimento de " +
+            money(paid, "BRL") +
+            " registrado, mas a sincronização falhou" +
+            (pulled && pulled.error ? ": " + pulled.error : ".") +
+            " Saldo restante estimado; confira antes de receber de novo.",
+      collectBefore
+    );
   } catch (e) {
     sbBusy = false;
     if (btn) {

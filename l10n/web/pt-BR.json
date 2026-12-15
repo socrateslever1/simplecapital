@@ -1098,7 +1098,22 @@
     "generatingLink": "Gerando link InfinitePay...",
     "clientsCached_one": "{{count}} cliente em cache",
     "clientsCached_other": "{{count}} clientes em cache",
-    "clientsCached_many": "{{count}} clientes em cache"
+    "clientsCached_many": "{{count}} clientes em cache",
+    "collectTitle": "Cobrança rápida",
+    "collectWhats": "Cobrar no WhatsApp",
+    "collectNoPhone": "Sem WhatsApp válido deste cliente na última sincronização.",
+    "collectPortal": "Copiar link do portal",
+    "collectNoPortal": "Ainda sem link do portal: gere no CapitalFlow e sincronize de novo.",
+    "collectPortalCopied": "Link do portal copiado.",
+    "collectReceipt": "Comprovante",
+    "collectNoReceipt": "Nenhum recebimento registrado neste contrato ainda.",
+    "collectReceiptTitle": "Comprovante",
+    "collectCopy": "Copiar comprovante",
+    "collectShare": "Compartilhar comprovante",
+    "collectReceiptWhats": "Enviar comprovante no WhatsApp",
+    "collectCopied": "Comprovante copiado.",
+    "collectCopyFail": "Não deu para copiar automaticamente: o texto está selecionado, copie manualmente.",
+    "collectExtraNote": "Prazo extra até {{date}}: a mensagem do WhatsApp é um lembrete neutro, sem cobrança de atraso."
   },
   "ai": {
     "title": "Conexões com IA",

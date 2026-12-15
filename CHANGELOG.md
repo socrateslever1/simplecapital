@@ -35,6 +35,16 @@ SimpleCapital is an independent evolution of the original open-source work by [I
 
 ### Added
 
+- Cobrança rápida na ficha do contrato CapitalFlow: "Cobrar no WhatsApp" abre o wa.me do cliente
+  com mensagem pronta em pt-BR (nome, valor devido hoje pelo motor de paridade, vencimento/dias de
+  atraso, saldo total e link do portal quando existe), "Copiar link do portal" copia o link no
+  formato do CapitalFlow (`capflow.pages.dev/?portal=…&portal_code=…`) e "Comprovante" gera texto
+  simples compartilhável (cliente, contrato, valor, data, saldo restante) — também aberto logo
+  após um recebimento, com o saldo do motor depois da sincronização. Só leitura: nada movimenta
+  dinheiro, nenhum token é gerado aqui (sem telefone/token, a ação fica desabilitada com o motivo
+  na tela). Prazo extra vigente suprime a cobrança de atraso: a mensagem vira lembrete neutro do
+  prazo combinado. O sync passa a guardar `portal_token`/`portal_shortcode`/`debtor_phone` no cache
+  de metadados (o `select=*` já trazia; o telefone do cliente já vinha em `sc_cf_clients`).
 - Prazo extra nos empréstimos CapitalFlow: selo "Prazo extra até DD/MM" (com valor congelado quando
   "Congelar tudo"), sem status de atraso nem alerta de vencimento enquanto vigente; dar/alterar/cancelar
   pela ficha do empréstimo, gravando só pelas RPCs `set_contract_extra_term_v1` /

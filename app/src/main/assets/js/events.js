@@ -335,6 +335,24 @@ document.addEventListener(
       case "cf-extra-cancel":
         sbCancelExtraTerm();
         break;
+      case "cf-collect-wa":
+        cfCollectWhats(v);
+        break;
+      case "cf-collect-portal":
+        cfCollectPortal(v);
+        break;
+      case "cf-collect-receipt":
+        guardNavigate(() => cfCollectReceipt(v)); // troca a folha: pagamento digitado não se perde sem perguntar
+        break;
+      case "cf-receipt-copy":
+        cfReceiptCopy();
+        break;
+      case "cf-receipt-share":
+        cfReceiptShare();
+        break;
+      case "cf-receipt-wa":
+        cfReceiptWhats();
+        break;
       /* Settings → History: search finds archived entries too (stored only when on) */
       case "search-arch":
         if (S.settings.searchArch === true) delete S.settings.searchArch;

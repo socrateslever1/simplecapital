@@ -1082,7 +1082,22 @@
     "payInfinite": "InfinitePay ile öde",
     "generatingLink": "InfinitePay bağlantısı oluşturuluyor...",
     "clientsCached_one": "{{count}} müşteri önbellekte",
-    "clientsCached_other": "{{count}} müşteri önbellekte"
+    "clientsCached_other": "{{count}} müşteri önbellekte",
+    "collectTitle": "Hızlı tahsilat",
+    "collectWhats": "WhatsApp'tan tahsil et",
+    "collectNoPhone": "Son senkronizasyonda bu müşteri için geçerli bir WhatsApp numarası yok.",
+    "collectPortal": "Portal bağlantısını kopyala",
+    "collectNoPortal": "Henüz portal bağlantısı yok: CapitalFlow'da oluşturup yeniden senkronize edin.",
+    "collectPortalCopied": "Portal bağlantısı kopyalandı.",
+    "collectReceipt": "Makbuz",
+    "collectNoReceipt": "Bu sözleşme için henüz kayıtlı bir tahsilat yok.",
+    "collectReceiptTitle": "Makbuz",
+    "collectCopy": "Makbuzu kopyala",
+    "collectShare": "Makbuzu paylaş",
+    "collectReceiptWhats": "Makbuzu WhatsApp'tan gönder",
+    "collectCopied": "Makbuz kopyalandı.",
+    "collectCopyFail": "Otomatik kopyalanamadı: metin seçili, elle kopyalayın.",
+    "collectExtraNote": "{{date}} tarihine kadar ek süre: WhatsApp mesajı, gecikme tahsilatı olmadan nötr bir hatırlatmadır."
   },
   "ai": {
     "title": "Yapay zekâ bağlantıları",

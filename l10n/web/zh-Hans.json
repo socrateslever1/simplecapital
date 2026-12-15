@@ -1062,7 +1062,22 @@
     "donateVia": "通过 InfinitePay 捐赠",
     "payInfinite": "使用 InfinitePay 付款",
     "generatingLink": "正在生成 InfinitePay 链接...",
-    "clientsCached_other": "缓存了 {{count}} 位客户"
+    "clientsCached_other": "缓存了 {{count}} 位客户",
+    "collectTitle": "快速催收",
+    "collectWhats": "通过 WhatsApp 催收",
+    "collectNoPhone": "上次同步中没有该客户有效的 WhatsApp 号码。",
+    "collectPortal": "复制门户链接",
+    "collectNoPortal": "尚无门户链接：请在 CapitalFlow 中生成后重新同步。",
+    "collectPortalCopied": "门户链接已复制。",
+    "collectReceipt": "收据",
+    "collectNoReceipt": "该合同尚无已记录的收款。",
+    "collectReceiptTitle": "收据",
+    "collectCopy": "复制收据",
+    "collectShare": "分享收据",
+    "collectReceiptWhats": "通过 WhatsApp 发送收据",
+    "collectCopied": "收据已复制。",
+    "collectCopyFail": "无法自动复制：文本已选中，请手动复制。",
+    "collectExtraNote": "宽限期至 {{date}}：WhatsApp 消息为中性提醒，不含逾期催收。"
   },
   "ai": {
     "title": "AI 连接",

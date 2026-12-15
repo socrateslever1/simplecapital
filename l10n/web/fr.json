@@ -1102,7 +1102,22 @@
     "generatingLink": "Génération du lien InfinitePay...",
     "clientsCached_one": "{{count}} client en cache",
     "clientsCached_other": "{{count}} clients en cache",
-    "clientsCached_many": "{{count}} clients en cache"
+    "clientsCached_many": "{{count}} clients en cache",
+    "collectTitle": "Relance rapide",
+    "collectWhats": "Relancer sur WhatsApp",
+    "collectNoPhone": "Aucun numéro WhatsApp valide pour ce client lors de la dernière synchronisation.",
+    "collectPortal": "Copier le lien du portail",
+    "collectNoPortal": "Pas encore de lien de portail : générez-le dans CapitalFlow et resynchronisez.",
+    "collectPortalCopied": "Lien du portail copié.",
+    "collectReceipt": "Reçu",
+    "collectNoReceipt": "Aucun encaissement enregistré pour ce contrat pour le moment.",
+    "collectReceiptTitle": "Reçu",
+    "collectCopy": "Copier le reçu",
+    "collectShare": "Partager le reçu",
+    "collectReceiptWhats": "Envoyer le reçu sur WhatsApp",
+    "collectCopied": "Reçu copié.",
+    "collectCopyFail": "Copie automatique impossible : le texte est sélectionné, copiez-le manuellement.",
+    "collectExtraNote": "Délai supplémentaire jusqu'au {{date}} : le message WhatsApp est un rappel neutre, sans relance de retard."
   },
   "ai": {
     "title": "Connexions IA",

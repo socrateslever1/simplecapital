@@ -1062,7 +1062,22 @@
     "donateVia": "Donasi via InfinitePay",
     "payInfinite": "Bayar dengan InfinitePay",
     "generatingLink": "Membuat tautan InfinitePay...",
-    "clientsCached_other": "{{count}} klien tersimpan"
+    "clientsCached_other": "{{count}} klien tersimpan",
+    "collectTitle": "Penagihan cepat",
+    "collectWhats": "Tagih via WhatsApp",
+    "collectNoPhone": "Tidak ada nomor WhatsApp yang valid untuk klien ini pada sinkronisasi terakhir.",
+    "collectPortal": "Salin tautan portal",
+    "collectNoPortal": "Belum ada tautan portal: buat di CapitalFlow lalu sinkronkan lagi.",
+    "collectPortalCopied": "Tautan portal disalin.",
+    "collectReceipt": "Bukti terima",
+    "collectNoReceipt": "Belum ada penerimaan tercatat untuk kontrak ini.",
+    "collectReceiptTitle": "Bukti terima",
+    "collectCopy": "Salin bukti terima",
+    "collectShare": "Bagikan bukti terima",
+    "collectReceiptWhats": "Kirim bukti terima via WhatsApp",
+    "collectCopied": "Bukti terima disalin.",
+    "collectCopyFail": "Tidak bisa menyalin otomatis: teks sudah terpilih, salin secara manual.",
+    "collectExtraNote": "Jangka waktu tambahan hingga {{date}}: pesan WhatsApp adalah pengingat netral, tanpa penagihan keterlambatan."
   },
   "ai": {
     "title": "Koneksi AI",

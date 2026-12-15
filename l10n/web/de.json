@@ -1082,7 +1082,22 @@
     "payInfinite": "Mit InfinitePay zahlen",
     "generatingLink": "InfinitePay-Link wird erstellt...",
     "clientsCached_one": "{{count}} Kunde zwischengespeichert",
-    "clientsCached_other": "{{count}} Kunden zwischengespeichert"
+    "clientsCached_other": "{{count}} Kunden zwischengespeichert",
+    "collectTitle": "Schnelle Mahnung",
+    "collectWhats": "Per WhatsApp mahnen",
+    "collectNoPhone": "Keine gültige WhatsApp-Nummer für diesen Kunden in der letzten Synchronisierung.",
+    "collectPortal": "Portal-Link kopieren",
+    "collectNoPortal": "Noch kein Portal-Link: in CapitalFlow erstellen und erneut synchronisieren.",
+    "collectPortalCopied": "Portal-Link kopiert.",
+    "collectReceipt": "Beleg",
+    "collectNoReceipt": "Noch kein Zahlungseingang für diesen Vertrag.",
+    "collectReceiptTitle": "Beleg",
+    "collectCopy": "Beleg kopieren",
+    "collectShare": "Beleg teilen",
+    "collectReceiptWhats": "Beleg per WhatsApp senden",
+    "collectCopied": "Beleg kopiert.",
+    "collectCopyFail": "Automatisches Kopieren fehlgeschlagen: Der Text ist markiert, bitte manuell kopieren.",
+    "collectExtraNote": "Zusatzfrist bis {{date}}: Die WhatsApp-Nachricht ist eine neutrale Erinnerung ohne Verzugsmahnung."
   },
   "ai": {
     "title": "KI-Verbindungen",

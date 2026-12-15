@@ -294,3 +294,50 @@ Evidência das RPCs (somente leitura, nenhum dado alterado):
 - Objetivo: Lint/e2e verde na main dispara o job Signed release e publica a v1.5.6 oficial assinada.
   APK oficial tem assinatura diferente do debug de teste: trocar exige desinstalar a versão de teste
   (exportar backup antes se houver dado local que não esteja no Supabase).
+
+---
+
+## 7. Cobrança rápida: WhatsApp + portal + comprovante (14/12/2026, branch `feat/cobranca-rapida-whatsapp-20261214`)
+
+Pedido do Sócrates; escopo seguro sem movimentar dinheiro e sem Edge Function nova. Arquivo novo
+`js/cf-collect.js` (carregado depois de `supabase.js`); ganchos mínimos em `loans.js` (card na
+ficha, logo após o card de prazo extra), `events.js` (ações `cf-collect-*`/`cf-receipt-*`) e
+`supabase.js` (cache + comprovante pós-recebimento). Não toca as frentes de agrupamento (#6),
+atualização automática (#8) nem ordenação saldo/crédito; conflito provável com elas é só textual
+em CHANGELOG/CONTINUACAO/catálogos i18n (regenerar com `tools/gen_i18n.py`), e com quem mexer na
+ficha em `loans.js`/`events.js`/`sbSubmitReceive`.
+
+- **Dados (evidência):** `clientes select=*` já gravava a linha inteira em `sc_cf_clients`
+  (telefone incluso) e `contratos select=*` já trazia `portal_token`/`portal_shortcode`/
+  `debtor_phone` — só o cache slim descartava. Aditivo: `sbNormContract` guarda
+  `portalToken`/`portalShortcode`/`debtorPhone` em `sc_cf_meta_v3` (sai no logout com o meta).
+  Nenhuma busca nova, nenhuma escrita. Telefone: `clientes.phone` e, reserva,
+  `contratos.debtor_phone`; normalização nacional 10–11 dígitos → prefixo 55 (como o hub do
+  CapitalFlow), internacional não-BR ou inválido → ação desabilitada com motivo, nunca inventa.
+- **Link do portal:** formato conferido no CapitalFlow (`utils/portalLink.ts` +
+  `utils/publicAppUrl.ts`): `https://capflow.pages.dev/?portal=<token>&portal_code=<shortcode>`
+  (domínio = `DEFAULT_PUBLIC_APP_ORIGIN`; se a build de lá usar `VITE_PUBLIC_APP_ORIGIN` outro,
+  acompanhar aqui). Sem token/shortcode: desabilitado com motivo — gerar token é escrita no
+  contrato (o CapitalFlow gera ao copiar; contrato novo criado aqui já nasce com token/shortcode
+  e o pull seguinte cacheia). Token no localStorage é credencial do portal: mesmo nível dos dados
+  de cliente já cacheados, limpo no logout.
+- **Mensagem WhatsApp pt-BR fixa** (padrão das telas CF do SC e do hub de mensagens do
+  CapitalFlow; rótulos da tela são i18n `capitalflow.collect*` nos 9 catálogos): saudação pela
+  hora de Manaus, primeiro nome, valor devido hoje do motor (`dueAmt`, com saldo total `left`
+  quando maior), vencimento/dias de atraso, bloco do portal. **Prazo extra vigente suprime a
+  cobrança de atraso** (escolha documentada): botão continua, mensagem neutra citando o prazo
+  combinado e o saldo (congelado: restante da condição), ficha avisa. wa.me é navegação externa
+  (`window.open`, padrão do apoio InfinitePay; Android manda https fora do host p/ `ACTION_VIEW`
+  no `MainActivity`), CSP inalterada.
+- **Comprovante simples em texto** (sem PDF): cliente, contrato (8 primeiros do id), valor, data,
+  saldo restante e portal. Pós-recebimento: abre após a RPC+pull com o saldo do motor (quitar
+  some com o empréstimo no pull, por isso o snapshot é capturado antes; pull falhou → saldo
+  estimado avisado na folha, sem esconder o aviso antigo). Da ficha: último recebimento do cache
+  (parcela com `lastPaymentDate` mais recente, valor pago acumulado dela); sem dado, desabilitado.
+  Copiar/compartilhar (Web Share com fallback p/ copiar) e enviar no WhatsApp.
+- **Fora desta rodada (próximos passos):** PIX QR/copia-e-cola e checkout InfinitePay de parcela
+  (exigem Edge Function/RPC de cobrança do CapitalFlow), régua automática (fila
+  `whatsapp_queue`/campanhas ficam lá), criar acordo/oferta, gerar token do portal aqui.
+- **Teste:** `tests/e2e/57-cobranca-rapida.js` (33 checks: mensagem com valor do motor
+  1.695,20/2.475,20, prazo extra neutro, sem telefone/portal/recebimento desabilita com motivo,
+  link copiado, comprovante da ficha e pós-recebimento com pull mockado, cache do pull).

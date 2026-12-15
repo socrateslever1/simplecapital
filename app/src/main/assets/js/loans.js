@@ -623,6 +623,8 @@ function loanOpen(id, focusPay) {
         '">' +
         (i.extraActive ? "Alterar prazo extra" : "Dar prazo extra") +
         "</button></div>";
+      /* cobrança rápida (WhatsApp/portal/comprovante): cf-collect.js, só lê cache + motor */
+      h += cfCollectCardHtml(l, i);
     }
     const payAccs = activeAccounts().filter(a => a.currency === i.cur);
     h +=
