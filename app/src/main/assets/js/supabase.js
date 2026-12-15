@@ -2131,13 +2131,15 @@ function sbScheduleHtml(l) {
   const cfLoanId = String(l.id).slice("cf-loan-".length);
   const meta = cfLoadMeta();
   const contract = meta ? meta.contracts.get(cfLoanId) : null;
-  if (!contract) return "";
+  if (!contract) return '<p class="muted small">Sincronize com o CapitalFlow para consultar as parcelas deste contrato.</p>';
   const { rows, summary } = cfScheduleRows(
     contract,
     (meta && meta.installmentsByLoan.get(cfLoanId)) || [],
     sbLoadAgreement(cfLoanId)
   );
-  if (!rows.length) return "";
+  if (!rows.length) return '<p class="muted small">Cronograma indisponível. Sincronize com o CapitalFlow.</p>';
+  const own = "loan:" + l.id;
+  const figure = value => figHTML(money(value, "BRL"), own);
   const label = { paid: "Quitada", overdue: "Em atraso", partial: "Parcial", pending: "Pendente" };
   const body = rows
     .map(row => {
@@ -2145,17 +2147,20 @@ function sbScheduleHtml(l) {
         '<span class="mid"><span class="d">' +
         (row.agreement ? "Acordo · Parcela " : "Parcela ") +
         esc(String(row.number || "—")) +
+        " de " + summary.count +
         '</span><span class="s">' +
         esc(row.dueDate ? dayLabel(row.dueDate) : "—") +
         " · " +
         esc(label[row.state]) +
         '</span><span class="s">Valor: ' +
-        esc(money(row.amount, "BRL")) +
+        figure(row.amount) +
         " · Recebido: " +
-        esc(money(row.paid, "BRL")) +
+        figure(row.paid) +
         '</span></span><span class="a">' +
-        esc(money(row.remaining, "BRL")) +
-        (row.collectible ? "<small>Receber</small>" : "<small>Quitada</small>") +
+        figure(row.remaining) +
+        (row.collectible
+          ? (sbIsConnected() ? "<small>Receber</small>" : "<small>Sem conexão</small>")
+          : row.state === "paid" ? "<small>Quitada</small>" : "<small>Sem cobrança</small>") +
         "</span>";
       return row.collectible && sbIsConnected()
         ? '<button type="button" class="tx stk" data-act="cf-recv-open" data-v="' +
@@ -2168,18 +2173,18 @@ function sbScheduleHtml(l) {
     .join("");
   return (
     '<div class="sec">' +
-    (summary.agreement ? "Cronograma do acordo · " : "Parcelas · ") +
+    (summary.agreement ? "Cronograma do acordo · " : summary.count > 1 ? "Contrato parcelado · " : "Cronograma · ") +
     summary.count +
-    '</div><p class="muted small">Total ' +
-    esc(money(summary.total, "BRL")) +
+    '</div><p class="muted small">Total previsto ' +
+    figure(summary.total) +
     " · Recebido " +
-    esc(money(summary.paid, "BRL")) +
-    " · Restante " +
-    esc(money(summary.left, "BRL")) +
-    (summary.overdue > 0 ? " · Vencido " + esc(money(summary.overdue, "BRL")) : "") +
+    figure(summary.paid) +
+    " · Restante nominal " +
+    figure(summary.left) +
+    (summary.overdue > 0 ? " · Vencido " + figure(summary.overdue) : "") +
     " · " +
     summary.closedCount +
-    " encerradas de " +
+    " quitadas de " +
     summary.count +
     '. Encargos de atraso são recalculados no recebimento.</p><div class="list">' +
     body +
