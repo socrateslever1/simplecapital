@@ -713,3 +713,19 @@ Um commit sobre a consolidação da §13 (PR #14), sem reescrever histórico:
   "Fechar o SimpleCapital?" (`Android.exitApp`).
 - **Matriz de rastreabilidade:** `docs/matriz-rastreabilidade-20261214.md` (todos os pedidos,
   situação com evidência; atualizar SHA/situação na publicação).
+
+- **Fato novo 15/12 01:03 — "o SC ainda não tem o fluxo de atualização interna" (P0):**
+  diagnóstico com evidência: (1) a build de teste que ele usa, anterior à 1.5.7, tinha o
+  atualizador **desligado** (`BuildConfig.DEBUG` retornava em schedule/checkSoon/install,
+  estágio "debug") — nenhum fluxo existia no aparelho; (2) as builds da #8 já tinham o fluxo,
+  mas o gate `code < 0` bloqueava o fallback `.txt` (-2) e o `SimpleCapital-main.json` não era
+  publicado (workflow sem escopo) — nunca oferecia; corrigido na main (`offersUpdate`, squash
+  `5c7baa3`); (3) a oficial v1.5.7 saiu sem manifesto asset (mesmo bloqueio de workflow) e usa
+  o fallback por digest. Correções: manifesto do canal de teste **publicado** na branch builds
+  (`SimpleCapital-main.json`, dev.90, commit 5c7baa3, certificado/sha conferidos por apksigner)
+  e guarda de manifesto obsoleto no app (commit do manifesto × commit do `.txt`; divergiu, cai
+  no fallback verificado). Migração assistida única para quem está numa build antiga: instalar
+  por cima uma vez a build atual do seu canal (teste dev.90 ou oficial 1.5.7, dados preservados
+  por serem mesmo pacote/assinatura); daí em diante o fluxo é automático. Prova completa
+  (detecção→sino→download→validação→pronta→Instalar→dados) é o critério de pronto — não
+  declarar pronto só pela absorção da #8.

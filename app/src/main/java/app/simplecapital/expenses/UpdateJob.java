@@ -328,6 +328,16 @@ public final class UpdateJob extends JobService {
      *  have only a one-line .txt (name, commit, date): then the commit tells whether it is another build,
      *  and size/hash/signature are verified on the downloaded file itself. */
     private static Candidate testCandidate(Context c) throws Exception {
+        // The one-line .txt is published in the same commit as the APK, so its commit is the
+        // freshness anchor: a manifest naming any other commit is stale (an older publication
+        // the channel has since replaced) and must not block or misdescribe the current APK —
+        // the .txt fallback below then decides, with verification on the downloaded file.
+        String txtCommit = "";
+        try {
+            String[] parts = fetchText(TEST_BASE + ".apk.txt", false).trim().split("\\s+");
+            if (parts.length >= 2 && parts[1].matches("[0-9a-fA-F]{7,40}"))
+                txtCommit = parts[1].toLowerCase(Locale.ROOT);
+        } catch (Exception ignored) { }
         try {
             JSONObject meta = new JSONObject(fetchText(TEST_BASE + ".json", true));
             Candidate cand = new Candidate();
@@ -349,6 +359,8 @@ public final class UpdateJob extends JobService {
                             cand.version, cand.code, cand.size, cand.sha, cand.cert, cand.commit)
                     || !cand.url.equals(meta.optString("url")))
                 throw new Fail("integrity");
+            if (!txtCommit.isEmpty() && !cand.commit.toLowerCase(Locale.ROOT).startsWith(txtCommit))
+                throw new Fail("unavailable"); // stale manifest: fall through to the .txt candidate
             return cand;
         } catch (Fail f) {
             if (!"unavailable".equals(f.code)) throw f;
