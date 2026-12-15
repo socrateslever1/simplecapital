@@ -550,8 +550,6 @@
     "addAccount": "Добавить счёт",
     "accounts": "Счета",
     "backToday": "Вернуться к сегодня",
-    "total": "Итого",
-    "totalIn": "Итого в {{cur}}",
     "barSay": "{{entries}}. {{total}}",
     "entries_one": "{{count}} запись",
     "entries_few": "{{count}} записи",
@@ -572,7 +570,9 @@
     "allMatch": "Всё сходится",
     "checked": "Балансы подтверждены",
     "cardsTab": "Карты",
-    "plannedTab": "Запланировано"
+    "plannedTab": "Запланировано",
+    "balance": "Баланс счетов",
+    "balanceIn": "Баланс счетов ({{cur}})"
   },
   "fix": {
     "title": "Корректировка",

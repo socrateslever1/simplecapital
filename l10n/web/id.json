@@ -535,8 +535,6 @@
     "addAccount": "Tambah akun",
     "accounts": "Akun",
     "backToday": "Kembali ke hari ini",
-    "total": "Total",
-    "totalIn": "Total dalam {{cur}}",
     "barSay": "{{entries}}. {{total}}",
     "entries_other": "{{count}} transaksi",
     "addOut": "Tambah pengeluaran",
@@ -554,7 +552,9 @@
     "allMatch": "Semua cocok",
     "checked": "Saldo sudah dikonfirmasi",
     "cardsTab": "Kartu",
-    "plannedTab": "Terencana"
+    "plannedTab": "Terencana",
+    "balance": "Saldo rekening",
+    "balanceIn": "Saldo rekening ({{cur}})"
   },
   "fix": {
     "title": "Koreksi saldo",

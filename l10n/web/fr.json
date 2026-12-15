@@ -545,8 +545,6 @@
     "addAccount": "Ajouter un compte",
     "accounts": "Comptes",
     "backToday": "Revenir à aujourd’hui",
-    "total": "Total",
-    "totalIn": "Total en {{cur}}",
     "barSay": "{{entries}}. {{total}}",
     "entries_one": "{{count}} opération",
     "entries_many": "{{count}} d’opérations",
@@ -566,7 +564,9 @@
     "allMatch": "Tout correspond",
     "checked": "Soldes confirmés",
     "cardsTab": "Cartes",
-    "plannedTab": "Prévu"
+    "plannedTab": "Prévu",
+    "balance": "Solde des comptes",
+    "balanceIn": "Solde des comptes ({{cur}})"
   },
   "fix": {
     "title": "Correction de solde",

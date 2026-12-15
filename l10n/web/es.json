@@ -545,8 +545,6 @@
     "addAccount": "Añadir una cuenta",
     "accounts": "Cuentas",
     "backToday": "Volver a hoy",
-    "total": "Total",
-    "totalIn": "Total en {{cur}}",
     "barSay": "{{entries}}. {{total}}",
     "entries_one": "{{count}} movimiento",
     "entries_many": "{{count}} movimientos",
@@ -566,7 +564,9 @@
     "allMatch": "Todo coincide",
     "checked": "Saldos confirmados",
     "cardsTab": "Tarjetas",
-    "plannedTab": "Planificado"
+    "plannedTab": "Planificado",
+    "balance": "Saldo en cuentas",
+    "balanceIn": "Saldo en cuentas ({{cur}})"
   },
   "fix": {
     "title": "Ajuste de saldo",

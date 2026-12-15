@@ -540,8 +540,6 @@
     "addAccount": "Konto hinzufügen",
     "accounts": "Konten",
     "backToday": "Zurück zu heute",
-    "total": "Gesamt",
-    "totalIn": "Gesamt in {{cur}}",
     "barSay": "{{entries}}. {{total}}",
     "entries_one": "{{count}} Eintrag",
     "entries_other": "{{count}} Einträge",
@@ -560,7 +558,9 @@
     "allMatch": "Alles passt",
     "checked": "Kontostände bestätigt",
     "cardsTab": "Karten",
-    "plannedTab": "Geplant"
+    "plannedTab": "Geplant",
+    "balance": "Kontostand",
+    "balanceIn": "Kontostand ({{cur}})"
   },
   "fix": {
     "title": "Korrektur",

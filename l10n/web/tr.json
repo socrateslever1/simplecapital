@@ -540,8 +540,6 @@
     "addAccount": "Hesap ekle",
     "accounts": "Hesaplar",
     "backToday": "Bugüne dön",
-    "total": "Toplam",
-    "totalIn": "{{cur}} cinsinden toplam",
     "barSay": "{{entries}}. {{total}}",
     "entries_one": "{{count}} kayıt",
     "entries_other": "{{count}} kayıt",
@@ -560,7 +558,9 @@
     "allMatch": "Hepsi tutuyor",
     "checked": "Bakiyeler onaylandı",
     "cardsTab": "Kartlar",
-    "plannedTab": "Planlanan"
+    "plannedTab": "Planlanan",
+    "balance": "Hesap bakiyesi",
+    "balanceIn": "Hesap bakiyesi ({{cur}})"
   },
   "fix": {
     "title": "Bakiye düzeltme",

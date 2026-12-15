@@ -740,8 +740,22 @@ html[dir="rtl"] .strip.fade {
   flex: none;
   margin-inline-end: -2px;
 }
+.balbar .l .ln {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+}
+.balbar .l .ln small {
+  font-size: 0.72rem;
+  font-weight: 500;
+  opacity: 0.75;
+  white-space: nowrap;
+}
 .balbar .bt {
   margin-inline-start: auto;
+  border-inline-start: 1px solid color-mix(in srgb, currentColor 22%, transparent);
+  padding-inline-start: 14px;
   min-width: 0;
   max-width: 100%;
   display: grid;

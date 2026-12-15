@@ -535,8 +535,6 @@
     "addAccount": "添加账户",
     "accounts": "账户",
     "backToday": "回到今天",
-    "total": "总计",
-    "totalIn": "{{cur}}总计",
     "barSay": "{{entries}}。{{total}}",
     "entries_other": "{{count}}条记录",
     "addOut": "记支出",
@@ -554,7 +552,9 @@
     "allMatch": "全都对得上",
     "checked": "余额已确认",
     "cardsTab": "卡片",
-    "plannedTab": "已规划"
+    "plannedTab": "已规划",
+    "balance": "账户余额",
+    "balanceIn": "账户余额 ({{cur}})"
   },
   "fix": {
     "title": "余额校正",

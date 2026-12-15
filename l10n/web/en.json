@@ -540,8 +540,6 @@
     "addAccount": "Add an account",
     "accounts": "Accounts",
     "backToday": "Back to today",
-    "total": "Total",
-    "totalIn": "Total in {{cur}}",
     "barSay": "{{entries}}. {{total}}",
     "entries_one": "{{count}} entry",
     "entries_other": "{{count}} entries",
@@ -560,7 +558,9 @@
     "allMatch": "All match",
     "checked": "Balances confirmed",
     "cardsTab": "Cards",
-    "plannedTab": "Planned"
+    "plannedTab": "Planned",
+    "balance": "Account balance",
+    "balanceIn": "Account balance ({{cur}})"
   },
   "fix": {
     "title": "Balance fix",

@@ -38,3 +38,5 @@ definitiva sobre a PR #14. Atualizar SHA/situação a cada publicação.
   instalação por cima por canal.
 - `DEBUG_KEYSTORE_BASE64` é a única cópia conhecida da chave de teste: backup fora do GitHub é
   decisão do Sócrates (não trocar a chave).
+
+| 19 | Resumo da tela inicial: período explícito + "Saldo em contas" (era "Total em BRL"; o número é a soma dos saldos das contas ativas não-cartão, não fluxo do período) + separação vertical + toque abre o extrato do período | pedido 15/12 02:58 | `screens.js` balBar, `app.css`, i18n ×9 | implementado (próximo ciclo, sem reabrir a 1.5.8) | branch consolida/pendencias-20261214 | e2e 90 snapshot | cálculo inalterado, só rótulo/hierarquia | aguardando próximo ciclo consolidado |
