@@ -378,7 +378,7 @@ html[dir="rtl"] .strip.fade {
   vertical-align: 1px;
 }
 .acc .b .kindtag {
-  font-size: 0.62rem;
+  font-size: 0.65rem; /* >= 10px at 1x text: 22-layout's smallest readable text */
   font-weight: 600;
 }
 .ckrow .kindtag {
