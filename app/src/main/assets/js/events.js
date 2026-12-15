@@ -77,9 +77,6 @@ document.addEventListener(
       case "update-install":
         updateInstall();
         break;
-      case "update-check":
-        updateCheck();
-        break;
       case "home":
         V.screen = "home";
         render();
@@ -320,9 +317,13 @@ document.addEventListener(
       case "dn-submit":
         sbSubmitDonate();
         break;
-      case "cf-recv-open":
-        sbOpenReceiveSheet(v);
+      case "cf-recv-open": {
+        /* "cf-loan-<id>" or "cf-loan-<id>|<installmentId>" from the schedule list: preselect that installment */
+        const sep = String(v || "").indexOf("|");
+        if (sep > 0) sbOpenReceiveSheet(String(v).slice(0, sep), String(v).slice(sep + 1));
+        else sbOpenReceiveSheet(v);
         break;
+      }
       case "cf-pay-invoice-open":
         guardNavigate(() => sbOpenPayInvoiceSheet(v)); // saldo real digitado na ficha não se perde sem perguntar
         break;
@@ -340,6 +341,18 @@ document.addEventListener(
         break;
       case "cf-recv-submit":
         sbSubmitReceive();
+        break;
+      case "cf-unify-open":
+        guardNavigate(() => sbOpenUnifySheet(v));
+        break;
+      case "cf-unify-main":
+        sbPickUnifyMain(v);
+        break;
+      case "cf-unify-mode":
+        sbPickUnifyMode(v);
+        break;
+      case "cf-unify-submit":
+        sbSubmitUnify();
         break;
       case "cf-extra-open":
         guardNavigate(() => sbOpenExtraTermSheet(v)); // pagamento digitado na ficha não se perde sem perguntar

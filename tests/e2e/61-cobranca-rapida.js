@@ -482,6 +482,16 @@ const schedule = loanId => [
     card8.includes("Acordo ativo: o comprovante"),
     "ficha explica onde fica o comprovante do acordo: " + card8.slice(0, 300)
   );
+  /* cronograma vigente na ficha: o do acordo (2 x 500), nunca as parcelas originais ao lado */
+  ok(card8.includes("Cronograma do acordo · 2"), "ficha mostra o cronograma do acordo: " + card8.slice(0, 400));
+  ok(
+    card8.includes("Acordo · Parcela 1") && card8.includes("Acordo · Parcela 2"),
+    "parcelas do acordo listadas uma a uma"
+  );
+  ok(
+    /Total R\$\s*1\.000,00/.test(card8) && /Recebido R\$\s*200,00/.test(card8) && /Restante R\$\s*800,00/.test(card8),
+    "resumo do cronograma: total/recebido/restante do acordo"
+  );
 
   /* ---- pós-recebimento: RPC + pull mockados abrem o comprovante com saldo novo ---- */
   let paid = false;

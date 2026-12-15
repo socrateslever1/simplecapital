@@ -120,9 +120,9 @@ const MIXED_FIGURES = ["900.00", "900.00", "500.00", "500.00", "300.00", "300.00
     });
     ok(
       check.ids.join() === MIXED_ORDER.join() &&
-        check.tags.join() === "Card,,,,Card,Card,Card,,Card," &&
+        check.tags.join() === "Card,Account,Account,Account,Card,Card,Card,Account,Card,Account" &&
         check.figs.join() === MIXED_FIGURES.join(),
-      "balance-check card: same mixed order, Cartão tag on cards only (Conta tag breaks the row line, 28), available-credit figures: " +
+      "balance-check card: same mixed order, Conta/Cartão tag on every row, available-credit figures: " +
         check.ids.join() +
         " / " +
         check.tags.join() +

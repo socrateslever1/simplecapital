@@ -37,7 +37,9 @@
     "discardQ": "Değişiklikler silinsin mi?",
     "discardBody": "Buraya yazdıkların henüz kaydedilmedi.",
     "keepEditing": "Düzenlemeye devam et",
-    "discard": "Sil"
+    "discard": "Sil",
+    "exitQ": "SimpleCapital kapatılsın mı?",
+    "exit": "Kapat"
   },
   "day": {
     "today": "Bugün",
@@ -1205,7 +1207,6 @@
     "installed": "Kurulu sürüm {{version}}",
     "channelTest": "Test kanalı",
     "channelOfficial": "Resmî kanal",
-    "check": "Güncelleme ara",
     "checking": "Güncelleme aranıyor…",
     "current": "Zaten en güncel sürümü kullanıyorsunuz.",
     "available": "Yeni sürüm var: {{version}}",

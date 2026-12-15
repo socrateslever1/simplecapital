@@ -37,7 +37,9 @@
     "discardQ": "Buang perubahan?",
     "discardBody": "Yang kamu ketik di sini belum disimpan.",
     "keepEditing": "Lanjut mengedit",
-    "discard": "Buang"
+    "discard": "Buang",
+    "exitQ": "Tutup SimpleCapital?",
+    "exit": "Tutup"
   },
   "day": {
     "today": "Hari ini",
@@ -1185,7 +1187,6 @@
     "installed": "Versi terpasang {{version}}",
     "channelTest": "Saluran uji",
     "channelOfficial": "Saluran resmi",
-    "check": "Cari pembaruan",
     "checking": "Mencari pembaruan…",
     "current": "Anda sudah memakai versi terbaru.",
     "available": "Versi baru tersedia: {{version}}",

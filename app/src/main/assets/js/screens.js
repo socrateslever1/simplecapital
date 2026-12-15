@@ -550,9 +550,9 @@ function checkCard(b, cur) {
           '<span class="nm" dir="auto">' +
           esc(a.name) +
           "</span>" +
-          /* only the card is tagged here: name + Conta tag + balance + Fix no longer fits the row's line
-             (28-hunt-fixes), and the Cartão tag is the one that tells the available-credit figure apart */
-          (a.type === "card" ? kindTag(a) : "") +
+          /* every row of a mixed list is tagged Conta/Cartão (Sócrates, 14/12): the name
+             truncates first, the tag and the figure never do */
+          kindTag(a) +
           '</span><span class="ckv"><b>' +
           figHTML(money(mixedValueOf(a, b), a.currency)) +
           '</b><span class="fx">' +

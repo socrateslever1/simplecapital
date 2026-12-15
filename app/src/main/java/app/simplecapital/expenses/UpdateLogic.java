@@ -84,6 +84,30 @@ final class UpdateLogic {
         return false;
     }
 
+    /** The only package each channel may ever offer. The channels have different
+     *  packages and different signing keys, so a candidate naming the other
+     *  channel's package is refused before anything is downloaded. */
+    static String expectedPackage(String channel) {
+        return "test".equals(channel) ? "app.simplecapital.expenses.dev" : "app.simplecapital.expenses";
+    }
+
+    /** A channel manifest is trusted only whole: right channel, right package,
+     *  a strictly positive versionCode and size, a SHA-256 of the APK and of
+     *  the signing certificate, and the commit it was built from. Anything
+     *  missing or malformed blocks the update instead of guessing. */
+    static boolean manifestValid(String channel, String manifestChannel, String applicationId,
+            String versionName, long versionCode, long size, String sha256, String certSha256,
+            String commit) {
+        if (channel == null || !channel.equals(manifestChannel)) return false;
+        if (!expectedPackage(channel).equals(applicationId)) return false;
+        if (versionName == null || versionName.trim().isEmpty()) return false;
+        if (versionCode <= 0 || size <= 0) return false;
+        if (sha256 == null || !sha256.trim().matches("[0-9a-fA-F]{64}")) return false;
+        if (certSha256 == null
+                || !certSha256.replace(":", "").trim().matches("[0-9a-fA-F]{64}")) return false;
+        return commit != null && commit.trim().matches("[0-9a-fA-F]{7,40}");
+    }
+
     /** 0..100, or -1 while the total size is unknown. */
     static int progress(long done, long total) {
         if (total <= 0) return -1;

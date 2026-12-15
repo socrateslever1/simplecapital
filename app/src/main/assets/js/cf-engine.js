@@ -483,6 +483,87 @@ function cfContractSummary(contract, installments, agreement, ref) {
 }
 
 /*
+ * The contract's current schedule, row by row, for the contract sheet
+ * (PR #1's legitimate core, on the parity engine instead of beside it):
+ * an active agreement's installments replace the original ones entirely;
+ * a settled/archived/renegotiated-without-agreement contract has no
+ * collectible row, so no legacy/settled installment can be received or
+ * alerted on. Amounts are nominal (amount/paid/remaining); the receipt
+ * itself still goes through sbReceiveRows and the official RPCs.
+ */
+function cfScheduleRows(contract, installments, agreement, ref) {
+  const todayRef = cfIsoDate(ref) || cfTodayManaus();
+  const agreementActive = cfAgreementActive(agreement);
+  const status = contract && contract.status;
+  const archived =
+    !!(contract && (contract.isArchived || contract.is_archived)) ||
+    ["ARQUIVADO", "ARCHIVED"].includes(cfStatus(status));
+  const blocked = archived || cfSettledByStatus(contract, agreement);
+  const schedule =
+    agreementActive && Array.isArray(agreement.installments)
+      ? agreement.installments
+      : Array.isArray(installments)
+        ? installments
+        : [];
+  const rows = schedule
+    .map(inst => {
+      const amount = cfRound2(cfNum(cfPick(inst, ["amount", "valor", "valor_parcela"])));
+      const paid = cfRound2(
+        cfNum(
+          agreementActive
+            ? cfPick(inst, ["paidAmount", "paid_amount", "valor_pago"])
+            : cfPick(inst, ["paidTotal", "paid_total"])
+        )
+      );
+      const due = cfDueDate(inst);
+      const settledRow = cfIsPaidInstallment(inst, status);
+      const remaining = settledRow ? 0 : cfRound2(Math.max(0, amount - paid));
+      const collectible = !blocked && !settledRow && remaining > CF_ZERO;
+      return {
+        id: String((inst && inst.id) || ""),
+        number: Number(cfPick(inst, ["number", "numero", "numero_parcela"]) || 0),
+        dueDate: due,
+        amount,
+        paid,
+        remaining,
+        agreement: agreementActive,
+        collectible,
+        state:
+          settledRow || remaining <= CF_ZERO
+            ? "paid"
+            : due && due < todayRef
+              ? "overdue"
+              : paid > 0
+                ? "partial"
+                : "pending",
+      };
+    })
+    .sort(
+      (a, b) =>
+        String(a.dueDate || "9999-12-31").localeCompare(String(b.dueDate || "9999-12-31")) || a.number - b.number
+    );
+  const sum = key => cfRound2(rows.reduce((subtotal, r) => subtotal + r[key], 0));
+  const open = rows.filter(r => r.collectible);
+  return {
+    rows,
+    summary: {
+      count: rows.length,
+      total: sum("amount"),
+      paid: sum("paid"),
+      left: cfRound2(open.reduce((subtotal, r) => subtotal + r.remaining, 0)),
+      overdue: cfRound2(open.filter(r => r.state === "overdue").reduce((subtotal, r) => subtotal + r.remaining, 0)),
+      closedCount: rows.filter(r => r.state === "paid").length,
+      agreement: agreementActive,
+      nextDue:
+        open
+          .map(r => r.dueDate)
+          .filter(Boolean)
+          .sort()[0] || "",
+    },
+  };
+}
+
+/*
  * Single bucket rule for the Capital tab (filters, sort and totals all read
  * it): CapitalFlow contracts bucket by classification (Em atraso is
  * ATRASADO + CRITICO; an installment under a valid offer is not late),
@@ -669,6 +750,7 @@ if (typeof module !== "undefined" && module.exports) {
     cfReceiveCap,
     cfAllocate,
     cfContractSummary,
+    cfScheduleRows,
     cfTotals,
   };
 }

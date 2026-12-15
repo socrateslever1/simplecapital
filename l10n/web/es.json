@@ -37,7 +37,9 @@
     "discardQ": "¿Descartar los cambios?",
     "discardBody": "Lo que escribiste aquí aún no se ha guardado.",
     "keepEditing": "Seguir editando",
-    "discard": "Descartar"
+    "discard": "Descartar",
+    "exitQ": "¿Cerrar SimpleCapital?",
+    "exit": "Cerrar"
   },
   "day": {
     "today": "Hoy",
@@ -1225,7 +1227,6 @@
     "installed": "Versión instalada {{version}}",
     "channelTest": "Canal de prueba",
     "channelOfficial": "Canal oficial",
-    "check": "Buscar actualización",
     "checking": "Buscando actualización…",
     "current": "Ya tienes la versión más reciente.",
     "available": "Nueva versión disponible: {{version}}",

@@ -37,7 +37,9 @@
     "discardQ": "Discard changes?",
     "discardBody": "What you typed here hasn't been saved yet.",
     "keepEditing": "Keep editing",
-    "discard": "Discard"
+    "discard": "Discard",
+    "exitQ": "Close SimpleCapital?",
+    "exit": "Close"
   },
   "day": {
     "today": "Today",
@@ -1205,7 +1207,6 @@
     "installed": "Installed version {{version}}",
     "channelTest": "Test channel",
     "channelOfficial": "Official channel",
-    "check": "Check for updates",
     "checking": "Checking for updates…",
     "current": "You already have the latest version.",
     "available": "New version available: {{version}}",

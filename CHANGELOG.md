@@ -7,6 +7,25 @@ SimpleCapital is an independent evolution of the original open-source work by [I
 
 ## [Unreleased]
 
+## [1.5.8] — 2026-12-15
+
+### Fixed
+
+- Assinatura/atualização: os dois canais (teste `.dev` e oficial) têm identidade permanente
+  verificada no CI (pacote, certificado e versionCode) e manifesto completo publicado ao lado
+  do APK (`SimpleCapital-main.json` / `SimpleCapital-v<versão>.json`); o app valida o manifesto
+  inteiro antes de baixar e nunca oferece APK de canal incompatível, downgrade ou outra chave.
+  Download com retentativas e limpeza do parcial. Sem botão manual "Procurar atualização":
+  detecção automática ao abrir e a cada 12 horas, sino e notificação quando pronta.
+- Unificação financeira de contratos do mesmo cliente (botão no cartão agrupado): saldo e
+  parcelas consolidados no contrato principal pelas RPCs oficiais do CapitalFlow, mantendo os
+  juros ou congelando o saldo, com histórico de cada contrato original preservado — diferente
+  do agrupamento visual da lista. Tag Conta/Cartão em todas as listas mistas e Voltar
+  perguntando antes de fechar só na tela inicial.
+- Cronograma do contrato na ficha (acordo vigente substitui as parcelas originais, com
+  total/recebido/restante e Receber por parcela pré-selecionada); parcela quitada, legada,
+  renegociada ou arquivada nunca é coletável.
+
 ## [1.5.7] — 2026-12-14
 
 ### Fixed

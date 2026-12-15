@@ -642,3 +642,74 @@ paralelas.
   validação no aparelho (primeira fatura/payable pagos, atualização
   automática por cima, teclado sobre o confirmar, Home fixa em tela
   curta).
+
+---
+
+## 14. Consolidação definitiva: assinatura, canais e pendências (14/12/2026 23:12, ordem do Sócrates)
+
+Um commit sobre a consolidação da §13 (PR #14), sem reescrever histórico:
+
+- **Auditoria de assinatura (`apksigner verify --verbose --print-certs`, 14/12):**
+  - Oficial v1.5.6: `app.simplecapital.expenses`, versionCode 10506, v2, 1 assinante
+    `CN=SimpleCapital` RSA 4096, certificado SHA-256
+    `0f52f4e351edadd0182017f2e51525056df22ccc7ccea85632c67bf7e1d5844b`
+    (= variável `RELEASE_CERT_SHA256`), APK SHA-256
+    `e6039307b5174d719155cfd6bff3e7f8ce9d06fa35ccc6ab3a30f5cd1262678e`.
+  - Teste atual (`builds/SimpleCapital-main.apk` e o da branch de consolidação):
+    `app.simplecapital.expenses.dev`, versionCode = número do run do CI, v2, 1 assinante
+    `CN=SimpleCapital Dev` RSA 2048, certificado SHA-256
+    `cfda878dd28a3fc991ed53172351c43837f4f9675f1e2ef612878b583e910eec`
+    (= variável `TEST_CERT_SHA256`, registrada em 14/12).
+  - **Causa raiz da incompatibilidade antiga:** antes de 14/12 cada build de teste saía com uma
+    chave debug descartável diferente (ex.: pré-release v1.5.5 certificado `b6a35b0f…`, build
+    `3b811bd` certificado `fb4c2bab…`, mesmo pacote `.dev`): o Android recusa instalar por cima
+    (`INSTALL_FAILED_UPDATE_INCOMPATIBLE`). Quem tem uma dessas builds antigas instalada não
+    atualiza por cima de nenhuma build nova — a migração é manual e única (backup no app →
+    desinstalar a antiga → instalar a atual → restaurar); nunca é o caminho padrão nem automático.
+    Desde a chave fixa de teste (secret `DEBUG_KEYSTORE_BASE64`, 14/12) toda build de teste
+    atualiza a anterior por cima, preservando dados.
+  - **Recuperação de chaves:** as chaves privadas vivem só nos secrets do repositório
+    (`RELEASE_KEYSTORE_BASE64`/`RELEASE_KEYSTORE_PASSWORD` desde 11/12 e
+    `DEBUG_KEYSTORE_BASE64` desde 14/12 — esta última é a única cópia conhecida). Os
+    certificados públicos verificáveis são as variáveis `RELEASE_CERT_SHA256` e
+    `TEST_CERT_SHA256` acima; o CI bloqueia publicar APK cujo certificado, pacote ou
+    versionCode divirja (sem fallback debug silencioso: sem o secret, nada é publicado no
+    canal de teste; sem a chave de release, o job oficial falha). Perder um secret sem backup
+    significa não poder mais atualizar as instalações daquele canal por cima — guardar cópia
+    fora do GitHub é decisão do Sócrates, não trocar a chave.
+- **Canais nunca cruzam:** teste (`.dev`, chave de teste) segue `builds/SimpleCapital-main.apk`
+  + `SimpleCapital-main.json`; oficial segue a última release estável +
+  `SimpleCapital-v<versão>.json`. Manifesto completo nos dois canais (versionName, versionCode,
+  applicationId, url, size, sha256 do APK, certSha256, commit, channel, publishedAt,
+  changelog), gerado pelo CI do APK exato publicado e validado inteiro pelo app antes de baixar
+  (`UpdateLogic.manifestValid`); manifesto divergente bloqueia, não adivinha. Release antiga sem
+  manifesto cai no digest do asset + verificação do arquivo baixado. Download com retentativas
+  (3, removendo o parcial), verificação tamanho/SHA-256/pacote/assinatura/versionCode maior,
+  sino + notificação de pronta, Instalar → confirmação do Android, dados preservados.
+  **Sem botão manual "Procurar atualização"** na UI (detecção automática ao abrir e a cada 12h;
+  a recuperação técnica é reabrir o app (checa 1×/hora) ou o job de 12h).
+- **PR #1 absorvida no que era legítimo:** cronograma vigente na ficha do contrato
+  (`cfScheduleRows` no motor de paridade + `sbScheduleHtml`): acordo ativo substitui as
+  parcelas originais (39 parcelas do exemplo, total/recebido/restante/vencido/encerradas),
+  tocar numa parcela aberta abre o Receber com ela pré-selecionada (acordo segue pela RPC
+  `process_agreement_payment_routed`), parcela quitada/legada/renegociada/arquivada nunca é
+  coletável. O restante da #1 já estava na main pela paridade (§5) ou regrediria o motor
+  (override de `loanInfo`), por isso não foi portado. Teste `tests/cf-schedule.unit.js` no gate.
+- **CI (`build-apk.yml`):** identidade do APK de teste verificada antes de publicar (pacote
+  `.dev`, versionCode do run, certificado = `TEST_CERT_SHA256`) e manifesto publicado ao lado;
+  oficial verifica pacote `app.simplecapital.expenses`, certificado, não-debuggable,
+  versionCode estritamente maior que a última release estável e manifesto consistente como
+  asset da release. F-Droid reprodutível e lint/e2e/unitários seguem como estavam.
+- **Unificação financeira (23:22):** distinta do agrupamento visual — botão "Unificar
+  contratos" no cartão agrupado (≥2 contratos abertos do mesmo cliente, sem acordo ativo,
+  conectado), folha com contrato principal, modo (somar mantendo juros × congelar saldo),
+  primeiro vencimento e prévia pelo motor de paridade; escrita só pelas RPCs oficiais já em
+  produção no CapitalFlow (`unify_contracts_keep_interest`, idempotente por `p_request_id`, e
+  `normal_unify_contracts`), sem migration nova. Originais viram RENEGOCIADO com nota de
+  auditoria e transação UNIFICATION — histórico preservado, nada apagado. Teste e2e 63.
+- **Tag Conta/Cartão em todas as listas mistas:** strip da Home, conferência de saldo (conta
+  e cartão), arquivados e chips seletores mistos. **Voltar:** fecha pop/calculadora/janela
+  suspensa primeiro (perguntando se sujo), depois busca/seleção/tela, e só na raiz pergunta
+  "Fechar o SimpleCapital?" (`Android.exitApp`).
+- **Matriz de rastreabilidade:** `docs/matriz-rastreabilidade-20261214.md` (todos os pedidos,
+  situação com evidência; atualizar SHA/situação na publicação).

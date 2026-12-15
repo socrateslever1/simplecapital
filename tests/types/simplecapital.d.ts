@@ -15,7 +15,7 @@ interface SimpleCapitalBridge {
   getLocale(): string;
   getVersion(): string;
   updateStatus(): string;
-  checkUpdate(): void;
+  exitApp(): void;
   installUpdate(): void;
   haptic(kind: string, level: number): void;
   is24h(): boolean;
@@ -58,6 +58,7 @@ declare const CF_META_KEYS: { meta: string; contracts: string; installments: str
 declare function cfRound2(n: any): number;
 declare function cfTodayManaus(now?: Date): string;
 declare function cfIsoDate(v: any): string;
+declare function cfNum(v: any): number;
 declare function cfAgreementActive(agreement: any): boolean;
 declare function cfIsPaidInstallment(inst: any, contractStatus?: any): boolean;
 declare function cfOffer(inst: any, ref?: string): any;
@@ -65,6 +66,7 @@ declare function cfAgreementDebt(inst: any, ref?: string, contractStatus?: any):
 declare function cfInstallmentDebt(contract: any, inst: any, ref?: string, agreement?: any): any;
 declare function cfAllocate(amount: number, debt: any): any;
 declare function cfContractSummary(contract: any, installments: any, agreement: any, ref?: string): any;
+declare function cfScheduleRows(contract: any, installments: any, agreement: any, ref?: string): any;
 declare function cfOfferAllowsDate(offer: any, paymentDate?: string): boolean;
 declare function cfFirstPositive(values: any[]): number;
 declare function cfBucket(info: any, todayKey: string, weekCut: string): string;

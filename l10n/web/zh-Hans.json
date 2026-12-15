@@ -37,7 +37,9 @@
     "discardQ": "放弃更改？",
     "discardBody": "你在这里输入的内容尚未保存。",
     "keepEditing": "继续编辑",
-    "discard": "放弃"
+    "discard": "放弃",
+    "exitQ": "关闭 SimpleCapital？",
+    "exit": "关闭"
   },
   "day": {
     "today": "今天",
@@ -1185,7 +1187,6 @@
     "installed": "已安装版本 {{version}}",
     "channelTest": "测试渠道",
     "channelOfficial": "正式渠道",
-    "check": "检查更新",
     "checking": "正在检查更新…",
     "current": "您已经是最新版本。",
     "available": "有新版本可用：{{version}}",

@@ -383,6 +383,8 @@ html[dir="rtl"] .strip.fade {
 }
 .ckrow .kindtag {
   flex: none;
+  font-size: 0.65rem; /* >= 10px at 1x text, like the strip tag */
+  font-weight: 600;
 }
 .acc.add {
   min-width: 56px;
@@ -425,11 +427,11 @@ html[dir="rtl"] .strip.fade {
   text-align: left;
 }
 .ckrow .ckn {
-  flex: 1 1 auto; /* its own width: a row breaks only when the name really doesn't fit */
+  flex: 1 1 0; /* shares the line with the figure: the name wraps inside, the tag/figure stay inline */
   min-width: 0;
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 6px;
 }
 .ckrow .nm {
   min-width: 0;

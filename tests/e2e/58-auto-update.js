@@ -1,5 +1,6 @@
 // Automatic updates: the card in Settings and the bell panel, with the Android shell (UpdateJob) mocked at
-// the bridge. Covers: already current (installed version, channel, last check, manual check), downloading
+// the bridge. Covers: already current (installed version, channel, last check, NO manual check button —
+// detection is automatic), downloading
 // with visible progress, ready with release notes and the install button, the Android install-permission
 // guidance, a differently-signed update blocked with no install button, nothing published yet, the bell
 // dot, no visible mention of the download host, and the texts in Portuguese.
@@ -80,16 +81,15 @@ const ok = (c, m) => {
     ok(c && c.text.includes("Installed version 1.5.6-dev.42"), "current: installed version shown");
     ok(c && c.text.includes("Test channel"), "current: the test channel is named, no host");
     ok(c && c.text.includes("Last check:"), "current: last check shown");
-    ok(c && c.check && !c.install, "current: manual check offered, no install button");
+    ok(c && !c.check && !c.checkDisabled && !c.install, "current: no manual check button, no install button");
     ok(c && !/github/i.test(c.text), "current: no GitHub mention");
-    await page.click('#update-settings [data-act="update-check"]');
-    ok((await page.evaluate(() => window.__calls.check)) === 1, "manual check reaches the shell");
+    ok(c && c.text.includes("checks for updates when it opens"), "current: automatic detection explained");
 
     await setStage(page, { stage: "downloading", version: "1.5.6-dev.43", progress: 42 });
     c = await card(page);
     ok(c && c.text.includes("Downloading update… 42%"), "downloading: percent in words");
     ok(c && c.barNow === "42" && c.barWidth === "42%", "downloading: progress bar at 42%");
-    ok(c && c.checkDisabled, "downloading: manual check disabled while busy");
+    ok(c && !c.check && !c.checkDisabled, "downloading: still no manual check button");
     const dot = await page.evaluate(() => {
       V.screen = "home";
       render();
@@ -129,7 +129,7 @@ const ok = (c, m) => {
     await setStage(page, { stage: "unavailable", message: "unavailable", notes: "" });
     c = await card(page);
     ok(c && c.text.includes("No update has been published on this channel yet."), "unavailable: says so plainly");
-    ok(c && c.check, "unavailable: manual check still offered");
+    ok(c && !c.check, "unavailable: no manual check button either");
 
     /* the bell panel carries the same card */
     await setStage(page, { stage: "ready", progress: 100 });
@@ -143,7 +143,7 @@ const ok = (c, m) => {
     const { ctx, page } = await open({ uiLang: "pt-BR", locale: "pt-BR" });
     const c = await card(page);
     ok(c && c.text.includes("Você já está na versão mais recente."), "pt-BR: current text");
-    ok(c && c.text.includes("Procurar atualização"), "pt-BR: manual check label");
+    ok(c && !c.text.includes("Procurar atualização"), "pt-BR: no manual check label");
     ok(c && c.text.includes("Canal de teste"), "pt-BR: channel label");
     await ctx.close();
   }

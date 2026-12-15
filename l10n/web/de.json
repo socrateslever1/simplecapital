@@ -37,7 +37,9 @@
     "discardQ": "Änderungen verwerfen?",
     "discardBody": "Was du hier eingegeben hast, ist noch nicht gespeichert.",
     "keepEditing": "Weiter bearbeiten",
-    "discard": "Verwerfen"
+    "discard": "Verwerfen",
+    "exitQ": "SimpleCapital schließen?",
+    "exit": "Schließen"
   },
   "day": {
     "today": "Heute",
@@ -1205,7 +1207,6 @@
     "installed": "Installierte Version {{version}}",
     "channelTest": "Testkanal",
     "channelOfficial": "Offizieller Kanal",
-    "check": "Nach Aktualisierung suchen",
     "checking": "Suche nach Aktualisierung…",
     "current": "Sie haben bereits die neueste Version.",
     "available": "Neue Version verfügbar: {{version}}",
