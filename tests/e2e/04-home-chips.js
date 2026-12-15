@@ -279,11 +279,11 @@ const ok = (c, m) => {
         left: q(".l")[0],
         cap: q(".bcap")[0],
         codes: q(".bcc"),
-        figs: q("b"),
+        figs: q(".bt b"),
         say: b.getAttribute("aria-label"),
         hidden: [b.querySelector(".l"), bt].every(e => e.getAttribute("aria-hidden") === "true"),
         leftOfRight: rect(b.querySelector(".l")).right <= rect(bt).left + 1,
-        rights: [...b.querySelectorAll("b")].map(e => Math.round(rect(e).right)),
+        rights: [...bt.querySelectorAll("b")].map(e => Math.round(rect(e).right)),
         codeLefts: [...b.querySelectorAll(".bcc")].map(e => Math.round(rect(e).left)),
         inside: rect(bt).right <= rect(b).right && rect(bt).left >= rect(b).left,
         h: rect(b).height,
@@ -293,10 +293,14 @@ const ok = (c, m) => {
   const usd = await M(4308.85, "USD");
   let bb = await bar();
   ok(
-    bb.left === "1 entry" && bb.cap === "Total in USD" && bb.codes.length === 0 && bb.figs.join() === usd,
-    "one currency: '1 entry ›' on the left, 'Total in USD' over the figure on the right " + JSON.stringify(bb)
+    bb.left === "1 entryToday" && bb.cap === "Account balance (USD)" && bb.codes.length === 0 && bb.figs.join() === usd,
+    "one currency: '1 entry / Today ›' on the left, 'Account balance (USD)' over the figure on the right " +
+      JSON.stringify(bb)
   );
-  ok(bb.say === "1 entry. Total in USD: " + usd && bb.hidden, "TalkBack reads the bar as one sentence: " + bb.say);
+  ok(
+    bb.say === "1 entry · Today. Account balance (USD): " + usd && bb.hidden,
+    "TalkBack reads the bar as one sentence: " + bb.say
+  );
   await page.evaluate(() => {
     S.accounts.push({ id: "g1", name: "Pounds", type: "bank", currency: "GBP", opening: 380, archived: false });
     S.accounts.push({ id: "e1", name: "Euros", type: "bank", currency: "EUR", opening: 4758, archived: false });
@@ -304,17 +308,18 @@ const ok = (c, m) => {
   });
   bb = await bar();
   ok(
-    bb.cap === "Total" &&
+    bb.cap === "Account balance" &&
       bb.codes.join() === "USD,EUR,GBP" &&
       bb.figs.join() === [usd, await M(4758, "EUR"), await M(380, "GBP")].join(),
-    "three currencies: one 'Total', a line each, the notebook's own first then the others by code " + JSON.stringify(bb)
+    "three currencies: one 'Account balance', a line each, the notebook's own first then the others by code " +
+      JSON.stringify(bb)
   );
   ok(
     new Set(bb.rights).size === 1 && new Set(bb.codeLefts).size === 1 && bb.leftOfRight && bb.inside,
     "the codes line up in one column and the figures are right-aligned in the other " + JSON.stringify(bb)
   );
   ok(
-    bb.say === "1 entry. Total: " + bb.figs.join(", ") && bb.hidden,
+    bb.say === "1 entry · Today. Account balance: " + bb.figs.join(", ") && bb.hidden,
     "TalkBack reads every currency in one sentence: " + bb.say
   );
   // a currency the phone's locale has no symbol for prints its code in the figure: the code column stays empty then
@@ -324,7 +329,7 @@ const ok = (c, m) => {
   });
   const chf = await page.evaluate(() => {
     const rows = [...document.querySelectorAll(".balbar .bcc")].map(e => e.textContent.trim());
-    const fig = [...document.querySelectorAll(".balbar b")].map(e => e.textContent.trim());
+    const fig = [...document.querySelectorAll(".balbar .bt b")].map(e => e.textContent.trim());
     return { rows, fig };
   });
   const chfAt = chf.fig.findIndex(f => f.includes("CHF"));
@@ -346,7 +351,7 @@ const ok = (c, m) => {
   const r1 = await ringCur();
   const bb2 = await bar();
   ok(
-    r0 !== r1 && bb2.figs.join() === bb.figs.join() && bb2.cap === "Total",
+    r0 !== r1 && bb2.figs.join() === bb.figs.join() && bb2.cap === "Account balance",
     "the ring's ⇄ " + r0 + " → " + r1 + " leaves the bar as it was"
   );
   await page.evaluate(() => {
@@ -364,7 +369,7 @@ const ok = (c, m) => {
     render();
   });
   ok(
-    (await page.textContent(".balbar .l")).trim() === "0 entries",
+    (await page.textContent(".balbar .l")).trim() === "0 entriesToday",
     "with no entries the bar says so: " + (await page.textContent(".balbar .l"))
   );
 

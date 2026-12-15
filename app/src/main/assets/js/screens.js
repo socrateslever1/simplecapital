@@ -1221,8 +1221,9 @@ function liabsView() {
     "</button>";
   return tabBar(T("nav.liabs"), true) + panes(left, right);
 }
-/* Home's balance bar: what a tap opens ("4 entries ›") on the left, the totals on the right: with one currency "Total in
-   USD" over the figure, with several one "Total", then a line each (its code in one column, the figures right-aligned in
+/* Home's balance bar: what a tap opens ("4 entries · December 2026 ›", the period's entries) on the left, the
+   account balance on the right (sum of the active non-card accounts, not a period flow): with one currency
+   "Account balance (USD)" over the figure, with several one "Account balance", then a line each (its code in one column, the figures right-aligned in
    the other): the notebook's currency first, the others by code. The ring's ⇄ only changes the ring. A screen reader
    gets one sentence. */
 function balBar(b, n) {
@@ -1235,7 +1236,7 @@ function balBar(b, n) {
       ),
     say = cs.map(c => hideFig(money(cashIn(c), c))),
     one = cs.length < 2,
-    cap = one ? T("home.totalIn", { cur: cs[0] }) : T("home.total"),
+    cap = one ? T("home.balanceIn", { cur: cs[0] }) : T("home.balance"),
     entries = T("home.entries", { count: n }),
     line = (c, i) =>
       '<span class="bcl">' +
@@ -1247,12 +1248,15 @@ function balBar(b, n) {
     '<button class="balbar" data-act="entries" aria-label="' +
     esc(
       T("home.barSay", {
-        entries,
+        entries: entries + " · " + periodLabel(),
         total: T("common.labelValue", { label: cap, value: hideLabel(say.join(", ")) }),
       })
     ) +
-    '"><span class="l" aria-hidden="true">' +
+    '"><span class="l" aria-hidden="true"><span class="ln"><b>' +
     esc(entries) +
+    "</b><small>" +
+    esc(periodLabel()) +
+    "</small></span>" +
     ic("right") +
     '</span><span class="bt' +
     (one ? " one" : "") +
@@ -1845,7 +1849,7 @@ function settingsView() {
   };
   const th = S.settings.theme || "system";
   h +=
-    sec("CapitalFlow · Supabase") +
+    sec(TH("capitalflow.section")) +
     sbSettingsHtml() +
     sec(TH("ai.title")) +
     aiSettingsHtml() +

@@ -740,8 +740,22 @@ html[dir="rtl"] .strip.fade {
   flex: none;
   margin-inline-end: -2px;
 }
+.balbar .l .ln {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+}
+.balbar .l .ln small {
+  font-size: 0.72rem;
+  font-weight: 500;
+  opacity: 0.75;
+  white-space: nowrap;
+}
 .balbar .bt {
   margin-inline-start: auto;
+  border-inline-start: 1px solid color-mix(in srgb, currentColor 22%, transparent);
+  padding-inline-start: 14px;
   min-width: 0;
   max-width: 100%;
   display: grid;
@@ -2719,6 +2733,7 @@ mark.hl {
 .sheet .p .btn[data-act="tx-save"],
 .sheet .p .btn[data-act="tr-save"],
 .sheet .p .btn[data-act="cf-recv-submit"],
+.sheet .p .btn[data-act="cf-contract-submit"],
 .sheet .p .btn[data-act="loan-save"],
 .sheet .p .btn[data-act="loan-pay"],
 .sheet .p .btn[data-act="loandraw-save"],
@@ -2739,6 +2754,7 @@ mark.hl {
 body.calcopen .sheet .p .btn[data-act="tx-save"],
 body.calcopen .sheet .p .btn[data-act="tr-save"],
 body.calcopen .sheet .p .btn[data-act="cf-recv-submit"],
+body.calcopen .sheet .p .btn[data-act="cf-contract-submit"],
 body.calcopen .sheet .p .btn[data-act="loan-save"],
 body.calcopen .sheet .p .btn[data-act="loan-pay"],
 body.calcopen .sheet .p .btn[data-act="loandraw-save"],
@@ -4350,6 +4366,120 @@ body.rail.hasnav .snack {
 }
 .a.cpos {
   color: #18edaf;
+}
+/* Novo Contrato (15/12/2026, vídeo do Sócrates): a janela inteira visível de uma vez, sem scroll
+   desnecessário — campos e respiros mais enxutos só nesta folha (.cf-contract), sem mexer no
+   confirmador suspenso das outras. Em tela curta ou com o teclado aberto o painel volta a rolar
+   por dentro e o Emitir Contrato fica grudado embaixo (lista acima), acima do teclado. As
+   sugestões de cliente flutuam sobre o formulário em vez de empurrá-lo e criar scroll. */
+.sheet.cf-contract .p {
+  padding: 4px 20px calc(12px + env(safe-area-inset-bottom, 0px));
+}
+.sheet.cf-contract .handle {
+  margin: 4px auto 6px;
+}
+.sheet.cf-contract .h {
+  min-height: 36px;
+  margin-bottom: 0;
+}
+.sheet.cf-contract .h h2 {
+  font-size: 1.15rem;
+}
+.sheet.cf-contract .field {
+  position: relative;
+  margin-top: 8px;
+}
+.sheet.cf-contract .field label {
+  display: block;
+  font-size: 0.78rem;
+  font-weight: 600;
+  line-height: 1.2;
+  color: var(--on-surface-variant);
+  margin-bottom: 3px;
+}
+.sheet.cf-contract input,
+.sheet.cf-contract select {
+  height: 44px;
+  padding: 0 12px;
+  border-radius: 10px;
+}
+.sheet.cf-contract input:focus {
+  padding: 0 11px;
+}
+.sheet.cf-contract .lbl {
+  margin: 10px 0 6px;
+}
+.sheet.cf-contract .sidetabs {
+  padding: 3px;
+  margin-bottom: 0;
+}
+.sheet.cf-contract .stab {
+  min-height: 40px;
+  padding: 0 10px;
+}
+.sheet.cf-contract .cfrow2,
+.sheet.cf-contract .cfrow3 {
+  gap: 8px;
+}
+.sheet.cf-contract .cardsub-sum {
+  padding: 8px 12px;
+  margin: 10px 0 8px;
+}
+.sheet.cf-contract .gap {
+  display: none;
+}
+.sheet.cf-contract .cfsugs {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 100%;
+  z-index: 5;
+  margin-top: 4px;
+}
+.sheet.cf-contract .cfsug {
+  background: var(--surface);
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.18);
+}
+/* tela curta (ex.: 360x640): aperta mais um pouco para continuar tudo visível sem scroll;
+   abaixo disso quem assume é o scroll interno com o Emitir grudado */
+@media (max-height: 720px) {
+  .sheet.cf-contract .p {
+    padding-top: 2px;
+    padding-bottom: calc(8px + env(safe-area-inset-bottom, 0px));
+  }
+  .sheet.cf-contract .handle {
+    margin: 2px auto 4px;
+  }
+  .sheet.cf-contract .h {
+    min-height: 32px;
+  }
+  .sheet.cf-contract .field {
+    margin-top: 5px;
+  }
+  .sheet.cf-contract .field label {
+    font-size: 0.72rem;
+    margin-bottom: 2px;
+  }
+  .sheet.cf-contract input,
+  .sheet.cf-contract select {
+    height: 40px;
+  }
+  .sheet.cf-contract .lbl {
+    margin: 6px 0 4px;
+  }
+  .sheet.cf-contract .sidetabs {
+    padding: 2px;
+  }
+  .sheet.cf-contract .stab {
+    min-height: 36px;
+  }
+  .sheet.cf-contract .cardsub-sum {
+    padding: 6px 12px;
+    margin: 8px 0 6px;
+  }
+  .sheet.cf-contract .btn {
+    min-height: 44px;
+  }
 }
 .cfrow2 {
   display: grid;

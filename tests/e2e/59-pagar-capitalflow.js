@@ -526,7 +526,7 @@ async function mockSupabase(page) {
     return { disabled: !!btn.disabled, text: document.querySelector("#sheet").textContent };
   });
   ok(
-    blockedCard.disabled && blockedCard.text.includes("Cartão bloqueado no CapitalFlow"),
+    blockedCard.disabled && blockedCard.text.includes("Cartão bloqueado: desbloqueie para pagar a fatura"),
     "cartão BLOCKED: desabilitado com motivo"
   );
   state.card.status = "ACTIVE";

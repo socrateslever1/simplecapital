@@ -7,6 +7,19 @@ SimpleCapital is an independent evolution of the original open-source work by [I
 
 ## [Unreleased]
 
+## [1.5.9] — 2026-12-15
+
+### Fixed
+
+- Atualização chega: uma checagem que falha (sem rede, limite do canal, publicação pela metade)
+  não conta mais como checagem feita — a próxima abertura tenta de novo em vez de esperar a
+  janela inteira; e abrir o sino/painel de atualizações checa na hora (só anti-spam curto),
+  sem botão "Procurar atualização".
+- Resumo da tela inicial: período explícito sob a contagem de lançamentos e "Saldo em contas"
+  no lugar de "Total" (o número é a soma dos saldos das contas ativas não-cartão, não o fluxo
+  do período; cálculo inalterado).
+- Novo Contrato sem scroll e sem "CapitalFlow" nos rótulos visíveis.
+
 ## [1.5.8] — 2026-12-15
 
 ### Fixed

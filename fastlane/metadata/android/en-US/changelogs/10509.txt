@@ -1,0 +1,1 @@
+Updates arrive sooner: a failed check retries on the next opening and opening the bell checks right away. Home summary with the explicit period and "Account balance". New Contract without scrolling.

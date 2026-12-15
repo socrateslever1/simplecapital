@@ -1,0 +1,1 @@
+Updates kommen schneller an: Eine fehlgeschlagene Prüfung wird beim nächsten Öffnen wiederholt, und das Öffnen der Glocke prüft sofort. Startübersicht mit ausdrücklichem Zeitraum und „Kontostand“. Neuer Vertrag ohne Scrollen.

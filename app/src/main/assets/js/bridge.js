@@ -727,8 +727,8 @@ function updatePanelHtml(state) {
     (state.notes
       ? '<p class="hint"><b>' + TH("update.notes") + '</b></p><p class="hint updnotes">' + esc(state.notes) + "</p>"
       : "") +
-    /* no manual "check for updates" button: detection is automatic (on opening and every 12 hours);
-       recovery is reopening the app (hourly check) or the 12-hour background job */
+    /* no manual "check for updates" button: detection is automatic (on opening, every 12 hours,
+       and right away when this panel is opened) */
     (canInstall
       ? '<div class="row"><button class="btn" data-act="update-install">' + TH("update.install") + "</button></div>"
       : "") +
@@ -742,7 +742,13 @@ function updateSettingsHtml() {
   return '<div id="update-settings">' + updatePanelHtml(state) + "</div>";
 }
 function openUpdatePanel() {
+  /* opening the panel is the check: ask the shell now (it keeps a short anti-spam), so a
+     release published minutes ago shows up here instead of at the next timed check */
+  try {
+    if (window.Android && Android.checkUpdate) Android.checkUpdate();
+  } catch (e) {}
   openSheet(T("update.title"), '<div id="update-content">' + updatePanelHtml(updateStatus()) + "</div>");
+  setTimeout(updateRefresh, 600);
 }
 function updateRefresh() {
   updateBell();

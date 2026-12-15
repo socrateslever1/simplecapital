@@ -15,6 +15,7 @@ interface SimpleCapitalBridge {
   getLocale(): string;
   getVersion(): string;
   updateStatus(): string;
+  checkUpdate(): void;
   exitApp(): void;
   installUpdate(): void;
   haptic(kind: string, level: number): void;
