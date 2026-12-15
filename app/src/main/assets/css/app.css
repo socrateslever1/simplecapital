@@ -371,20 +371,33 @@ html[dir="rtl"] .strip.fade {
   font-size: 1rem;
   white-space: nowrap;
 }
-/* Conta/Cartão tag in a mixed accounts+cards list (Home strip, balance check, archived): the .st pill, kept
-   whole beside the figure/name it labels */
-.kindtag {
+/* Conta/Cartão: flag compacta, mantendo a cor sem herdar o formato de pílula de .st.
+   A especificidade composta impede que a regra genérica .st, declarada depois, empilhe o ícone. */
+.st.kindtag {
   display: inline-flex;
+  flex-direction: row;
   align-items: center;
-  gap: 4px;
+  justify-content: center;
+  gap: 3px;
+  padding: 2px 5px;
+  border-radius: 3px 7px 7px 3px;
+  border-inline-start: 2px solid currentColor;
+  font-size: 0.65rem;
+  font-weight: 600;
+  line-height: 1.2;
   white-space: nowrap;
-  vertical-align: 1px;
+  vertical-align: middle;
+  flex: none;
 }
 .kindtag .ic {
-  width: 14px;
-  height: 14px;
+  width: 12px;
+  height: 12px;
   flex: none;
   fill: currentColor;
+}
+.st.kindtag > span {
+  display: inline;
+  white-space: nowrap;
 }
 .kindtag[data-kind="card"] {
   background: var(--tertiary-container);
