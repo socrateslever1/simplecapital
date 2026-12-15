@@ -320,7 +320,9 @@ e nenhum texto novo (sem i18n).
   `.p` com `touch-action:pan-y` + `overscroll-behavior:contain` e `max-height:94dvh` (scroll interno
   próprio); botão de confirmar das folhas de valores (`tx-save`, `tr-save`, `cf-recv-submit`,
   `loan-save`, `loan-pay`, `loandraw-save`, `acc-save`, `asset-save`, `cat-save`, `capital-save`,
-  `fix-save`) com `position:sticky;bottom` dentro do painel — visível sem rolar até o fim e acima do
+  `fix-save`, `cf-contract-submit` Emitir Contrato, `cf-extra-submit` prazo extra, `dn-submit` doação
+  e, avaliadas na revisão da PR #13 como o mesmo padrão de folha de confirmação, `ai-create-submit`
+  conexão de IA e `sb-login-submit` login) com `position:sticky;bottom` dentro do painel — visível sem rolar até o fim e acima do
   teclado (janela encolhe: `adjustResize` no Android + `interactive-widget=resizes-content` no
   viewport). Fechar não redesenha a inicial: volta exatamente como estava (período, total, scroll
   lateral dos chips). Anti-fechar acidental intacto (nenhum caminho de fechar mudou).
@@ -333,7 +335,7 @@ e nenhum texto novo (sem i18n).
   toque do chip Today (reproduz na main sem esta frente).
 - **Teste:** `tests/e2e/59-tela-fixa-confirmador.js` — inicial sem scroll de página e tudo visível em
   393x852/360x640/320x568/412x915 e com card de saldo, chips rolando na horizontal, folha suspensa com
-  scroll interno sem mover a inicial, confirmar visível com "teclado" (janela encolhida), sujo pergunta
+  scroll interno sem mover a inicial, confirmar visível com "teclado" (janela encolhida) também nas folhas de contrato/prazo extra/doação/conexão de IA/login, sujo pergunta
   e Continuar preserva, Descartar volta à inicial idêntica, transferência/empréstimo idem, aba Capital
   não fixa.
 - **Conflitos prováveis:** #6 agrupamento e frente de ordenação saldo/crédito mexem em `screens.js`

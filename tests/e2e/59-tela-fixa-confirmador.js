@@ -244,6 +244,53 @@ const ok = (c, m) => {
     ok(!(await page.evaluate(() => !!$("#sheet").innerHTML)), label + " clean sheet closes straight away");
   }
 
+  // ---- demais folhas de confirmação no mesmo padrão .sheet: contrato CapitalFlow, prazo extra,
+  // doação, conexão de IA e login também têm o confirmar grudado (revisão da PR #13: faltavam na
+  // lista e exigiam rolar até o fim, podendo ficar atrás do teclado). Janela curta = teclado aberto;
+  // o painel começa no topo (scrollTop 0) e o confirmar já está visível, sem rolar até o fim.
+  await page.setViewportSize({ width: 393, height: 460 });
+  await page.waitForTimeout(250);
+  for (const [kind, act, label] of [
+    ["contract", "cf-contract-submit", "contract (Emitir Contrato)"],
+    ["extra", "cf-extra-submit", "extra term (prazo extra)"],
+    ["donate", "dn-submit", "donate"],
+    ["ai", "ai-create-submit", "AI connection create"],
+    ["login", "sb-login-submit", "login"],
+  ]) {
+    await page.evaluate(k => {
+      if (k === "contract") sbOpenContractSheet();
+      else if (k === "extra") {
+        CF_EXTRA = { person: "Teste", until: todayManaus(), freeze: false, note: "", active: false };
+        sbDrawExtraTermSheet();
+      } else if (k === "donate") sbOpenDonateSheet();
+      else if (k === "ai") aiOpenCreate();
+      else sbOpenSheet("login");
+    }, kind);
+    await page.waitForTimeout(350);
+    const st = await page.evaluate(a => {
+      const p = $("#sheet .p"),
+        b = $('#sheet [data-act="' + a + '"]'),
+        r = b && b.getBoundingClientRect();
+      return {
+        open: !!p,
+        position: b ? getComputedStyle(b).position : "",
+        visible: !!r && r.top >= 0 && r.bottom <= innerHeight + 1,
+        pTop: p ? p.scrollTop : -1,
+        taller: p ? p.scrollHeight > p.clientHeight : false,
+      };
+    }, act);
+    ok(
+      st.open && st.position === "sticky" && st.visible && st.pTop === 0,
+      label +
+        " sheet: confirm sticky and visible without scrolling to the end" +
+        (st.taller ? " (panel scrolls inside)" : "")
+    );
+    await page.evaluate(() => closeSheet());
+    await page.waitForTimeout(200);
+  }
+  await page.setViewportSize({ width: 393, height: 640 });
+  await page.waitForTimeout(250);
+
   // ---- fora da inicial nada fica fixo: Capital rola como antes
   await page.click('#nav [data-v="assets"]');
   await page.waitForTimeout(300);

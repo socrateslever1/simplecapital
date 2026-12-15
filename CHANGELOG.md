@@ -69,7 +69,8 @@ SimpleCapital is an independent evolution of the original open-source work by [I
   chips de conta, rosca de categorias, barra de total, botões −/transferência/+, Dívida/Emprestar e
   a navegação ficam sempre visíveis; só a fileira de chips rola na horizontal (e as linhas do card de
   conferir saldo rolam dentro dele), e quem cede altura em tela curta é a rosca. O confirmador de
-  valores (folhas de lançamento, transferência, empréstimo e recebimento) fica suspenso sobre a
+  valores (folhas de lançamento, transferência, empréstimo, recebimento, contrato, prazo extra,
+  doação, conexão de IA e login) fica suspenso sobre a
   inicial com scroll interno próprio, sem arrastar a página atrás, e o botão de confirmar fica
   grudado embaixo do painel, visível com o teclado aberto; fechar volta para a inicial como estava e
   o anti-fechar acidental ("Descartar alterações?") segue intacto. Só apresentação: nenhum valor,

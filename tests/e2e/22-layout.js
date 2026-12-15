@@ -508,7 +508,7 @@ function inspect() {
       // scrolls behind it (tela fixa + confirmador suspenso, 14/12/2026): reached by scrolling
       const confirm = e =>
         e.matches(
-          '[data-act="tx-save"],[data-act="tr-save"],[data-act="cf-recv-submit"],[data-act="loan-save"],[data-act="loan-pay"],[data-act="loandraw-save"],[data-act="acc-save"],[data-act="asset-save"],[data-act="cat-save"],[data-act="capital-save"],[data-act="fix-save"]'
+          '[data-act="tx-save"],[data-act="tr-save"],[data-act="cf-recv-submit"],[data-act="loan-save"],[data-act="loan-pay"],[data-act="loandraw-save"],[data-act="acc-save"],[data-act="asset-save"],[data-act="cat-save"],[data-act="capital-save"],[data-act="fix-save"],[data-act="cf-contract-submit"],[data-act="cf-extra-submit"],[data-act="dn-submit"],[data-act="ai-create-submit"],[data-act="sb-login-submit"]'
         ) && getComputedStyle(e).position === "sticky";
       if (confirm(a) !== confirm(b)) continue;
       // so do the period arrows over the label's padding (on top of it, each keeping its 48px)

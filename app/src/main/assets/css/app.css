@@ -2681,7 +2681,8 @@ mark.hl {
   animation: up 0.22s cubic-bezier(0.2, 0, 0, 1);
 }
 /* o botão de confirmar das folhas de valores (lançamento, transferência, recebimento, empréstimo,
-   conta, categoria, planejamento…) fica grudado embaixo do painel enquanto o conteúdo rola por trás:
+   conta, categoria, planejamento, contrato CapitalFlow, prazo extra, doação,
+   conexão de IA, login…) fica grudado embaixo do painel enquanto o conteúdo rola por trás:
    com o teclado aberto a janela encolhe (adjustResize / interactive-widget) e ele continua visível
    acima do teclado, sem precisar rolar até o fim. A sombra espalhada é o fundo do rodapé. */
 .sheet .p .btn[data-act="tx-save"],
@@ -2694,7 +2695,12 @@ mark.hl {
 .sheet .p .btn[data-act="asset-save"],
 .sheet .p .btn[data-act="cat-save"],
 .sheet .p .btn[data-act="capital-save"],
-.sheet .p .btn[data-act="fix-save"] {
+.sheet .p .btn[data-act="fix-save"],
+.sheet .p .btn[data-act="cf-contract-submit"],
+.sheet .p .btn[data-act="cf-extra-submit"],
+.sheet .p .btn[data-act="dn-submit"],
+.sheet .p .btn[data-act="ai-create-submit"],
+.sheet .p .btn[data-act="sb-login-submit"] {
   position: sticky;
   bottom: calc(4px + env(safe-area-inset-bottom, 0px));
   z-index: 2;
@@ -2714,7 +2720,12 @@ body.calcopen .sheet .p .btn[data-act="acc-save"],
 body.calcopen .sheet .p .btn[data-act="asset-save"],
 body.calcopen .sheet .p .btn[data-act="cat-save"],
 body.calcopen .sheet .p .btn[data-act="capital-save"],
-body.calcopen .sheet .p .btn[data-act="fix-save"] {
+body.calcopen .sheet .p .btn[data-act="fix-save"],
+body.calcopen .sheet .p .btn[data-act="cf-contract-submit"],
+body.calcopen .sheet .p .btn[data-act="cf-extra-submit"],
+body.calcopen .sheet .p .btn[data-act="dn-submit"],
+body.calcopen .sheet .p .btn[data-act="ai-create-submit"],
+body.calcopen .sheet .p .btn[data-act="sb-login-submit"] {
   position: static;
   box-shadow: none;
 }
