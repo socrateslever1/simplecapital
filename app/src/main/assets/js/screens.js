@@ -1254,7 +1254,7 @@ function balBar(b, n) {
     ) +
     '"><span class="l" aria-hidden="true"><span class="ln"><b>' +
     esc(entries) +
-    '</b><small>' +
+    "</b><small>" +
     esc(periodLabel()) +
     "</small></span>" +
     ic("right") +
