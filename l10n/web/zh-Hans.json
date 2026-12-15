@@ -1183,7 +1183,6 @@
   },
   "update": {
     "title": "更新",
-    "autoHint": "SimpleCapital 会在打开时和每 12 小时检查更新，自动下载新版本，并在准备好时通知您。安装由您确认。",
     "installed": "已安装版本 {{version}}",
     "channelTest": "测试渠道",
     "channelOfficial": "正式渠道",
@@ -1196,7 +1195,6 @@
     "ready": "更新已下载，准备好安装。",
     "install": "安装更新",
     "permission": "Android 需要您的许可，SimpleCapital 才能安装更新。点按“安装”，在 Android 设置中允许，然后回到这里再次点按“安装”。",
-    "confirmNote": "Android 总会在其安装屏幕上要求您最终确认——没有任何应用能悄悄自行安装。",
     "lastCheck": "上次检查：{{when}}",
     "neverChecked": "这部手机上还没有检查过更新。",
     "notes": "此版本的新内容",

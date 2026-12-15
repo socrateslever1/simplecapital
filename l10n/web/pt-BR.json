@@ -1223,7 +1223,6 @@
   },
   "update": {
     "title": "Atualizações",
-    "autoHint": "O SimpleCapital procura atualizações ao abrir e a cada 12 horas, baixa sozinho a versão nova e avisa quando estiver pronta. Você confirma a instalação.",
     "installed": "Versão instalada {{version}}",
     "channelTest": "Canal de teste",
     "channelOfficial": "Canal oficial",
@@ -1236,7 +1235,6 @@
     "ready": "Atualização baixada e pronta para instalar.",
     "install": "Instalar atualização",
     "permission": "O Android precisa da sua autorização para o SimpleCapital instalar a atualização. Toque em Instalar, autorize nas configurações do Android, volte aqui e toque em Instalar de novo.",
-    "confirmNote": "O Android sempre pede sua confirmação final na tela de instalação — nenhum app se instala sozinho em silêncio.",
     "lastCheck": "Última procura: {{when}}",
     "neverChecked": "Ainda não procuramos atualizações neste aparelho.",
     "notes": "Novidades desta versão",

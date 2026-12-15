@@ -374,8 +374,25 @@ html[dir="rtl"] .strip.fade {
 /* Conta/Cartão tag in a mixed accounts+cards list (Home strip, balance check, archived): the .st pill, kept
    whole beside the figure/name it labels */
 .kindtag {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
   white-space: nowrap;
   vertical-align: 1px;
+}
+.kindtag .ic {
+  width: 14px;
+  height: 14px;
+  flex: none;
+  fill: currentColor;
+}
+.kindtag[data-kind="card"] {
+  background: var(--tertiary-container);
+  color: var(--on-tertiary-container);
+}
+.kindtag[data-kind="account"] {
+  background: var(--secondary-container);
+  color: var(--on-secondary-container);
 }
 .acc .b .kindtag {
   font-size: 0.65rem; /* >= 10px at 1x text: 22-layout's smallest readable text */

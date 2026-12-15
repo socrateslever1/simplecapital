@@ -727,11 +727,6 @@ function updatePanelHtml(state) {
     (state.notes
       ? '<p class="hint"><b>' + TH("update.notes") + '</b></p><p class="hint updnotes">' + esc(state.notes) + "</p>"
       : "") +
-    '<p class="hint">' +
-    TH("update.autoHint") +
-    " " +
-    TH("update.confirmNote") +
-    "</p>" +
     /* no manual "check for updates" button: detection is automatic (on opening and every 12 hours);
        recovery is reopening the app (hourly check) or the 12-hour background job */
     (canInstall

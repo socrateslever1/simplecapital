@@ -83,7 +83,7 @@ const ok = (c, m) => {
     ok(c && c.text.includes("Last check:"), "current: last check shown");
     ok(c && !c.check && !c.checkDisabled && !c.install, "current: no manual check button, no install button");
     ok(c && !/github/i.test(c.text), "current: no GitHub mention");
-    ok(c && c.text.includes("checks for updates when it opens"), "current: automatic detection explained");
+    ok(c && !c.text.includes("every 12 hours") && !c.text.includes("Check for updates"), "current: no long explanation, no manual button — just the state");
 
     await setStage(page, { stage: "downloading", version: "1.5.6-dev.43", progress: 42 });
     c = await card(page);
@@ -111,7 +111,7 @@ const ok = (c, m) => {
     c = await card(page);
     ok(c && c.text.includes("Update downloaded and ready to install."), "ready: says so");
     ok(c && c.text.includes("What's new in this version") && c.text.includes("Prazo extra"), "ready: notes shown");
-    ok(c && c.text.includes("no app installs itself silently"), "ready: Android confirmation explained");
+    ok(c && !c.text.includes("no app installs itself"), "ready: no long explanation either, just ready + Install");
     ok(c && c.install, "ready: install button offered");
     await page.click('#update-settings [data-act="update-install"]');
     ok((await page.evaluate(() => window.__calls.install)) === 1, "install reaches the shell");

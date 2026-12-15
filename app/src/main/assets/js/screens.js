@@ -830,12 +830,24 @@ function sortMixedAccounts(list, b) {
         byNameTie(x, y)
     );
 }
-const kindTag = a =>
-  '<span class="st kindtag" data-kind="' +
-  (a.type === "card" ? "card" : "account") +
-  '">' +
-  TH(a.type === "card" ? "account.tagCard" : "account.tagAccount") +
-  "</span>";
+/* Conta/Cartão label with its icon (Sócrates, 15/12): wallet for an account, card for a card,
+   the translated word beside it — the icon is decoration (aria-hidden), the word is the label
+   a screen reader reads, and data-kind keeps the two tellable apart in tests */
+const kindTag = a => {
+  const card = a.type === "card";
+  const icon = (window.SIMPLECAPITAL_ICONS || {})[card ? "credit_card" : "account_balance_wallet"];
+  return (
+    '<span class="st kindtag" data-kind="' +
+    (card ? "card" : "account") +
+    '" role="img" aria-label="' +
+    TH(card ? "account.tagCard" : "account.tagAccount") +
+    '">' +
+    (icon ? icSym(icon[0]) : "") +
+    "<span>" +
+    TH(card ? "account.tagCard" : "account.tagAccount") +
+    "</span></span>"
+  );
+};
 function accRow(a, b, tag) {
   return (
     '<button class="tx stk' +

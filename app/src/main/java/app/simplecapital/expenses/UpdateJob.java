@@ -60,7 +60,7 @@ public final class UpdateJob extends JobService {
     private static final int JOB_ID = 17351, NOTICE = 17352;
     private static final long MAX_APK = 64L * 1024 * 1024;
     private static final long PERIOD_MS = 12L * 60 * 60 * 1000; // background check: twice a day is plenty
-    private static final long AUTO_MIN_MS = 60L * 60 * 1000; // opening the app re-checks at most hourly
+    private static final long AUTO_MIN_MS = 15L * 60 * 1000; // returning to the app re-checks at most every 15 minutes
     private static final ExecutorService IO = Executors.newSingleThreadExecutor();
     private static final AtomicBoolean RUNNING = new AtomicBoolean(false);
     private static final AtomicBoolean INSTALLING = new AtomicBoolean(false);

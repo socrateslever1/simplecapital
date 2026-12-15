@@ -227,6 +227,24 @@ const MIXED_FIGURES = ["900.00", "900.00", "500.00", "500.00", "300.00", "300.00
       tags.join() === "Cartão,Conta,Conta,Conta,Cartão,Cartão,Cartão,Conta,Cartão,Conta",
       "pt-BR strip tags are Conta/Cartão, interleaved with the mixed order: " + tags.join()
     );
+    /* the label carries its icon (wallet × card) and stays one line inside the top chips */
+    const iconTags = await page.evaluate(() =>
+      [...document.querySelectorAll(".strip .acc[data-v] .kindtag")].map(t => ({
+        kind: t.dataset.kind,
+        icon: !!t.querySelector("svg.ic"),
+        label: t.getAttribute("aria-label"),
+        oneLine: t.scrollHeight <= t.clientHeight + 1 && t.getBoundingClientRect().height <= 32,
+      }))
+    );
+    ok(
+      iconTags.length === 10 && iconTags.every(t => t.icon && t.oneLine),
+      "every strip tag has its icon on one line: " + JSON.stringify(iconTags)
+    );
+    ok(
+      iconTags.filter(t => t.kind === "card").every(t => t.label === "Cartão") &&
+        iconTags.filter(t => t.kind === "account").every(t => t.label === "Conta"),
+      "aria-label names the kind for screen readers, not just the drawing"
+    );
     await ctx.close();
   }
 
