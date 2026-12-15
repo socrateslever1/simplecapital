@@ -37,7 +37,9 @@
     "discardQ": "¿Descartar los cambios?",
     "discardBody": "Lo que escribiste aquí aún no se ha guardado.",
     "keepEditing": "Seguir editando",
-    "discard": "Descartar"
+    "discard": "Descartar",
+    "exitQ": "¿Cerrar SimpleCapital?",
+    "exit": "Cerrar"
   },
   "day": {
     "today": "Hoy",
@@ -1221,11 +1223,9 @@
   },
   "update": {
     "title": "Actualizaciones",
-    "autoHint": "SimpleCapital busca actualizaciones al abrirse y cada 12 horas, descarga solo la versión nueva y avisa cuando está lista. Tú confirmas la instalación.",
     "installed": "Versión instalada {{version}}",
     "channelTest": "Canal de prueba",
     "channelOfficial": "Canal oficial",
-    "check": "Buscar actualización",
     "checking": "Buscando actualización…",
     "current": "Ya tienes la versión más reciente.",
     "available": "Nueva versión disponible: {{version}}",
@@ -1235,7 +1235,6 @@
     "ready": "Actualización descargada y lista para instalar.",
     "install": "Instalar actualización",
     "permission": "Android necesita tu permiso para que SimpleCapital instale la actualización. Toca Instalar, autorízalo en los ajustes de Android, vuelve aquí y toca Instalar otra vez.",
-    "confirmNote": "Android siempre pide tu confirmación final en su pantalla de instalación: ninguna app se instala sola en silencio.",
     "lastCheck": "Última búsqueda: {{when}}",
     "neverChecked": "Aún no se ha buscado ninguna actualización en este teléfono.",
     "notes": "Novedades de esta versión",

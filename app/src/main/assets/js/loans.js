@@ -547,6 +547,8 @@ function loanGroupRow(g) {
     (open
       ? '<div class="grp-detail"><div class="grp-detail-h">DETALHAMENTO DOS CONTRATOS</div>' +
         items.map(([l, i]) => loanContractRow(l, i)).join("") +
+        /* financial unification (supabase.js): only for a synced client with 2+ unifiable contracts */
+        sbUnifyButtonHtml(rep.clientId) +
         "</div>"
       : "") +
     "</div>"
@@ -797,6 +799,8 @@ function loanOpen(id, focusPay) {
         "</button></div>";
       /* cobrança rápida (WhatsApp/portal/comprovante): cf-collect.js, só lê cache + motor */
       h += cfCollectCardHtml(l, i);
+      /* cronograma vigente (acordo substitui as parcelas originais): tocar numa parcela aberta abre o Receber nela */
+      h += sbScheduleHtml(l);
     }
     const payAccs = activeAccounts().filter(a => a.currency === i.cur);
     /* payable CapitalFlow: o caminho oficial substitui o pagamento local (que o

@@ -608,6 +608,11 @@ function goBack() {
     render();
     return true;
   }
+  /* root: Back asks before leaving (only here — every window above closed first) */
+  if (window.Android && Android.exitApp) {
+    askDialog(T("common.exitQ"), "", T("common.exit"), () => Android.exitApp(), { cancel: T("common.cancel") });
+    return true;
+  }
   return false;
 }
 /* result of Android.saveFile (window.simplecapitalSaved) */
@@ -699,7 +704,6 @@ function updateStageText(state) {
 }
 function updatePanelHtml(state) {
   if (!state) return "";
-  const busy = state.stage === "checking" || state.stage === "downloading";
   const canInstall = state.stage === "ready" || state.stage === "permission";
   return (
     '<div class="sumcard soft" id="update-card"><div class="t">' +
@@ -723,18 +727,12 @@ function updatePanelHtml(state) {
     (state.notes
       ? '<p class="hint"><b>' + TH("update.notes") + '</b></p><p class="hint updnotes">' + esc(state.notes) + "</p>"
       : "") +
-    '<p class="hint">' +
-    TH("update.autoHint") +
-    " " +
-    TH("update.confirmNote") +
-    "</p>" +
-    '<div class="row">' +
-    (canInstall ? '<button class="btn" data-act="update-install">' + TH("update.install") + "</button>" : "") +
-    '<button class="btn tonal" data-act="update-check"' +
-    (busy ? " disabled" : "") +
-    ">" +
-    TH("update.check") +
-    "</button></div></div>"
+    /* no manual "check for updates" button: detection is automatic (on opening and every 12 hours);
+       recovery is reopening the app (hourly check) or the 12-hour background job */
+    (canInstall
+      ? '<div class="row"><button class="btn" data-act="update-install">' + TH("update.install") + "</button></div>"
+      : "") +
+    "</div>"
   );
 }
 /* Settings → About: the same card, in its own section (screens.js) */
@@ -768,10 +766,6 @@ function updateRefresh() {
 function updateInstall() {
   if (window.Android && Android.installUpdate) Android.installUpdate();
   setTimeout(updateRefresh, 600);
-}
-function updateCheck() {
-  if (window.Android && Android.checkUpdate) Android.checkUpdate();
-  setTimeout(updateRefresh, 300);
 }
 function updateStart() {
   if (!updateStatus()) return;

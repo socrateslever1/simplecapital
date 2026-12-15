@@ -978,8 +978,12 @@ public class MainActivity extends Activity {
         @JavascriptInterface
         public String updateStatus() { return UpdateJob.status(MainActivity.this); }
 
+        // No checkUpdate bridge: update detection is automatic (on opening and every 12 hours,
+        // UpdateJob); there is no manual "check for updates" control anywhere in the UI.
+
+        /** The root Back confirmation's "Close": leave the app. */
         @JavascriptInterface
-        public void checkUpdate() { UpdateJob.checkSoon(MainActivity.this, true); }
+        public void exitApp() { runOnUiThread(MainActivity.this::finish); }
 
         @JavascriptInterface
         public void installUpdate() {

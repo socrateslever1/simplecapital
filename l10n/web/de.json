@@ -37,7 +37,9 @@
     "discardQ": "Änderungen verwerfen?",
     "discardBody": "Was du hier eingegeben hast, ist noch nicht gespeichert.",
     "keepEditing": "Weiter bearbeiten",
-    "discard": "Verwerfen"
+    "discard": "Verwerfen",
+    "exitQ": "SimpleCapital schließen?",
+    "exit": "Schließen"
   },
   "day": {
     "today": "Heute",
@@ -1201,11 +1203,9 @@
   },
   "update": {
     "title": "Aktualisierungen",
-    "autoHint": "SimpleCapital sucht beim Öffnen und alle 12 Stunden nach Aktualisierungen, lädt eine neue Version selbst herunter und meldet sich, wenn sie bereit ist. Sie bestätigen die Installation.",
     "installed": "Installierte Version {{version}}",
     "channelTest": "Testkanal",
     "channelOfficial": "Offizieller Kanal",
-    "check": "Nach Aktualisierung suchen",
     "checking": "Suche nach Aktualisierung…",
     "current": "Sie haben bereits die neueste Version.",
     "available": "Neue Version verfügbar: {{version}}",
@@ -1215,7 +1215,6 @@
     "ready": "Aktualisierung heruntergeladen und bereit zur Installation.",
     "install": "Aktualisierung installieren",
     "permission": "Android braucht Ihre Erlaubnis, damit SimpleCapital die Aktualisierung installieren darf. Tippen Sie auf Installieren, erlauben Sie es in den Android-Einstellungen, kommen Sie hierher zurück und tippen Sie erneut auf Installieren.",
-    "confirmNote": "Android verlangt auf seinem Installationsbildschirm immer Ihre letzte Bestätigung – keine App installiert sich heimlich selbst.",
     "lastCheck": "Letzte Suche: {{when}}",
     "neverChecked": "Auf diesem Telefon wurde noch nicht nach Aktualisierungen gesucht.",
     "notes": "Neu in dieser Version",

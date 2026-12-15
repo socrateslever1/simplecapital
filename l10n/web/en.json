@@ -37,7 +37,9 @@
     "discardQ": "Discard changes?",
     "discardBody": "What you typed here hasn't been saved yet.",
     "keepEditing": "Keep editing",
-    "discard": "Discard"
+    "discard": "Discard",
+    "exitQ": "Close SimpleCapital?",
+    "exit": "Close"
   },
   "day": {
     "today": "Today",
@@ -1201,11 +1203,9 @@
   },
   "update": {
     "title": "Updates",
-    "autoHint": "SimpleCapital checks for updates when it opens and every 12 hours, downloads a newer version by itself and lets you know when it is ready. You confirm the installation.",
     "installed": "Installed version {{version}}",
     "channelTest": "Test channel",
     "channelOfficial": "Official channel",
-    "check": "Check for updates",
     "checking": "Checking for updates…",
     "current": "You already have the latest version.",
     "available": "New version available: {{version}}",
@@ -1215,7 +1215,6 @@
     "ready": "Update downloaded and ready to install.",
     "install": "Install update",
     "permission": "Android needs your permission for SimpleCapital to install the update. Tap Install, allow it in Android's settings, then come back here and tap Install again.",
-    "confirmNote": "Android always asks for your final confirmation on its install screen — no app installs itself silently.",
     "lastCheck": "Last check: {{when}}",
     "neverChecked": "No update check has run on this phone yet.",
     "notes": "What's new in this version",

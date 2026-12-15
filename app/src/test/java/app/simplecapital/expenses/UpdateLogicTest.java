@@ -80,6 +80,27 @@ public class UpdateLogicTest {
     }
 
     @Test
+    public void manifestMustBeWholeAndFromTheSameChannel() {
+        String sha = "e6039307b5174d719155cfd6bff3e7f8ce9d06fa35ccc6ab3a30f5cd1262678e";
+        String cert = "0f52f4e351edadd0182017f2e51525056df22ccc7ccea85632c67bf7e1d5844b";
+        assertTrue(UpdateLogic.manifestValid("official", "official", "app.simplecapital.expenses",
+                "1.5.7", 10507, 1013782, sha, cert, "df76366301f35e642363329324c869dcae8b090e"));
+        // the other channel's package, a missing hash, a zero code: all refused
+        assertFalse(UpdateLogic.manifestValid("official", "test", "app.simplecapital.expenses.dev",
+                "1.5.7-dev.87", 87, 1013782, sha, cert, "df76366"));
+        assertFalse(UpdateLogic.manifestValid("test", "test", "app.simplecapital.expenses",
+                "1.5.7", 10507, 1013782, sha, cert, "df76366"));
+        assertFalse(UpdateLogic.manifestValid("official", "official", "app.simplecapital.expenses",
+                "1.5.7", 0, 1013782, sha, cert, "df76366"));
+        assertFalse(UpdateLogic.manifestValid("official", "official", "app.simplecapital.expenses",
+                "1.5.7", 10507, 1013782, "", cert, "df76366"));
+        assertFalse(UpdateLogic.manifestValid("official", "official", "app.simplecapital.expenses",
+                "1.5.7", 10507, 1013782, sha, "not-a-cert", "df76366"));
+        assertFalse(UpdateLogic.manifestValid("official", "official", "app.simplecapital.expenses",
+                "1.5.7", 10507, 1013782, sha, cert, ""));
+    }
+
+    @Test
     public void progressIsAPercentOrUnknown() {
         assertEquals(-1, UpdateLogic.progress(10, 0));
         assertEquals(0, UpdateLogic.progress(0, 100));

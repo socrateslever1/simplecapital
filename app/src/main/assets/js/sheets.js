@@ -100,31 +100,39 @@ function deleteAsset() {
   });
 }
 /* account chips; the picked one is tinted in its account's colour (.acchip); addAct: a dashed "Add account" chip at the end */
-const accChips = (act, sel, disabled, list, addAct) =>
-  '<div class="chips accstrip">' +
-  (list || activeAccounts())
-    .map(
-      a =>
-        '<button class="chip lead acchip" data-act="' +
-        act +
-        '" data-v="' +
-        a.id +
-        '" aria-pressed="' +
-        (a.id === sel) +
-        '"' +
-        accVar(a) +
-        (a.id === disabled ? " disabled" : "") +
-        ">" +
-        chipEmb(accEmb(a)) +
-        '<span class="chn" dir="auto">' +
-        esc(a.name) +
-        "</span></button>"
-    )
-    .join("") +
-  (addAct
-    ? '<button class="chip addnew" data-act="' + addAct + '">' + ic("add") + TH("account.add") + "</button>"
-    : "") +
-  "</div>";
+const accChips = (act, sel, disabled, list, addAct) => {
+  const accounts = list || activeAccounts();
+  /* a selector mixing accounts and cards tags every chip Conta/Cartão, like every mixed list */
+  const mixed = accounts.some(a => a.type === "card") && accounts.some(a => a.type !== "card");
+  return (
+    '<div class="chips accstrip">' +
+    accounts
+      .map(
+        a =>
+          '<button class="chip lead acchip" data-act="' +
+          act +
+          '" data-v="' +
+          a.id +
+          '" aria-pressed="' +
+          (a.id === sel) +
+          '"' +
+          accVar(a) +
+          (a.id === disabled ? " disabled" : "") +
+          ">" +
+          chipEmb(accEmb(a)) +
+          '<span class="chn" dir="auto">' +
+          esc(a.name) +
+          "</span>" +
+          (mixed ? kindTag(a) : "") +
+          "</button>"
+      )
+      .join("") +
+    (addAct
+      ? '<button class="chip addnew" data-act="' + addAct + '">' + ic("add") + TH("account.add") + "</button>"
+      : "") +
+    "</div>"
+  );
+};
 function accChoices(...keep) {
   const l = activeAccounts();
   keep.forEach(id => {

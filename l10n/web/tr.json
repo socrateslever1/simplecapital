@@ -37,7 +37,9 @@
     "discardQ": "Değişiklikler silinsin mi?",
     "discardBody": "Buraya yazdıkların henüz kaydedilmedi.",
     "keepEditing": "Düzenlemeye devam et",
-    "discard": "Sil"
+    "discard": "Sil",
+    "exitQ": "SimpleCapital kapatılsın mı?",
+    "exit": "Kapat"
   },
   "day": {
     "today": "Bugün",
@@ -1201,11 +1203,9 @@
   },
   "update": {
     "title": "Güncellemeler",
-    "autoHint": "SimpleCapital açıldığında ve her 12 saatte bir güncelleme arar, yeni sürümü kendisi indirir ve hazır olduğunda haber verir. Kurulumu siz onaylarsınız.",
     "installed": "Kurulu sürüm {{version}}",
     "channelTest": "Test kanalı",
     "channelOfficial": "Resmî kanal",
-    "check": "Güncelleme ara",
     "checking": "Güncelleme aranıyor…",
     "current": "Zaten en güncel sürümü kullanıyorsunuz.",
     "available": "Yeni sürüm var: {{version}}",
@@ -1215,7 +1215,6 @@
     "ready": "Güncelleme indirildi ve kurulmaya hazır.",
     "install": "Güncellemeyi kur",
     "permission": "SimpleCapital'in güncellemeyi kurabilmesi için Android'in izninize ihtiyacı var. Kur'a dokunun, Android ayarlarında izin verin, buraya dönüp Kur'a yeniden dokunun.",
-    "confirmNote": "Android, kurulum ekranında her zaman son onayınızı ister — hiçbir uygulama sessizce kendiliğinden kurulmaz.",
     "lastCheck": "Son arama: {{when}}",
     "neverChecked": "Bu telefonda henüz güncelleme aranmadı.",
     "notes": "Bu sürümdeki yenilikler",

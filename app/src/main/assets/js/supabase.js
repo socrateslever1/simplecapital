@@ -54,6 +54,7 @@ function sbClearLocalData() {
     SB_META_LS,
     SB_OUTBOX_LS,
     "sc_cf_pay_attempts",
+    "sc_cf_unify_attempt",
     LS,
     "sc_use_local",
   ].forEach(key => {
@@ -2122,7 +2123,71 @@ function sbReceiveDestinationChips(list, selected, required) {
   );
 }
 
-function sbOpenReceiveSheet(loanId) {
+/* Contract sheet schedule (cfScheduleRows): every installment of the current
+   schedule — the agreement's when one is active, never the replaced originals
+   beside it. A collectible row opens Receber with that installment preselected;
+   settled/legacy rows are shown as closed and cannot be received. */
+function sbScheduleHtml(l) {
+  const cfLoanId = String(l.id).slice("cf-loan-".length);
+  const meta = cfLoadMeta();
+  const contract = meta ? meta.contracts.get(cfLoanId) : null;
+  if (!contract) return "";
+  const { rows, summary } = cfScheduleRows(
+    contract,
+    (meta && meta.installmentsByLoan.get(cfLoanId)) || [],
+    sbLoadAgreement(cfLoanId)
+  );
+  if (!rows.length) return "";
+  const label = { paid: "Quitada", overdue: "Em atraso", partial: "Parcial", pending: "Pendente" };
+  const body = rows
+    .map(row => {
+      const inner =
+        '<span class="mid"><span class="d">' +
+        (row.agreement ? "Acordo · Parcela " : "Parcela ") +
+        esc(String(row.number || "—")) +
+        '</span><span class="s">' +
+        esc(row.dueDate ? dayLabel(row.dueDate) : "—") +
+        " · " +
+        esc(label[row.state]) +
+        '</span><span class="s">Valor: ' +
+        esc(money(row.amount, "BRL")) +
+        " · Recebido: " +
+        esc(money(row.paid, "BRL")) +
+        '</span></span><span class="a">' +
+        esc(money(row.remaining, "BRL")) +
+        (row.collectible ? "<small>Receber</small>" : "<small>Quitada</small>") +
+        "</span>";
+      return row.collectible && sbIsConnected()
+        ? '<button type="button" class="tx stk" data-act="cf-recv-open" data-v="' +
+            esc(l.id + "|" + row.id) +
+            '">' +
+            inner +
+            "</button>"
+        : '<div class="tx stk">' + inner + "</div>";
+    })
+    .join("");
+  return (
+    '<div class="sec">' +
+    (summary.agreement ? "Cronograma do acordo · " : "Parcelas · ") +
+    summary.count +
+    '</div><p class="muted small">Total ' +
+    esc(money(summary.total, "BRL")) +
+    " · Recebido " +
+    esc(money(summary.paid, "BRL")) +
+    " · Restante " +
+    esc(money(summary.left, "BRL")) +
+    (summary.overdue > 0 ? " · Vencido " + esc(money(summary.overdue, "BRL")) : "") +
+    " · " +
+    summary.closedCount +
+    " encerradas de " +
+    summary.count +
+    '. Encargos de atraso são recalculados no recebimento.</p><div class="list">' +
+    body +
+    "</div>"
+  );
+}
+
+function sbOpenReceiveSheet(loanId, preselectInstId) {
   const l = loan(loanId);
   if (!l) return;
   if (!String(loanId).startsWith("cf-loan-") || !sbIsConnected()) {
@@ -2132,7 +2197,7 @@ function sbOpenReceiveSheet(loanId) {
   const cfLoanId = String(loanId).slice("cf-loan-".length);
   const { contract, agreement, rows } = sbReceiveRows(cfLoanId);
   const info = loanInfo(l);
-  const first = rows[0] || null;
+  const first = rows.find(row => row.inst.id === preselectInstId) || rows[0] || null;
   const agreementActive = cfAgreementActive(agreement);
   CF_RECV = {
     requestId: sbUuid(),
@@ -3215,4 +3280,264 @@ function sbSettingsHtml() {
         "</button>") +
     "</div>"
   );
+}
+
+/*
+ * Financial unification of a client's contracts (distinct from the visual
+ * grouping in loans.js, which never touches money): the same official
+ * CapitalFlow RPCs, so the consolidated balance/installments live in the
+ * Supabase and every original contract keeps its history — the RPCs mark
+ * the summed contracts RENEGOCIADO with an audit note and record a
+ * UNIFICATION transaction; nothing is deleted. Two modes, exactly like
+ * CapitalFlow: keep the normal interest (unify_contracts_keep_interest,
+ * idempotent by p_request_id; monthly contracts only) or freeze the
+ * consolidated balance (normal_unify_contracts). Values come from the
+ * parity engine summary of each contract, never from a local guess.
+ */
+let CF_UNIFY = null;
+const SB_UNIFY_ATTEMPT_LS = "sc_cf_unify_attempt";
+
+function sbUnifyCandidates(clientId) {
+  const meta = cfLoadMeta();
+  if (!meta || !clientId) return [];
+  const out = [];
+  meta.contracts.forEach(contract => {
+    if (String(contract.clientId || "") !== String(clientId)) return;
+    if (contract.isArchived) return;
+    if (
+      ["RENEGOCIADO", "PAID", "PAGO", "QUITADO", "QUITADA", "FINALIZADO", "CANCELADO", "ENCERRADO"].includes(
+        String(contract.status || "").toUpperCase()
+      )
+    )
+      return;
+    const agreement = sbLoadAgreement(contract.id);
+    if (cfAgreementActive(agreement)) return; // the RPCs refuse active agreements
+    const summary = cfContractSummary(contract, meta.installmentsByLoan.get(contract.id) || [], agreement);
+    if (!summary.open || summary.total <= CF_ZERO) return;
+    out.push({ contract, summary });
+  });
+  return out.sort((a, b) => b.summary.total - a.summary.total);
+}
+
+/* the grouped client card offers unification only when at least two contracts
+   can really be unified (same client, open, no active agreement) and connected */
+function sbUnifyButtonHtml(clientId) {
+  if (!clientId || !sbIsConnected()) return "";
+  if (sbUnifyCandidates(clientId).length < 2) return "";
+  return (
+    '<div class="gap"></div><button class="btn tonal" data-act="cf-unify-open" data-v="' +
+    esc(String(clientId)) +
+    '">Unificar contratos</button>' +
+    '<p class="muted small" style="margin:6px 0 0">Unificação financeira de verdade: saldo e parcelas consolidados no contrato principal, histórico de cada contrato preservado. Não é só o agrupamento visual desta lista.</p>'
+  );
+}
+
+function sbUnifyTotals(candidates) {
+  const sum = key => cfRound2(candidates.reduce((subtotal, c) => subtotal + cfNum(c.summary[key]), 0));
+  return { principal: sum("principal"), interest: sum("interest"), lateFee: sum("lateFee"), total: sum("total") };
+}
+
+function sbOpenUnifySheet(clientId) {
+  const candidates = sbUnifyCandidates(clientId);
+  if (candidates.length < 2 || !sbIsConnected()) {
+    snack(
+      "Unificação exige pelo menos dois contratos abertos do mesmo cliente, sem acordo ativo, com conexão ao CapitalFlow."
+    );
+    return;
+  }
+  const monthly = candidates.every(c => String(c.contract.billingCycle || "MONTHLY").toUpperCase() === "MONTHLY");
+  CF_UNIFY = {
+    clientId: String(clientId),
+    candidates,
+    mainId: candidates[0].contract.id,
+    mode: monthly ? "keep" : "frozen",
+    monthly,
+    firstDue: addDays(cfTodayManaus(), 30),
+    requestId: sbUuid(),
+    sending: false,
+    person: (loan("cf-loan-" + candidates[0].contract.id) || {}).person || "Cliente",
+  };
+  sbRenderUnifySheet();
+}
+
+function sbRenderUnifySheet() {
+  const u = CF_UNIFY;
+  if (!u) return;
+  const totals = sbUnifyTotals(u.candidates);
+  const rows = u.candidates
+    .map(
+      c =>
+        '<button class="chip cf-recv-installment" data-act="cf-unify-main" data-v="' +
+        esc(c.contract.id) +
+        '" aria-pressed="' +
+        (c.contract.id === u.mainId) +
+        '"><span class="chn">' +
+        (c.contract.id === u.mainId ? "Principal · " : "") +
+        "Contrato " +
+        esc(String(c.contract.id).slice(0, 8)) +
+        " · " +
+        esc(money(c.summary.total, "BRL")) +
+        "</span></button>"
+    )
+    .join("");
+  showSheet(
+    "#sheet",
+    "sheet",
+    "sheet-bg",
+    "close",
+    "Unificar contratos · " + u.person,
+    '<p class="muted small" style="margin:0 0 8px">Os contratos abaixo viram um só no CapitalFlow: o saldo é consolidado no contrato principal e os demais são marcados como renegociados, com o histórico de cada um preservado e registro de auditoria. Toque num contrato para ele ser o principal.</p>' +
+      '<div class="chips cf-recv-chips" role="group" aria-label="Contrato principal">' +
+      rows +
+      "</div>" +
+      '<div class="lbl cf-recv-label">Como unificar</div>' +
+      '<div class="chips cf-recv-chips" role="group" aria-label="Modo de unificação">' +
+      (u.monthly
+        ? '<button class="chip" data-act="cf-unify-mode" data-v="keep" aria-pressed="' +
+          (u.mode === "keep") +
+          '"><span class="chn">Somar e manter os juros</span></button>'
+        : "") +
+      '<button class="chip" data-act="cf-unify-mode" data-v="frozen" aria-pressed="' +
+      (u.mode === "frozen") +
+      '"><span class="chn">Congelar o saldo consolidado</span></button></div>' +
+      '<p class="muted small" style="margin:8px 0 0">' +
+      (u.mode === "keep"
+        ? "O principal é somado e os juros/mora em aberto ficam na primeira parcela; nos ciclos seguintes a cobrança normal do contrato principal continua."
+        : "O total consolidado fica congelado, sem reaplicação de juros ou mora.") +
+      "</p>" +
+      (u.mode === "keep"
+        ? '<div class="field" style="margin-top:10px"><label for="unify-due">Primeiro vencimento</label><input id="unify-due" type="date" value="' +
+          esc(u.firstDue) +
+          '"></div>'
+        : "") +
+      '<p class="muted small" id="unify-preview" style="margin:10px 0 0">Principal ' +
+      esc(money(totals.principal, "BRL")) +
+      " · Juros " +
+      esc(money(totals.interest, "BRL")) +
+      " · Encargos " +
+      esc(money(totals.lateFee, "BRL")) +
+      " · Total " +
+      esc(money(totals.total, "BRL")) +
+      "</p>" +
+      '<p class="muted small" id="unify-error" style="margin:8px 0 0"></p>' +
+      '<div class="gap"></div><button class="btn" id="unify-go" data-act="cf-unify-submit">Confirmar unificação</button>'
+  );
+}
+
+function sbPickUnifyMain(id) {
+  if (!CF_UNIFY || CF_UNIFY.sending) return;
+  CF_UNIFY.mainId = id;
+  sbRenderUnifySheet();
+}
+function sbPickUnifyMode(mode) {
+  if (!CF_UNIFY || CF_UNIFY.sending) return;
+  CF_UNIFY.mode = mode === "keep" && CF_UNIFY.monthly ? "keep" : "frozen";
+  sbRenderUnifySheet();
+}
+
+async function sbSubmitUnify() {
+  const u = CF_UNIFY;
+  if (!u || u.sending || sbBusy) return;
+  const dueEl = $("#unify-due");
+  if (u.mode === "keep" && dueEl) u.firstDue = dueEl.value || u.firstDue;
+  if (u.mode === "keep" && (!u.firstDue || u.firstDue < cfTodayManaus())) {
+    snack("O primeiro vencimento não pode estar no passado.");
+    return;
+  }
+  const main = u.candidates.find(c => c.contract.id === u.mainId);
+  if (!main) return;
+  const meta = cfLoadMeta();
+  const mainInst = ((meta && meta.installmentsByLoan.get(u.mainId)) || []).find(
+    inst => !cfIsPaidInstallment(inst, main.contract.status)
+  );
+  if (!mainInst) {
+    snack("O contrato principal não tem parcela aberta para consolidar. Sincronize e confira.");
+    return;
+  }
+  const totals = sbUnifyTotals(u.candidates);
+  const loanIds = u.candidates.map(c => c.contract.id);
+  const sig = [
+    u.mode,
+    u.mainId,
+    loanIds.slice().sort().join(","),
+    totals.principal,
+    totals.interest,
+    totals.lateFee,
+    u.firstDue,
+  ].join(":");
+  /* a mesma tentativa (fechou/reabriu, erro ambíguo) reusa a chave: a RPC com
+     juros é idempotente por p_request_id; a congelada recusa repetir porque os
+     contratos já saem renegociados — nunca unifica duas vezes */
+  try {
+    const stored = JSON.parse(localStorage.getItem(SB_UNIFY_ATTEMPT_LS) || "null");
+    if (stored && stored.sig === sig && stored.requestId) u.requestId = stored.requestId;
+    localStorage.setItem(SB_UNIFY_ATTEMPT_LS, JSON.stringify({ sig, requestId: u.requestId, at: Date.now() }));
+  } catch (e) {}
+  u.sending = true;
+  sbBusy = true;
+  const btn = $("#unify-go");
+  if (btn) {
+    btn.disabled = true;
+    btn.textContent = "Unificando…";
+  }
+  try {
+    const sess = await sbEnsureSession();
+    const profileId =
+      main.contract.profileId ||
+      main.contract.ownerId ||
+      (await sbRpc("current_profile_id_safe", {}, sess.access_token));
+    if (u.mode === "keep") {
+      await sbRpc(
+        "unify_contracts_keep_interest",
+        {
+          p_main_loan_id: u.mainId,
+          p_loan_ids: loanIds,
+          p_main_installment_id: mainInst.id,
+          p_principal: totals.principal,
+          p_charges: cfRound2(totals.interest + totals.lateFee),
+          p_first_due_date: u.firstDue,
+          p_profile_id: profileId,
+          p_request_id: u.requestId,
+        },
+        sess.access_token
+      );
+    } else {
+      await sbRpc(
+        "normal_unify_contracts",
+        {
+          p_main_loan_id: u.mainId,
+          p_loan_ids: loanIds,
+          p_main_installment_id: mainInst.id,
+          p_principal: totals.principal,
+          p_interest: totals.interest,
+          p_late_fee: totals.lateFee,
+          p_profile_id: profileId,
+        },
+        sess.access_token
+      );
+    }
+    try {
+      localStorage.removeItem(SB_UNIFY_ATTEMPT_LS);
+    } catch (e) {}
+    if (CF_UNIFY === u) {
+      CF_UNIFY = null;
+      closeSheet();
+    }
+    sbBusy = false;
+    const pulled = await sbPullWallet({ silent: true });
+    snack(
+      pulled && pulled.ok
+        ? "Contratos unificados: saldo consolidado no contrato principal, histórico preservado."
+        : "Contratos unificados, mas a sincronização falhou: sincronize para conferir antes de qualquer nova unificação."
+    );
+  } catch (e) {
+    sbBusy = false;
+    u.sending = false;
+    const err = $("#unify-error");
+    if (err) err.textContent = "A unificação foi cancelada sem alterar os contratos: " + String((e && e.message) || e);
+    if (btn) {
+      btn.disabled = false;
+      btn.textContent = "Confirmar unificação";
+    }
+  }
 }

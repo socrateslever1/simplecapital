@@ -37,7 +37,9 @@
     "discardQ": "Buang perubahan?",
     "discardBody": "Yang kamu ketik di sini belum disimpan.",
     "keepEditing": "Lanjut mengedit",
-    "discard": "Buang"
+    "discard": "Buang",
+    "exitQ": "Tutup SimpleCapital?",
+    "exit": "Tutup"
   },
   "day": {
     "today": "Hari ini",
@@ -1181,11 +1183,9 @@
   },
   "update": {
     "title": "Pembaruan",
-    "autoHint": "SimpleCapital memeriksa pembaruan saat dibuka dan setiap 12 jam, mengunduh versi baru sendiri, dan memberi tahu saat siap. Anda yang mengonfirmasi pemasangan.",
     "installed": "Versi terpasang {{version}}",
     "channelTest": "Saluran uji",
     "channelOfficial": "Saluran resmi",
-    "check": "Cari pembaruan",
     "checking": "Mencari pembaruan…",
     "current": "Anda sudah memakai versi terbaru.",
     "available": "Versi baru tersedia: {{version}}",
@@ -1195,7 +1195,6 @@
     "ready": "Pembaruan terunduh dan siap dipasang.",
     "install": "Pasang pembaruan",
     "permission": "Android memerlukan izin Anda agar SimpleCapital dapat memasang pembaruan. Ketuk Pasang, izinkan di pengaturan Android, kembali ke sini, lalu ketuk Pasang lagi.",
-    "confirmNote": "Android selalu meminta konfirmasi akhir Anda di layar pemasangannya — tidak ada aplikasi yang memasang dirinya diam-diam.",
     "lastCheck": "Pencarian terakhir: {{when}}",
     "neverChecked": "Belum ada pencarian pembaruan di ponsel ini.",
     "notes": "Yang baru di versi ini",

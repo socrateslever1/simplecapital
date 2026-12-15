@@ -60,7 +60,7 @@ public final class UpdateJob extends JobService {
     private static final int JOB_ID = 17351, NOTICE = 17352;
     private static final long MAX_APK = 64L * 1024 * 1024;
     private static final long PERIOD_MS = 12L * 60 * 60 * 1000; // background check: twice a day is plenty
-    private static final long AUTO_MIN_MS = 60L * 60 * 1000; // opening the app re-checks at most hourly
+    private static final long AUTO_MIN_MS = 15L * 60 * 1000; // returning to the app re-checks at most every 15 minutes
     private static final ExecutorService IO = Executors.newSingleThreadExecutor();
     private static final AtomicBoolean RUNNING = new AtomicBoolean(false);
     private static final AtomicBoolean INSTALLING = new AtomicBoolean(false);
@@ -77,6 +77,7 @@ public final class UpdateJob extends JobService {
     /** What a channel offers. code/size/sha/cert are 0/null when the channel doesn't state them. */
     private static final class Candidate {
         String version = "", url = "", sha, cert, notes = "", commit = "";
+        String applicationId = "", manifestChannel = "", publishedAt = "";
         long code, size;
     }
 
@@ -135,7 +136,8 @@ public final class UpdateJob extends JobService {
         } catch (RuntimeException ignored) { }
     }
 
-    /** Opening the app (manual=false, at most hourly) or "Procurar atualização" (manual, 10s apart). */
+    /** Opening the app (at most hourly). Manual=true is only a technical recovery path;
+     *  no UI control calls it. */
     static void checkSoon(Context context, boolean manual) {
         long now = System.currentTimeMillis();
         Context c = context.getApplicationContext();
@@ -289,6 +291,36 @@ public final class UpdateJob extends JobService {
         cand.sha = digest.substring(7);
         cand.size = apk.optLong("size", 0);
         if (cand.size <= 0 || cand.size > MAX_APK) throw new Fail("integrity");
+        // The complete manifest published beside the APK (version, code, package, URL, size,
+        // hashes, commit, channel, date, changelog). When present it must agree with the
+        // release asset exactly; a disagreeing manifest blocks the update, never guesses.
+        // Releases before the manifest existed fall back to the asset digest above, and the
+        // downloaded file is still verified whole (package, signer, newer) before offering.
+        for (int i = 0; i < assets.length(); i++) {
+            JSONObject item = assets.getJSONObject(i);
+            if (!("SimpleCapital-" + tag + ".json").equals(item.optString("name"))) continue;
+            String manifestUrl = item.optString("browser_download_url");
+            if (!manifestUrl.equals("https://github.com/socrateslever1/simplecapital/releases/download/"
+                    + tag + "/SimpleCapital-" + tag + ".json")) throw new Fail("server");
+            JSONObject meta = new JSONObject(fetchText(manifestUrl, false));
+            cand.code = meta.optLong("versionCode", 0);
+            cand.cert = meta.optString("certSha256");
+            cand.commit = meta.optString("commit");
+            cand.applicationId = meta.optString("applicationId");
+            cand.manifestChannel = meta.optString("channel");
+            cand.publishedAt = meta.optString("publishedAt");
+            if (!UpdateLogic.manifestValid("official", cand.manifestChannel, cand.applicationId,
+                    meta.optString("versionName"), cand.code, meta.optLong("size", 0),
+                    meta.optString("sha256"), cand.cert, cand.commit)
+                    || !cand.version.equals(meta.optString("versionName"))
+                    || !cand.url.equals(meta.optString("url"))
+                    || meta.optLong("size", 0) != cand.size
+                    || !cand.sha.equalsIgnoreCase(meta.optString("sha256")))
+                throw new Fail("integrity");
+            String changelog = UpdateLogic.cleanNotes(meta.optString("changelog"));
+            if (!changelog.isEmpty()) cand.notes = changelog;
+            break;
+        }
         return cand;
     }
 
@@ -296,6 +328,16 @@ public final class UpdateJob extends JobService {
      *  have only a one-line .txt (name, commit, date): then the commit tells whether it is another build,
      *  and size/hash/signature are verified on the downloaded file itself. */
     private static Candidate testCandidate(Context c) throws Exception {
+        // The one-line .txt is published in the same commit as the APK, so its commit is the
+        // freshness anchor: a manifest naming any other commit is stale (an older publication
+        // the channel has since replaced) and must not block or misdescribe the current APK —
+        // the .txt fallback below then decides, with verification on the downloaded file.
+        String txtCommit = "";
+        try {
+            String[] parts = fetchText(TEST_BASE + ".apk.txt", false).trim().split("\\s+");
+            if (parts.length >= 2 && parts[1].matches("[0-9a-fA-F]{7,40}"))
+                txtCommit = parts[1].toLowerCase(Locale.ROOT);
+        } catch (Exception ignored) { }
         try {
             JSONObject meta = new JSONObject(fetchText(TEST_BASE + ".json", true));
             Candidate cand = new Candidate();
@@ -305,9 +347,20 @@ public final class UpdateJob extends JobService {
             cand.sha = meta.optString("sha256");
             cand.cert = meta.optString("certSha256");
             cand.commit = meta.optString("commit");
+            cand.applicationId = meta.optString("applicationId");
+            cand.manifestChannel = meta.optString("channel");
+            cand.publishedAt = meta.optString("publishedAt");
+            cand.notes = UpdateLogic.cleanNotes(meta.optString("changelog"));
             cand.url = TEST_BASE + ".apk";
-            if (cand.code <= 0 || cand.size <= 0 || cand.size > MAX_APK
-                    || !cand.sha.matches("[0-9a-fA-F]{64}")) throw new Fail("integrity");
+            // the manifest is mandatory on this channel and trusted only whole: right
+            // channel/package, hashes, commit, and the exact APK address beside it
+            if (cand.size > MAX_APK
+                    || !UpdateLogic.manifestValid("test", cand.manifestChannel, cand.applicationId,
+                            cand.version, cand.code, cand.size, cand.sha, cand.cert, cand.commit)
+                    || !cand.url.equals(meta.optString("url")))
+                throw new Fail("integrity");
+            if (!txtCommit.isEmpty() && !cand.commit.toLowerCase(Locale.ROOT).startsWith(txtCommit))
+                throw new Fail("unavailable"); // stale manifest: fall through to the .txt candidate
             return cand;
         } catch (Fail f) {
             if (!"unavailable".equals(f.code)) throw f;
@@ -351,6 +404,30 @@ public final class UpdateJob extends JobService {
             if (cand.size > 0 && count != cand.size) throw new Fail("integrity");
             out.getFD().sync();
         } finally { conn.disconnect(); }
+    }
+
+    /** A dropped connection or a half-published file is retried a few times with the
+     *  partial file removed between attempts; a deterministic refusal (stopped by
+     *  Android) is not. The staged file is only ever the verified one. */
+    private static void downloadWithRetry(Context c, Candidate cand, File file) throws Exception {
+        Exception last = null;
+        for (int attempt = 0; attempt < 3; attempt++) {
+            try {
+                download(c, cand, file);
+                return;
+            } catch (Fail f) {
+                if ("stopped".equals(f.code)) throw f;
+                last = f;
+            } catch (Exception e) {
+                last = e;
+            }
+            file.delete();
+            if (attempt < 2) {
+                try { Thread.sleep(attempt == 0 ? 2000 : 5000); }
+                catch (InterruptedException e) { Thread.currentThread().interrupt(); throw new Fail("stopped"); }
+            }
+        }
+        throw last == null ? new Fail("server") : last;
     }
 
     private static void check(Context c) {
@@ -405,7 +482,7 @@ public final class UpdateJob extends JobService {
             if (!dir(c).isDirectory() && !dir(c).mkdirs()) throw new Fail("storage");
             p.edit().putInt("progress", cand.size > 0 ? 0 : -1).apply();
             state(c, "downloading", version, "");
-            download(c, cand, tmp);
+            downloadWithRetry(c, cand, tmp);
             long next;
             try {
                 next = verify(c, tmp, cand.sha);

@@ -374,8 +374,25 @@ html[dir="rtl"] .strip.fade {
 /* Conta/Cartão tag in a mixed accounts+cards list (Home strip, balance check, archived): the .st pill, kept
    whole beside the figure/name it labels */
 .kindtag {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
   white-space: nowrap;
   vertical-align: 1px;
+}
+.kindtag .ic {
+  width: 14px;
+  height: 14px;
+  flex: none;
+  fill: currentColor;
+}
+.kindtag[data-kind="card"] {
+  background: var(--tertiary-container);
+  color: var(--on-tertiary-container);
+}
+.kindtag[data-kind="account"] {
+  background: var(--secondary-container);
+  color: var(--on-secondary-container);
 }
 .acc .b .kindtag {
   font-size: 0.65rem; /* >= 10px at 1x text: 22-layout's smallest readable text */
@@ -383,6 +400,8 @@ html[dir="rtl"] .strip.fade {
 }
 .ckrow .kindtag {
   flex: none;
+  font-size: 0.65rem; /* >= 10px at 1x text, like the strip tag */
+  font-weight: 600;
 }
 .acc.add {
   min-width: 56px;
@@ -425,11 +444,11 @@ html[dir="rtl"] .strip.fade {
   text-align: left;
 }
 .ckrow .ckn {
-  flex: 1 1 auto; /* its own width: a row breaks only when the name really doesn't fit */
+  flex: 1 1 0; /* shares the line with the figure: the name wraps inside, the tag/figure stay inline */
   min-width: 0;
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 6px;
 }
 .ckrow .nm {
   min-width: 0;
