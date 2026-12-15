@@ -286,8 +286,10 @@ const ZONE_TO = {
   "borrow-open": "borrow-done",
 };
 /* a dropped row (or Home balance chip): onto its section's box, it moves there (archived, cleared, active again); among
-   its own list's rows, the list keeps the new order (accounts, loans and other assets are listed in the order they're
-   kept; Home's chips in an order of their own, settings.chipOrder); anywhere else, nothing changes */
+   its own list's rows, a loan/other-asset list keeps the new order (listed in the order they're kept). Accounts,
+   cards and Home's chips are ordered by the figure shown (balance / available credit, screens.js), so a drop among
+   their rows only snaps back: it records no invisible order (neither S.accounts nor settings.chipOrder — a saved
+   chipOrder from before is kept for compatibility but ignored); anywhere else, nothing changes */
 function rowDrop() {
   const L = LP,
     ok = !!L.over;
@@ -304,17 +306,18 @@ function rowDrop() {
     return;
   }
   if (!L.moved) return;
+  /* account/card/chip: snap back to the figure order, recording nothing (archiving above still works) */
+  if (L.kind === "chip" || (L.el.dataset.drag || "").startsWith("acc:")) {
+    render();
+    return;
+  }
   const unit = L.unit || L.el,
     sib = [...unit.parentNode.children]
       .map(e => (e.matches("[data-drag], .acc[data-v]") ? e : e.querySelector("[data-drag]")))
       .filter(Boolean),
     ids = sib.map(e => (e.dataset.drag ? e.dataset.drag.split(":")[1] : e.dataset.v));
-  /* Home (its chips, or its account list on a wide screen) keeps an order of its own; elsewhere the kept lists' order */
-  if (L.kind === "chip" || L.el.closest('[data-src="home"]')) S.settings.chipOrder = ids;
-  else {
-    const key = { acc: "accounts", loan: "loans", asset: "assets" }[L.el.dataset.drag.split(":")[0]];
-    S[key] = keepOrder(S[key], ids);
-  }
+  const key = { loan: "loans", asset: "assets" }[L.el.dataset.drag.split(":")[0]];
+  S[key] = keepOrder(S[key], ids);
   buzz("confirm");
   commit();
 }

@@ -386,7 +386,7 @@ function homeView() {
               '<span dir="auto">' +
               esc(a.name) +
               '</span></span><span class="b">' +
-              figHTML(money(b[a.id], a.currency)) +
+              figHTML(money(mixedValueOf(a, b), a.currency)) +
               " " +
               kindTag(a) +
               "</span></button>"
@@ -494,7 +494,7 @@ function checkCard(b, cur) {
           "</span>" +
           kindTag(a) +
           '</span><span class="ckv"><b>' +
-          figHTML(money(b[a.id], a.currency)) +
+          figHTML(money(mixedValueOf(a, b), a.currency)) +
           '</b><span class="fx">' +
           TH("home.fix") +
           "</span></span></button>"
@@ -723,12 +723,16 @@ function netWorth() {
   });
 }
 /* Order by the figure the screen shows (Sócrates, 14/12/2026: "primeiro as contas que têm mais dinheiro e os
-   cartões que têm mais crédito"): accounts by displayed balance (balances()[id]), cards by displayed available
-   credit (card meta `available`, the same number cardsBlock shows as Crédito disponível / Disp. — never the
-   total limit when the two differ; a card with no synced meta shows 0 available and sorts as 0). Presentation
-   only: copies are sorted, S.accounts and every value stay untouched. Archived/inactive never lead an active
-   account or card; ties break by name, then keep the previous order (stable sort). In a mixed list accounts
-   come first (by balance), then cards (by available credit), each row tagged Conta/Cartão (kindTag). */
+   cartões que têm mais crédito"; complement the same evening, video of the Home top row: that row mixes
+   accounts and cards and is ordered by the LARGEST VALUE first, mixed): an account's key is its displayed
+   balance (balances()[id]), a card's key is its available credit (card meta `available`, the same number
+   cardsBlock shows as Crédito disponível / Disp. — never the total limit when the two differ; a card with no
+   synced meta shows 0 available and sorts as 0). In a mixed list (Home top strip, balance check, archived)
+   the two kinds interleave in ONE comparator by that key, and the card's chip/row shows the available credit
+   it sorts by — not its balance/bill — so the order matches the visible number; the Conta/Cartão tag
+   (kindTag) tells them apart. Presentation only: copies are sorted, S.accounts and every value stay
+   untouched. Archived is the first key globally: an archived row never leads an active one, however large
+   its figure; ties break by name, then keep the previous order (stable sort). */
 function byNameTie(x, y) {
   return String(x.name || "").localeCompare(String(y.name || ""));
 }
@@ -751,11 +755,20 @@ function sortCardsByAvailable(list, meta) {
         (x.archived ? 1 : 0) - (y.archived ? 1 : 0) || cardAvailableOf(y, m) - cardAvailableOf(x, m) || byNameTie(x, y)
     );
 }
+/* the figure a mixed list sorts by and shows: balance for an account, available credit for a card */
+function mixedValueOf(a, b, meta) {
+  return a.type === "card" ? cardAvailableOf(a, meta) : b[a.id] || 0;
+}
 function sortMixedAccounts(list, b) {
-  return sortAccountsByBalance(
-    list.filter(a => a.type !== "card"),
-    b
-  ).concat(sortCardsByAvailable(list.filter(a => a.type === "card")));
+  const meta = sbLoadCardMeta();
+  return list
+    .slice()
+    .sort(
+      (x, y) =>
+        (x.archived ? 1 : 0) - (y.archived ? 1 : 0) ||
+        mixedValueOf(y, b, meta) - mixedValueOf(x, b, meta) ||
+        byNameTie(x, y)
+    );
 }
 const kindTag = a =>
   '<span class="st kindtag" data-kind="' +
@@ -779,7 +792,8 @@ function accRow(a, b, tag) {
     (tag ? kindTag(a) + " " : "") +
     esc(typeName(a.type) + " · " + a.currency) +
     '</div></span><span class="a">' +
-    figHTML(money(b[a.id], a.currency)) +
+    /* tagged rows are the mixed archived list: a card there shows the available credit it sorts by */
+    figHTML(money(tag ? mixedValueOf(a, b) : b[a.id], a.currency)) +
     (a.archived ? '<small><span class="st">' + TH("account.archivedSt") + "</span></small>" : "") +
     "</span></button>"
   );

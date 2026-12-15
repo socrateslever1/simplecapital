@@ -1,9 +1,10 @@
 // Accounts at a glance (#37, #33). History rows name each account on a line of its own with its balance, after a dot of
 // its colour (a transfer, a line per account), the name readable (WCAG AA) in light and dark; a card without a colour of its own is
 // purple, not the bank's blue. Hold and drag reorders money owed either way and other assets; accounts and cards
-// are ordered by the figure shown (balance / available credit, 58-ordenar-saldo-credito.js), so dragging them no
-// longer reorders the display (a saved settings.chipOrder is kept for compatibility but ignored), and a drop onto
-// a section's box still archives instead of reordering.
+// are ordered mixed by the largest figure shown (balance / available credit, 58-ordenar-saldo-credito.js), so
+// dragging them no longer reorders the display and records no invisible order either (neither S.accounts nor
+// settings.chipOrder; a saved chipOrder is kept for compatibility but ignored), and a drop onto a section's box
+// still archives instead of reordering.
 const { chromium, appUrl, launchOptions } = require("./harness");
 let fails = 0;
 const ok = (c, m) => {
@@ -177,6 +178,11 @@ const ok = (c, m) => {
     ok((await accRows()) === "c,s,b", "Liabs lists accounts by balance: " + (await accRows()));
     await drag('[data-src="acc"] [data-v="s"]', '[data-src="acc"] [data-v="b"]');
     ok((await accRows()) === "c,s,b", "dragging an account no longer reorders the balance order: " + (await accRows()));
+    ok(
+      (await ids("accounts")).join() === "b,k,c,s,k2" &&
+        (await page.evaluate(() => S.accounts.map(a => a.id).join())) === "b,k,c,s,k2",
+      "dragging an account records no invisible order in S.accounts: " + (await ids("accounts"))
+    );
     await page.evaluate(() => {
       V.screen = "assets"; // only the lend reorder happens on assets/Capital
       render();
@@ -196,13 +202,20 @@ const ok = (c, m) => {
       )) === "k,k2",
       "cards stay ordered by available credit (both 0 here, tie by name), not by drag"
     );
+    ok(
+      (await page.evaluate(() => S.accounts.map(a => a.id).join())) === "b,k,c,s,k2",
+      "dragging a card records no invisible order in S.accounts either"
+    );
     await page.evaluate(() => {
       V.screen = "home";
       render();
     });
     const chips = () =>
       page.evaluate(() => [...document.querySelectorAll(".strip .acc[data-v]")].map(c => c.dataset.v).join());
-    ok((await chips()) === "c,s,b,k,k2", "Home's chips: accounts by balance, then cards: " + (await chips()));
+    ok(
+      (await chips()) === "c,s,b,k,k2",
+      "Home's chips mixed by largest figure (100, 100, 80, then the 0-credit cards): " + (await chips())
+    );
     /* mid-drag: the chip's place is faded where it will land, the lifted copy at its own size */
     const look = await (async () => {
       await page.evaluate(() => document.querySelector('.strip .acc[data-v="b"]').scrollIntoView({ inline: "center" }));
@@ -268,7 +281,7 @@ const ok = (c, m) => {
       await page.waitForTimeout(250);
       ok(
         (await chips()) === "c,s,b,k,k2",
-        "past the neighbour's middle by the chip's own edge it swaps mid-drag, then the balance order wins: " +
+        "past the neighbour's middle by the chip's own edge it swaps mid-drag, then the mixed value order wins: " +
           (await chips())
       );
       await page.evaluate(() => {
@@ -281,15 +294,22 @@ const ok = (c, m) => {
     await drag('.strip .acc[data-v="b"]', '.strip .acc[data-v="c"]', true);
     ok(
       (await chips()) === "c,s,b,k,k2",
-      "a chip dragged to the front returns to the balance order: " + (await chips())
+      "a chip dragged to the front returns to the mixed value order: " + (await chips())
+    );
+    ok(
+      (await page.evaluate(() => S.settings.chipOrder)) === undefined,
+      "dragging a chip records no invisible chipOrder"
     );
     await page.evaluate(() => {
       S.settings.chipOrder = ["k2", "k", "b", "s", "c"]; // a saved manual order from before
       save();
       render();
     });
-    ok((await chips()) === "c,s,b,k,k2", "a saved chipOrder no longer overrides the balance order: " + (await chips()));
-    /* and a drag in Liabs leaves Home's balance order as it is */
+    ok(
+      (await chips()) === "c,s,b,k,k2",
+      "a saved chipOrder no longer overrides the mixed value order: " + (await chips())
+    );
+    /* and a drag in Liabs leaves Home's mixed value order as it is */
     await page.evaluate(() => {
       V.screen = "liabs";
       render();
@@ -300,7 +320,7 @@ const ok = (c, m) => {
       render();
     });
     ok((await chips()) === "c,s,b,k,k2", "a drag in Liabs doesn't move Home's chips: " + (await chips()));
-    /* a new account slots in by its balance (0: after Bank, before the cards); a deleted one drops out of a saved
+    /* a new account slots in by its balance (0: mixed among the 0-credit cards, tie by name); a deleted one drops out of a saved
        chipOrder on the next start (migrate keeps only known accounts) */
     const after = await page.evaluate(() => {
       S.accounts.push({ id: "n", name: "New", type: "bank", currency: "USD", opening: 0, archived: false });
@@ -311,7 +331,11 @@ const ok = (c, m) => {
         .settings.chipOrder;
       return { chipsNow, m: m.join() };
     });
-    ok(after.chipsNow === "c,s,b,n,k,k2", "a new account slots into Home by balance: " + after.chipsNow);
+    ok(
+      after.chipsNow === "c,s,b,k,n,k2",
+      "a new 0-balance account slots into Home mixed among the 0-credit cards (tie by name: Card, New, Store card): " +
+        after.chipsNow
+    );
     ok(after.m === "b,c", "a broken saved order keeps only known accounts, once: " + after.m);
     /* a short hold that moves at once is a scroll of the strip, not a drag */
     const [x, y] = await mid('.strip .acc[data-v="c"]');
@@ -319,7 +343,7 @@ const ok = (c, m) => {
     await T("touchMove", x - 60, y);
     await T("touchEnd");
     await page.waitForTimeout(250);
-    ok((await chips()) === "c,s,b,n,k,k2", "a quick swipe on the chips changes nothing");
+    ok((await chips()) === "c,s,b,k,n,k2", "a quick swipe on the chips changes nothing");
     await ctx.close();
   }
 
