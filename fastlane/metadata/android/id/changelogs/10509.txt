@@ -1,0 +1,1 @@
+Pembaruan tiba lebih cepat: pemeriksaan yang gagal dicoba lagi saat aplikasi dibuka berikutnya dan membuka lonceng langsung memeriksa. Ringkasan beranda dengan periode eksplisit dan "Saldo akun". Kontrak baru tanpa gulir.

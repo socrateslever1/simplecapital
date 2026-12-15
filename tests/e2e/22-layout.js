@@ -438,7 +438,7 @@ function inspect() {
       if (r.left < br.left - 0.5 || r.right > br.right + 0.5)
         out.push("balance bar text outside the bar: " + e.textContent);
     }
-    const fig = [...bar.querySelectorAll("b")].map(e => Math.round(e.getBoundingClientRect().right));
+    const fig = [...bt.querySelectorAll("b")].map(e => Math.round(e.getBoundingClientRect().right));
     if (new Set(fig).size > 1) out.push("balance bar figures not right-aligned " + fig);
     const lr = bar.querySelector(".l").getBoundingClientRect();
     for (const e of bt.children) {

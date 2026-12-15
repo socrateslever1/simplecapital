@@ -152,7 +152,7 @@ const seed = () => ({
       c.querySelectorAll(".tx").forEach(e => e.remove());
       /* the balance bar's "N entries" counts rows (as the list it opens), so archiving changes it: checked on its own */
       const n = c.querySelector(".balbar .l");
-      out.homeCount = n ? n.textContent : "";
+      out.homeCount = n ? n.querySelector("b").textContent : "";
       if (n) n.remove();
       out.home = c.textContent;
       summarySheet();

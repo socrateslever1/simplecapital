@@ -134,11 +134,13 @@ const ok = (c, m) => {
     ok(c && c.text.includes("No update has been published on this channel yet."), "unavailable: says so plainly");
     ok(c && !c.check, "unavailable: no manual check button either");
 
-    /* the bell panel carries the same card */
+    /* the bell panel carries the same card, and opening it is the check (no button) */
+    ok((await page.evaluate(() => window.__calls.check)) === 0, "settings card alone never checks");
     await setStage(page, { stage: "ready", progress: 100 });
     await page.evaluate(() => openUpdatePanel());
     const panel = await page.evaluate(() => document.querySelector("#update-content")?.textContent || "");
     ok(panel.includes("Update downloaded"), "the bell panel shows the same update card");
+    ok((await page.evaluate(() => window.__calls.check)) === 1, "opening the panel checks right away");
     await ctx.close();
   }
 

@@ -118,7 +118,7 @@ const ok = (c, m) => {
 
   // ---- widget bridge
   let w = await page.evaluate(() => window.__w[window.__w.length - 1]);
-  const banner = (await txt(".balbar b")).trim();
+  const banner = (await txt(".balbar .bt b")).trim();
   ok(
     w && w.date === d.t && w.balance === banner && w.spent.includes("200"),
     "widget gets today, the Home balance and today's spending " + JSON.stringify(w)

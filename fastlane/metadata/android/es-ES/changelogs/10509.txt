@@ -1,0 +1,1 @@
+La actualización llega antes: una comprobación fallida se reintenta al abrir de nuevo y abrir la campana comprueba al instante. Resumen inicial con el período explícito y «Saldo en cuentas». Nuevo contrato sin desplazamiento.

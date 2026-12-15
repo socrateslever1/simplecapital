@@ -59,11 +59,11 @@ const src = fs.readFileSync(path.join(__dirname, "..", "media.js"), "utf8"),
       /* every balance figure the redesign shows, including the late/soon stats on assets and the cards subtotal */
       const els = [
         ...document.querySelectorAll(
-          "#app .acc .b, #app .balbar b, #app .sumcard, #app [data-v] .a, #app .lstat.late .v, #app .lstat.soon .v, #app .cardsub-sum b"
+          "#app .acc .b, #app .balbar .bt b, #app .sumcard, #app [data-v] .a, #app .lstat.late .v, #app .lstat.soon .v, #app .cardsub-sum b"
         ),
       ];
       /* Home's balance bar starts with how many entries the period has: a count, not a balance */
-      const entries = /^\d+ entr(y|ies)\. /;
+      const entries = /^\d+ entr(y|ies) · .*?\. /;
       const said = el => {
         const l = el.closest("[aria-label]");
         if (l) return l.getAttribute("aria-label").replace(entries, "");

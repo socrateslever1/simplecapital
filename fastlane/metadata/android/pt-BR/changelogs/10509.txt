@@ -1,0 +1,1 @@
+Atualização chega mais rápido: checagem que falha tenta de novo na próxima abertura e abrir o sino checa na hora. Resumo da tela inicial com período explícito e "Saldo em contas". Novo Contrato sem scroll.

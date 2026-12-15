@@ -136,8 +136,10 @@ public final class UpdateJob extends JobService {
         } catch (RuntimeException ignored) { }
     }
 
-    /** Opening the app (at most hourly). Manual=true is only a technical recovery path;
-     *  no UI control calls it. */
+    /** Opening the app re-checks at most every AUTO_MIN_MS since the last answered check.
+     *  Manual=true is opening the updates panel (the bell): it checks right away, held back
+     *  only by a short anti-spam since the last check started. There is still no
+     *  "check for updates" button; looking at the panel is the gesture. */
     static void checkSoon(Context context, boolean manual) {
         long now = System.currentTimeMillis();
         Context c = context.getApplicationContext();
@@ -432,7 +434,6 @@ public final class UpdateJob extends JobService {
 
     private static void check(Context c) {
         SharedPreferences p = prefs(c);
-        p.edit().putLong("lastCheck", System.currentTimeMillis()).apply();
         File tmp = new File(dir(c), "incoming.apk");
         String version = "";
         try {
@@ -446,6 +447,10 @@ public final class UpdateJob extends JobService {
             boolean ready = staged(c).isFile() && p.getLong("code", 0) > installed;
             if (!ready) state(c, "checking", "", "");
             Candidate cand = "test".equals(channel()) ? testCandidate(c) : officialCandidate();
+            // Only now has the channel answered, so only now does this count as a check: a failed
+            // query (no network, rate-limited, half-published) must not suppress the retry on the
+            // next opening for the whole AUTO_MIN_MS window.
+            p.edit().putLong("lastCheck", System.currentTimeMillis()).apply();
             version = cand.version;
             // offersUpdate, not "code < 0": -2 is the test channel without metadata (fetch, verify decides);
             // only -1 (same/rejected commit) is blocked outright

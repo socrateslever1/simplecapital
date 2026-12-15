@@ -1,0 +1,1 @@
+La mise à jour arrive plus vite : un contrôle échoué réessaie à la prochaine ouverture et ouvrir la cloche contrôle aussitôt. Résumé d'accueil avec la période explicite et « Solde des comptes ». Nouveau contrat sans défilement.
