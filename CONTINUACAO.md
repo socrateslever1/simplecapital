@@ -327,8 +327,10 @@ independente por isso e corrigida nesta branch.
   não lista de resumo/completa.
 - **Tag Conta × Cartão:** a lista de cartões só tem cartões de verdade (`type === "card"`), então nela não há
   tag; a tag (pill `.st.kindtag`, chaves `account.tagAccount`/`account.tagCard` nos 9 catálogos +
-  `tools/gen_i18n.py`) aparece onde contas e cartões se misturam: strip do topo, conferência de saldo e
-  arquivados.
+  `tools/gen_i18n.py`) aparece onde contas e cartões se misturam: strip do topo e arquivados com as duas
+  (Conta/Cartão); na conferência de saldo só o cartão leva tag "Cartão" — nome + tag Conta + saldo + Fix não
+  cabe mais na linha da conferência (suíte 28), e é a tag do cartão que diferencia a figura de crédito
+  disponível. Na strip a tag é 0.65rem (≥10px a 1×; 0.62rem reprovava na suíte 22).
 - **Ordem manual superseded:** arrastar conta/cartão/chip não reordena mais a exibição e não grava mais ordem
   invisível (`rowDrop` em `js/gestures.js`: drop entre linhas só volta para a ordem pelo valor, sem tocar
   `S.accounts` nem `settings.chipOrder`; drop na caixa de seção segue arquivando/desarquivando; um

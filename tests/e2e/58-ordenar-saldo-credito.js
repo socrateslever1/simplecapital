@@ -114,15 +114,15 @@ const MIXED_FIGURES = ["900.00", "900.00", "500.00", "500.00", "300.00", "300.00
       box.innerHTML = checkCard(balances(), "USD");
       return {
         ids: [...box.querySelectorAll(".ckrow")].map(e => e.dataset.v),
-        tags: [...box.querySelectorAll(".ckrow .kindtag")].map(t => t.textContent),
+        tags: [...box.querySelectorAll(".ckrow")].map(r => (r.querySelector(".kindtag") || {}).textContent || ""),
         figs: [...box.querySelectorAll(".ckrow .ckv b")].map(e => (e.textContent.match(/[\d,]+\.\d{2}/) || [""])[0]),
       };
     });
     ok(
       check.ids.join() === MIXED_ORDER.join() &&
-        check.tags.join() === "Card,Account,Account,Account,Card,Card,Card,Account,Card,Account" &&
+        check.tags.join() === "Card,,,,Card,Card,Card,,Card," &&
         check.figs.join() === MIXED_FIGURES.join(),
-      "balance-check card: same mixed order with tags and available-credit figures: " +
+      "balance-check card: same mixed order, Cartão tag on cards only (Conta tag breaks the row line, 28), available-credit figures: " +
         check.ids.join() +
         " / " +
         check.tags.join() +
