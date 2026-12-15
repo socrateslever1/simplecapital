@@ -529,8 +529,11 @@ function openFromNative(s) {
       V.anchor = today();
     } else V.screen = "settings";
     render();
-    const el = $(k === "check" ? "#app .check" : "#bk");
-    if (el) el.scrollIntoView({ block: "center" });
+    if (k === "check") openBalanceCheck();
+    else {
+      const el = $("#bk");
+      if (el) el.scrollIntoView({ block: "center" });
+    }
     return;
   }
   if (k !== "loan" || !loan(id)) return;
