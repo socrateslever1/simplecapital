@@ -294,3 +294,49 @@ Evidência das RPCs (somente leitura, nenhum dado alterado):
 - Objetivo: Lint/e2e verde na main dispara o job Signed release e publica a v1.5.6 oficial assinada.
   APK oficial tem assinatura diferente do debug de teste: trocar exige desinstalar a versão de teste
   (exportar backup antes se houver dado local que não esteja no Supabase).
+
+## 7. Tela inicial fixa + confirmador suspenso (2026-12-14, branch `feat/tela-inicial-fixa-confirmador-suspenso-20261214`)
+
+Pedido do Sócrates com vídeo da inicial: "Deixe fixa essa tela, o confirmador de valores deixe suspenso
+acima com um scroll interno." Só apresentação/comportamento de tela; nenhum valor, saldo ou regra muda,
+e nenhum texto novo (sem i18n).
+
+- **O que era o "confirmador de valores" no código:** as folhas `.sheet` (`showSheet` em `layers.js`) de
+  lançamento (`txSheet`, `entry-sheet`), transferência (`transfer-sheet`), empréstimo local e — pelo
+  mesmo padrão — recebimento CapitalFlow (`sbOpenReceiveSheet`, `cf-recv-submit`) e demais folhas de
+  valores. Elas já eram overlay fixo com scroll no painel `.p`; faltava não arrastar a página atrás e
+  o confirmar não sumir atrás do teclado/scroll.
+- **Inicial fixa (celular em pé, <600px, com contas ativas):** `body.homefix` (toggle em `drawScreen`,
+  `screens.js`): body `100dvh` sem rolagem, `main` em coluna exatamente entre topo e navegação, rosca
+  com margens auto absorvendo a sobra. Quem cede altura é a rosca: `fitHomeRing` mede o excesso e
+  redesenha menor (piso 160px na homefix, subindo com o nº de categorias para os tiles não se
+  encostarem; 240px nos demais modos — rosca cheia encolhida perde o % e o ícone cede, como o nome já
+  sumia), com muitas categorias quem compacta é o resto (`body.homecompact`), e em último caso o card
+  de conferir saldo cede com as linhas rolando dentro dele (`.ckrows`, teto `min(220px,30dvh)`;
+  confirmar sempre visível; tela curta com texto grande espreme o card sem saudação/pergunta). Só a fileira de chips (`.strip`) rola na horizontal. Tela curta (<=680px de altura):
+  respiros e Dívida/Emprestar compactam. Sem contas (boas-vindas), todas arquivadas, deitado e tablet
+  (dois painéis) seguem como antes; fora da inicial nada fica fixo.
+- **Confirmador suspenso:** `.sheet` com `touch-action:none` (arrastar o fundo não rola a página atrás),
+  `.p` com `touch-action:pan-y` + `overscroll-behavior:contain` e `max-height:94dvh` (scroll interno
+  próprio); botão de confirmar das folhas de valores (`tx-save`, `tr-save`, `cf-recv-submit`,
+  `loan-save`, `loan-pay`, `loandraw-save`, `acc-save`, `asset-save`, `cat-save`, `capital-save`,
+  `fix-save`) com `position:sticky;bottom` dentro do painel — visível sem rolar até o fim e acima do
+  teclado (janela encolhe: `adjustResize` no Android + `interactive-widget=resizes-content` no
+  viewport). Fechar não redesenha a inicial: volta exatamente como estava (período, total, scroll
+  lateral dos chips). Anti-fechar acidental intacto (nenhum caminho de fechar mudou).
+- **Snapshot EN (90) regenerado:** só o estado `home-check` muda — com o card de conferir saldo a
+  rosca encolhe para a tela fixa caber e os nomes das categorias somem (como já sumiam quando não
+  cabiam inteiros); o % e o aria-label com % continuam.
+- **Teste 22 atualizado:** o verificador de sobreposição/toque ganhou a exceção do confirmar suspenso
+  (igual à do rodapé grudado dos Filtros `.hfs-foot` e à da calculadora: o conteúdo rola atrás dele e é
+  alcançado rolando a folha). Nenhum outro teste foi enfraquecido; a 04 tem um flake pré-existente no
+  toque do chip Today (reproduz na main sem esta frente).
+- **Teste:** `tests/e2e/59-tela-fixa-confirmador.js` — inicial sem scroll de página e tudo visível em
+  393x852/360x640/320x568/412x915 e com card de saldo, chips rolando na horizontal, folha suspensa com
+  scroll interno sem mover a inicial, confirmar visível com "teclado" (janela encolhida), sujo pergunta
+  e Continuar preserva, Descartar volta à inicial idêntica, transferência/empréstimo idem, aba Capital
+  não fixa.
+- **Conflitos prováveis:** #6 agrupamento e frente de ordenação saldo/crédito mexem em `screens.js`
+  (esta frente: `drawScreen`/`fitHomeRing`/`checkCard` `.ckrows`) e `css/app.css`; #8 atualização
+  automática não toca nesses arquivos (conflito só se mexer em CHANGELOG/CONTINUACAO). Merge segue a
+  fila do Sócrates; validar no aparelho (teclado real) após merge.

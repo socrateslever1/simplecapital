@@ -65,6 +65,15 @@ SimpleCapital is an independent evolution of the original open-source work by [I
 
 ### Changed
 
+- Tela inicial fixa no celular em pé (pedido do Sócrates, 14/12/2026): a página não rola — topo,
+  chips de conta, rosca de categorias, barra de total, botões −/transferência/+, Dívida/Emprestar e
+  a navegação ficam sempre visíveis; só a fileira de chips rola na horizontal (e as linhas do card de
+  conferir saldo rolam dentro dele), e quem cede altura em tela curta é a rosca. O confirmador de
+  valores (folhas de lançamento, transferência, empréstimo e recebimento) fica suspenso sobre a
+  inicial com scroll interno próprio, sem arrastar a página atrás, e o botão de confirmar fica
+  grudado embaixo do painel, visível com o teclado aberto; fechar volta para a inicial como estava e
+  o anti-fechar acidental ("Descartar alterações?") segue intacto. Só apresentação: nenhum valor,
+  saldo ou regra de cálculo muda.
 - Support ("Me paga um café") now always pays the embedded InfinitePay account: the InfiniteTag field is gone and not editable, and the payer needs no InfinitePay account (Pix or card at checkout).
 - About no longer mentions or links to GitHub.
 - The Android package, website, documentation and release metadata now use the SimpleCapital identity.

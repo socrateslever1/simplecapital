@@ -149,6 +149,53 @@ function drawThrough(root, id) {
   }
   return root.querySelector(sel);
 }
+/* Home fixa: se o conteúdo passar da altura entre o topo e a navegação, a rosca encolhe exatamente o
+   excesso (nunca abaixo de 160px) e é redesenhada — a página em si nunca rola. Duas passadas no máximo:
+   redesenhar pode recolocar o rótulo de encargos numa linha própria (fitChargeLabel, dentro de
+   fitFigures), que também come altura. Se mesmo assim passar (card de conferir saldo com muitas
+   contas numa tela curta), é o card que cede: as linhas dele rolam por dentro (.ckrows) e o botão
+   de confirmar continua visível. */
+function fitHomeRing(app) {
+  if (!document.body.classList.contains("homefix") || !HOME_RING) return;
+  /* piso da rosca sem os tiles se encostarem: tile mínimo de 34px ao redor do círculo (ringLayout);
+     com muitas categorias o piso sobe e quem compacta é o resto da tela (body.homecompact) */
+  const n = HOME_RING[0].length,
+    floorN = Math.max(160, Math.min(240, Math.ceil(34 + (n * 34 * 0.96) / Math.PI))),
+    shrink = floor => {
+      for (let i = 0; i < 2; i++) {
+        const ring = app.querySelector("#ring"),
+          over = app.scrollHeight - app.clientHeight;
+        if (!ring || over <= 0 || RINGW <= floor) break;
+        RINGW = Math.max(floor, RINGW - over);
+        ring.outerHTML = ringHTML(HOME_RING[0], HOME_RING[1]);
+        fitFigures(app);
+      }
+    };
+  shrink(floorN);
+  if (app.scrollHeight - app.clientHeight > 0 && !document.body.classList.contains("homecompact")) {
+    document.body.classList.add("homecompact");
+    fitFigures(app);
+  }
+  const check = app.querySelector(".check"),
+    over = app.scrollHeight - app.clientHeight;
+  if (check && over > 0) {
+    /* o piso é o card sem as linhas (título, pergunta, confirmar, respiros): abaixo disso o botão
+       vazaria sobre a rosca; as linhas é que rolam dentro do que sobra */
+    const rows = check.querySelector(".ckrows"),
+      floor = check.getBoundingClientRect().height - (rows ? rows.clientHeight : 0);
+    check.style.maxHeight = Math.max(floor, check.getBoundingClientRect().height - over) + "px";
+    /* tela curta com texto grande: nem assim cabe — o card espreme (saudação e pergunta somem, as
+       linhas e o confirmar ficam) em vez de empurrar o resto para baixo da navegação */
+    if (app.scrollHeight - app.clientHeight > 0) {
+      check.classList.add("squeezed");
+      const rows2 = check.querySelector(".ckrows"),
+        floor2 = check.getBoundingClientRect().height - (rows2 ? rows2.clientHeight : 0);
+      check.style.maxHeight =
+        Math.max(floor2, check.getBoundingClientRect().height - (app.scrollHeight - app.clientHeight)) + "px";
+    }
+  }
+  shrink(160); // último recurso: melhor a rosca menor que botão escondido atrás da navegação
+}
 function drawScreen() {
   const app = $("#app");
   RBC = LPC = null;
@@ -163,6 +210,13 @@ function drawScreen() {
   }
   const tabs = ["home", "assets", "liabs"].includes(V.screen) && S.accounts.length > 0; // archived ones too
   const land = phoneLand();
+  /* Home fixa (14/12/2026, pedido do Sócrates): no celular em pé a inicial não rola — topo, chips de conta
+     (a fileira rola na horizontal), rosca, total, botões −/transferência/+ e Dívida/Emprestar ficam sempre
+     visíveis acima da navegação; quem cede altura é a rosca (fitHomeRing). Sem contas (boas-vindas) ou com
+     todas arquivadas a tela segue rolando como antes, e deitada/tablet mantém os dois painéis. */
+  const homeFix = V.screen === "home" && innerWidth < 600 && !land && homeAccounts().length > 0;
+  document.body.classList.toggle("homefix", homeFix);
+  document.body.classList.remove("homecompact"); // fitHomeRing recoloca se esta tela precisar
   document.body.classList.toggle("hasnav", tabs);
   document.body.classList.toggle("land", land);
   document.body.classList.toggle("rail", innerWidth >= RAIL_AT || land);
@@ -179,8 +233,10 @@ function drawScreen() {
       : Math.max(300, Math.min(pw, ((screen && screen.availHeight) || innerHeight) - 400));
   } else if (V.screen === "home" && innerWidth < 600) {
     /* upright phone: the ring shrinks with a short window so Home fits above the bottom nav
-       (in JS, not a CSS max-width the absolutely-placed tiles would overflow) */
-    RINGW = Math.max(240, Math.min(app.clientWidth - 24, innerHeight - 385));
+       (in JS, not a CSS max-width the absolutely-placed tiles would overflow); on the fixed Home it may
+       go below 240px, and fitHomeRing then takes off exactly what the rest of the screen grew by
+       (the balance-check card instead of the chips, the back-to-today row, a taller total bar) */
+    RINGW = Math.max(homeFix ? 160 : 240, Math.min(app.clientWidth - 24, innerHeight - 385));
   }
   if (V.screen === "history") {
     app.innerHTML = historyView();
@@ -197,11 +253,13 @@ function drawScreen() {
   updateBell();
   dayWatch("#app"); // Home's pane: its period's rows past the first chunk
   fitFigures(app);
+  fitHomeRing(app);
   histCenter(app);
   histPin();
   if (document.fonts.status === "loading")
     document.fonts.ready.then(() => {
       fitFigures(app);
+      fitHomeRing(app);
       histCenter(app);
       histPinSet(); // the month headings' height in the web font
     });
@@ -476,7 +534,7 @@ function checkCard(b, cur) {
     "</h2><p>" +
     TH("home.checkQ") +
     (ySpent ? " " + TH("home.checkYesterday", { amount: money(ySpent, cur) }) : "") +
-    "</p>" +
+    '</p><div class="ckrows">' +
     activeAccounts()
       .map(
         a =>
@@ -493,7 +551,7 @@ function checkCard(b, cur) {
           "</span></span></button>"
       )
       .join("") +
-    '<button class="btn" data-act="check-ok">' +
+    '</div><button class="btn" data-act="check-ok">' +
     ic("check") +
     TH("home.allMatch") +
     "</button></section>"
