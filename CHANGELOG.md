@@ -9,6 +9,13 @@ SimpleCapital is an independent evolution of the original open-source work by [I
 
 ### Fixed
 
+- Cobrança rápida (revisão da PR): o botão de WhatsApp do comprovante pós-quitação não nasce
+  mais morto (telefone guardado no snapshot, o empréstimo some no pull), telefone inválido do
+  cliente não bloqueia mais o `debtor_phone` válido, prazo extra congelado sem restante conhecido
+  não cita mais o valor da concessão como saldo nem encargos correndo, mensagem de atraso usa o
+  plural quando o valor soma várias parcelas, comprovante da ficha é rotulado como acumulado da
+  parcela (e fica desabilitado com acordo ativo, sem misturar cronogramas) e a saudação trata
+  24h como 0h. Logout também descarta o comprovante em memória.
 - Suíte e2e verde de novo: anel da Home encolhe no JS (tiles dentro do donut em
   tela baixa), alvos de toque de volta a 48px, drag de empréstimo/cartão e
   dropboxes na aba Capital, startup não quebra com localStorage bloqueado,

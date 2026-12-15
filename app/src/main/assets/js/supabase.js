@@ -63,6 +63,8 @@ function sbClearLocalData() {
     }
   });
   cfInvalidateMetaCache();
+  /* comprovante em memória (texto com link do portal + telefone) também sai no logout */
+  if (typeof cfClearReceipt === "function") cfClearReceipt();
   save();
 }
 

@@ -1117,7 +1117,9 @@
     "collectReceiptWhats": "Envoyer le reçu sur WhatsApp",
     "collectCopied": "Reçu copié.",
     "collectCopyFail": "Copie automatique impossible : le texte est sélectionné, copiez-le manuellement.",
-    "collectExtraNote": "Délai supplémentaire jusqu'au {{date}} : le message WhatsApp est un rappel neutre, sans relance de retard."
+    "collectExtraNote": "Délai supplémentaire jusqu'au {{date}} : le message WhatsApp est un rappel neutre, sans relance de retard.",
+    "collectReceiptAccumNote": "Total payé sur cette échéance jusqu'à la date indiquée (peut cumuler plusieurs paiements), selon la dernière synchronisation.",
+    "collectReceiptAgreementNote": "Accord actif : le reçu du dernier paiement de l'accord se trouve dans CapitalFlow ou sur le portail client."
   },
   "ai": {
     "title": "Connexions IA",

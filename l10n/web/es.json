@@ -1117,7 +1117,9 @@
     "collectReceiptWhats": "Enviar comprobante por WhatsApp",
     "collectCopied": "Comprobante copiado.",
     "collectCopyFail": "No se pudo copiar automáticamente: el texto está seleccionado, cópielo manualmente.",
-    "collectExtraNote": "Plazo extra hasta el {{date}}: el mensaje de WhatsApp es un recordatorio neutro, sin cobro por atraso."
+    "collectExtraNote": "Plazo extra hasta el {{date}}: el mensaje de WhatsApp es un recordatorio neutro, sin cobro por atraso.",
+    "collectReceiptAccumNote": "Total pagado en esta cuota hasta la fecha indicada (puede sumar varios pagos), según la última sincronización.",
+    "collectReceiptAgreementNote": "Acuerdo activo: el comprobante del último pago del acuerdo está en CapitalFlow o en el portal del cliente."
   },
   "ai": {
     "title": "Conexiones con IA",

@@ -1077,7 +1077,9 @@
     "collectReceiptWhats": "Kirim bukti terima via WhatsApp",
     "collectCopied": "Bukti terima disalin.",
     "collectCopyFail": "Tidak bisa menyalin otomatis: teks sudah terpilih, salin secara manual.",
-    "collectExtraNote": "Jangka waktu tambahan hingga {{date}}: pesan WhatsApp adalah pengingat netral, tanpa penagihan keterlambatan."
+    "collectExtraNote": "Jangka waktu tambahan hingga {{date}}: pesan WhatsApp adalah pengingat netral, tanpa penagihan keterlambatan.",
+    "collectReceiptAccumNote": "Total yang dibayar pada cicilan ini hingga tanggal yang tertera (dapat menjumlahkan beberapa pembayaran), menurut sinkronisasi terakhir.",
+    "collectReceiptAgreementNote": "Perjanjian aktif: bukti pembayaran perjanjian terakhir ada di CapitalFlow atau portal klien."
   },
   "ai": {
     "title": "Koneksi AI",

@@ -17,7 +17,10 @@
  * Prazo extra vigente: a cobrança de atraso é suprimida (regra do prazo extra: só para de
  * alertar/cobrar até a data). O botão continua disponível, mas a mensagem é neutra — lembra o
  * prazo combinado e o saldo, sem "vencida/atraso/dias" — e a ficha avisa isso. Congelado: o
- * valor citado é o restante da condição, não o saldo com encargos correndo.
+ * valor citado é o restante da condição (remaining), nunca o saldo com encargos correndo; sem
+ * remaining no cache, o valor da concessão (frozenAmount) só entra rotulado como concessão —
+ * após pagamento parcial ele superestima o saldo — e sem nenhum dos dois a mensagem não cita
+ * valor. Sem congelar, os encargos seguem correndo por regra e o saldo citado é o do motor.
  *
  * wa.me é navegação externa, não fetch: window.open como o apoio InfinitePay; no Android o
  * shouldOverrideUrlLoading do MainActivity manda https fora do host do app para ACTION_VIEW
@@ -64,6 +67,8 @@ function cfGreeting() {
   } catch (e) {
     /* hora do aparelho serve */
   }
+  if (!Number.isFinite(hour)) hour = new Date().getHours();
+  hour %= 24; // hourCycle h24 devolve 24 à meia-noite em alguns motores: 24h é 0h, "Bom dia"
   return hour < 12 ? "Bom dia" : hour < 18 ? "Boa tarde" : "Boa noite";
 }
 
@@ -82,17 +87,29 @@ function cfCollectData(loanId) {
       : null;
   const info = loanInfo(l);
   const et = info.extraTerm;
+  const openRows = (info.cf && info.cf.openRows) || null;
   return {
     loan: l,
     info,
     cfId,
     contract,
     person: String(l.person || (client && client.name) || "Cliente").trim(),
-    phone: cfWaPhone((client && client.phone) || (contract && contract.debtorPhone) || ""),
+    /* telefone inválido em clientes.phone não bloqueia a reserva válida de debtor_phone:
+       valida cada fonte, na ordem, e usa a primeira que serve p/ wa.me */
+    phone: cfWaPhone(client && client.phone) || cfWaPhone(contract && contract.debtorPhone),
     portalUrl: cfPortalUrl(contract),
     extraActive: !!info.extraActive,
     extraUntil: et ? et.until : "",
-    frozenRemaining: et && et.freeze ? (et.remaining !== null ? et.remaining : et.frozenAmount) : null,
+    extraFreeze: !!(et && et.freeze),
+    /* remaining é o saldo congelado de hoje; frozenAmount é só o snapshot da concessão
+       (superestima após parcial) — os dois separados p/ a mensagem não confundir */
+    frozenRemaining: et && et.freeze ? et.remaining : null,
+    frozenAmount: et && et.freeze ? et.frozenAmount : null,
+    agreementActive: !!(info.cf && info.cf.agreementActive),
+    /* parcelas que o dueAmt soma até hoje (null sem resumo do motor: texto no plural) */
+    overdueCount: openRows
+      ? openRows.filter(r => r.due && r.due <= todayManaus() && r.debt && r.debt.total > 0.005).length
+      : null,
   };
 }
 
@@ -105,8 +122,20 @@ function cfCollectMessage(d) {
     : "";
   const i = d.info;
   if (d.extraActive) {
-    /* prazo extra vigente: mensagem neutra, sem cobrança de atraso */
-    const amount = d.frozenRemaining !== null && d.frozenRemaining !== undefined ? d.frozenRemaining : i.left;
+    /* prazo extra vigente: mensagem neutra, sem cobrança de atraso. Congelado nunca cita
+       i.left (encargos correndo furam o congelamento): remaining quando houver; sem ele, o
+       valor da concessão rotulado como concessão (parcial já pago abate, então não é o saldo
+       de hoje); sem nenhum, nenhum valor — saldo congelado que não se conhece não se afirma. */
+    let balance;
+    if (!d.extraFreeze) balance = "o saldo de *" + cfBrl(i.left) + "* do seu contrato";
+    else if (d.frozenRemaining !== null && d.frozenRemaining !== undefined)
+      balance = "o saldo congelado restante de *" + cfBrl(d.frozenRemaining) + "* do seu contrato";
+    else if (d.frozenAmount !== null && d.frozenAmount !== undefined)
+      balance =
+        "o saldo do seu contrato, congelado em *" +
+        cfBrl(d.frozenAmount) +
+        "* na concessão do prazo (pagamentos parciais já feitos abatem desse valor)";
+    else balance = "o saldo congelado do seu contrato";
     return (
       "*" +
       greet +
@@ -115,9 +144,9 @@ function cfCollectMessage(d) {
       "!* Tudo certo?\n\n" +
       "Passando para lembrar do nosso combinado: prazo extra até *" +
       cfBrDate(d.extraUntil) +
-      "* para regularizar o saldo de *" +
-      cfBrl(amount) +
-      "* do seu contrato." +
+      "* para regularizar " +
+      balance +
+      "." +
       (d.portalUrl ? "\nVocê pode acompanhar pelo portal abaixo ou responder esta mensagem." : "") +
       access
     );
@@ -126,20 +155,23 @@ function cfCollectMessage(d) {
   const due = cfBrDate(i.nextDue);
   const totalLine = i.left > dueAmt + 0.005 ? "\nSaldo total do contrato hoje: *" + cfBrl(i.left) + "*." : "";
   if (i.daysLate > 0 && due) {
+    /* dueAmt soma TODAS as parcelas vencidas até hoje: com mais de uma (ou sem a contagem do
+       motor), o texto é "parcelas vencidas desde <a mais antiga>", não uma parcela só */
+    const single = d.overdueCount === 1;
     return (
       "*" +
       greet +
       ", " +
       first +
       ".*\n\n" +
-      "A parcela vencida em *" +
+      (single ? "A parcela vencida em *" : "As parcelas vencidas desde *") +
       due +
       " (há " +
       i.daysLate +
       (i.daysLate === 1 ? " dia" : " dias") +
       ")*, com valor atualizado de *" +
       cfBrl(dueAmt) +
-      "*, permanece em aberto." +
+      (single ? "*, permanece em aberto." : "*, permanecem em aberto.") +
       totalLine +
       "\nPrecisamos do seu retorno para regularização. Você pode pagar pelo portal abaixo ou responder esta mensagem para conversar." +
       access
@@ -203,7 +235,8 @@ function cfCollectCardHtml(l, i) {
     ">" +
     TH("capitalflow.collectReceipt") +
     "</button>";
-  if (!receipt) h += reason(T("capitalflow.collectNoReceipt"));
+  if (!receipt)
+    h += reason(T(d.agreementActive ? "capitalflow.collectReceiptAgreementNote" : "capitalflow.collectNoReceipt"));
   return h + "</div>";
 }
 
@@ -243,14 +276,16 @@ function cfCollectPortal(loanId) {
   cfCopyText(d.portalUrl, T("capitalflow.collectPortalCopied"));
 }
 
-/* comprovante simples em texto (pt-BR): cliente, contrato, valor, data, saldo restante */
-function cfReceiptText(d, amount, dateIso, remaining) {
+/* comprovante simples em texto (pt-BR): cliente, contrato, valor, data, saldo restante.
+   accumulated (comprovante da ficha): o valor é o acumulado pago na parcela até a data, pode
+   somar mais de um pagamento — rotulado como tal p/ não parecer um recebimento único. */
+function cfReceiptText(d, amount, dateIso, remaining, accumulated) {
   const lines = [
     "*Comprovante de recebimento*",
     "",
     "Cliente: " + d.person,
     "Contrato: " + d.cfId.slice(0, 8),
-    "Valor recebido: " + cfBrl(amount),
+    (accumulated ? "Valor recebido acumulado nesta parcela: " : "Valor recebido: ") + cfBrl(amount),
     "Data: " + (cfBrDate(dateIso) || cfBrDate(todayManaus())),
     remaining > 0.005 ? "Saldo restante: " + cfBrl(remaining) : "Saldo restante: " + cfBrl(0) + " (contrato quitado)",
   ];
@@ -258,8 +293,12 @@ function cfReceiptText(d, amount, dateIso, remaining) {
   return lines.join("\n");
 }
 /* último recebimento conhecido da ficha: parcela com lastPaymentDate mais recente no cache
-   (valor pago acumulado dela). Sem data/valor no cache, null — comprovante não inventa dado. */
+   (valor pago ACUMULADO dela, accumulated:true). Sem data/valor no cache, null — comprovante
+   não inventa dado. Acordo ativo: null sempre — o cronograma que vale é o do acordo, cujas
+   parcelas o cache guarda sem data de pagamento, e o das parcelas originais nem é cacheado;
+   misturar os dois geraria comprovante do cronograma errado (a ficha avisa onde ele fica). */
 function cfLastReceipt(d) {
+  if (d.agreementActive) return null;
   const meta = typeof cfLoadMeta === "function" ? cfLoadMeta() : null;
   const insts = (meta && meta.installmentsByLoan.get(d.cfId)) || [];
   let best = /** @type {any} */ (null);
@@ -268,15 +307,25 @@ function cfLastReceipt(d) {
     const amount = Number(inst.paidTotal || 0);
     if (/^\d{4}-\d{2}-\d{2}$/.test(date) && amount > 0 && (!best || date > best.date)) best = { date, amount };
   });
-  return best ? { amount: cfRound2(best.amount), date: best.date, remaining: d.info.left } : null;
+  return best ? { amount: cfRound2(best.amount), date: best.date, remaining: d.info.left, accumulated: true } : null;
 }
 
-let CF_RECEIPT = null; // {loanId, text} da folha aberta; fechar a folha descarta
-/* data: snapshot de antes do recebimento — quitar remove o empréstimo da lista no pull */
+let CF_RECEIPT = null; // {loanId, text, phone} da folha aberta; logout descarta (cfClearReceipt)
+/* descarta o comprovante em memória (texto com link do portal + telefone): sbClearLocalData */
+function cfClearReceipt() {
+  CF_RECEIPT = null;
+}
+/* data: snapshot de antes do recebimento — quitar remove o empréstimo da lista no pull, e o
+   telefone vai junto no CF_RECEIPT: re-derivar cfCollectData depois da quitação devolve null
+   e o botão de WhatsApp nasceria morto mesmo com telefone válido no snapshot */
 function cfOpenReceiptSheet(loanId, receipt, note, data) {
   const d = data || cfCollectData(loanId);
   if (!d || !receipt) return;
-  CF_RECEIPT = { loanId, text: cfReceiptText(d, receipt.amount, receipt.date, receipt.remaining) };
+  CF_RECEIPT = {
+    loanId,
+    phone: d.phone || "",
+    text: cfReceiptText(d, receipt.amount, receipt.date, receipt.remaining, receipt.accumulated),
+  };
   showSheet(
     "#sheet",
     "sheet",
@@ -307,7 +356,7 @@ function cfCollectReceipt(loanId) {
     snack(T("capitalflow.collectNoReceipt"));
     return;
   }
-  cfOpenReceiptSheet(loanId, receipt, "");
+  cfOpenReceiptSheet(loanId, receipt, T("capitalflow.collectReceiptAccumNote"), d);
 }
 function cfReceiptCopy() {
   if (CF_RECEIPT) cfCopyText(CF_RECEIPT.text, T("capitalflow.collectCopied"));
@@ -326,10 +375,15 @@ async function cfReceiptShare() {
 }
 function cfReceiptWhats() {
   if (!CF_RECEIPT) return;
-  const d = cfCollectData(CF_RECEIPT.loanId);
-  if (!d || !d.phone) {
+  /* telefone do snapshot da abertura, não re-derivado: pós-quitação o empréstimo some no pull
+     e cfCollectData devolve null (botão morto com telefone válido na folha) */
+  if (!CF_RECEIPT.phone) {
     snack(T("capitalflow.collectNoPhone"));
     return;
   }
-  window.open("https://wa.me/" + d.phone + "?text=" + encodeURIComponent(CF_RECEIPT.text), "_blank", "noopener");
+  window.open(
+    "https://wa.me/" + CF_RECEIPT.phone + "?text=" + encodeURIComponent(CF_RECEIPT.text),
+    "_blank",
+    "noopener"
+  );
 }

@@ -1097,7 +1097,9 @@
     "collectReceiptWhats": "Beleg per WhatsApp senden",
     "collectCopied": "Beleg kopiert.",
     "collectCopyFail": "Automatisches Kopieren fehlgeschlagen: Der Text ist markiert, bitte manuell kopieren.",
-    "collectExtraNote": "Zusatzfrist bis {{date}}: Die WhatsApp-Nachricht ist eine neutrale Erinnerung ohne Verzugsmahnung."
+    "collectExtraNote": "Zusatzfrist bis {{date}}: Die WhatsApp-Nachricht ist eine neutrale Erinnerung ohne Verzugsmahnung.",
+    "collectReceiptAccumNote": "Bis zum angegebenen Datum auf diese Rate gezahlter Gesamtbetrag (kann mehrere Zahlungen umfassen), Stand der letzten Synchronisierung.",
+    "collectReceiptAgreementNote": "Aktive Vereinbarung: Der Beleg für die letzte Zahlung aus der Vereinbarung liegt in CapitalFlow oder im Kundenportal."
   },
   "ai": {
     "title": "KI-Verbindungen",

@@ -1077,7 +1077,9 @@
     "collectReceiptWhats": "通过 WhatsApp 发送收据",
     "collectCopied": "收据已复制。",
     "collectCopyFail": "无法自动复制：文本已选中，请手动复制。",
-    "collectExtraNote": "宽限期至 {{date}}：WhatsApp 消息为中性提醒，不含逾期催收。"
+    "collectExtraNote": "宽限期至 {{date}}：WhatsApp 消息为中性提醒，不含逾期催收。",
+    "collectReceiptAccumNote": "截至所示日期该期已付总额（可能包含多笔付款），以最近一次同步为准。",
+    "collectReceiptAgreementNote": "协议生效中：协议最近一笔付款的凭证在 CapitalFlow 或客户门户中。"
   },
   "ai": {
     "title": "AI 连接",

@@ -338,6 +338,18 @@ ficha em `loans.js`/`events.js`/`sbSubmitReceive`.
 - **Fora desta rodada (próximos passos):** PIX QR/copia-e-cola e checkout InfinitePay de parcela
   (exigem Edge Function/RPC de cobrança do CapitalFlow), régua automática (fila
   `whatsapp_queue`/campanhas ficam lá), criar acordo/oferta, gerar token do portal aqui.
-- **Teste:** `tests/e2e/57-cobranca-rapida.js` (33 checks: mensagem com valor do motor
-  1.695,20/2.475,20, prazo extra neutro, sem telefone/portal/recebimento desabilita com motivo,
-  link copiado, comprovante da ficha e pós-recebimento com pull mockado, cache do pull).
+- **Revisão independente (P2/P3, corrigidos):** telefone do comprovante guardado no snapshot
+  (`CF_RECEIPT.phone`) — pós-quitação o empréstimo some no pull e re-derivar nascia morto;
+  `clientes.phone` inválido não bloqueia a reserva válida de `debtor_phone` (valida cada fonte);
+  congelado cita `remaining`, sem ele o valor da concessão só rotulado como concessão (parcial
+  abate) e sem nenhum dos dois nenhum valor — nunca `left` com encargos furando o congelamento;
+  `dueAmt` somado = "parcelas vencidas desde…" (singular só com 1 vencida); comprovante da ficha
+  rotulado/aviso de acumulado da parcela e, com acordo ativo, desabilitado com motivo (cronograma
+  do acordo não tem data de pagamento no cache; não misturar com o original); saudação trata
+  `24h` como `0h`; logout (`sbClearLocalData`) descarta o comprovante em memória.
+- **Teste:** `tests/e2e/57-cobranca-rapida.js` (53 checks: mensagem com valor do motor
+  1.695,20/2.475,20, plural/singular das vencidas, prazo extra neutro e congelado com/sem
+  `remaining`, fallback `debtor_phone`, acordo ativo, sem telefone/portal/recebimento desabilita
+  com motivo, link copiado, comprovante da ficha acumulado e pós-recebimento com pull mockado,
+  pull falhando com saldo estimado, quitação que some no pull com WhatsApp do snapshot, limpeza
+  no logout, cache do pull).

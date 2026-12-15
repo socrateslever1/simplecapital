@@ -1093,7 +1093,9 @@
     "collectReceiptWhats": "Send receipt on WhatsApp",
     "collectCopied": "Receipt copied.",
     "collectCopyFail": "Could not copy automatically: the text is selected, copy it manually.",
-    "collectExtraNote": "Extra term until {{date}}: the WhatsApp message is a neutral reminder, with no overdue charge."
+    "collectExtraNote": "Extra term until {{date}}: the WhatsApp message is a neutral reminder, with no overdue charge.",
+    "collectReceiptAccumNote": "Total paid on this installment up to the date shown (it may add up several payments), as of the last sync.",
+    "collectReceiptAgreementNote": "Active agreement: the receipt for the latest agreement payment is in CapitalFlow or the client portal."
   },
   "ai": {
     "title": "AI connections",

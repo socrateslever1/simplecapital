@@ -118,15 +118,65 @@ const schedule = loanId => [
         contract("c1", "cli-1"),
         contract("c2", "cli-2"),
         contract("c3", "cli-3", { portalToken: "", portalShortcode: "" }),
+        /* c4: clientes.phone inválido, reserva válida em debtor_phone */
+        contract("c4", "cli-4", { debtorPhone: "92977776666" }),
+        contract("c5", "cli-5"),
+        contract("c6", "cli-6"),
+        contract("c7", "cli-7"),
+        /* c8: acordo ativo; parcelas originais no cache são resíduo — não confundir cronograma */
+        contract("c8", "cli-8", { acordoAtivoId: "agr-1" }),
       ];
-      const installments = [...schedule("c1"), ...schedule("c2"), inst("c3", 1, 100, 30, D.p3)];
-      localStorage.setItem("sc_cf_meta_v3", JSON.stringify({ contracts, installments, agreements: [] }));
+      const installments = [
+        ...schedule("c1"),
+        ...schedule("c2"),
+        inst("c3", 1, 100, 30, D.p3),
+        inst("c4", 1, 100, 30, D.m2),
+        inst("c4", 2, 100, 30, D.p20),
+        ...schedule("c5"),
+        ...schedule("c6"),
+        ...schedule("c7"),
+        ...schedule("c8"),
+      ];
+      const agreements = [
+        {
+          id: "agr-1",
+          loanId: "c8",
+          status: "ACTIVE",
+          createdAt: D.start,
+          installments: [
+            {
+              id: "agr-1-p1",
+              agreementId: "agr-1",
+              number: 1,
+              dueDate: D.p3,
+              amount: 500,
+              paidAmount: 200,
+              status: "PENDING",
+            },
+            {
+              id: "agr-1-p2",
+              agreementId: "agr-1",
+              number: 2,
+              dueDate: D.p28,
+              amount: 500,
+              paidAmount: 0,
+              status: "PENDING",
+            },
+          ],
+        },
+      ];
+      localStorage.setItem("sc_cf_meta_v3", JSON.stringify({ contracts, installments, agreements }));
       localStorage.setItem(
         "sc_cf_clients",
         JSON.stringify([
           { id: "cli-1", name: "Maria Exemplo", phone: "(92) 99999-0000" },
           { id: "cli-2", name: "João Prazo", phone: "92988887777" },
           { id: "cli-3", name: "Sem Contato", phone: "" },
+          { id: "cli-4", name: "Reserva Telefone", phone: "123" },
+          { id: "cli-5", name: "Congelado Restante", phone: "92966665555" },
+          { id: "cli-6", name: "Congelado Concessão", phone: "92966665555" },
+          { id: "cli-7", name: "Congelado Sem Valor", phone: "92966665555" },
+          { id: "cli-8", name: "Acordo Ativo", phone: "92966665555" },
         ])
       );
       localStorage.removeItem("sc_supabase_session");
@@ -154,7 +204,16 @@ const schedule = loanId => [
           v: 8,
           settings: { cur: "BRL", lastCheck: D.today },
           accounts: [{ id: "k", name: "Conta", type: "bank", currency: "BRL", opening: 10000 }],
-          txns: [draw("d1", "cf-loan-c1", 1800), draw("d2", "cf-loan-c2", 1800), draw("d3", "cf-loan-c3", 100)],
+          txns: [
+            draw("d1", "cf-loan-c1", 1800),
+            draw("d2", "cf-loan-c2", 1800),
+            draw("d3", "cf-loan-c3", 100),
+            draw("d4", "cf-loan-c4", 200),
+            draw("d5", "cf-loan-c5", 1800),
+            draw("d6", "cf-loan-c6", 1800),
+            draw("d7", "cf-loan-c7", 1800),
+            draw("d8", "cf-loan-c8", 1800),
+          ],
           loans: [
             loanRow("cf-loan-c1", "Maria Exemplo"),
             loanRow("cf-loan-c2", "João Prazo", {
@@ -168,6 +227,39 @@ const schedule = loanId => [
               updatedAt: "",
             }),
             loanRow("cf-loan-c3", "Sem Contato"),
+            loanRow("cf-loan-c4", "Reserva Telefone"),
+            /* c5 congelado com remaining; c6 só frozenAmount da concessão; c7 nenhum dos dois */
+            loanRow("cf-loan-c5", "Congelado Restante", {
+              until: D.p14,
+              freeze: true,
+              frozenAmount: 2000,
+              note: "",
+              remaining: 1500,
+              createdAt: "",
+              createdBy: "",
+              updatedAt: "",
+            }),
+            loanRow("cf-loan-c6", "Congelado Concessão", {
+              until: D.p14,
+              freeze: true,
+              frozenAmount: 2000,
+              note: "",
+              remaining: null,
+              createdAt: "",
+              createdBy: "",
+              updatedAt: "",
+            }),
+            loanRow("cf-loan-c7", "Congelado Sem Valor", {
+              until: D.p14,
+              freeze: true,
+              frozenAmount: null,
+              note: "",
+              remaining: null,
+              createdAt: "",
+              createdBy: "",
+              updatedAt: "",
+            }),
+            loanRow("cf-loan-c8", "Acordo Ativo"),
           ],
           plans: [],
           assets: [],
@@ -231,6 +323,25 @@ const schedule = loanId => [
     JSON.stringify(phones) === JSON.stringify(["5592999990000", "5592999990000", "", "", ""]),
     "cfWaPhone normaliza nacional e rejeita inválido/estrangeiro: " + JSON.stringify(phones)
   );
+  /* hourCycle h24 devolve "24" à meia-noite: saudação é "Bom dia", não "Boa noite" */
+  const greetings = await page.evaluate(() => {
+    const orig = Intl.DateTimeFormat;
+    const at = h => {
+      Intl.DateTimeFormat = function () {
+        return { format: () => h };
+      };
+      try {
+        return cfGreeting();
+      } finally {
+        Intl.DateTimeFormat = orig;
+      }
+    };
+    return [at("24"), at("13"), at("20")];
+  });
+  ok(
+    JSON.stringify(greetings) === JSON.stringify(["Bom dia", "Boa tarde", "Boa noite"]),
+    "cfGreeting trata 24h como 0h: " + JSON.stringify(greetings)
+  );
 
   /* ---- ficha c1 (atrasado): WhatsApp + portal + comprovante ---- */
   await page.evaluate(() => loanOpen("cf-loan-c1"));
@@ -243,7 +354,13 @@ const schedule = loanId => [
   const msg = decodeURIComponent(opened[0].split("?text=")[1]);
   ok(msg.includes("Maria"), "mensagem saúda pelo primeiro nome");
   ok(msg.includes("R$ 1.695,20"), "mensagem com o vencido do motor (1.695,20): " + msg);
-  ok(msg.includes(br(D.m10) + " (há 10 dias)"), "mensagem com vencimento e dias de atraso");
+  /* dueAmt soma 2 parcelas vencidas: plural desde a mais antiga, não "a parcela vencida" */
+  ok(
+    msg.includes("As parcelas vencidas desde *" + br(D.m10) + " (há 10 dias)*") &&
+      msg.includes("permanecem em aberto") &&
+      !msg.includes("A parcela vencida"),
+    "mensagem no plural com dueAmt somado: " + msg
+  );
   ok(msg.includes("Saldo total do contrato hoje: *R$ 2.475,20*"), "mensagem com saldo total do motor");
   ok(
     msg.includes("https://capflow.pages.dev/?portal=tok-abc&portal_code=123456"),
@@ -261,8 +378,16 @@ const schedule = loanId => [
   await page.click('[data-act="cf-collect-receipt"][data-v="cf-loan-c1"]');
   await page.waitForTimeout(200);
   const receipt = await page.inputValue("#cf-receipt-text");
+  const receiptSheet = await page.textContent("#sheet");
+  ok(
+    receiptSheet.includes("Valor acumulado pago nesta parcela"),
+    "folha avisa que o comprovante da ficha é acumulado da parcela"
+  );
   ok(receipt.includes("Cliente: Maria Exemplo"), "comprovante com cliente: " + receipt);
-  ok(receipt.includes("Valor recebido: R$ 300,00"), "comprovante com último valor recebido");
+  ok(
+    receipt.includes("Valor recebido acumulado nesta parcela: R$ 300,00"),
+    "comprovante rotula o acumulado da parcela: " + receipt
+  );
   ok(receipt.includes("Data: " + br(D.m7)), "comprovante com data do recebimento");
   ok(receipt.includes("Saldo restante: R$ 2.475,20"), "comprovante com saldo restante do motor");
   await page.click('[data-act="cf-receipt-copy"]');
@@ -305,8 +430,62 @@ const schedule = loanId => [
   ok(card3.includes("Ainda sem link do portal"), "motivo do portal desabilitado na tela");
   ok(card3.includes("Nenhum recebimento registrado"), "motivo do comprovante desabilitado na tela");
 
+  /* ---- c4: phone inválido não bloqueia debtor_phone válido; 1 vencida = singular ---- */
+  await page.evaluate(() => loanOpen("cf-loan-c4"));
+  await page.waitForTimeout(200);
+  const waDisabled4 = await page.getAttribute('[data-act="cf-collect-wa"][data-v="cf-loan-c4"]', "disabled");
+  ok(waDisabled4 === null, "WhatsApp habilitado pela reserva debtor_phone com clientes.phone inválido");
+  await page.click('[data-act="cf-collect-wa"][data-v="cf-loan-c4"]');
+  const opened4 = await page.evaluate(() => window.__opened);
+  ok(
+    opened4[opened4.length - 1].startsWith("https://wa.me/5592977776666?text="),
+    "wa.me usa o debtor_phone válido: " + opened4[opened4.length - 1]
+  );
+  const msg4 = decodeURIComponent(opened4[opened4.length - 1].split("?text=")[1]);
+  ok(
+    msg4.includes("A parcela vencida em *" + br(D.m2) + " (há 2 dias)*") && msg4.includes("permanece em aberto"),
+    "uma só parcela vencida mantém o singular: " + msg4
+  );
+
+  /* ---- prazo extra congelado: remaining manda; sem ele, concessão rotulada ou sem valor ---- */
+  const frozenMsgs = await page.evaluate(() =>
+    ["cf-loan-c5", "cf-loan-c6", "cf-loan-c7"].map(id => cfCollectMessage(cfCollectData(id)))
+  );
+  ok(
+    frozenMsgs[0].includes("saldo congelado restante de *R$ 1.500,00*") &&
+      !frozenMsgs[0].includes("2.000,00") &&
+      !frozenMsgs[0].includes("2.475,20"),
+    "congelado com remaining cita o restante, não concessão nem encargos: " + frozenMsgs[0]
+  );
+  ok(
+    frozenMsgs[1].includes("congelado em *R$ 2.000,00* na concessão") &&
+      !frozenMsgs[1].includes("saldo congelado restante") &&
+      !frozenMsgs[1].includes("2.475,20"),
+    "congelado sem remaining rotula o valor da concessão, sem afirmar saldo: " + frozenMsgs[1]
+  );
+  ok(
+    frozenMsgs[2].includes("saldo congelado do seu contrato") && !frozenMsgs[2].includes("R$"),
+    "congelado sem remaining nem concessão não cita valor nem encargos: " + frozenMsgs[2]
+  );
+  ok(
+    frozenMsgs.every(m => !/vencida|atraso|há \d+ dias/i.test(m)),
+    "mensagens congeladas seguem neutras, sem cobrança de atraso"
+  );
+
+  /* ---- c8 acordo ativo: comprovante da ficha não usa o cronograma original ---- */
+  await page.evaluate(() => loanOpen("cf-loan-c8"));
+  await page.waitForTimeout(200);
+  const receiptDisabled8 = await page.getAttribute('[data-act="cf-collect-receipt"][data-v="cf-loan-c8"]', "disabled");
+  ok(receiptDisabled8 !== null, "comprovante desabilitado com acordo ativo (sem data no cronograma do acordo)");
+  const card8 = await page.textContent("#sheet");
+  ok(
+    card8.includes("Acordo ativo: o comprovante"),
+    "ficha explica onde fica o comprovante do acordo: " + card8.slice(0, 300)
+  );
+
   /* ---- pós-recebimento: RPC + pull mockados abrem o comprovante com saldo novo ---- */
   let paid = false;
+  let pullMode = "partial"; // partial | fail (pull quebra) | quit (quitação some no pull)
   const rawContract = {
     id: "c1",
     client_id: "cli-1",
@@ -358,10 +537,35 @@ const schedule = loanId => [
     if (url.includes("id=gt.")) return json([]);
     if (url.includes("/rest/v1/personal_wallet_accounts"))
       return json([{ id: "a1", nickname: "Conta", balance: 1000, created_at: D.start + "T00:00:00Z" }]);
-    if (url.includes("/rest/v1/clientes"))
+    if (url.includes("/rest/v1/clientes")) {
+      if (pullMode === "fail")
+        return route.fulfill({
+          status: 500,
+          contentType: "application/json",
+          body: JSON.stringify({ message: "falha simulada de sync" }),
+        });
       return json([{ id: "cli-1", name: "Maria Exemplo", phone: "(92) 99999-0000" }]);
-    if (url.includes("/rest/v1/contratos")) return json([rawContract]);
-    if (url.includes("/rest/v1/parcelas"))
+    }
+    if (url.includes("/rest/v1/contratos"))
+      return json([pullMode === "quit" ? Object.assign({}, rawContract, { status: "QUITADO" }) : rawContract]);
+    if (url.includes("/rest/v1/parcelas")) {
+      if (pullMode === "quit")
+        return json(
+          [
+            [1, 700, 210, D.m10],
+            [2, 500, 150, D.m2],
+            [3, 200, 60, D.p20],
+            [4, 400, 120, D.p28],
+          ].map(([n, p, i, due]) =>
+            rawInst(n, p, i, due, {
+              status: "PAID",
+              principal_remaining: 0,
+              interest_remaining: 0,
+              paid_total: p + i,
+              last_payment_date: D.today,
+            })
+          )
+        );
       return json([
         rawInst(
           1,
@@ -382,6 +586,7 @@ const schedule = loanId => [
         rawInst(3, 200, 60, D.p20),
         rawInst(4, 400, 120, D.p28),
       ]);
+    }
     return json([]);
   });
   await page.evaluate(() => {
@@ -412,6 +617,73 @@ const schedule = loanId => [
     metaAfter.contracts[0].portalToken === "tok-abc" && metaAfter.contracts[0].debtorPhone === "92999990000",
     "pull guarda token/telefone no cache p/ a próxima cobrança"
   );
+
+  /* ---- pull falhando pós-recebimento: comprovante com saldo estimado, WhatsApp do snapshot ---- */
+  pullMode = "fail";
+  await page.evaluate(() => sbOpenReceiveSheet("cf-loan-c1"));
+  await page.waitForTimeout(200);
+  ok((await page.inputValue("#rc-amt")) === "676", "Receber sugere a 2ª parcela (676) após a 1ª baixa");
+  await page.click("#rc-go");
+  await page.waitForFunction(
+    () => document.querySelector("#cf-receipt-text")?.value.includes("Valor recebido: R$ 676,00"),
+    null,
+    { timeout: 5000 }
+  );
+  const receiptFail = await page.inputValue("#cf-receipt-text");
+  const sheetFail = await page.textContent("#sheet");
+  ok(
+    sheetFail.includes("sincronização falhou") && sheetFail.includes("Saldo restante estimado"),
+    "folha avisa o pull falho: " + sheetFail.slice(0, 300)
+  );
+  ok(receiptFail.includes("Saldo restante: R$ 780,00"), "saldo estimado sem pull (1.456-676): " + receiptFail);
+  await page.click('[data-act="cf-receipt-wa"]');
+  await page.waitForTimeout(100);
+  const openedFail = await page.evaluate(() => window.__opened);
+  ok(
+    openedFail[openedFail.length - 1].startsWith("https://wa.me/5592999990000?text=") &&
+      decodeURIComponent(openedFail[openedFail.length - 1].split("?text=")[1]) === receiptFail,
+    "comprovante vai no WhatsApp mesmo com o pull falho"
+  );
+
+  /* ---- quitação some no pull: botão de WhatsApp usa o telefone do snapshot (P2-1) ---- */
+  pullMode = "quit";
+  await page.evaluate(() => sbOpenReceiveSheet("cf-loan-c1"));
+  await page.waitForTimeout(200);
+  await page.click("#rc-go");
+  await page.waitForFunction(
+    () => document.querySelector("#cf-receipt-text")?.value.includes("(contrato quitado)"),
+    null,
+    { timeout: 5000 }
+  );
+  const receiptQuit = await page.inputValue("#cf-receipt-text");
+  ok(receiptQuit.includes("Saldo restante: R$ 0,00 (contrato quitado)"), "comprovante de quitação: " + receiptQuit);
+  const gone = await page.evaluate(() => ({
+    collect: cfCollectData("cf-loan-c1"),
+    loan: typeof loan === "function" ? loan("cf-loan-c1") || null : null,
+    snapshotPhone: CF_RECEIPT && CF_RECEIPT.phone,
+  }));
+  ok(gone.collect === null && gone.loan === null, "empréstimo quitado some no pull (re-derivar daria null)");
+  ok(gone.snapshotPhone === "5592999990000", "telefone guardado no snapshot do comprovante");
+  await page.click('[data-act="cf-receipt-wa"]');
+  await page.waitForTimeout(100);
+  const openedQuit = await page.evaluate(() => window.__opened);
+  ok(
+    openedQuit[openedQuit.length - 1].startsWith("https://wa.me/5592999990000?text=") &&
+      decodeURIComponent(openedQuit[openedQuit.length - 1].split("?text=")[1]) === receiptQuit,
+    "WhatsApp do comprovante pós-quitação funciona (não nasce morto)"
+  );
+
+  /* ---- logout limpa o comprovante em memória (texto com portal + telefone) ---- */
+  const openedBeforeLogout = openedQuit.length;
+  const afterLogout = await page.evaluate(() => {
+    sbClearLocalData();
+    const cleared = CF_RECEIPT === null && localStorage.getItem("sc_cf_meta_v3") === null;
+    cfReceiptWhats(); // sem snapshot: não abre nada
+    return cleared;
+  });
+  await page.waitForTimeout(100);
+  const openedAfterLogout = await page.evaluate(() => window.__opened);
+  ok(afterLogout && openedAfterLogout.length === openedBeforeLogout, "logout descarta CF_RECEIPT e o cache do sync");
 
   ok(errors.length === 0, "sem erros de página: " + JSON.stringify(errors));
   await browser.close();
