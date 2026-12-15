@@ -83,7 +83,10 @@ const ok = (c, m) => {
     ok(c && c.text.includes("Last check:"), "current: last check shown");
     ok(c && !c.check && !c.checkDisabled && !c.install, "current: no manual check button, no install button");
     ok(c && !/github/i.test(c.text), "current: no GitHub mention");
-    ok(c && !c.text.includes("every 12 hours") && !c.text.includes("Check for updates"), "current: no long explanation, no manual button — just the state");
+    ok(
+      c && !c.text.includes("every 12 hours") && !c.text.includes("Check for updates"),
+      "current: no long explanation, no manual button — just the state"
+    );
 
     await setStage(page, { stage: "downloading", version: "1.5.6-dev.43", progress: 42 });
     c = await card(page);
