@@ -8,6 +8,7 @@
  *  missing in older shells. */
 interface SimpleCapitalBridge {
   appLanguage(): boolean;
+  bankNotificationPreview(banks: string): string;
   backupNow(id: number): void;
   backupStatus(): string;
   fontScale(): number;
