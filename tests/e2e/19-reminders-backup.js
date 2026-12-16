@@ -159,34 +159,39 @@ const stub = () => {
     "balance check at 08:00 with the balances " + JSON.stringify(rem.check)
   );
   ok(rem.duesAt.h === 9 && rem.duesAt.m === 0 && rem.dues.length === 1 && rem.dues[0].id === "L1", "due days at 09:00");
-  // the Home balance card follows the Balance check setting: from its time on, never while it's off
-  const card = () => page.evaluate(() => !!$("#app .check"));
+  // the suspended balance check follows the reminder setting; Home never embeds it
+  const card = () => page.evaluate(() => !!$("#sheet .check"));
   await page.evaluate(() => {
     S.settings.remind.checkTime = "00:00"; // due at any hour the tests run
     render();
   });
-  ok(await card(), "check time reached (00:00): the balance card is on Home");
+  ok(await card(), "check time reached (00:00): the balance check is suspended");
+  await page.click('#sheet [data-act="check-close"]');
+  await settle();
   await page.evaluate(() => {
     S.settings.remind.checkTime = "23:59";
     render();
   });
   ok(
     !(await card()) || new Date().getHours() * 60 + new Date().getMinutes() >= 23 * 60 + 59,
-    "before the check time: no card, the account strip instead"
+    "before the check time: no suspended check"
   );
   await page.evaluate(() => {
     S.settings.remind.checkTime = "00:00";
     S.settings.remind.check = false;
     render();
   });
-  ok(!(await card()), "Balance check off: no card");
+  ok(!(await card()), "Balance check off: no suspended check");
   await page.evaluate(() => {
     S.settings.remind.check = true;
+    S.settings.checkReview = { day: "", marker: "" }; // fresh unresolved reminder for this notification test
     window.simplecapitalResume(); // coming back to the app: Home follows without another tap
   });
   await settle();
-  ok(await card(), "on return, once due, the card appears");
-  // a spending while the card is up (not confirmed yet): the card and the check text the shell re-writes follow at once
+  ok(await page.$("#sheet .check"), "on return, once due, the suspended check opens");
+  await page.click('#sheet [data-act="check-close"]');
+  await settle();
+  // a spending while the check is up (not confirmed yet): the shell's reminder text follows at once
   const text0 = (await page.evaluate(() => window.__rem)).check.text;
   await act("add-out");
   await settle();
@@ -198,7 +203,7 @@ const stub = () => {
   ok(text1 !== text0, "the check text sent to the shell follows the spending: " + text0 + " → " + text1);
   ok(
     await page.evaluate(() => {
-      const c = $("#app .check"),
+      const c = $("#sheet .check"),
         b = balances();
       return !!c && activeAccounts().every(a => c.textContent.includes(money(b[a.id], a.currency)));
     }),
@@ -232,6 +237,7 @@ const stub = () => {
 
   // ---- 2. the wheel time picker (24-hour phone)
   await seed(base());
+  await page.evaluate(() => closeSheet());
   await act("go", "settings");
   await settle();
   await act("pick-time", "check");
@@ -324,9 +330,10 @@ const stub = () => {
   await page.evaluate(() => window.simplecapitalOpen("check"));
   await settle();
   ok(
-    (await page.evaluate(() => V.screen === "home" && V.period === "day")) && (await page.isVisible("#app .check")),
-    "the balance check opens today's check on Home"
+    (await page.evaluate(() => V.screen === "home" && V.period === "day" && !!$("#sheet .check"))),
+    "the balance check opens today's suspended check"
   );
+  await page.evaluate(() => closeSheet());
   await page.evaluate(() => window.simplecapitalOpen("loan:L1"));
   await settle();
   ok(await page.isVisible('#sheet [data-act="loan-pay"]'), "a due reminder opens that lending's page");
@@ -576,6 +583,7 @@ const stub = () => {
   );
   await page.evaluate(() => {
     delete window.Android.pickBackupFolder;
+    closeSheet();
     render();
   });
   ok(!(await page.$("#bk")), "no Auto backup without the shell (a browser)");
@@ -584,6 +592,7 @@ const stub = () => {
   page = await newPage({ h24: false });
   await page.goto(appUrl);
   await seed(base());
+  await page.evaluate(() => closeSheet());
   await act("go", "settings");
   await settle();
   ok(/9:00 a\.m\.|9:00 AM/i.test(await page.textContent('[data-act="pick-time"][data-v="due"]')), "12-hour labels");
@@ -615,6 +624,7 @@ const stub = () => {
   const full = base();
   full.accounts[0].name = "Restored bank";
   await seed(Object.assign(base(), { settings: { cur: "CAD", backup: { on: true, time: "23:00" } } }));
+  await page.evaluate(() => closeSheet());
   await page.evaluate(
     t => (window.__cfg.auto = { text: t, when: Date.now(), folder: "Documents/SimpleCapital" }),
     JSON.stringify(full)
@@ -830,16 +840,21 @@ const stub = () => {
   await page.reload();
   await settle();
   ok(!(await page.evaluate(() => $("#pop").innerHTML)), "not again the same week");
+  await page.evaluate(() => closeSheet());
   await page.evaluate(() => {
     S.settings.backupAsk = addDays(today(), -8);
+    S.settings.checkReview = { day: today(), marker: checkMarker() }; // keep this reminder test independent of the balance sheet
     save();
     window.simplecapitalResume();
   });
   ok((await page.textContent("#pop")).includes("Keep your data safe?"), "a week later: again (on return, too)");
+  await page.evaluate(() => closeSheet());
   await act("pd-close");
   await seed(Object.assign(three, { settings: { cur: "CAD", backup: { on: true, time: "23:00" } } }));
+  await page.evaluate(() => closeSheet());
   ok(!(await page.evaluate(() => $("#pop").innerHTML)), "auto backup on: never suggested");
   await seed(base());
+  await page.evaluate(() => closeSheet());
   ok(!(await page.evaluate(() => $("#pop").innerHTML)), "fewer than 3 entries: not yet");
   // Delete all data with no backup: OK saves one first, then the final Yes / No
   await act("go", "settings");

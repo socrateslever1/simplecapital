@@ -1,4 +1,5 @@
 
+
 # Gestão de capital interno — Plano de implementação
 
 > **Para agentes de implementação:** use `superpowers:executing-plans` para executar este plano tarefa por tarefa. Cada etapa deve ser acompanhada de um teste verificável.

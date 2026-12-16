@@ -88,7 +88,7 @@ function ringHTML(cats, o) {
       floor,
       Math.min(
         RINGW || $("#app").clientWidth - 24,
-        home && innerWidth < 600 ? Math.max(floor, innerHeight - 385) : Infinity
+        home ? Math.max(floor, innerHeight - 385) : Infinity
       )
     ),
     L = ringLayout(Math.max(cats.length, 1), W);

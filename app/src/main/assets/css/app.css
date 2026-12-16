@@ -299,6 +299,26 @@ body.land .pnav .plabel.long {
   font-size: clamp(0.9rem, 4vw, 1.15rem);
   letter-spacing: -0.02em;
 }
+.todaytop {
+  min-height: 32px;
+  max-width: 92px;
+  margin-left: 4px;
+  padding: 0 8px 0 6px;
+  border: 1px solid var(--outline-variant);
+  border-radius: 16px;
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  color: var(--on-surface-variant);
+  font-size: 0.72rem;
+  font-weight: 600;
+  white-space: nowrap;
+  flex: none;
+}
+.todaytop .ic {
+  width: 15px;
+  height: 15px;
+}
 
 /* account balance strip */
 .strip {
@@ -425,24 +445,6 @@ html[dir="rtl"] .strip.fade {
   border: 1px dashed var(--outline-variant);
 }
 
-/* morning check: the entry point stays in the strip, never replacing the graph or account chips. */
-.acc.check-trigger:not(.add) {
-  display: flex;
-  flex-direction: row;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  max-width: 9rem;
-  min-width: 7rem;
-  color: var(--on-primary-container);
-  background: var(--primary-container);
-  font-size: 0.78rem;
-  line-height: 1.25;
-}
-.check-trigger .ic {
-  width: 18px;
-  height: 18px;
-}
 #sheet .check {
   margin: 0;
 }
@@ -2820,6 +2822,9 @@ mark.hl {
   padding: 8px 20px calc(20px + env(safe-area-inset-bottom, 0px));
   animation: up 0.22s cubic-bezier(0.2, 0, 0, 1);
 }
+.check-sheet .p {
+  max-height: 76dvh;
+}
 /* o botão de confirmar das folhas de valores (lançamento, transferência, recebimento, empréstimo,
    conta, categoria, planejamento…) fica grudado embaixo do painel enquanto o conteúdo rola por trás:
    com o teclado aberto a janela encolhe (adjustResize / interactive-widget) e ele continua visível
@@ -3291,27 +3296,6 @@ body.hasnav .snack {
   gap: 4px;
   padding: 10px 12px;
   overflow-wrap: break-word;
-}
-.todayrow {
-  display: flex;
-  justify-content: flex-end;
-  margin: 10px 0 -4px;
-}
-.todaychip {
-  min-height: 48px;
-  padding: 0 12px 0 8px;
-  border-radius: 16px;
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  font-size: 0.85rem;
-  font-weight: 600;
-  background: var(--primary-container);
-  color: var(--on-primary-container);
-}
-.todaychip .ic {
-  width: 18px;
-  height: 18px;
 }
 #ic-emo-box .field {
   text-align: center;

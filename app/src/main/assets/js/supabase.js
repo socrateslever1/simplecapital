@@ -23,6 +23,13 @@ let sbAutoSyncBound = false;
 let sbOutboxBusy = false;
 let sbSessionRefresh = null;
 
+function sbErrorMessage(e, fallback) {
+  const raw = String((e && e.message) || e || fallback || "");
+  return /failed to fetch|networkerror|network request failed|load failed/i.test(raw)
+    ? "Sem conexão com o CapitalFlow. Verifique a internet e tente novamente."
+    : raw || fallback;
+}
+
 function sbLoadSession() {
   try {
     const raw = localStorage.getItem(SB_LS);
@@ -1843,8 +1850,8 @@ async function sbPullWallet(opts) {
       );
     return { ok: true };
   } catch (e) {
-    const message = String((e && e.message) || e || T("capitalflow.syncError"));
-    snack(message);
+    const message = sbErrorMessage(e, T("capitalflow.syncError"));
+    if (!silent) snack(message);
     return { ok: false, error: message };
   } finally {
     sbBusy = false;
@@ -1859,6 +1866,7 @@ function sbAutoSync() {
     if (sess && sess.access_token) {
       sbFlushOfflineQueue({ silent: true })
         .then(() => sbPullWallet({ silent: true }))
+        .then(() => maybeOpenBalanceCheck())
         .catch(e => console.warn("[SimpleCapital][Supabase] automatic sync", e && e.message ? e.message : e));
     }
   };

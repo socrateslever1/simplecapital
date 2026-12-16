@@ -210,6 +210,7 @@ function sampleState(t) {
       S.settings.lastCheck = "";
       S.settings.remind.checkTime = "00:00";
       render();
+      maybeOpenBalanceCheck();
     })
   );
   await page.evaluate(() => {

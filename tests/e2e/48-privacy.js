@@ -169,7 +169,8 @@ const src = fs.readFileSync(path.join(__dirname, "..", "media.js"), "utf8"),
     V.screen = "home";
     render();
   });
-  await page.click('#app [data-act="check-open"]');
+  await page.evaluate(() => maybeOpenBalanceCheck());
+  await page.waitForTimeout(100);
   ok(
     await page.evaluate(() => {
       const c = document.querySelector("#sheet .check");

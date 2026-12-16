@@ -85,12 +85,13 @@ const ok = (c, m) => {
   ok(!!(await chip()), "chip appears after ‹");
   const pos = await page.evaluate(() => {
     const c = document.querySelector('[data-act="go-today"]').getBoundingClientRect(),
-      b = document.querySelector(".balbar").getBoundingClientRect();
-    return { cr: c.right, br: b.right, cb: c.bottom, bt: b.top };
+      b = document.querySelector(".balbar").getBoundingClientRect(),
+      bar = document.querySelector(".appbar").getBoundingClientRect();
+    return { top: c.top, barBottom: bar.bottom, cb: c.bottom, bt: b.top, compact: c.height <= 36 };
   });
   ok(
-    Math.abs(pos.cr - pos.br) < 2 && pos.cb <= pos.bt,
-    "chip sits above the banner, right-aligned " + JSON.stringify(pos)
+    pos.top >= 0 && pos.cb <= pos.barBottom + 1 && pos.compact,
+    "chip sits compactly beside the month in the header " + JSON.stringify(pos)
   );
   await page.screenshot({ path: OUT + "/home-pastday.png" });
   await page.evaluate(() => (document.documentElement.dataset.theme = "dark"));

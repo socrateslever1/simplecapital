@@ -500,15 +500,11 @@ document.addEventListener(
       case "bank-notif-permission":
         if (window.Android && Android.openSetting) Android.openSetting("bank-notif");
         break;
-      case "check-open":
-        openBalanceCheck();
+      case "check-close":
+        closeBalanceCheck(false);
         break;
       case "check-ok":
-        S.settings.lastCheck = today();
-        BACKTO = null;
-        closeSheet();
-        commit();
-        snack(T("home.checked"));
+        closeBalanceCheck(true);
         break;
       case "balance-next":
         stepHomeBalance(1);
@@ -667,7 +663,10 @@ document.addEventListener(
         break;
       }
       case "acc-open":
-        if (el.closest("#sheet .check")) BACKTO = { screen: V.screen, open: openBalanceCheck };
+        if (el.closest("#sheet .check")) {
+          BACKTO = { screen: V.screen, open: openBalanceCheck };
+          CHECK_SHEET = false; // the confirmation remains unresolved while its account adjustment is open
+        }
         PEEK = "acc:" + v;
         accOpen(v);
         break;

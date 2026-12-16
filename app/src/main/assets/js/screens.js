@@ -214,8 +214,8 @@ function drawScreen() {
     RINGW = land
       ? Math.max(240, Math.min(pw, innerHeight - 12))
       : Math.max(300, Math.min(pw, ((screen && screen.availHeight) || innerHeight) - 400));
-  } else if (V.screen === "home" && innerWidth < 600) {
-    /* upright phone: the ring shrinks with a short window so Home fits above the bottom nav
+  } else if (V.screen === "home") {
+    /* any window that is not two panes (upright phone, narrow tablet or desktop window): the ring shrinks with a short window so Home fits above the bottom nav
        (in JS, not a CSS max-width the absolutely-placed tiles would overflow); on the fixed Home it may
        go below 240px, and fitHomeRing then takes off exactly what the rest of the screen grew by
        (the balance-check card instead of the chips, the back-to-today row, a taller total bar) */
@@ -353,7 +353,17 @@ function homeView() {
     (canNext() ? "" : " disabled") +
     ">" +
     ic("right") +
-    "</button></div>" +
+    "</button>" +
+    (!atHomePeriod()
+      ? '<button class="todaytop" data-act="go-today" aria-label="' +
+        esc(S.settings.home === "day" ? T("home.backToday") : T("settings.opens." + S.settings.home)) +
+        '">' +
+        ic("reset") +
+        '<span>' +
+        esc(S.settings.home === "day" ? T("day.today") : T("settings.opens." + S.settings.home)) +
+        "</span></button>"
+      : "") +
+    "</div>" +
     topIcons(true) +
     "</header>";
 
@@ -392,7 +402,6 @@ function homeView() {
         .join("") +
       "</div>";
     if (stab === "accounts") {
-      if (checkDue()) side += checkTrigger();
       side +=
         (bankAccs.length
           ? zoneList("home", bankAccs.map(a => accRow(a, b)).join(""))
@@ -415,7 +424,6 @@ function homeView() {
   } else {
     side =
       '<div class="strip">' +
-      (checkDue() ? checkTrigger() : "") +
       sortMixedAccounts(act, b)
         .map(
           a =>
@@ -456,16 +464,6 @@ function homeView() {
   const ring = ringHTML(outCats(), { mode: "home", by, spent, got, cur });
 
   const n = histRows(periodTxns()).length; // a fee is part of its entry
-  if (!atHomePeriod()) {
-    const back = S.settings.home === "day" ? T("day.today") : T("settings.opens." + S.settings.home);
-    h +=
-      '<div class="todayrow"><button class="todaychip" data-act="go-today" aria-label="' +
-      esc(S.settings.home === "day" ? T("home.backToday") : back) +
-      '">' +
-      ic("reset") +
-      esc(back) +
-      "</button></div>";
-  }
   h += balBar(b, n);
   h +=
     '<div class="fabs"><button class="fab minus" data-act="add-out" aria-label="' +
@@ -498,11 +496,30 @@ function homeView() {
   if (!wide) return top + ring + h;
   return document.body.classList.contains("land") ? panes(ring, top + h + side, "home") : top + panes(ring + h, side);
 }
-/* the Home balance card: from the Balance check time on, while that reminder is on, until confirmed today; opened from
-   its notification (checkAsked = that day), it shows whatever the time */
+/* Balance confirmation is a suspended sheet. Home itself keeps the same geometry whether it is due or not. */
 let checkAsked = "";
+let CHECK_SHEET = false;
+function checkMarker() {
+  let maxTs = 0,
+    last = "";
+  S.txns.forEach(t => {
+    const ts = Number(t.ts) || 0,
+      id = String(t.id || "");
+    if (ts > maxTs || (ts === maxTs && id > last)) {
+      maxTs = ts;
+      last = id;
+    }
+  });
+  return S.txns.length + "|" + maxTs + "|" + last;
+}
+function checkReviewState() {
+  const r = S.settings.checkReview;
+  return r && typeof r === "object" ? r : { day: "", marker: "" };
+}
 function checkDue() {
   const r = S.settings.remind;
+  const review = checkReviewState();
+  if (review.day === today() && review.marker === checkMarker()) return false;
   if (S.settings.lastCheck === today()) return false;
   if (checkAsked === today()) return true;
   if (!r.check) return false;
@@ -510,18 +527,24 @@ function checkDue() {
     [h, m] = r.checkTime.split(":").map(Number);
   return d.getHours() * 60 + d.getMinutes() >= h * 60 + m;
 }
-function checkTrigger() {
-  return (
-    '<button type="button" class="acc check-trigger" data-act="check-open" aria-haspopup="dialog">' +
-    ic("check") +
-    "<span>" +
-    TH("remind.check") +
-    "</span></button>"
-  );
-}
 function openBalanceCheck() {
   if (!activeAccounts().length || !checkDue()) return;
-  openSheet(T("remind.check"), checkCard(balances(), viewCur()));
+  CHECK_SHEET = true;
+  showSheet("#sheet", "sheet check-sheet", "sheet-bg", "close", T("remind.check"), checkCard(balances(), viewCur()));
+}
+function maybeOpenBalanceCheck() {
+  if (V.screen !== "home" || $("#sheet").innerHTML || $("#pop").innerHTML || !checkDue()) return false;
+  openBalanceCheck();
+  return true;
+}
+function closeBalanceCheck(accepted) {
+  CHECK_SHEET = false;
+  S.settings.checkReview = { day: today(), marker: checkMarker() };
+  if (accepted) S.settings.lastCheck = today();
+  BACKTO = null;
+  closeSheet();
+  commit();
+  if (accepted) snack(T("home.checked"));
 }
 function reviewBankNotifications() {
   const host = $("#sheet .bank-review");
@@ -608,6 +631,8 @@ function checkCard(b, cur) {
     '</div><button class="btn" data-act="check-ok">' +
     ic("check") +
     TH("home.allMatch") +
+    '</button><button class="btn text" data-act="check-close">' +
+    TH("common.cancel") +
     "</button>" +
     (window.Android && Android.bankNotificationPreview
       ? '<button class="btn tonal" data-act="bank-notif-review">Consultar notificações bancárias</button><div class="bank-review"></div>'
