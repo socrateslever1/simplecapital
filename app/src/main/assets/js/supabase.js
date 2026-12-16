@@ -2147,7 +2147,8 @@ function sbScheduleHtml(l) {
         '<span class="mid"><span class="d">' +
         (row.agreement ? "Acordo · Parcela " : "Parcela ") +
         esc(String(row.number || "—")) +
-        " de " + summary.count +
+        " de " +
+        summary.count +
         '</span><span class="s">' +
         esc(row.dueDate ? dayLabel(row.dueDate) : "—") +
         " · " +
@@ -2159,8 +2160,12 @@ function sbScheduleHtml(l) {
         '</span></span><span class="a">' +
         figure(row.remaining) +
         (row.collectible
-          ? (sbIsConnected() ? "<small>Receber</small>" : "<small>Sem conexão</small>")
-          : row.state === "paid" ? "<small>Quitada</small>" : "<small>Sem cobrança</small>") +
+          ? sbIsConnected()
+            ? "<small>Receber</small>"
+            : "<small>Sem conexão</small>"
+          : row.state === "paid"
+            ? "<small>Quitada</small>"
+            : "<small>Sem cobrança</small>") +
         "</span>";
       return row.collectible && sbIsConnected()
         ? '<button type="button" class="tx stk" data-act="cf-recv-open" data-v="' +
@@ -2173,7 +2178,11 @@ function sbScheduleHtml(l) {
     .join("");
   return (
     '<div class="sec">' +
-    (summary.agreement ? "Cronograma do acordo · " : summary.count > 1 ? "Contrato parcelado · " : "Cronograma · ") +
+    (summary.agreement
+      ? "Cronograma do acordo · "
+      : contract.billingCycle === "INSTALLMENT_FIXED"
+        ? "Contrato parcelado · "
+        : "Cronograma · ") +
     summary.count +
     '</div><p class="muted small">Total previsto ' +
     figure(summary.total) +
