@@ -766,6 +766,36 @@ html[dir="rtl"] .strip.fade {
   min-height: 56px;
   text-align: left;
 }
+.balance-flip {
+  position: relative;
+}
+.balance-flip .balbar {
+  padding-inline-end: 42px;
+  touch-action: pan-y;
+}
+.balance-next {
+  position: absolute;
+  inset-inline-end: 4px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 34px;
+  min-height: 44px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1px;
+  border-radius: 12px;
+  color: var(--on-secondary-container);
+}
+.balance-next .ic {
+  width: 18px;
+  height: 18px;
+}
+.balance-next small {
+  font-size: 0.65rem;
+  opacity: 0.8;
+}
 .balbar .l {
   flex: 0 1 auto;
   display: inline-flex;
@@ -832,6 +862,11 @@ html[dir="rtl"] .strip.fade {
 }
 .balbar .ic {
   opacity: 1;
+}
+body.homefix .balance-flip .balbar,
+body:not(.rail) .balance-flip .balbar,
+body.rail:not(.land) .balance-flip .balbar {
+  padding-inline-end: 42px;
 }
 .fabs {
   display: flex;
