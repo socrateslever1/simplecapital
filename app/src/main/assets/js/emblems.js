@@ -192,7 +192,10 @@ const ctype = k => (S.types || []).find(t => t.id === k);
 const typeName = k => (TYPES[k] ? T("type." + k) : (ctype(k) || {}).name || T("account.fallbackName"));
 const typeIcon = k => TYPE_ICON[k] || (ctype(k) || {}).i || "account_balance_wallet";
 const typeCol = k => TYPE_COL[k] || (ctype(k) || {}).c || "#5f7389";
-const accEmb = a => ({ i: a.i || (a.e ? "" : typeIcon(a.type)), e: a.e, c: a.c || typeCol(a.type) });
+const accEmb = a => {
+  const brand = !a.i && !a.e ? findBankBrand(a.name) : null;
+  return { i: a.i || (brand ? "bank:" + brand.id : a.e ? "" : typeIcon(a.type)), e: a.e, c: a.c || typeCol(a.type) };
+};
 /* an account's colour as the --acr custom property (r g b), for a tint of it (the Filters sheet's chips, the forms' picked account) */
 const accVar = a => {
   const c = accEmb(a).c;
