@@ -7,6 +7,16 @@ SimpleCapital is an independent evolution of the original open-source work by [I
 
 ## [Unreleased]
 
+## [1.5.10] — 2026-12-16
+
+### Changed
+
+- Resumo financeiro deslizante na tela inicial: contas, cartões, dívidas, empréstimos, patrimônio e resultado do período; sempre começa em contas.
+- Flags compactas de conta/cartão e preservação dos logotipos durante a seleção.
+- Conferência de saldos em janela suspensa, sem ocupar o espaço do gráfico.
+- Consulta local e autorizada a notificações bancárias ativas, sem criar lançamentos automaticamente.
+- Cronograma dos contratos sincronizados em destaque, com parcelas, vencimentos, recebimentos e valores nominais separados dos encargos.
+
 ## [1.5.9] — 2026-12-15
 
 ### Fixed

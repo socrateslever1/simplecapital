@@ -1299,9 +1299,7 @@ function balBar(b, n) {
         act: "entries",
         target: "",
         value: c =>
-          rnd(
-            accounts.filter(a => a.currency === c && a.type !== "card").reduce((v, a) => v + (b[a.id] || 0), 0)
-          ),
+          rnd(accounts.filter(a => a.currency === c && a.type !== "card").reduce((v, a) => v + (b[a.id] || 0), 0)),
       },
       {
         label: T("liabs.creditAvailable"),

@@ -54,6 +54,9 @@ public final class BankNotificationPreview extends NotificationListenerService {
             case "br.com.intermedium": return "inter";
             case "com.picpay": return "picpay";
             case "com.mercadopago.wallet": return "mercadopago";
+            case "com.recarga.recarga": return "recargapay";
+            case "com.bradesco":
+            case "br.com.bradesco.cartoes": return "bradesco";
             default: return "";
         }
     }

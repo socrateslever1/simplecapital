@@ -2131,7 +2131,8 @@ function sbScheduleHtml(l) {
   const cfLoanId = String(l.id).slice("cf-loan-".length);
   const meta = cfLoadMeta();
   const contract = meta ? meta.contracts.get(cfLoanId) : null;
-  if (!contract) return '<p class="muted small">Sincronize com o CapitalFlow para consultar as parcelas deste contrato.</p>';
+  if (!contract)
+    return '<p class="muted small">Sincronize com o CapitalFlow para consultar as parcelas deste contrato.</p>';
   const { rows, summary } = cfScheduleRows(
     contract,
     (meta && meta.installmentsByLoan.get(cfLoanId)) || [],

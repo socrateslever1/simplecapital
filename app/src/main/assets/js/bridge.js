@@ -555,7 +555,12 @@ function onAppResume() {
   onPerms(); // permissions may have changed in Android's settings
   updateRefresh(); // an update may have downloaded, or install permission been granted
   /* the balance card appears once its time has come (or goes once confirmed) without another tap */
-  if (V.screen === "home" && !$("#sheet").innerHTML && !$("#pop").innerHTML && checkDue() !== !!$("#app .check-trigger"))
+  if (
+    V.screen === "home" &&
+    !$("#sheet").innerHTML &&
+    !$("#pop").innerHTML &&
+    checkDue() !== !!$("#app .check-trigger")
+  )
     render();
   backupNudge();
 }

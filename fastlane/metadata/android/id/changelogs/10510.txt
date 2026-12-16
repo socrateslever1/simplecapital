@@ -1,0 +1,1 @@
+Ringkasan keuangan enam panel, pemeriksaan saldo di jendela, penanda ringkas dan logo tetap terlihat. Angsuran tersinkronisasi dan pemeriksaan notifikasi bank berizin.
