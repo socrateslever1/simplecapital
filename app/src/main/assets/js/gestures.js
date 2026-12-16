@@ -17,7 +17,8 @@ function swallowNextClick() {
 }
 let sw = null,
   LP = /** @type {any} */ (null), // the press under way: its shape depends on its kind
-  smSw = null;
+  smSw = null,
+  balanceSw = null;
 /* true while a dropped ring tile glides into its slot (no new drag until the page has redrawn) */
 let ringSettling = false;
 /* like a phone keyboard's backspace: after 400 ms held, delete every 70 ms, faster (35 ms) after about a second */
@@ -43,6 +44,7 @@ function pressStart(x, y, target) {
   swallowClick = false;
   const layer = !!($("#sheet").innerHTML || $("#pop").innerHTML);
   sw = !layer && target.closest("#ring") ? { x, y } : null;
+  balanceSw = !layer && target.closest(".balbar") ? { x, y } : null;
   smSw = target.closest("#sm .smchart:not(.smy)") ? { x, y } : null; // the year's bars scroll sideways instead
   /* holding the calculator's ⌫ keeps deleting (a quick tap is still one delete, through the click) */
   const bs = CALC && target.closest('.calc [data-act="calc-key"][data-v="⌫"]');
@@ -180,6 +182,16 @@ function pressMove(x, y, ev) {
   dragMove(x, y);
 }
 function pressEnd(x, y) {
+  if (balanceSw && x != null && y != null) {
+    const dx = x - balanceSw.x,
+      dy = y - balanceSw.y;
+    if (Math.abs(dx) > 45 && Math.abs(dx) > Math.abs(dy) * 1.5) {
+      stepHomeBalance(dx < 0 ? 1 : -1);
+      buzz("tick");
+      swallowNextClick();
+    }
+  }
+  balanceSw = null;
   if (sw && x != null) {
     const dx = x - sw.x,
       dy = y - sw.y;
@@ -542,6 +554,7 @@ document.addEventListener(
       /* a second finger (a pinch) ends every swipe */
       sw = null;
       smSw = null;
+      balanceSw = null;
       if (LP) {
         clearTimeout(LP.timer);
         stopRepeat();
