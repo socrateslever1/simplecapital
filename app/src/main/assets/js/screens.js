@@ -511,12 +511,17 @@ function checkDue() {
   return d.getHours() * 60 + d.getMinutes() >= h * 60 + m;
 }
 function checkTrigger() {
-  return '<button type="button" class="acc check-trigger" data-act="check-open" aria-haspopup="dialog">' +
-    ic("check") + '<span>' + TH("home.checkQ") + '</span></button>';
+  return (
+    '<button type="button" class="acc check-trigger" data-act="check-open" aria-haspopup="dialog">' +
+    ic("check") +
+    "<span>" +
+    TH("remind.check") +
+    "</span></button>"
+  );
 }
 function openBalanceCheck() {
   if (!activeAccounts().length || !checkDue()) return;
-  openSheet(T("home.checkQ"), checkCard(balances(), viewCur()));
+  openSheet(T("remind.check"), checkCard(balances(), viewCur()));
 }
 function checkCard(b, cur) {
   const hr = new Date().getHours();
