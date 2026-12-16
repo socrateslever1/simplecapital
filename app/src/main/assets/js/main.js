@@ -11,6 +11,7 @@ readLock();
 applyTheme();
 applyNativeActions();
 render();
+setTimeout(maybeOpenBalanceCheck, 0);
 armMidnight();
 syncReminders();
 syncWidget();

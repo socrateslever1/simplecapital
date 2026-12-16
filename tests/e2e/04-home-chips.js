@@ -85,12 +85,13 @@ const ok = (c, m) => {
   ok(!!(await chip()), "chip appears after ‹");
   const pos = await page.evaluate(() => {
     const c = document.querySelector('[data-act="go-today"]').getBoundingClientRect(),
-      b = document.querySelector(".balbar").getBoundingClientRect();
-    return { cr: c.right, br: b.right, cb: c.bottom, bt: b.top };
+      b = document.querySelector(".balbar").getBoundingClientRect(),
+      bar = document.querySelector(".appbar").getBoundingClientRect();
+    return { top: c.top, barBottom: bar.bottom, cb: c.bottom, bt: b.top, compact: c.height <= 36 };
   });
   ok(
-    Math.abs(pos.cr - pos.br) < 2 && pos.cb <= pos.bt,
-    "chip sits above the banner, right-aligned " + JSON.stringify(pos)
+    pos.top >= 0 && pos.cb <= pos.barBottom + 1 && pos.compact,
+    "chip sits compactly beside the month in the header " + JSON.stringify(pos)
   );
   await page.screenshot({ path: OUT + "/home-pastday.png" });
   await page.evaluate(() => (document.documentElement.dataset.theme = "dark"));
@@ -372,6 +373,25 @@ const ok = (c, m) => {
     (await page.textContent(".balbar .l")).trim() === "0 entriesToday",
     "with no entries the bar says so: " + (await page.textContent(".balbar .l"))
   );
+
+  /* The home summary changes panels without changing the ledger, then starts at Accounts on re-entry. */
+  const beforePanels = await page.evaluate(() => JSON.stringify(S));
+  const panelCaps = [];
+  for (let j = 0; j < 6; j++) {
+    panelCaps.push((await bar()).cap);
+    await page.click('[data-act="balance-next"]');
+  }
+  ok(new Set(panelCaps).size === 6, "six distinct summary panels: " + panelCaps.join(" / "));
+  ok((await bar()).cap === "Account balance", "summary cycles back to account balance");
+  ok(await page.evaluate(before => JSON.stringify(S) === before, beforePanels), "summary does not mutate the ledger");
+  await page.click('[data-act="balance-next"]');
+  await page.evaluate(() => {
+    V.screen = "assets";
+    render();
+    V.screen = "home";
+    render();
+  });
+  ok((await bar()).cap === "Account balance", "opening Home again starts at Accounts");
 
   /* ---- the Charges label (docs/specs/charges.md, Home): in the ring's top right corner, 6px under the account chips,
      outside the donut, clear of every tile; where a tile reaches into the corner (a few big tiles, large text), on a

@@ -299,6 +299,26 @@ body.land .pnav .plabel.long {
   font-size: clamp(0.9rem, 4vw, 1.15rem);
   letter-spacing: -0.02em;
 }
+.todaytop {
+  min-height: 32px;
+  max-width: 92px;
+  margin-left: 4px;
+  padding: 0 8px 0 6px;
+  border: 1px solid var(--outline-variant);
+  border-radius: 16px;
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  color: var(--on-surface-variant);
+  font-size: 0.72rem;
+  font-weight: 600;
+  white-space: nowrap;
+  flex: none;
+}
+.todaytop .ic {
+  width: 15px;
+  height: 15px;
+}
 
 /* account balance strip */
 .strip {
@@ -371,20 +391,33 @@ html[dir="rtl"] .strip.fade {
   font-size: 1rem;
   white-space: nowrap;
 }
-/* Conta/Cartão tag in a mixed accounts+cards list (Home strip, balance check, archived): the .st pill, kept
-   whole beside the figure/name it labels */
-.kindtag {
+/* Conta/Cartão: flag compacta, mantendo a cor sem herdar o formato de pílula de .st.
+   A especificidade composta impede que a regra genérica .st, declarada depois, empilhe o ícone. */
+.st.kindtag {
   display: inline-flex;
+  flex-direction: row;
   align-items: center;
-  gap: 4px;
+  justify-content: center;
+  gap: 3px;
+  padding: 2px 5px;
+  border-radius: 3px 7px 7px 3px;
+  border-inline-start: 2px solid currentColor;
+  font-size: 0.65rem;
+  font-weight: 600;
+  line-height: 1.2;
   white-space: nowrap;
-  vertical-align: 1px;
+  vertical-align: middle;
+  flex: none;
 }
 .kindtag .ic {
-  width: 14px;
-  height: 14px;
+  width: 12px;
+  height: 12px;
   flex: none;
   fill: currentColor;
+}
+.st.kindtag > span {
+  display: inline;
+  white-space: nowrap;
 }
 .kindtag[data-kind="card"] {
   background: var(--tertiary-container);
@@ -412,6 +445,14 @@ html[dir="rtl"] .strip.fade {
   border: 1px dashed var(--outline-variant);
 }
 
+#sheet .check {
+  margin: 0;
+}
+#sheet .check .ckrows {
+  max-height: 48dvh;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
 /* morning check */
 .check {
   background: var(--primary-container);
@@ -727,6 +768,36 @@ html[dir="rtl"] .strip.fade {
   min-height: 56px;
   text-align: left;
 }
+.balance-flip {
+  position: relative;
+}
+.balance-flip .balbar {
+  padding-inline-end: 42px;
+  touch-action: pan-y;
+}
+.balance-next {
+  position: absolute;
+  inset-inline-end: 4px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 34px;
+  min-height: 44px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1px;
+  border-radius: 12px;
+  color: var(--on-secondary-container);
+}
+.balance-next .ic {
+  width: 18px;
+  height: 18px;
+}
+.balance-next small {
+  font-size: 0.65rem;
+  opacity: 0.8;
+}
 .balbar .l {
   flex: 0 1 auto;
   display: inline-flex;
@@ -793,6 +864,11 @@ html[dir="rtl"] .strip.fade {
 }
 .balbar .ic {
   opacity: 1;
+}
+body.homefix .balance-flip .balbar,
+body:not(.rail) .balance-flip .balbar,
+body.rail:not(.land) .balance-flip .balbar {
+  padding-inline-end: 42px;
 }
 .fabs {
   display: flex;
@@ -1044,6 +1120,26 @@ html[dir="rtl"] .strip.fade {
   display: block;
   width: 72%;
   height: 72%;
+}
+/* Account selection is shown by the chip tint and a small check; never replace its bank emblem. */
+.acchip[aria-pressed="true"] > .emb > :not(.ic) {
+  display: block;
+}
+.acchip[aria-pressed="true"] > .emb {
+  position: relative;
+  overflow: visible;
+}
+.acchip[aria-pressed="true"] > .emb > .ic {
+  position: absolute;
+  inset: auto -3px -3px auto;
+  width: 12px;
+  height: 12px;
+  padding: 1px;
+  box-sizing: content-box;
+  border-radius: 50%;
+  background: var(--surface);
+  color: var(--primary);
+  z-index: 1;
 }
 .smcol {
   flex: 1;
@@ -2726,6 +2822,9 @@ mark.hl {
   padding: 8px 20px calc(20px + env(safe-area-inset-bottom, 0px));
   animation: up 0.22s cubic-bezier(0.2, 0, 0, 1);
 }
+.check-sheet .p {
+  max-height: 76dvh;
+}
 /* o botão de confirmar das folhas de valores (lançamento, transferência, recebimento, empréstimo,
    conta, categoria, planejamento…) fica grudado embaixo do painel enquanto o conteúdo rola por trás:
    com o teclado aberto a janela encolhe (adjustResize / interactive-widget) e ele continua visível
@@ -3102,26 +3201,6 @@ body.homefix.hasnav .fabs {
 body.homefix .strip {
   overscroll-behavior-x: contain;
 }
-/* o card de conferir saldo no lugar dos chips: com muitas contas as linhas rolam dentro dele
-   (fitHomeRing pode baixar mais o teto numa tela curta), o confirmar fica sempre visível */
-body.homefix .check {
-  display: flex;
-  flex-direction: column;
-  max-height: min(220px, 30dvh);
-  overflow: hidden;
-}
-body.homefix .ckrows {
-  overflow-y: auto;
-  min-height: 0;
-  overscroll-behavior: contain;
-}
-body.homefix .check .btn {
-  flex: none;
-}
-body.homefix .check.squeezed h2,
-body.homefix .check.squeezed p {
-  display: none;
-}
 /* muitas categorias numa tela curta: a rosca não pode encolher sem os tiles se encostarem, então o
    resto compacta (fitHomeRing liga body.homecompact só quando precisa) */
 body.homefix.homecompact.hasnav main {
@@ -3217,27 +3296,6 @@ body.hasnav .snack {
   gap: 4px;
   padding: 10px 12px;
   overflow-wrap: break-word;
-}
-.todayrow {
-  display: flex;
-  justify-content: flex-end;
-  margin: 10px 0 -4px;
-}
-.todaychip {
-  min-height: 48px;
-  padding: 0 12px 0 8px;
-  border-radius: 16px;
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  font-size: 0.85rem;
-  font-weight: 600;
-  background: var(--primary-container);
-  color: var(--on-primary-container);
-}
-.todaychip .ic {
-  width: 18px;
-  height: 18px;
 }
 #ic-emo-box .field {
   text-align: center;

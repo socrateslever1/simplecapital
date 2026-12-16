@@ -32,6 +32,7 @@ function blank() {
       donut: "both",
       hide: false, // Settings → Privacy → Hide balances (core.js, hidden())
       remind: { daily: true, time: "21:00", dues: true, dueTime: "09:00", check: true, checkTime: "08:00" },
+      checkReview: { day: "", marker: "" },
       backup: { on: false, time: "23:00" },
       hiddenPeople: [], // folded names taken out of the people suggestions (Lend, Borrow)
       hiddenPayees: [], // … and out of the payee suggestions (Spent, Money in)
@@ -127,7 +128,7 @@ function migrate(o) {
   /* only the settings SimpleCapital knows, each checked below */
   Object.keys(s.settings)
     .concat(["backupAsk", "customCols", "dragTip", "hiddenCols", "hiddenTypes", "lastAcc", "lastAccIn"])
-    .concat(["chipOrder", "lastCheck", "savedBackup", "searchArch"])
+    .concat(["chipOrder", "lastCheck", "savedBackup", "searchArch", "checkReview"])
     .forEach(k => {
       if (own(os, k)) s.settings[k] = os[k];
     });
@@ -154,6 +155,11 @@ function migrate(o) {
     checkTime: hm(r.checkTime, "08:00"),
   };
   s.settings.backup = { on: bk.on === true, time: hm(bk.time, "23:00") };
+  const cr = obj(s.settings.checkReview);
+  s.settings.checkReview = {
+    day: isDay(cr.day) ? cr.day : "",
+    marker: typeof cr.marker === "string" ? cr.marker.slice(0, 300) : "",
+  };
   /* when a backup was last saved here (ms) and when the auto-backup suggestion last showed (YYYY-MM-DD) */
   if (!(Number.isFinite(s.settings.savedBackup) && s.settings.savedBackup > 0)) delete s.settings.savedBackup;
   if (!isDay(s.settings.backupAsk)) delete s.settings.backupAsk;
@@ -582,6 +588,7 @@ function commit() {
   save();
   if (typeof sbQueueLocalChanges === "function") sbQueueLocalChanges();
   render();
+  if (typeof maybeOpenBalanceCheck === "function") setTimeout(maybeOpenBalanceCheck, 0);
   syncReminders();
   syncWidget();
 }

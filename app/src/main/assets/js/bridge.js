@@ -133,7 +133,14 @@ function syncReminders() {
           .filter(x => x.i.open && !x.i.extraActive) // prazo extra vigente: sem alerta de vencimento
           .map(({ l, i }) => {
             // none, or Lock SimpleCapital on (no names leave a locked notebook): the shell says "Someone" in the phone's language
-            const who = LOCK.on ? "" : l.person || "",
+            /* For CapitalFlow loans, resolve the name through the contract's
+               clientId. The local loan name can be stale after a client
+               rename, reassignment or contract unification. */
+            const cfData =
+                !LOCK.on && String(l.id).startsWith("cf-loan-") && typeof cfCollectData === "function"
+                  ? cfCollectData(l.id)
+                  : null,
+              who = LOCK.on ? "" : (cfData && cfData.person) || l.person || "",
               hide = privateOut(); // what is owed stays off the notification, and so does the whole tab
             if (i.nextDue)
               return {
@@ -521,6 +528,9 @@ function openFromNative(s) {
     applyNativeActions();
     keepPermsUp();
     BACKTO = null;
+    /* A notification is an explicit request to inspect balances. Do not let closing an already-open reminder
+       mark that same request as deferred before the new sheet is shown. */
+    if (k === "check") CHECK_SHEET = false;
     closeSheet();
     if (k === "check") {
       checkAsked = today(); // the notification was tapped: the card shows even before the check time
@@ -529,8 +539,11 @@ function openFromNative(s) {
       V.anchor = today();
     } else V.screen = "settings";
     render();
-    const el = $(k === "check" ? "#app .check" : "#bk");
-    if (el) el.scrollIntoView({ block: "center" });
+    if (k === "check") maybeOpenBalanceCheck();
+    else {
+      const el = $("#bk");
+      if (el) el.scrollIntoView({ block: "center" });
+    }
     return;
   }
   if (k !== "loan" || !loan(id)) return;
@@ -546,14 +559,20 @@ function openFromNative(s) {
 function onAppResume() {
   readLock(); // the phone's screen lock may have been set or removed meanwhile (Settings redraws in onPerms below)
   applyNativeActions();
+  /* Returning from CapitalFlow must pull its authoritative snapshot now. The
+     WebView focus/visibility events are not guaranteed when Android resumes
+     this activity, so waiting for the five-minute timer leaves new bank
+     operations missing from the Home totals. */
+  try {
+    if (typeof sbPullWallet === "function" && typeof sbLoadSession === "function" && sbLoadSession()?.access_token)
+      sbPullWallet({ silent: true }).then(() => maybeOpenBalanceCheck());
+  } catch (e) {}
   syncWidget();
   catchUpToday();
   syncReminders();
   onPerms(); // permissions may have changed in Android's settings
   updateRefresh(); // an update may have downloaded, or install permission been granted
-  /* the balance card appears once its time has come (or goes once confirmed) without another tap */
-  if (V.screen === "home" && !$("#sheet").innerHTML && !$("#pop").innerHTML && checkDue() !== !!$("#app .check"))
-    render();
+  if (V.screen === "home" && !$("#sheet").innerHTML && !$("#pop").innerHTML) maybeOpenBalanceCheck();
   backupNudge();
 }
 /* a file through Android's save dialog; `then` runs once it is saved (onFileSaved) */

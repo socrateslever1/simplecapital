@@ -470,8 +470,10 @@ function loanDueText(i) {
    list row: sbOpenReceiveSheet for CapitalFlow contracts, the loan sheet for local ones) */
 function loanContractRow(l, i) {
   const seg = String(l.note || "").split(" · "),
-    mod = LOAN_MOD_LABEL[seg[0]] || "",
+    mod = LOAN_MOD_LABEL[(i.cf && i.cf.contract && i.cf.contract.billingCycle) || seg[0]] || "",
     rate = /%$/.test(seg[1] || "") ? seg[1] : "",
+    scheduleCount = i.cf && Array.isArray(i.cf.rows) ? i.cf.rows.length : 0,
+    scheduleLabel = scheduleCount > 1 ? (i.cf.agreementActive ? "Acordo · " : "") + scheduleCount + " parcelas" : "",
     shortId =
       "#" +
       String(l.id)
@@ -492,6 +494,7 @@ function loanContractRow(l, i) {
     esc(shortId) +
     '</span></div><div class="s">' +
     esc(split) +
+    (scheduleLabel ? '</div><div class="s">' + esc(scheduleLabel) : "") +
     '</div><div class="s ct-due' +
     (i.st === "overdue" ? " late" : "") +
     '">' +
@@ -710,6 +713,7 @@ function loanOpen(id, focusPay) {
     lend = l.kind === "lend",
     pct = i.total ? Math.min(100, Math.round((i.paid / i.total) * 100)) : 0,
     own = "loan:" + id; // its own sheet: its figures show (PEEK, core.js)
+  const cfSchedule = String(id).startsWith("cf-loan-") ? sbScheduleHtml(l) : "";
   F = {
     kind: "loan",
     id,
@@ -752,6 +756,8 @@ function loanOpen(id, focusPay) {
       '"><span style="width:' +
       pct +
       '%"></span></div>';
+  /* The imported schedule is the primary contract detail, not an appendix below collection actions. */
+  if (cfSchedule) h += cfSchedule;
   if (i.open) {
     // the draw whose due date the card changes: the one due next, else the newest still (or ever) out
     const dueDraw = i.dueDraw || i.draws.filter(t => i.rem[t.id] > 0).pop() || i.draws[i.draws.length - 1] || null;
@@ -799,8 +805,6 @@ function loanOpen(id, focusPay) {
         "</button></div>";
       /* cobrança rápida (WhatsApp/portal/comprovante): cf-collect.js, só lê cache + motor */
       h += cfCollectCardHtml(l, i);
-      /* cronograma vigente (acordo substitui as parcelas originais): tocar numa parcela aberta abre o Receber nela */
-      h += sbScheduleHtml(l);
     }
     const payAccs = activeAccounts().filter(a => a.currency === i.cur);
     /* payable CapitalFlow: o caminho oficial substitui o pagamento local (que o

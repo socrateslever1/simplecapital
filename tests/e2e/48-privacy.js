@@ -169,14 +169,17 @@ const src = fs.readFileSync(path.join(__dirname, "..", "media.js"), "utf8"),
     V.screen = "home";
     render();
   });
+  await page.evaluate(() => maybeOpenBalanceCheck());
+  await page.waitForTimeout(100);
   ok(
     await page.evaluate(() => {
-      const c = document.querySelector("#app .check");
+      const c = document.querySelector("#sheet .check");
       return !!c && [...c.querySelectorAll(".ckv b")].every(b => !/\d/.test(b.textContent));
     }),
     "the balance check card's balances are hidden"
   );
   await page.evaluate(() => {
+    closeSheet();
     checkAsked = "";
     S.settings.lastCheck = today();
     render();

@@ -36,6 +36,7 @@ let RINGW = 0;
    that was in view where it was (rowAnchor) */
 let drawnScreen = "";
 function render() {
+  if (V.screen !== "home" || drawnScreen !== "home") homeBalanceIndex = 0;
   const a = V.screen === drawnScreen && !FIND_BACK ? rowAnchor($("#app")) : null, // not around search's list (findBack)
     f = V.find ? findKeep() : null, // search mode: the caret in the field comes back too
     on = document.activeElement,
@@ -176,24 +177,6 @@ function fitHomeRing(app) {
     document.body.classList.add("homecompact");
     fitFigures(app);
   }
-  const check = app.querySelector(".check"),
-    over = app.scrollHeight - app.clientHeight;
-  if (check && over > 0) {
-    /* o piso é o card sem as linhas (título, pergunta, confirmar, respiros): abaixo disso o botão
-       vazaria sobre a rosca; as linhas é que rolam dentro do que sobra */
-    const rows = check.querySelector(".ckrows"),
-      floor = check.getBoundingClientRect().height - (rows ? rows.clientHeight : 0);
-    check.style.maxHeight = Math.max(floor, check.getBoundingClientRect().height - over) + "px";
-    /* tela curta com texto grande: nem assim cabe — o card espreme (saudação e pergunta somem, as
-       linhas e o confirmar ficam) em vez de empurrar o resto para baixo da navegação */
-    if (app.scrollHeight - app.clientHeight > 0) {
-      check.classList.add("squeezed");
-      const rows2 = check.querySelector(".ckrows"),
-        floor2 = check.getBoundingClientRect().height - (rows2 ? rows2.clientHeight : 0);
-      check.style.maxHeight =
-        Math.max(floor2, check.getBoundingClientRect().height - (app.scrollHeight - app.clientHeight)) + "px";
-    }
-  }
   shrink(160); // último recurso: melhor a rosca menor que botão escondido atrás da navegação
 }
 function drawScreen() {
@@ -231,8 +214,8 @@ function drawScreen() {
     RINGW = land
       ? Math.max(240, Math.min(pw, innerHeight - 12))
       : Math.max(300, Math.min(pw, ((screen && screen.availHeight) || innerHeight) - 400));
-  } else if (V.screen === "home" && innerWidth < 600) {
-    /* upright phone: the ring shrinks with a short window so Home fits above the bottom nav
+  } else if (V.screen === "home") {
+    /* any window that is not two panes (upright phone, narrow tablet or desktop window): the ring shrinks with a short window so Home fits above the bottom nav
        (in JS, not a CSS max-width the absolutely-placed tiles would overflow); on the fixed Home it may
        go below 240px, and fitHomeRing then takes off exactly what the rest of the screen grew by
        (the balance-check card instead of the chips, the back-to-today row, a taller total bar) */
@@ -370,7 +353,17 @@ function homeView() {
     (canNext() ? "" : " disabled") +
     ">" +
     ic("right") +
-    "</button></div>" +
+    "</button>" +
+    (!atHomePeriod()
+      ? '<button class="todaytop" data-act="go-today" aria-label="' +
+        esc(S.settings.home === "day" ? T("home.backToday") : T("settings.opens." + S.settings.home)) +
+        '">' +
+        ic("reset") +
+        '<span>' +
+        esc(S.settings.home === "day" ? T("day.today") : T("settings.opens." + S.settings.home)) +
+        "</span></button>"
+      : "") +
+    "</div>" +
     topIcons(true) +
     "</header>";
 
@@ -409,7 +402,6 @@ function homeView() {
         .join("") +
       "</div>";
     if (stab === "accounts") {
-      if (checkDue()) side += checkCard(b, cur);
       side +=
         (bankAccs.length
           ? zoneList("home", bankAccs.map(a => accRow(a, b)).join(""))
@@ -430,31 +422,29 @@ function homeView() {
       side += dayList(list, "#app", DRAWAT ? drawTo(list, DRAWAT.ids, DRAWAT.pane) : 0);
     }
   } else {
-    if (checkDue()) side = checkCard(b, cur);
-    else
-      side =
-        '<div class="strip">' +
-        sortMixedAccounts(act, b)
-          .map(
-            a =>
-              '<button class="acc" data-act="acc-open" data-v="' +
-              a.id +
-              '"><span class="n">' +
-              emblem(accEmb(a), "sm") +
-              '<span dir="auto">' +
-              esc(a.name) +
-              '</span></span><span class="b">' +
-              figHTML(money(mixedValueOf(a, b), a.currency)) +
-              " " +
-              kindTag(a) +
-              "</span></button>"
-          )
-          .join("") +
-        '<button class="acc add" data-act="acc-form" aria-label="' +
-        TH("account.add") +
-        '">' +
-        ic("add") +
-        "</button></div>";
+    side =
+      '<div class="strip">' +
+      sortMixedAccounts(act, b)
+        .map(
+          a =>
+            '<button class="acc" data-act="acc-open" data-v="' +
+            a.id +
+            '"><span class="n">' +
+            emblem(accEmb(a), "sm") +
+            '<span dir="auto">' +
+            esc(a.name) +
+            '</span></span><span class="b">' +
+            figHTML(money(mixedValueOf(a, b), a.currency)) +
+            " " +
+            kindTag(a) +
+            "</span></button>"
+        )
+        .join("") +
+      '<button class="acc add" data-act="acc-form" aria-label="' +
+      TH("account.add") +
+      '">' +
+      ic("add") +
+      "</button></div>";
     h += side;
   }
   const top = h;
@@ -474,16 +464,6 @@ function homeView() {
   const ring = ringHTML(outCats(), { mode: "home", by, spent, got, cur });
 
   const n = histRows(periodTxns()).length; // a fee is part of its entry
-  if (!atHomePeriod()) {
-    const back = S.settings.home === "day" ? T("day.today") : T("settings.opens." + S.settings.home);
-    h +=
-      '<div class="todayrow"><button class="todaychip" data-act="go-today" aria-label="' +
-      esc(S.settings.home === "day" ? T("home.backToday") : back) +
-      '">' +
-      ic("reset") +
-      esc(back) +
-      "</button></div>";
-  }
   h += balBar(b, n);
   h +=
     '<div class="fabs"><button class="fab minus" data-act="add-out" aria-label="' +
@@ -516,17 +496,105 @@ function homeView() {
   if (!wide) return top + ring + h;
   return document.body.classList.contains("land") ? panes(ring, top + h + side, "home") : top + panes(ring + h, side);
 }
-/* the Home balance card: from the Balance check time on, while that reminder is on, until confirmed today; opened from
-   its notification (checkAsked = that day), it shows whatever the time */
+/* Balance confirmation is a suspended sheet. Home itself keeps the same geometry whether it is due or not. */
 let checkAsked = "";
+let CHECK_SHEET = false;
+function checkMarker() {
+  let maxTs = 0,
+    last = "";
+  S.txns.forEach(t => {
+    const ts = Number(t.ts) || 0,
+      id = String(t.id || "");
+    if (ts > maxTs || (ts === maxTs && id > last)) {
+      maxTs = ts;
+      last = id;
+    }
+  });
+  return S.txns.length + "|" + maxTs + "|" + last;
+}
+function checkReviewState() {
+  const r = S.settings.checkReview;
+  return r && typeof r === "object" ? r : { day: "", marker: "" };
+}
 function checkDue() {
   const r = S.settings.remind;
+  const review = checkReviewState();
+  if (review.day === today() && review.marker === checkMarker()) return false;
   if (S.settings.lastCheck === today()) return false;
   if (checkAsked === today()) return true;
   if (!r.check) return false;
   const d = new Date(),
     [h, m] = r.checkTime.split(":").map(Number);
   return d.getHours() * 60 + d.getMinutes() >= h * 60 + m;
+}
+function openBalanceCheck() {
+  if (!activeAccounts().length || !checkDue()) return;
+  CHECK_SHEET = true;
+  showSheet("#sheet", "sheet check-sheet", "sheet-bg", "close", T("remind.check"), checkCard(balances(), viewCur()));
+}
+function maybeOpenBalanceCheck() {
+  if (V.screen !== "home" || $("#sheet").innerHTML || $("#pop").innerHTML || !checkDue()) return false;
+  openBalanceCheck();
+  return true;
+}
+function closeBalanceCheck(accepted) {
+  CHECK_SHEET = false;
+  S.settings.checkReview = { day: today(), marker: checkMarker() };
+  if (accepted) S.settings.lastCheck = today();
+  BACKTO = null;
+  closeSheet();
+  commit();
+  if (accepted) snack(T("home.checked"));
+}
+function reviewBankNotifications() {
+  const host = $("#sheet .bank-review");
+  if (!host || !window.Android || !Android.bankNotificationPreview) return;
+  try {
+    const banks = [
+      ...new Set(
+        activeAccounts()
+          .map(a => bankLogo(accEmb(a).i))
+          .filter(Boolean)
+          .map(b => b.id)
+      ),
+    ];
+    const result = JSON.parse(Android.bankNotificationPreview(JSON.stringify(banks)));
+    if (!result.allowed) {
+      host.innerHTML =
+        '<p class="muted small">O Android exige autorização específica para consultar notificações. Nada será lançado automaticamente.</p>' +
+        '<button class="btn tonal" data-act="bank-notif-permission">Autorizar no Android</button>';
+    } else if (!result.connected) {
+      host.innerHTML =
+        '<p class="muted small">Serviço indisponível. Confira a autorização no Android e consulte novamente.</p>';
+    } else {
+      const rows = Array.isArray(result.items) ? result.items : [];
+      host.innerHTML = rows.length
+        ? '<p class="muted small">Confira os avisos com seu extrato antes de ajustar o saldo.</p><div class="list">' +
+          rows
+            .map(item => {
+              const brand = bankLogo("bank:" + item.bank);
+              const amount = Number(item.cents) / 100;
+              if (!brand || !Number.isFinite(amount) || amount <= 0) return "";
+              return (
+                '<div class="tx stk">' +
+                emblem({ i: "bank:" + brand.id, c: brand.col }, "sm") +
+                '<span class="mid"><span class="d">' +
+                esc(brand.name) +
+                '</span><span class="s">' +
+                esc(String(item.kind)) +
+                '</span></span><span class="a">' +
+                esc(hideFig(money(amount, "BRL"))) +
+                "</span></div>"
+              );
+            })
+            .join("") +
+          "</div>"
+        : '<p class="muted small">Nenhum aviso compatível entre as notificações ativas das suas contas.</p>';
+    }
+    fitFigures(host);
+  } catch (e) {
+    host.textContent = "Não foi possível consultar as notificações.";
+  }
 }
 function checkCard(b, cur) {
   const hr = new Date().getHours();
@@ -563,7 +631,13 @@ function checkCard(b, cur) {
     '</div><button class="btn" data-act="check-ok">' +
     ic("check") +
     TH("home.allMatch") +
-    "</button></section>"
+    '</button><button class="btn text" data-act="check-close">' +
+    TH("common.cancel") +
+    "</button>" +
+    (window.Android && Android.bankNotificationPreview
+      ? '<button class="btn tonal" data-act="bank-notif-review">Consultar notificações bancárias</button><div class="bank-review"></div>'
+      : "") +
+    "</section>"
   );
 }
 /* Search (on every tab: Home, Assets, Liabilities), History + Settings, always one tap away in the top bar. While
@@ -1226,18 +1300,94 @@ function liabsView() {
    "Account balance (USD)" over the figure, with several one "Account balance", then a line each (its code in one column, the figures right-aligned in
    the other): the notebook's currency first, the others by code. The ring's ⇄ only changes the ring. A screen reader
    gets one sentence. */
+let homeBalanceIndex = 0;
+const HOME_BALANCE_COUNT = 6;
+function stepHomeBalance(delta) {
+  if (V.screen !== "home") return;
+  homeBalanceIndex = (homeBalanceIndex + delta + HOME_BALANCE_COUNT) % HOME_BALANCE_COUNT;
+  render();
+}
 function balBar(b, n) {
   const cs = currencies().sort(mainFirst),
-    cashIn = c =>
-      rnd(
-        activeAccounts()
-          .filter(a => a.currency === c && a.type !== "card")
-          .reduce((s, a) => s + (b[a.id] || 0), 0)
-      ),
-    say = cs.map(c => hideFig(money(cashIn(c), c))),
+    accounts = activeAccounts(),
+    cards = accounts.filter(a => a.type === "card"),
+    meta = sbLoadCardMeta(),
+    openLoans = S.loans.map(l => ({ kind: l.kind, info: loanInfo(l) })).filter(l => l.info.open),
+    worth = netWorth(),
+    [ps, pe] = range(),
+    sum = (c, list) => rnd(list.filter(l => l.info.cur === c).reduce((v, l) => v + l.info.left, 0)),
+    panels = [
+      {
+        label: cs.length < 2 ? T("home.balanceIn", { cur: cs[0] }) : T("home.balance"),
+        title: T("home.entries", { count: n }),
+        sub: periodLabel(),
+        act: "entries",
+        target: "",
+        value: c =>
+          rnd(accounts.filter(a => a.currency === c && a.type !== "card").reduce((v, a) => v + (b[a.id] || 0), 0)),
+      },
+      {
+        label: T("liabs.creditAvailable"),
+        title: T("home.cardsTab"),
+        sub: "",
+        act: "tab",
+        target: "liabs",
+        value: c => {
+          const list = cards.filter(a => a.currency === c);
+          return list.some(a => !meta[a.id] || !Number.isFinite(Number(meta[a.id].available)))
+            ? null
+            : rnd(list.reduce((v, a) => v + cardAvailableOf(a, meta), 0));
+        },
+      },
+      {
+        label: T("nav.liabs"),
+        title: T("nav.liabs"),
+        sub: "",
+        act: "tab",
+        target: "liabs",
+        value: c =>
+          rnd(
+            sum(c, openLoans.filter(l => l.kind === "borrow")) +
+              cards.filter(a => a.currency === c).reduce((v, a) => v + Math.max(0, -(b[a.id] || 0)), 0)
+          ),
+      },
+      {
+        label: T("assets.owedToYou"),
+        title: T("nav.assets"),
+        sub: "",
+        act: "tab",
+        target: "assets",
+        value: c => sum(c, openLoans.filter(l => l.kind === "lend")),
+      },
+      {
+        label: T("assets.netWorth"),
+        title: T("assets.netWorth"),
+        sub: "",
+        act: "tab",
+        target: "liabs",
+        value: c => worth[c] || 0,
+      },
+      {
+        label: "Resultado do período",
+        title: "Receitas e despesas",
+        sub: periodLabel(),
+        act: "summary",
+        target: "",
+        value: c =>
+          rnd(
+            gotIn(c, ps, pe) -
+              spendItems(c)
+                .filter(x => x.date >= ps && x.date <= pe)
+                .reduce((v, x) => v + x.amount, 0)
+          ),
+      },
+    ],
+    panel = panels[homeBalanceIndex] || panels[0],
+    say = cs.map(c => {
+      const value = panel.value(c);
+      return value === null ? "—" : hideFig(money(value, c));
+    }),
     one = cs.length < 2,
-    cap = one ? T("home.balanceIn", { cur: cs[0] }) : T("home.balance"),
-    entries = T("home.entries", { count: n }),
     line = (c, i) =>
       '<span class="bcl">' +
       (one ? "" : '<span class="bcc">' + (say[i].includes(c) ? "" : esc(c)) + "</span>") +
@@ -1245,26 +1395,38 @@ function balBar(b, n) {
       esc(say[i]) +
       "</b></span>";
   return (
-    '<button class="balbar" data-act="entries" aria-label="' +
+    '<div class="balance-flip"><button class="balbar" data-act="' +
+    panel.act +
+    '" data-v="' +
+    panel.target +
+    '" aria-label="' +
     esc(
       T("home.barSay", {
-        entries: entries + " · " + periodLabel(),
-        total: T("common.labelValue", { label: cap, value: hideLabel(say.join(", ")) }),
+        entries: panel.title + (panel.sub ? " · " + panel.sub : ""),
+        total: T("common.labelValue", { label: panel.label, value: hideLabel(say.join(", ")) }),
       })
     ) +
     '"><span class="l" aria-hidden="true"><span class="ln"><b>' +
-    esc(entries) +
-    "</b><small>" +
-    esc(periodLabel()) +
-    "</small></span>" +
+    esc(panel.title) +
+    "</b>" +
+    (panel.sub ? "<small>" + esc(panel.sub) + "</small>" : "") +
+    "</span>" +
     ic("right") +
     '</span><span class="bt' +
     (one ? " one" : "") +
     '" aria-hidden="true"><span class="bcap">' +
-    esc(cap) +
+    esc(panel.label) +
     "</span>" +
     cs.map(line).join("") +
-    "</span></button>"
+    '</span></button><button class="balance-next" data-act="balance-next" aria-label="' +
+    esc(T("common.next") + " · " + (homeBalanceIndex + 1) + "/" + HOME_BALANCE_COUNT) +
+    '">' +
+    ic("right") +
+    "<small>" +
+    (homeBalanceIndex + 1) +
+    "/" +
+    HOME_BALANCE_COUNT +
+    "</small></button></div>"
   );
 }
 /* an account in an entry's row: a dot of its colour, then its name (#37); the name says which account, the colour only

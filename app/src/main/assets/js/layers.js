@@ -633,6 +633,11 @@ function groupAmountInputs(root) {
   root.querySelectorAll('input[inputmode="decimal"]').forEach(i => (i.value = groupDigits(i.value)));
 }
 function closeSheet() {
+  if (typeof CHECK_SHEET !== "undefined" && CHECK_SHEET) {
+    CHECK_SHEET = false;
+    S.settings.checkReview = { day: today(), marker: checkMarker() };
+    save();
+  }
   closeSheet2();
   if ($("#sheet #ent-list")) {
     V.open = ""; // a row opened in the entries sheet goes with it (rowToggle)

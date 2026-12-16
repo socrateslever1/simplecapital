@@ -215,7 +215,8 @@ const schedule = loanId => [
             draw("d8", "cf-loan-c8", 1800),
           ],
           loans: [
-            loanRow("cf-loan-c1", "Maria Exemplo"),
+            /* stale local snapshot: the contract/client relation must win */
+            loanRow("cf-loan-c1", "Outra Cliente"),
             loanRow("cf-loan-c2", "João Prazo", {
               until: D.p14,
               freeze: false,

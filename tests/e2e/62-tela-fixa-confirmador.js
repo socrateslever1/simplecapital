@@ -127,7 +127,7 @@ const ok = (c, m) => {
   await page.setViewportSize({ width: 393, height: 852 });
   await page.waitForTimeout(250);
 
-  // ---- card de conferir saldo no lugar dos chips (mais alto): a rosca cede, nada some
+  // ---- conferência suspensa: Home não recebe card nem muda de altura
   await page.evaluate(() => {
     S.settings.lastCheck = "";
     S.settings.remind.check = true;
@@ -136,16 +136,78 @@ const ok = (c, m) => {
     render();
   });
   s = await homeState();
-  ok(!!s.check && !s.strip, "balance-check card replaces the chips");
-  allVisible(s, "check card 393x852");
+  ok(
+    !s.check &&
+      !!s.strip &&
+      !(await page.evaluate(() => $("#app .check-trigger"))),
+    "Home has no embedded balance card"
+  );
+  allVisible(s, "Home without embedded balance card");
+  const homeBeforeCheck = await homeState();
+  await page.evaluate(() => maybeOpenBalanceCheck());
+  await page.waitForTimeout(250);
+  const checkSheetState = () =>
+    page.evaluate(() => {
+      const p = $("#sheet .p");
+      return {
+        open: !!p,
+        fixed: p ? getComputedStyle(p.parentElement).position : "",
+        pScrollH: p ? p.scrollHeight : 0,
+        pClientH: p ? p.clientHeight : 0,
+        pageScrollY: scrollY,
+        embedded: !!$("#app .check-trigger"),
+      };
+    });
+  let cs = await checkSheetState();
+  ok(cs.open && cs.fixed === "fixed" && !cs.embedded, "balance check opens as a suspended sheet");
+  ok(cs.pScrollH > cs.pClientH, "many accounts scroll inside the balance-check sheet");
+  await page.evaluate(() => ($("#sheet .p").scrollTop = 99999));
+  await page.mouse.wheel(0, 600);
+  await page.waitForTimeout(100);
+  cs = await checkSheetState();
+  ok(cs.pageScrollY === 0 && cs.pScrollH > cs.pClientH, "sheet scroll does not move Home");
+  await page.click('#sheet [data-act="check-close"]');
+  await page.waitForTimeout(150);
+  ok(!(await page.$("#sheet .p")), "closing the check sheet works");
+  ok(
+    await page.evaluate(() => {
+      const before = S.settings.checkReview;
+      maybeOpenBalanceCheck();
+      return !!before && before.day === today() && !$("#sheet .p");
+    }),
+    "closing does not reopen on the same day without a new entry"
+  );
+  await page.evaluate(() => {
+    S.txns.push({ id: "after-close", ts: Date.now(), date: today(), type: "expense", amount: 4, account: "a0", cat: "food", note: "" });
+    save();
+    maybeOpenBalanceCheck();
+  });
+  await page.waitForTimeout(150);
+  ok(!!(await page.$('#sheet [data-act="check-ok"]')), "a new entry reopens the balance check");
+  await page.click('#sheet [data-act="check-ok"]');
+  await page.waitForTimeout(150);
+  ok(!(await page.$("#sheet .p")), "Tudo confere closes the balance check");
+  ok(
+    await page.evaluate(() => {
+      maybeOpenBalanceCheck();
+      return S.settings.lastCheck === today() && !$("#sheet .p");
+    }),
+    "accepted check does not reopen today"
+  );
+  await page.evaluate(() => {
+    S.settings.lastCheck = "";
+    S.settings.checkReview = { day: "", marker: "" };
+    checkAsked = today();
+    render();
+    maybeOpenBalanceCheck();
+  });
+  await page.waitForTimeout(150);
+  ok(!!(await page.$('#sheet [data-act="check-ok"]')), "notification opens the suspended balance check");
+  await page.click('#sheet [data-act="check-close"]');
+  await page.waitForTimeout(100);
   await page.setViewportSize({ width: 360, height: 640 });
   await page.waitForTimeout(250);
-  allVisible(await homeState(), "check card 360x640");
-  await page.evaluate(() => {
-    S.settings.lastCheck = today();
-    save();
-    render();
-  });
+  allVisible(await homeState(), "Home 360x640 after suspended check");
   // tela mais curta para a folha: o conteúdo dela passa da altura e rola por dentro
   await page.setViewportSize({ width: 393, height: 640 });
   await page.waitForTimeout(250);
