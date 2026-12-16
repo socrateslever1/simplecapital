@@ -36,6 +36,7 @@ let RINGW = 0;
    that was in view where it was (rowAnchor) */
 let drawnScreen = "";
 function render() {
+  if (V.screen !== "home" || drawnScreen !== "home") homeBalanceIndex = 0;
   const a = V.screen === drawnScreen && !FIND_BACK ? rowAnchor($("#app")) : null, // not around search's list (findBack)
     f = V.find ? findKeep() : null, // search mode: the caret in the field comes back too
     on = document.activeElement,
@@ -1215,18 +1216,94 @@ function liabsView() {
    "Account balance (USD)" over the figure, with several one "Account balance", then a line each (its code in one column, the figures right-aligned in
    the other): the notebook's currency first, the others by code. The ring's ⇄ only changes the ring. A screen reader
    gets one sentence. */
+let homeBalanceIndex = 0;
+const HOME_BALANCE_COUNT = 6;
+function stepHomeBalance(delta) {
+  if (V.screen !== "home") return;
+  homeBalanceIndex = (homeBalanceIndex + delta + HOME_BALANCE_COUNT) % HOME_BALANCE_COUNT;
+  render();
+}
 function balBar(b, n) {
   const cs = currencies().sort(mainFirst),
-    cashIn = c =>
-      rnd(
-        activeAccounts()
-          .filter(a => a.currency === c && a.type !== "card")
-          .reduce((s, a) => s + (b[a.id] || 0), 0)
-      ),
-    say = cs.map(c => hideFig(money(cashIn(c), c))),
+    accounts = activeAccounts(),
+    cards = accounts.filter(a => a.type === "card"),
+    meta = sbLoadCardMeta(),
+    openLoans = S.loans.map(l => ({ kind: l.kind, info: loanInfo(l) })).filter(l => l.info.open),
+    worth = netWorth(),
+    [ps, pe] = range(),
+    sum = (c, list) => rnd(list.filter(l => l.info.cur === c).reduce((v, l) => v + l.info.left, 0)),
+    panels = [
+      {
+        label: cs.length < 2 ? T("home.balanceIn", { cur: cs[0] }) : T("home.balance"),
+        title: T("home.entries", { count: n }),
+        sub: periodLabel(),
+        act: "entries",
+        target: "",
+        value: c =>
+          rnd(accounts.filter(a => a.currency === c && a.type !== "card").reduce((v, a) => v + (b[a.id] || 0), 0)),
+      },
+      {
+        label: T("liabs.creditAvailable"),
+        title: T("home.cardsTab"),
+        sub: "",
+        act: "tab",
+        target: "liabs",
+        value: c => {
+          const list = cards.filter(a => a.currency === c);
+          return list.some(a => !meta[a.id] || !Number.isFinite(Number(meta[a.id].available)))
+            ? null
+            : rnd(list.reduce((v, a) => v + cardAvailableOf(a, meta), 0));
+        },
+      },
+      {
+        label: T("nav.liabs"),
+        title: T("liabs.loans"),
+        sub: "",
+        act: "tab",
+        target: "liabs",
+        value: c =>
+          rnd(
+            sum(c, openLoans.filter(l => l.kind === "borrow")) +
+              cards.filter(a => a.currency === c).reduce((v, a) => v + Math.max(0, -(b[a.id] || 0)), 0)
+          ),
+      },
+      {
+        label: T("assets.owedToYou"),
+        title: T("nav.assets"),
+        sub: "",
+        act: "tab",
+        target: "assets",
+        value: c => sum(c, openLoans.filter(l => l.kind === "lend")),
+      },
+      {
+        label: T("assets.netWorth"),
+        title: T("assets.other"),
+        sub: "",
+        act: "tab",
+        target: "liabs",
+        value: c => worth[c] || 0,
+      },
+      {
+        label: "Resultado do período",
+        title: "Fluxo de caixa",
+        sub: periodLabel(),
+        act: "summary",
+        target: "",
+        value: c =>
+          rnd(
+            gotIn(c, ps, pe) -
+              spendItems(c)
+                .filter(x => x.date >= ps && x.date <= pe)
+                .reduce((v, x) => v + x.amount, 0)
+          ),
+      },
+    ],
+    panel = panels[homeBalanceIndex] || panels[0],
+    say = cs.map(c => {
+      const value = panel.value(c);
+      return value === null ? "—" : hideFig(money(value, c));
+    }),
     one = cs.length < 2,
-    cap = one ? T("home.balanceIn", { cur: cs[0] }) : T("home.balance"),
-    entries = T("home.entries", { count: n }),
     line = (c, i) =>
       '<span class="bcl">' +
       (one ? "" : '<span class="bcc">' + (say[i].includes(c) ? "" : esc(c)) + "</span>") +
@@ -1234,26 +1311,38 @@ function balBar(b, n) {
       esc(say[i]) +
       "</b></span>";
   return (
-    '<button class="balbar" data-act="entries" aria-label="' +
+    '<div class="balance-flip"><button class="balbar" data-act="' +
+    panel.act +
+    '" data-v="' +
+    panel.target +
+    '" aria-label="' +
     esc(
       T("home.barSay", {
-        entries: entries + " · " + periodLabel(),
-        total: T("common.labelValue", { label: cap, value: hideLabel(say.join(", ")) }),
+        entries: panel.title + (panel.sub ? " · " + panel.sub : ""),
+        total: T("common.labelValue", { label: panel.label, value: hideLabel(say.join(", ")) }),
       })
     ) +
     '"><span class="l" aria-hidden="true"><span class="ln"><b>' +
-    esc(entries) +
-    "</b><small>" +
-    esc(periodLabel()) +
-    "</small></span>" +
+    esc(panel.title) +
+    "</b>" +
+    (panel.sub ? "<small>" + esc(panel.sub) + "</small>" : "") +
+    "</span>" +
     ic("right") +
     '</span><span class="bt' +
     (one ? " one" : "") +
     '" aria-hidden="true"><span class="bcap">' +
-    esc(cap) +
+    esc(panel.label) +
     "</span>" +
     cs.map(line).join("") +
-    "</span></button>"
+    '</span></button><button class="balance-next" data-act="balance-next" aria-label="' +
+    esc(T("common.next") + " · " + (homeBalanceIndex + 1) + "/" + HOME_BALANCE_COUNT) +
+    '">' +
+    ic("right") +
+    "<small>" +
+    (homeBalanceIndex + 1) +
+    "/" +
+    HOME_BALANCE_COUNT +
+    "</small></button></div>"
   );
 }
 /* an account in an entry's row: a dot of its colour, then its name (#37); the name says which account, the colour only
