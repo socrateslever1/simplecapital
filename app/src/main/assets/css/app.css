@@ -3141,26 +3141,6 @@ body.homefix.hasnav .fabs {
 body.homefix .strip {
   overscroll-behavior-x: contain;
 }
-/* o card de conferir saldo no lugar dos chips: com muitas contas as linhas rolam dentro dele
-   (fitHomeRing pode baixar mais o teto numa tela curta), o confirmar fica sempre visível */
-body.homefix .check {
-  display: flex;
-  flex-direction: column;
-  max-height: min(220px, 30dvh);
-  overflow: hidden;
-}
-body.homefix .ckrows {
-  overflow-y: auto;
-  min-height: 0;
-  overscroll-behavior: contain;
-}
-body.homefix .check .btn {
-  flex: none;
-}
-body.homefix .check.squeezed h2,
-body.homefix .check.squeezed p {
-  display: none;
-}
 /* muitas categorias numa tela curta: a rosca não pode encolher sem os tiles se encostarem, então o
    resto compacta (fitHomeRing liga body.homecompact só quando precisa) */
 body.homefix.homecompact.hasnav main {
