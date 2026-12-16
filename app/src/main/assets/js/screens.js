@@ -523,6 +523,48 @@ function openBalanceCheck() {
   if (!activeAccounts().length || !checkDue()) return;
   openSheet(T("remind.check"), checkCard(balances(), viewCur()));
 }
+function reviewBankNotifications() {
+  const host = $("#sheet .bank-review");
+  if (!host || !window.Android || !Android.bankNotificationPreview) return;
+  try {
+    const banks = [...new Set(activeAccounts().map(a => bankLogo(accEmb(a).i)).filter(Boolean).map(b => b.id))];
+    const result = JSON.parse(Android.bankNotificationPreview(JSON.stringify(banks)));
+    if (!result.allowed) {
+      host.innerHTML =
+        '<p class="muted small">O Android exige autorização específica para consultar notificações. Nada será lançado automaticamente.</p>' +
+        '<button class="btn tonal" data-act="bank-notif-permission">Autorizar no Android</button>';
+    } else if (!result.connected) {
+      host.innerHTML = '<p class="muted small">Serviço indisponível. Confira a autorização no Android e consulte novamente.</p>';
+    } else {
+      const rows = Array.isArray(result.items) ? result.items : [];
+      host.innerHTML = rows.length
+        ? '<p class="muted small">Confira os avisos com seu extrato antes de ajustar o saldo.</p><div class="list">' +
+          rows
+            .map(item => {
+              const brand = bankLogo("bank:" + item.bank);
+              const amount = Number(item.cents) / 100;
+              if (!brand || !Number.isFinite(amount) || amount <= 0) return "";
+              return (
+                '<div class="tx stk">' +
+                emblem({ i: "bank:" + brand.id, c: brand.col }, "sm") +
+                '<span class="mid"><span class="d">' +
+                esc(brand.name) +
+                '</span><span class="s">' +
+                esc(String(item.kind)) +
+                '</span></span><span class="a">' +
+                esc(hideFig(money(amount, "BRL"))) +
+                "</span></div>"
+              );
+            })
+            .join("") +
+          "</div>"
+        : '<p class="muted small">Nenhum aviso compatível entre as notificações ativas das suas contas.</p>';
+    }
+    fitFigures(host);
+  } catch (e) {
+    host.textContent = "Não foi possível consultar as notificações.";
+  }
+}
 function checkCard(b, cur) {
   const hr = new Date().getHours();
   const hello = T(hr < 12 ? "home.morning" : hr < 18 ? "home.afternoon" : "home.evening");
@@ -558,7 +600,11 @@ function checkCard(b, cur) {
     '</div><button class="btn" data-act="check-ok">' +
     ic("check") +
     TH("home.allMatch") +
-    "</button></section>"
+    "</button>" +
+    (window.Android && Android.bankNotificationPreview
+      ? '<button class="btn tonal" data-act="bank-notif-review">Consultar notificações bancárias</button><div class="bank-review"></div>'
+      : "") +
+    "</section>"
   );
 }
 /* Search (on every tab: Home, Assets, Liabilities), History + Settings, always one tap away in the top bar. While
