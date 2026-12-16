@@ -504,6 +504,9 @@ document.addEventListener(
         commit();
         snack(T("home.checked"));
         break;
+      case "balance-next":
+        stepHomeBalance(1);
+        break;
       case "entries":
         entriesSheet();
         break;
