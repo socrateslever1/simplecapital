@@ -895,9 +895,11 @@ function inspect() {
         S.settings.remind.check = true;
         S.settings.remind.checkTime = "00:00";
         render();
+        openBalanceCheck();
       })
     );
     await page.evaluate(() => {
+      closeSheet();
       S.settings.lastCheck = today();
       save();
     });
