@@ -1084,6 +1084,26 @@ html[dir="rtl"] .strip.fade {
   width: 72%;
   height: 72%;
 }
+/* Account selection is shown by the chip tint and a small check; never replace its bank emblem. */
+.acchip[aria-pressed="true"] > .emb > :not(.ic) {
+  display: block;
+}
+.acchip[aria-pressed="true"] > .emb {
+  position: relative;
+  overflow: visible;
+}
+.acchip[aria-pressed="true"] > .emb > .ic {
+  position: absolute;
+  inset: auto -3px -3px auto;
+  width: 12px;
+  height: 12px;
+  padding: 1px;
+  box-sizing: content-box;
+  border-radius: 50%;
+  background: var(--surface);
+  color: var(--primary);
+  z-index: 1;
+}
 .smcol {
   flex: 1;
   min-width: 0;
