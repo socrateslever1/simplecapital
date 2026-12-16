@@ -494,6 +494,12 @@ document.addEventListener(
           f(entries);
         }
         break;
+      case "bank-notif-review":
+        reviewBankNotifications();
+        break;
+      case "bank-notif-permission":
+        if (window.Android && Android.openSetting) Android.openSetting("bank-notif");
+        break;
       case "check-open":
         openBalanceCheck();
         break;
