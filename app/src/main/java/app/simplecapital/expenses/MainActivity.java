@@ -976,6 +976,14 @@ public class MainActivity extends Activity {
 
     private class Bridge {
         @JavascriptInterface
+        public String bankNotificationPreview(final String banks) {
+            if (locked || !started || !pageUp || banks == null || banks.length() > 1024) {
+                return "{\"allowed\":false,\"connected\":false,\"items\":[]}";
+            }
+            return BankNotificationPreview.preview(MainActivity.this, banks);
+        }
+
+        @JavascriptInterface
         public String updateStatus() { return UpdateJob.status(MainActivity.this); }
 
         /** Opening the updates panel (the bell) checks right away — no button to press;
@@ -1257,7 +1265,10 @@ public class MainActivity extends Activity {
                     return;
                 }
                 Intent i;
-                if ("exact".equals(kind) && Build.VERSION.SDK_INT >= 31) {
+                if ("bank-notif".equals(kind)) {
+                    if (locked || !started || !pageUp) return;
+                    i = new Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS);
+                } else if ("exact".equals(kind) && Build.VERSION.SDK_INT >= 31) {
                     i = new Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM, pkg);
                 } else if ("battery".equals(kind)) {
                     i = new Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, pkg);
