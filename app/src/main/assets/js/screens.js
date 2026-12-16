@@ -414,29 +414,29 @@ function homeView() {
     }
   } else {
     side =
-        '<div class="strip">' +
-        (checkDue() ? checkTrigger() : "") +
-        sortMixedAccounts(act, b)
-          .map(
-            a =>
-              '<button class="acc" data-act="acc-open" data-v="' +
-              a.id +
-              '"><span class="n">' +
-              emblem(accEmb(a), "sm") +
-              '<span dir="auto">' +
-              esc(a.name) +
-              '</span></span><span class="b">' +
-              figHTML(money(mixedValueOf(a, b), a.currency)) +
-              " " +
-              kindTag(a) +
-              "</span></button>"
-          )
-          .join("") +
-        '<button class="acc add" data-act="acc-form" aria-label="' +
-        TH("account.add") +
-        '">' +
-        ic("add") +
-        "</button></div>";
+      '<div class="strip">' +
+      (checkDue() ? checkTrigger() : "") +
+      sortMixedAccounts(act, b)
+        .map(
+          a =>
+            '<button class="acc" data-act="acc-open" data-v="' +
+            a.id +
+            '"><span class="n">' +
+            emblem(accEmb(a), "sm") +
+            '<span dir="auto">' +
+            esc(a.name) +
+            '</span></span><span class="b">' +
+            figHTML(money(mixedValueOf(a, b), a.currency)) +
+            " " +
+            kindTag(a) +
+            "</span></button>"
+        )
+        .join("") +
+      '<button class="acc add" data-act="acc-form" aria-label="' +
+      TH("account.add") +
+      '">' +
+      ic("add") +
+      "</button></div>";
     h += side;
   }
   const top = h;
@@ -527,14 +527,22 @@ function reviewBankNotifications() {
   const host = $("#sheet .bank-review");
   if (!host || !window.Android || !Android.bankNotificationPreview) return;
   try {
-    const banks = [...new Set(activeAccounts().map(a => bankLogo(accEmb(a).i)).filter(Boolean).map(b => b.id))];
+    const banks = [
+      ...new Set(
+        activeAccounts()
+          .map(a => bankLogo(accEmb(a).i))
+          .filter(Boolean)
+          .map(b => b.id)
+      ),
+    ];
     const result = JSON.parse(Android.bankNotificationPreview(JSON.stringify(banks)));
     if (!result.allowed) {
       host.innerHTML =
         '<p class="muted small">O Android exige autorização específica para consultar notificações. Nada será lançado automaticamente.</p>' +
         '<button class="btn tonal" data-act="bank-notif-permission">Autorizar no Android</button>';
     } else if (!result.connected) {
-      host.innerHTML = '<p class="muted small">Serviço indisponível. Confira a autorização no Android e consulte novamente.</p>';
+      host.innerHTML =
+        '<p class="muted small">Serviço indisponível. Confira a autorização no Android e consulte novamente.</p>';
     } else {
       const rows = Array.isArray(result.items) ? result.items : [];
       host.innerHTML = rows.length
@@ -1291,7 +1299,9 @@ function balBar(b, n) {
         act: "entries",
         target: "",
         value: c =>
-          rnd(accounts.filter(a => a.currency === c && a.type !== "card").reduce((v, a) => v + (b[a.id] || 0), 0)),
+          rnd(
+            accounts.filter(a => a.currency === c && a.type !== "card").reduce((v, a) => v + (b[a.id] || 0), 0)
+          ),
       },
       {
         label: T("liabs.creditAvailable"),
@@ -1308,7 +1318,7 @@ function balBar(b, n) {
       },
       {
         label: T("nav.liabs"),
-        title: T("liabs.loans"),
+        title: T("nav.liabs"),
         sub: "",
         act: "tab",
         target: "liabs",
@@ -1328,7 +1338,7 @@ function balBar(b, n) {
       },
       {
         label: T("assets.netWorth"),
-        title: T("assets.other"),
+        title: T("assets.netWorth"),
         sub: "",
         act: "tab",
         target: "liabs",
@@ -1336,7 +1346,7 @@ function balBar(b, n) {
       },
       {
         label: "Resultado do período",
-        title: "Fluxo de caixa",
+        title: "Receitas e despesas",
         sub: periodLabel(),
         act: "summary",
         target: "",
