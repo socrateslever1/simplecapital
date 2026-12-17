@@ -16,7 +16,9 @@
 // the suite.
 //
 // Test clock: so results don't depend on the day they run, both the suites (Node) and every page see SIMPLECAPITAL_TODAY as
-// today, at the real time of day. Only the date moves; time still passes normally. Every context also gets Node's
+// today, starting at 07:00 local time; time then passes normally. 07:00 is before the default balance-check (08:00),
+// due-day (09:00) and daily (21:00) reminder times, so no reminder sheet opens uninvited mid-suite whatever hour the
+// tests run at (suites that exercise those sheets set their own checkTime). Every context also gets Node's
 // time zone (unless a suite asks for another with `timezoneId`), so both sides agree on where midnight falls.
 
 const fs = require("fs");
@@ -28,13 +30,11 @@ const launchOptions = process.env.CHROMIUM_PATH ? { executablePath: process.env.
 
 const today = process.env.SIMPLECAPITAL_TODAY || "2026-06-17";
 if (!/^\d{4}-\d{2}-\d{2}$/.test(today)) throw new Error("SIMPLECAPITAL_TODAY must be YYYY-MM-DD, not " + today);
-/* the same wall-clock time on SIMPLECAPITAL_TODAY (setFullYear keeps it across a daylight-saving change, where a difference of
-   midnights would move it by an hour, onto the wrong day near midnight) */
+/* 07:00 local time on SIMPLECAPITAL_TODAY */
 const shift = (() => {
   const [y, m, d] = today.split("-").map(Number),
     now = new Date(),
-    then = new Date(now.getTime());
-  then.setFullYear(y, m - 1, d);
+    then = new Date(y, m - 1, d, 7, 0, 0, 0);
   return then.getTime() - now.getTime();
 })();
 /* the same Date, moved by `shift` ms whenever it means "now"; runs in Node and, as a string, in every page */

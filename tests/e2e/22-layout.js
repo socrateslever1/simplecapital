@@ -513,6 +513,8 @@ function inspect() {
       if (confirm(a) !== confirm(b)) continue;
       // so do the period arrows over the label's padding (on top of it, each keeping its 48px)
       if (a.closest(".pnav") && b.closest(".pnav")) continue;
+      // and the balance bar's next-panel button over the bar's reserved end padding (its whole 48px)
+      if (a.closest(".balance-flip") && b.closest(".balance-flip")) continue;
       // and History's pinned block over the entries that scroll under it
       if (pinned(a) !== pinned(b)) continue;
       const x = Math.min(ca.right, rb.right) - Math.max(ca.left, rb.left),

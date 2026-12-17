@@ -164,6 +164,7 @@ const stub = () => {
   await page.evaluate(() => {
     S.settings.remind.checkTime = "00:00"; // due at any hour the tests run
     render();
+    maybeOpenBalanceCheck(); // as at startup/resume: Home itself never embeds it
   });
   ok(await card(), "check time reached (00:00): the balance check is suspended");
   await page.click('#sheet [data-act="check-close"]');
@@ -171,6 +172,7 @@ const stub = () => {
   await page.evaluate(() => {
     S.settings.remind.checkTime = "23:59";
     render();
+    maybeOpenBalanceCheck();
   });
   ok(
     !(await card()) || new Date().getHours() * 60 + new Date().getMinutes() >= 23 * 60 + 59,
@@ -180,6 +182,7 @@ const stub = () => {
     S.settings.remind.checkTime = "00:00";
     S.settings.remind.check = false;
     render();
+    maybeOpenBalanceCheck();
   });
   ok(!(await card()), "Balance check off: no suspended check");
   await page.evaluate(() => {

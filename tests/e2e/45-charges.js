@@ -24,8 +24,12 @@ const canon = v =>
       : JSON.stringify(v);
 const same = (a, b) => canon(a) === canon(b);
 /* a save as SimpleCapital reads it back: exactly as saved, plus what was added since these saves were written, at its
-   default (1.5.3: Hide balances, off; capital plans, none) */
-const asRead = o => ({ ...o, settings: { ...o.settings, hide: false }, plans: o.plans ?? [] });
+   default (1.5.3: Hide balances, off; capital plans, none; balance-check review, none yet) */
+const asRead = o => ({
+  ...o,
+  settings: { ...o.settings, hide: false, checkReview: o.settings.checkReview ?? { day: "", marker: "" } },
+  plans: o.plans ?? [],
+});
 const copy = o => JSON.parse(JSON.stringify(o));
 const J = JSON.stringify;
 /* balances worked out here, independently of the app: each account's opening balance and what every entry (dated

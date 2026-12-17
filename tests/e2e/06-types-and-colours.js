@@ -220,7 +220,10 @@ const ok = (c, m) => {
   ok((await page.isVisible("#hx-in")) && (await page.textContent("#hx-err")).includes("hex"), "invalid code rejected");
   await page.fill("#hx-in", "#12a");
   await page.waitForTimeout(50);
-  ok((await page.$eval("#hx-prev .emb", e => e.style.background)).includes("17, 34, 170"), "live preview in #1122aa");
+  ok(
+    (await page.$eval("#hx-prev .emb", e => e.style.getPropertyValue("--ec"))).includes("#1122aa"),
+    "live preview in #1122aa"
+  );
   await page.screenshot({ path: OUT + "/hex-dialog.png" });
   await tap('[data-act="hx-ok"]');
   ok(

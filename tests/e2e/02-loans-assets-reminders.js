@@ -571,14 +571,14 @@ const ok = (c, m) => {
     const r = document.querySelector("#ring");
     const q = id => r.querySelector('.cat[data-v="' + id + '"]');
     return {
-      g: q("groceries").querySelector(".ci").style.background,
+      g: q("groceries").querySelector(".ci").style.getPropertyValue("--ec"),
       gsvg: !!q("groceries").querySelector("svg"),
-      h: q("health").querySelector(".ci").style.background,
+      h: q("health").querySelector(".ci").style.getPropertyValue("--ec"),
       pet: q("cpet").querySelector(".emo") ? q("cpet").querySelector(".emo").textContent : null,
     };
   });
-  ok(mig.g.includes("rgb(21, 160, 111)") && mig.gsvg, "old default colour upgraded to new palette + emblem " + mig.g);
-  ok(mig.h.includes("rgb(18, 52, 86)"), "user-changed colour kept " + mig.h);
+  ok(mig.g.includes("#15a06f") && mig.gsvg, "old default colour upgraded to new palette + emblem " + mig.g);
+  ok(mig.h.includes("#123456"), "user-changed colour kept " + mig.h);
   ok(mig.pet === "🐶", "emoji-only custom category still renders");
   await page.screenshot({ path: OUT + "/home-emblems.png" });
   await page.emulateMedia({ colorScheme: "dark" });

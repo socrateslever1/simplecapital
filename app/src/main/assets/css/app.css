@@ -271,13 +271,22 @@ a {
 .pnav > .icon:first-child {
   margin-right: -16px; /* the glyph is 24px in its 48px: 4px from the date */
 }
-.pnav > .icon:last-child {
-  margin-left: -12px;
+.pnav > .icon[data-act="next"] {
+  margin-left: -12px; /* not :last-child: the Today chip follows it away from the home period */
 }
 /* with Search, History and Settings beside it, a little smaller on the narrowest phones (320px: Today still whole) */
 .pnav .plabel {
   font-size: clamp(0.9rem, 4.5vw, 1.25rem);
   padding: 0 4px 0 8px;
+}
+/* on a narrow phone the label's ▾ gives its room to the date itself, so the arrows stay beside a past day */
+@media (max-width: 400px) {
+  .pnav .plabel {
+    padding: 0 2px 0 6px;
+  }
+  .pnav .plabel .ic {
+    display: none;
+  }
 }
 /* no ‹ › on a phone held sideways (its narrow right side has no room for them beside the icons), nor where the date
    doesn't fit beside them (fitFigures: .noarr): a swipe on the ring and the period dialog still move the period */
@@ -318,6 +327,16 @@ body.land .pnav .plabel.long {
 .todaytop .ic {
   width: 15px;
   height: 15px;
+}
+/* on a phone the chip is its icon alone (aria-label keeps the name): with its word beside the date,
+   the label no longer fits and fitFigures hides the ‹ › arrows */
+@media (max-width: 560px) {
+  .todaytop {
+    padding: 0 9px;
+  }
+  .todaytop > span {
+    display: none;
+  }
 }
 
 /* account balance strip */
@@ -768,11 +787,12 @@ html[dir="rtl"] .strip.fade {
   min-height: 56px;
   text-align: left;
 }
+/* the next-panel button lies over the bar's reserved end padding, keeping its whole 48px to tap */
 .balance-flip {
   position: relative;
 }
 .balance-flip .balbar {
-  padding-inline-end: 42px;
+  padding-inline-end: 56px;
   touch-action: pan-y;
 }
 .balance-next {
@@ -780,8 +800,8 @@ html[dir="rtl"] .strip.fade {
   inset-inline-end: 4px;
   top: 50%;
   transform: translateY(-50%);
-  width: 34px;
-  min-height: 44px;
+  width: 48px;
+  min-height: 48px;
   display: flex;
   flex-direction: column;
   align-items: center;

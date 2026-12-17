@@ -771,8 +771,8 @@ function sugFind(toks) {
         emb,
         idx,
         whos.get(person) || 0,
-        f => ({ f: { ...f, who: person } }),
-        () => HF.who === person,
+        f => ({ f: { ...f, who: displayPersonName(person) } }),
+        () => HF.who === displayPersonName(person),
         ks.size === 1 ? (ks.has("lend") ? "whoLend" : "whoBorrow") : "who"
       );
   });

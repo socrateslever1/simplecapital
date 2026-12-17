@@ -490,7 +490,9 @@ const schedule = loanId => [
     "parcelas do acordo listadas uma a uma"
   );
   ok(
-    /Total R\$\s*1\.000,00/.test(card8) && /Recebido R\$\s*200,00/.test(card8) && /Restante R\$\s*800,00/.test(card8),
+    /Total previsto R\$\s*1\.000,00/.test(card8) &&
+      /Recebido R\$\s*200,00/.test(card8) &&
+      /Restante nominal R\$\s*800,00/.test(card8),
     "resumo do cronograma: total/recebido/restante do acordo"
   );
 

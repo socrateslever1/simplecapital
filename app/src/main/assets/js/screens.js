@@ -739,8 +739,15 @@ function fitFigures(root) {
     .forEach(l => l.classList.toggle("tight", l.clientWidth > 0 && l.clientWidth < (+l.dataset.tight || 20) * rem));
   root.querySelectorAll(".pnav").forEach(p => {
     p.classList.remove("noarr");
-    const l = p.querySelector(".plabel > span");
-    if (l && l.scrollWidth > l.clientWidth + 1) p.classList.add("noarr");
+    const label = p.querySelector(".plabel"),
+      l = p.querySelector(".plabel > span");
+    if (!label || !l) return;
+    /* the date shrinks a little before the ‹ › arrows give up their place (the Today chip beside it
+       leaves a narrow phone just short of room for "Yesterday" / "Mon, Jun 15") */
+    label.style.fontSize = "";
+    let f = parseFloat(getComputedStyle(label).fontSize);
+    while (l.scrollWidth > l.clientWidth + 1 && f > 13) label.style.fontSize = --f + "px";
+    if (l.scrollWidth > l.clientWidth + 1) p.classList.add("noarr");
   });
   root.querySelectorAll(".loanbtns").forEach(r => {
     r.classList.remove("stack");

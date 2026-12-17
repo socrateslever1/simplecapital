@@ -91,12 +91,12 @@ const ok = (c, m) => {
         return (
           on.getAttribute("aria-pressed") === "true" &&
           shown(on.querySelector(".emb > .ic")) &&
-          !shown(on.querySelector(".emb > svg:not(.ic)")) &&
+          shown(on.querySelector(".emb > svg:not(.ic), .emb > img, .emb > .emo")) &&
           !shown(off.querySelector(".emb > .ic")) &&
           getComputedStyle(on, "::after").content === "none"
         );
       }),
-      "the picked chip shows a check in its emblem instead of a ✓ after its name"
+      "the picked account chip keeps its emblem with a small check, instead of a ✓ after its name"
     );
     await ctx.close();
   }

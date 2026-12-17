@@ -1987,7 +1987,7 @@ const ok = (c, m) => {
     ok(r7.length === 3 && r7[0].t === "Ma", "an exact name is offered first among the people: " + JSON.stringify(r7));
     ok(r7[0].s === "Borrowed from · 3 entries", "a borrowed person says Borrowed from: " + r7[0].s);
     ok(
-      r7[1].t === "Mahin bhai" && r7[1].s === "Lent to · 7 entries",
+      r7[1].t === "Mahin Bhai" && r7[1].s === "Lent to · 7 entries",
       "then the most used, Lent to: " + JSON.stringify(r7[1])
     );
     ok(/Borrowed from Ma, 3 entries/.test(r7[0].a), "the spoken label says it too: " + r7[0].a);
