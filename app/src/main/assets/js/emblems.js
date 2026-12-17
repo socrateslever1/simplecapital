@@ -38,6 +38,19 @@ const TYPE_ICON = {
 /* each account type's colour until one is picked; cards are purple so they don't look like banks (#2a78d6 beside the
    indigo #4b5fd6 they had until 1.4.3) */
 const TYPE_COL = { bank: "#2a78d6", wallet: "#e0578c", cash: "#15a06f", card: "#a646c9", savings: "#c98500" };
+const CUSTOM_CAT_ICONS = {
+  shopping_cart: "#15a06f",
+  restaurant: "#c98500",
+  directions_bus: "#0a91b8",
+  home: "#7c9a0d",
+  receipt_long: "#a646c9",
+  shopping_bag: "#e0578c",
+  school: "#4b5fd6",
+  medication: "#e0504f",
+  movie: "#2a78d6",
+  family_restroom: "#df5f2b",
+  category: "#b0671f",
+};
 /* white or near-black glyph, whichever reads better on the circle (lumOf: theme.js) */
 const glyphOn = bg => {
   const L = lumOf(bg);
@@ -170,6 +183,22 @@ function emblem(o, cls, extra) {
   const c = (o && o.c) || "#7a8190",
     fg = glyphOn(c),
     p = o && o.i && ICONS[o.i];
+  const artCol = o && o.i && CUSTOM_CAT_ICONS[o.i];
+  if (artCol && String(c).toLowerCase() === artCol) {
+    return (
+      '<span class="' +
+      (cls ? cls + " " : "") +
+      'emb cat-art" style="background:transparent;--ec:' +
+      c +
+      ";color:" +
+      fg +
+      '"><img class="cat-art-img" src="img/cats/' +
+      o.i +
+      '.png" alt="" decoding="async">' +
+      (extra || "") +
+      "</span>"
+    );
+  }
   return (
     '<span class="' +
     (cls ? cls + " " : "") +
