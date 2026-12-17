@@ -14,13 +14,15 @@ const src =
   fs.readFileSync(path.join(__dirname, "../app/src/main/assets/js/cf-engine.js"), "utf8") +
   "\n" +
   fs.readFileSync(path.join(__dirname, "../app/src/main/assets/js/loans.js"), "utf8");
-const { loanClientKey, groupLoansByClient, loanGroupMatches } = vm.runInNewContext(
-  src + "\n;({ loanClientKey, groupLoansByClient, loanGroupMatches });",
+const { loanClientKey, groupLoansByClient, loanGroupMatches, displayPersonName } = vm.runInNewContext(
+  src + "\n;({ loanClientKey, groupLoansByClient, loanGroupMatches, displayPersonName });",
   {}
 );
 
 const TODAY = "2026-12-14",
   WEEK = "2026-12-21";
+assert.strictEqual(displayPersonName("ELKE DIAS COSTA"), "Elke Costa");
+assert.strictEqual(displayPersonName("MARIA JOSÉ"), "Maria José");
 const info = (left, st, nextDue, paid = 0, cur = "BRL") => ({ left, st, nextDue, paid, cur, open: true });
 const loan = (id, person, clientId) => ({ id, person, ...(clientId ? { clientId } : {}), kind: "lend", note: "" });
 

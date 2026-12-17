@@ -586,6 +586,11 @@ function sbNormContract(ct) {
   );
   return {
     id: ct.id,
+    /* Keep an explicit CapitalFlow contract number when available. UUID fragments
+       are internal ids and must not be presented as contract numbers. */
+    contractNumber: String(
+      ct.contract_number || ct.numero_contrato || ct.contractNo || ct.codigo_contrato || ""
+    ).trim(),
     clientId: ct.client_id || "",
     billingCycle: String(ct.billing_cycle || ct.modalidade || "MONTHLY").toUpperCase(),
     status: String(ct.status || ""),
@@ -625,10 +630,11 @@ function sbNormContract(ct) {
 function sbNormParcela(p) {
   return {
     id: p.id,
-    loanId: p.loan_id,
-    number: Number(p.numero_parcela || 0),
-    dueDate: sbIsoDate(p.due_date || p.data_vencimento),
-    amount: cfRound2(Number(p.amount ?? p.valor_parcela ?? 0)),
+    /* Accept the parent key used by both current and migrated CapitalFlow rows. */
+    loanId: p.loan_id || p.contract_id || p.contrato_id || p.loanId || "",
+    number: Number(p.numero_parcela || p.number || p.numero || 0),
+    dueDate: sbIsoDate(p.due_date || p.data_vencimento || p.dueDate),
+    amount: cfRound2(Number(p.amount ?? p.valor_parcela ?? p.valor ?? 0)),
     scheduledPrincipal: cfRound2(Number(p.scheduled_principal || 0)),
     scheduledInterest: cfRound2(Number(p.scheduled_interest || 0)),
     principalRemaining: cfRound2(Number(p.principal_remaining ?? p.scheduled_principal ?? 0)),
@@ -649,16 +655,16 @@ function sbNormParcela(p) {
 function sbNormAgreement(a, agreementInstallments) {
   return {
     id: a.id,
-    loanId: a.loan_id,
+    loanId: a.loan_id || a.contract_id || a.contrato_id || a.loanId || a.contractId || "",
     status: String(a.status || ""),
     createdAt: String(a.created_at || ""),
     installments: (agreementInstallments || [])
-      .filter(p => p && p.acordo_id === a.id)
+      .filter(p => p && (p.acordo_id || p.agreement_id || p.acordoId || p.agreementId) === a.id)
       .map(p => ({
         id: p.id,
-        agreementId: p.acordo_id,
-        number: Number(p.numero || 0),
-        dueDate: sbIsoDate(p.data_vencimento || p.due_date),
+        agreementId: p.acordo_id || p.agreement_id || p.acordoId || p.agreementId,
+        number: Number(p.numero || p.number || p.numero_parcela || 0),
+        dueDate: sbIsoDate(p.data_vencimento || p.due_date || p.dueDate),
         amount: cfRound2(Number(p.valor ?? p.amount ?? 0)),
         paidAmount: cfRound2(Number(p.valor_pago ?? p.paid_amount ?? 0)),
         status: String(p.status || "PENDING"),
@@ -794,6 +800,17 @@ async function sbEnsureSession() {
   }
 }
 
+/* Payment uses the current access token while it is still valid. Refreshing a
+   minute early can fail after token rotation even though the current token can
+   still authorize the RPC; the idempotent payment must not be blocked by that
+   premature refresh. */
+async function sbEnsurePaymentSession() {
+  const sess = sbLoadSession();
+  const nowSec = Math.floor(Date.now() / 1000);
+  if (sess && sess.access_token && (!sess.expires_at || sess.expires_at > nowSec + 5)) return sess;
+  return sbEnsureSession();
+}
+
 async function sbRefreshSession() {
   const sess = sbLoadSession();
   if (!sess || !sess.access_token) throw new Error("Conecte sua conta primeiro.");
@@ -809,7 +826,13 @@ async function sbRefreshSession() {
   });
   const data = await res.json().catch(() => ({}));
   if (!res.ok || !data.access_token) {
-    throw new Error("Não foi possível renovar a sessão. Entre novamente; os dados locais foram preservados.");
+    throw Object.assign(
+      new Error("Não foi possível validar a sessão. Entre novamente; os dados locais foram preservados."),
+      {
+        code: "AUTH_SESSION_EXPIRED",
+        status: res.status,
+      }
+    );
   }
   const next = {
     access_token: data.access_token,
@@ -1109,7 +1132,7 @@ function sbClientSugHtml(q) {
         '<button type="button" class="cfsug" data-act="cf-client-pick" data-v="' +
         esc(c.id) +
         '"><span>' +
-        esc(c.name) +
+        esc(displayPersonName(c.name)) +
         '</span><small class="muted">' +
         esc(c.phone || c.document || "") +
         "</small></button>"
@@ -2570,9 +2593,9 @@ function sbScheduleHtml(l) {
     summary.closedCount +
     " quitadas de " +
     summary.count +
-    '. Encargos de atraso são recalculados no recebimento.</p><div class="list">' +
+    '. Encargos de atraso são recalculados no recebimento.</p><div class="cf-schedule-scroll" role="region" aria-label="Parcelas do contrato" tabindex="0"><div class="list">' +
     body +
-    "</div>"
+    "</div></div>"
   );
 }
 
@@ -3154,7 +3177,11 @@ function sbDrawPaySheet() {
       (d.error ? "" : " hidden") +
       ">" +
       esc(d.error || "") +
-      '</p><div class="gap"></div>' +
+      "</p>" +
+      (d.authRequired
+        ? '<button class="btn text" type="button" data-act="sb-login" style="width:100%;margin-top:8px">Entrar novamente</button>'
+        : "") +
+      '<div class="gap"></div>' +
       '<button class="btn" id="pg-go" data-act="cf-pay-submit">' +
       esc(invoice ? T("capitalflow.payInvoice") : T("capitalflow.payNow")) +
       "</button>"
@@ -3287,6 +3314,14 @@ function sbPayError(message) {
   if (message) snack(message);
 }
 
+function sbPaySessionError() {
+  const message = "Não foi possível validar a sessão para continuar o pagamento.";
+  if (!CF_PAY) return;
+  CF_PAY.error = message;
+  CF_PAY.authRequired = true;
+  sbDrawPaySheet();
+}
+
 /* validação + confirmação (valor/conta/alvo) antes de qualquer chamada de dinheiro */
 function sbSubmitPay() {
   if (!CF_PAY || CF_PAY.sending) return;
@@ -3376,7 +3411,7 @@ async function sbDoPay(amount, date) {
     if (el) el.disabled = true;
   });
   try {
-    const sess = await sbEnsureSession();
+    const sess = await sbEnsurePaymentSession();
     let resultText;
     if (d.kind === "invoice") {
       const paid = await sbRpc(
@@ -3454,7 +3489,8 @@ async function sbDoPay(amount, date) {
         const el = $(sel);
         if (el) el.disabled = false;
       });
-      sbPayError(String((e && e.message) || e || T("capitalflow.rpcError")));
+      if (e && e.code === "AUTH_SESSION_EXPIRED") sbPaySessionError();
+      else sbPayError(String((e && e.message) || e || T("capitalflow.rpcError")));
     } else {
       snack(String((e && e.message) || e || T("capitalflow.rpcError")));
     }
@@ -3688,10 +3724,16 @@ async function sbSubmitLogin() {
       sbOpenSheet("login");
       return;
     }
+    const pendingPay = CF_PAY;
     closeSheet();
     sbBusy = false;
     await sbPullWallet();
     sbRealtimeOpen();
+    if (pendingPay && CF_PAY === pendingPay) {
+      pendingPay.error = "";
+      pendingPay.authRequired = false;
+      sbDrawPaySheet();
+    }
   } catch (e) {
     sbBusy = false;
     snack(

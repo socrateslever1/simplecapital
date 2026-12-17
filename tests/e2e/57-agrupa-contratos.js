@@ -128,7 +128,10 @@ const ok = (c, m) => {
   ok(t.includes("DETALHAMENTO DOS CONTRATOS"), "detail expands under the header");
   ok((await count(".grp-detail .recvbtn")) === 4, "each contract keeps its Receber");
   ok(t.includes("ATRASADO HÁ 13 DIAS") && t.includes("FALTAM 6 DIAS"), "due text per contract: " + t);
-  ok(t.includes("Mensal · 10%") && t.includes("#11111111"), "modality badge and short contract id");
+  ok(
+    t.includes("Mensal · 10%") && !t.includes("#11111111"),
+    "modality badge shown without leaking internal UUID fragment"
+  );
   ok(t.includes("CAP") && t.includes("JUROS"), "capital/interest split shown");
 
   await page.click('[data-act="loan-flt"][data-v="late"]');

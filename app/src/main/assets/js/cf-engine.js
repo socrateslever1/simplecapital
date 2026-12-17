@@ -170,7 +170,10 @@ function cfInterestFree(contract) {
   );
 }
 function cfAgreementActive(agreement) {
-  return !!agreement && ["ACTIVE", "ATIVO"].includes(cfStatus(agreement.status));
+  return (
+    !!agreement &&
+    ["ACTIVE", "ATIVO", "OPEN", "ABERTO", "VIGENTE", "IN_PROGRESS", "EM_ANDAMENTO"].includes(cfStatus(agreement.status))
+  );
 }
 function cfIsAgreementInstallment(inst) {
   return !!(inst && cfPick(inst, ["agreementId", "acordo_id", "agreement_id"]));

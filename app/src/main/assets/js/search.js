@@ -767,7 +767,7 @@ function sugFind(toks) {
     if (idx.length)
       add(
         "who",
-        person,
+        displayPersonName(person),
         emb,
         idx,
         whos.get(person) || 0,

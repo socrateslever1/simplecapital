@@ -282,10 +282,41 @@ function dueHead(l, i) {
   if (!i.nextDue) return T("loan.noDueYet");
   return T("tx.due") + (i.dueAmt < i.left && !hidden("loan:" + l.id) ? " · " + money(i.dueAmt, i.cur) : "");
 }
+function displayPersonName(value) {
+  const parts = String(value || "")
+    .trim()
+    .replace(/\s+/g, " ")
+    .split(" ")
+    .filter(Boolean);
+  if (!parts.length) return "";
+  const visibleParts = parts.length > 2 ? [parts[0], parts[parts.length - 1]] : parts;
+  const title = part =>
+    part
+      .split(/([-'’])/)
+      .map(piece =>
+        piece === "-" || piece === "'" || piece === "’"
+          ? piece
+          : piece
+            ? piece.toLocaleLowerCase("pt-BR").replace(/^./u, c => c.toLocaleUpperCase("pt-BR"))
+            : piece
+      )
+      .join("");
+  return visibleParts.map(title).join(" ");
+}
+function displayLoanNote(value) {
+  return String(value || "")
+    .replace(/\bMONTHLY\b/g, "Mensal")
+    .replace(/\bBIWEEKLY\b/g, "Quinzenal")
+    .replace(/\bWEEKLY\b/g, "Semanal")
+    .replace(/\bINSTALLMENT_FIXED\b/g, "Parcelado")
+    .replace(/\bDAILY_FIXED_TERM\b/g, "Diário")
+    .replace(/\[RENEGOCIADO\s+EM\s+/gi, "Renegociado em ")
+    .replace(/\]/g, "");
+}
 function stLabel(l, st) {
   return T("loan.st." + (st === "writeoff" ? (l.kind === "lend" ? "writtenOff" : "forgiven") : st));
 }
-const loanWho = l => l.person || T("loan.someone");
+const loanWho = l => displayPersonName(l.person) || T("loan.someone");
 /* where a payment goes by default: the loan's account, or (archived) the first active account in its currency */
 const payAccount = (l, i) => {
   const a = acc(l.account);
@@ -427,7 +458,7 @@ function groupLoansByClient(pairs) {
         key,
         clientKey: loanClientKey(pair[0]),
         nameKey: loanNameKey(pair[0].person),
-        who: String(pair[0].person || "").trim() || "Cliente",
+        who: displayPersonName(pair[0].person) || "Cliente",
         cur: pair[1].cur,
         items: [],
         left: 0,
@@ -490,20 +521,16 @@ function loanDueText(i) {
   if (days === 0) return "VENCE HOJE • " + dm;
   return "FALTAM " + days + (days === 1 ? " DIA" : " DIAS") + " • " + dm;
 }
-/* one contract inside the detail: modality/rate badge and short id when the sync brought them (the note's first
-   segments), the capital/interest split, the due text, what is still owed, and Receber (the same flow as the
-   list row: sbOpenReceiveSheet for CapitalFlow contracts, the loan sheet for local ones) */
+/* one contract inside the detail: modality/rate badge and the official contract number when the sync brought it,
+   the capital/interest split, the due text, what is still owed, and Receber. Never show a UUID fragment as a
+   contract number: it is an internal id, not a number the debtor knows. */
 function loanContractRow(l, i) {
   const seg = String(l.note || "").split(" · "),
     mod = LOAN_MOD_LABEL[(i.cf && i.cf.contract && i.cf.contract.billingCycle) || seg[0]] || "",
     rate = /%$/.test(seg[1] || "") ? seg[1] : "",
     scheduleCount = i.cf && Array.isArray(i.cf.rows) ? i.cf.rows.length : 0,
     scheduleLabel = scheduleCount > 1 ? (i.cf.agreementActive ? "Acordo · " : "") + scheduleCount + " parcelas" : "",
-    shortId =
-      "#" +
-      String(l.id)
-        .replace(/^cf-loan-/, "")
-        .slice(0, 8),
+    contractNumber = i.cf && i.cf.contract && i.cf.contract.contractNumber ? String(i.cf.contract.contractNumber) : "",
     split =
       "CAP " +
       hideFig(money(i.moneyLeft, i.cur)) +
@@ -515,9 +542,8 @@ function loanContractRow(l, i) {
     emblem(LOAN_EMB[l.kind], "em") +
     '<span class="mid"><div class="d">' +
     (mod ? '<span class="st active">' + esc(mod + (rate ? " · " + rate : "")) + "</span> " : "") +
-    '<span class="ct-id">' +
-    esc(shortId) +
-    '</span></div><div class="s">' +
+    (contractNumber ? '<span class="ct-id">' + esc("#" + contractNumber) + "</span>" : "") +
+    '</div><div class="s">' +
     esc(split) +
     (scheduleLabel ? '</div><div class="s">' + esc(scheduleLabel) : "") +
     '</div><div class="s ct-due' +
@@ -610,7 +636,7 @@ function personSuggest(q) {
   const cur = (acc(F.account) || {}).currency,
     list = cur ? personCandidates(F.lk, cur, q || "", true) : [];
   el.hidden = !list.length;
-  el.innerHTML = list.map(l => nameChip("people", "f-person-pick", l.id, l.person)).join("");
+  el.innerHTML = list.map(l => nameChip("people", "f-person-pick", l.id, displayPersonName(l.person))).join("");
 }
 /* What the lend or borrow form (sc, its sheet) would make owed: {amt, x, top, owed} (a lend's transfer charge x and
    extra top, a borrow's charges top; owed: the tab's after it, so an open tab it adds to counts too), or null until the
@@ -641,7 +667,7 @@ function mergeHint() {
     tot = o ? o.owed : i.left; // what will be owed: what is still owed now, plus this
   el.hidden = false;
   el.textContent = T(lend ? "loan.mergeLend" : "loan.mergeBorrow", {
-    who: l.person,
+    who: displayPersonName(l.person),
     amount: hideFig(money(tot, i.cur)),
   });
 }
@@ -945,7 +971,7 @@ function loanOpen(id, focusPay) {
       })
       .join("") +
     "</div>";
-  if (l.note) h += '<p class="muted small" style="margin:12px 4px 0">' + esc(l.note) + "</p>";
+  if (l.note) h += '<p class="muted small" style="margin:12px 4px 0">' + esc(displayLoanNote(l.note)) + "</p>";
   h += '<div class="gap"></div><div class="gap"></div>';
   if (i.st === "cleared" && i.pays.length)
     h +=

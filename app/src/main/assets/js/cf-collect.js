@@ -95,7 +95,7 @@ function cfCollectData(loanId) {
     contract,
     /* clientId is authoritative. l.person is a local presentation snapshot and
        may belong to an older sync (or to a contract before it was unified). */
-    person: String((client && client.name) || l.person || "Cliente").trim(),
+    person: displayPersonName((client && client.name) || l.person || "Cliente"),
     /* telefone inválido em clientes.phone não bloqueia a reserva válida de debtor_phone:
        valida cada fonte, na ordem, e usa a primeira que serve p/ wa.me */
     phone: cfWaPhone(client && client.phone) || cfWaPhone(contract && contract.debtorPhone),

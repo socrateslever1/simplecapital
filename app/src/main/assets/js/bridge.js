@@ -168,7 +168,7 @@ function syncReminders() {
                 !LOCK.on && String(l.id).startsWith("cf-loan-") && typeof cfCollectData === "function"
                   ? cfCollectData(l.id)
                   : null,
-              who = LOCK.on ? "" : (cfData && cfData.person) || l.person || "",
+              who = LOCK.on ? "" : (cfData && cfData.person) || displayPersonName(l.person) || "",
               hide = privateOut(); // what is owed stays off the notification, and so does the whole tab
             if (i.nextDue)
               return {
