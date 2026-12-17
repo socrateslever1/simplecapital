@@ -18,6 +18,9 @@ const SB_META_LS = CF_META_KEYS.meta;
 const SB_OUTBOX_LS = "sc_cf_offline_outbox";
 
 let sbBusy = false;
+let sbPullBusy = false;
+let sbPullPromise = null;
+let sbLastAutoSyncAt = 0;
 let sbSyncTimer = null;
 let sbAutoSyncBound = false;
 let sbOutboxBusy = false;
@@ -789,7 +792,7 @@ async function sbRefreshSession() {
 }
 
 async function sbDoSignOut() {
-  if (sbOutboxBusy || sbBusy || sbLoadOutbox().some(item => !item.sent)) {
+  if (sbOutboxBusy || sbBusy || sbPullBusy || sbLoadOutbox().some(item => !item.sent)) {
     snack("Sincronize os lançamentos pendentes antes de sair.");
     return;
   }
@@ -811,7 +814,7 @@ async function sbDoSignOut() {
 }
 
 function sbSignOut() {
-  if (sbOutboxBusy || sbBusy || sbLoadOutbox().some(item => !item.sent)) {
+  if (sbOutboxBusy || sbBusy || sbPullBusy || sbLoadOutbox().some(item => !item.sent)) {
     snack("Sincronize os lançamentos pendentes antes de sair.");
     return;
   }
@@ -1347,7 +1350,7 @@ async function sbSubmitContract() {
     CF_DRAFT = null;
     closeSheet();
     sbBusy = false;
-    const pulled = await sbPullWallet({ silent: true });
+    const pulled = await sbPullWallet({ silent: true, afterWrite: true });
     snack(
       pulled && pulled.ok
         ? T("capitalflow.contractCreated", { name, amount: money(sch.totalToReceive, "BRL") })
@@ -1520,462 +1523,486 @@ function sbAttachCardCycleData(card, cycleData) {
 
 async function sbPullWallet(opts) {
   const silent = !!(opts && opts.silent);
-  if (sbBusy) return { ok: false, error: "Sincronização já em andamento." };
-  sbBusy = true;
-  if (!silent) render();
-  try {
-    const sess = await sbEnsureSession();
-    const token = sess.access_token;
-
-    // Abort the entire snapshot on any failed collection instead of replacing valid data with empty arrays.
-    const safeRest = (table, query) => sbRest(table, query, token);
-
-    const [
-      resetRows,
-      rawAccounts,
-      rawCards,
-      rawOps,
-      rawExpenses,
-      rawInstallments,
-      clients,
-      contratos,
-      parcelas,
-      acordos,
-      acordoParcelas,
-      rawPayables,
-      ipCfgRows,
-      cardCycleData,
-    ] = await Promise.all([
-      safeRest(
-        "personal_wallet_reset_archives",
-        "select=archived_at,hidden_ids,restored_at&restored_at=is.null&limit=1"
-      ),
-      sbRestAll("personal_wallet_accounts", "select=*", token),
-      sbRestAll("personal_wallet_cards", "select=*", token),
-      sbRestAll("personal_wallet_account_operations", "select=*&voided_at=is.null", token),
-      sbRestAll("personal_wallet_expenses", "select=*&status=neq.CANCELED", token),
-      sbRestAll("personal_wallet_expense_installments", "select=*&status=eq.PENDING", token),
-      sbRestAll("clientes", "select=*", token),
-      sbFetchContratos(token),
-      sbRestAll("parcelas", "select=*", token),
-      sbRestAll("acordos_inadimplencia", "select=*", token),
-      sbRestAll("acordo_parcelas", "select=*", token),
-      sbRestAll("personal_wallet_payables", "select=*", token),
-      safeRest("perfis_config_infinitepay", "select=infinitepay_handle&limit=1"),
-      sbFetchCardCycleData(token),
-    ]);
-
-    if (sbLoadSession()?.user?.id !== sess.user.id) throw new Error("A sessão mudou durante a sincronização.");
-    rawAccounts.sort((a, b) => String(a.created_at || "").localeCompare(String(b.created_at || "")));
-    rawCards.sort((a, b) => String(a.created_at || "").localeCompare(String(b.created_at || "")));
-    clients.sort((a, b) => String(a.name || "").localeCompare(String(b.name || "")));
-    if (Array.isArray(ipCfgRows) && ipCfgRows[0] && ipCfgRows[0].infinitepay_handle) {
-      sbSaveIpHandle(ipCfgRows[0].infinitepay_handle);
-    }
-
-    const walletReset = Array.isArray(resetRows) && resetRows.length ? resetRows[0] : null;
-    const accounts = sbFilterReset(rawAccounts, walletReset, "accounts").filter(a => !a.archived_at);
-    const cards = sbFilterReset(rawCards, walletReset, "cards").filter(
-      c => c.status !== "CANCELED" && c.status !== "ARCHIVED"
-    );
-    const ops = sbFilterReset(rawOps, walletReset, "accountOperations").filter(
-      op => !op.voided_at && !op.voids_operation_id
-    );
-    const expenses = sbFilterReset(rawExpenses, walletReset, "expenses").filter(ex => ex.status !== "CANCELED");
-    const installments = sbFilterReset(rawInstallments, walletReset, "installments");
-    const payables = sbFilterReset(rawPayables, walletReset, "payables");
-
-    if (!S.settings.cur) S.settings.cur = "BRL";
-    sbSaveClients(clients || []);
-    const cfMetaSaved = sbSaveCfMeta(contratos || [], parcelas || [], acordos || [], acordoParcelas || []);
-
-    const accColors = ["#082F6B", "#0E7490", "#059669", "#2563EB", "#7C3AED", "#D97706"];
-    const cardColors = ["#0F172A", "#4F46E5", "#BE123C", "#0D9488"];
-
-    const importedAccIds = new Set();
-    const targetBalances = new Map();
-
-    /* Remove stale cf- accounts/cards/txns/loans before upserting current CapitalFlow snapshot */
-    S.accounts = S.accounts.filter(a => !String(a.id).startsWith("cf-"));
-
-    /* Compute current open bill AND future installments per card (matches CapitalFlow getCardCreditPosition) */
-    const curMonthCut = today().slice(0, 7) + "-31";
-    const expenseById = new Map();
-    expenses.forEach(ex => {
-      if (ex.id) expenseById.set(ex.id, ex);
-    });
-    const cardDueNowMap = new Map();
-    const cardFutureMap = new Map();
-    installments.forEach(inst => {
-      const ex = expenseById.get(inst.expense_id);
-      if (!ex || !ex.card_id) return;
-      const rem = Math.max(0, Number(inst.amount || 0) - Number(inst.paid_amount || 0));
-      if (!rem) return;
-      const delta = ex.is_invoice_credit ? -rem : rem;
-      const dueM = String(inst.due_month || "");
-      if (dueM && dueM > curMonthCut) {
-        cardFutureMap.set(ex.card_id, rnd((cardFutureMap.get(ex.card_id) || 0) + delta));
-      } else {
-        cardDueNowMap.set(ex.card_id, rnd((cardDueNowMap.get(ex.card_id) || 0) + delta));
+  const afterWrite = !!(opts && opts.afterWrite);
+  if (sbPullPromise) {
+    if (afterWrite) {
+      try {
+        await sbPullPromise;
+      } catch (e) {
+        /* ignore stale background pull error before post-write refresh */
       }
-    });
+    } else if (silent) {
+      return sbPullPromise;
+    } else {
+      return { ok: false, error: "Sincronização já em andamento." };
+    }
+  }
+  sbPullBusy = true;
+  if (!silent) render();
+  const run = (async () => {
+    try {
+      const sess = await sbEnsureSession();
+      const token = sess.access_token;
 
-    let firstActiveAccId = "";
-    (accounts || []).forEach((a, i) => {
-      const id = "cf-acc-" + a.id;
-      importedAccIds.add(id);
-      if (!firstActiveAccId && !a.archived_at) firstActiveAccId = id;
-      const bal = rnd(Number(a.balance || 0));
-      targetBalances.set(id, bal);
-      const brand = findBankBrand(a.institution_key, a.bank_name, a.nickname);
-      sbUpsertById(S.accounts, {
-        id,
-        name: (a.nickname || a.bank_name || "Conta").trim(),
-        type: sbMapAccType(a.account_type),
-        currency: "BRL",
-        opening: 0,
-        c: brand ? brand.col : accColors[i % accColors.length],
-        i: brand ? "bank:" + brand.id : "",
-        e: "",
-        archived: !!a.archived_at,
-      });
-    });
+      // Abort the entire snapshot on any failed collection instead of replacing valid data with empty arrays.
+      const safeRest = (table, query) => sbRest(table, query, token);
 
-    const invoiceCycles = sbCardInvoiceCycles(expenses, installments);
-    const cardMeta = {};
-    cards.forEach((c, i) => {
-      const id = "cf-card-" + c.id;
-      importedAccIds.add(id);
-      const owed = rnd(Math.max(0, cardDueNowMap.has(c.id) ? cardDueNowMap.get(c.id) : Number(c.current_bill || 0)));
-      const initFuture = Math.max(
-        Number(c.initial_future_installments_balance || 0),
-        Number(c.opening_unallocated_amount || 0)
+      const [
+        resetRows,
+        rawAccounts,
+        rawCards,
+        rawOps,
+        rawExpenses,
+        rawInstallments,
+        clients,
+        contratos,
+        parcelas,
+        acordos,
+        acordoParcelas,
+        rawPayables,
+        ipCfgRows,
+        cardCycleData,
+      ] = await Promise.all([
+        safeRest(
+          "personal_wallet_reset_archives",
+          "select=archived_at,hidden_ids,restored_at&restored_at=is.null&limit=1"
+        ),
+        sbRestAll("personal_wallet_accounts", "select=*", token),
+        sbRestAll("personal_wallet_cards", "select=*", token),
+        sbRestAll("personal_wallet_account_operations", "select=*&voided_at=is.null", token),
+        sbRestAll("personal_wallet_expenses", "select=*&status=neq.CANCELED", token),
+        sbRestAll("personal_wallet_expense_installments", "select=*&status=eq.PENDING", token),
+        sbRestAll("clientes", "select=*", token),
+        sbFetchContratos(token),
+        sbRestAll("parcelas", "select=*", token),
+        sbRestAll("acordos_inadimplencia", "select=*", token),
+        sbRestAll("acordo_parcelas", "select=*", token),
+        sbRestAll("personal_wallet_payables", "select=*", token),
+        safeRest("perfis_config_infinitepay", "select=infinitepay_handle&limit=1"),
+        sbFetchCardCycleData(token),
+      ]);
+
+      if (sbLoadSession()?.user?.id !== sess.user.id) throw new Error("A sessão mudou durante a sincronização.");
+      rawAccounts.sort((a, b) => String(a.created_at || "").localeCompare(String(b.created_at || "")));
+      rawCards.sort((a, b) => String(a.created_at || "").localeCompare(String(b.created_at || "")));
+      clients.sort((a, b) => String(a.name || "").localeCompare(String(b.name || "")));
+      if (Array.isArray(ipCfgRows) && ipCfgRows[0] && ipCfgRows[0].infinitepay_handle) {
+        sbSaveIpHandle(ipCfgRows[0].infinitepay_handle);
+      }
+
+      const walletReset = Array.isArray(resetRows) && resetRows.length ? resetRows[0] : null;
+      const accounts = sbFilterReset(rawAccounts, walletReset, "accounts").filter(a => !a.archived_at);
+      const cards = sbFilterReset(rawCards, walletReset, "cards").filter(
+        c => c.status !== "CANCELED" && c.status !== "ARCHIVED"
       );
-      const future = rnd(Math.max(0, (cardFutureMap.get(c.id) || 0) + initFuture));
-      const limit = rnd(Math.max(0, Number(c.credit_limit || 0)));
-      const committed = rnd(Math.max(0, owed + future));
-      const available = rnd(Math.max(0, limit - committed));
-      /* ciclos pagáveis (mês + valor + vencimento) p/ personal_wallet_pay_invoice_partial,
+      const ops = sbFilterReset(rawOps, walletReset, "accountOperations").filter(
+        op => !op.voided_at && !op.voids_operation_id
+      );
+      const expenses = sbFilterReset(rawExpenses, walletReset, "expenses").filter(ex => ex.status !== "CANCELED");
+      const installments = sbFilterReset(rawInstallments, walletReset, "installments");
+      const payables = sbFilterReset(rawPayables, walletReset, "payables");
+
+      if (!S.settings.cur) S.settings.cur = "BRL";
+      sbSaveClients(clients || []);
+      const cfMetaSaved = sbSaveCfMeta(contratos || [], parcelas || [], acordos || [], acordoParcelas || []);
+
+      const accColors = ["#082F6B", "#0E7490", "#059669", "#2563EB", "#7C3AED", "#D97706"];
+      const cardColors = ["#0F172A", "#4F46E5", "#BE123C", "#0D9488"];
+
+      const importedAccIds = new Set();
+      const targetBalances = new Map();
+
+      /* Remove stale cf- accounts/cards/txns/loans before upserting current CapitalFlow snapshot */
+      S.accounts = S.accounts.filter(a => !String(a.id).startsWith("cf-"));
+
+      /* Compute current open bill AND future installments per card (matches CapitalFlow getCardCreditPosition) */
+      const curMonthCut = today().slice(0, 7) + "-31";
+      const expenseById = new Map();
+      expenses.forEach(ex => {
+        if (ex.id) expenseById.set(ex.id, ex);
+      });
+      const cardDueNowMap = new Map();
+      const cardFutureMap = new Map();
+      installments.forEach(inst => {
+        const ex = expenseById.get(inst.expense_id);
+        if (!ex || !ex.card_id) return;
+        const rem = Math.max(0, Number(inst.amount || 0) - Number(inst.paid_amount || 0));
+        if (!rem) return;
+        const delta = ex.is_invoice_credit ? -rem : rem;
+        const dueM = String(inst.due_month || "");
+        if (dueM && dueM > curMonthCut) {
+          cardFutureMap.set(ex.card_id, rnd((cardFutureMap.get(ex.card_id) || 0) + delta));
+        } else {
+          cardDueNowMap.set(ex.card_id, rnd((cardDueNowMap.get(ex.card_id) || 0) + delta));
+        }
+      });
+
+      let firstActiveAccId = "";
+      (accounts || []).forEach((a, i) => {
+        const id = "cf-acc-" + a.id;
+        importedAccIds.add(id);
+        if (!firstActiveAccId && !a.archived_at) firstActiveAccId = id;
+        const bal = rnd(Number(a.balance || 0));
+        targetBalances.set(id, bal);
+        const brand = findBankBrand(a.institution_key, a.bank_name, a.nickname);
+        sbUpsertById(S.accounts, {
+          id,
+          name: (a.nickname || a.bank_name || "Conta").trim(),
+          type: sbMapAccType(a.account_type),
+          currency: "BRL",
+          opening: 0,
+          c: brand ? brand.col : accColors[i % accColors.length],
+          i: brand ? "bank:" + brand.id : "",
+          e: "",
+          archived: !!a.archived_at,
+        });
+      });
+
+      const invoiceCycles = sbCardInvoiceCycles(expenses, installments);
+      const cardMeta = {};
+      cards.forEach((c, i) => {
+        const id = "cf-card-" + c.id;
+        importedAccIds.add(id);
+        const owed = rnd(Math.max(0, cardDueNowMap.has(c.id) ? cardDueNowMap.get(c.id) : Number(c.current_bill || 0)));
+        const initFuture = Math.max(
+          Number(c.initial_future_installments_balance || 0),
+          Number(c.opening_unallocated_amount || 0)
+        );
+        const future = rnd(Math.max(0, (cardFutureMap.get(c.id) || 0) + initFuture));
+        const limit = rnd(Math.max(0, Number(c.credit_limit || 0)));
+        const committed = rnd(Math.max(0, owed + future));
+        const available = rnd(Math.max(0, limit - committed));
+        /* ciclos pagáveis (mês + valor + vencimento) p/ personal_wallet_pay_invoice_partial,
          com a regra de ciclo do CF anexada; conta vinculada vira a origem sugerida.
          Sem ciclo — ou sem as regras de ciclo legíveis — invoice fica null e pagar desabilita. */
-      sbAttachCardCycleData(c, cardCycleData);
-      cardMeta[id] = {
-        limit,
-        current: owed,
-        future,
-        committed,
-        available,
-        status: String(c.status || ""),
-        invoice: cardCycleData.ok ? sbPickPayableInvoice(c, invoiceCycles.get(c.id) || []) : null,
-        linkedAccount: c.account_id ? "cf-acc-" + c.account_id : "",
-      };
-      targetBalances.set(id, -owed);
-      const brand = findBankBrand(c.institution_key, c.issuer, c.nickname);
-      sbUpsertById(S.accounts, {
-        id,
-        name: (c.nickname || c.issuer || "Cartão").trim(),
-        type: "card",
-        currency: "BRL",
-        opening: 0,
-        c: brand ? brand.col : cardColors[i % cardColors.length],
-        i: brand ? "bank:" + brand.id : "",
-        e: "",
-        archived: c.status === "CANCELED" || c.status === "ARCHIVED",
+        sbAttachCardCycleData(c, cardCycleData);
+        cardMeta[id] = {
+          limit,
+          current: owed,
+          future,
+          committed,
+          available,
+          status: String(c.status || ""),
+          invoice: cardCycleData.ok ? sbPickPayableInvoice(c, invoiceCycles.get(c.id) || []) : null,
+          linkedAccount: c.account_id ? "cf-acc-" + c.account_id : "",
+        };
+        targetBalances.set(id, -owed);
+        const brand = findBankBrand(c.institution_key, c.issuer, c.nickname);
+        sbUpsertById(S.accounts, {
+          id,
+          name: (c.nickname || c.issuer || "Cartão").trim(),
+          type: "card",
+          currency: "BRL",
+          opening: 0,
+          c: brand ? brand.col : cardColors[i % cardColors.length],
+          i: brand ? "bank:" + brand.id : "",
+          e: "",
+          archived: c.status === "CANCELED" || c.status === "ARCHIVED",
+        });
       });
-    });
-    sbSaveCardMeta(cardMeta);
+      sbSaveCardMeta(cardMeta);
 
-    /* Remove stale cf- transactions and loans before re-upserting clean state */
-    const remoteRequests = new Set([...ops, ...expenses].map(row => row.request_id).filter(Boolean));
-    const outboxNow = sbLoadOutbox();
-    const reconciled = new Set(outboxNow.filter(item => remoteRequests.has(item.requestId)).map(item => item.id));
-    if (reconciled.size) sbSaveOutbox(outboxNow.filter(item => !reconciled.has(item.id)));
-    S.txns = S.txns.filter(t => !String(t.id).startsWith("cf-") && !reconciled.has(t.id));
-    S.loans = S.loans.filter(l => !String(l.id).startsWith("cf-"));
+      /* Remove stale cf- transactions and loans before re-upserting clean state */
+      const remoteRequests = new Set([...ops, ...expenses].map(row => row.request_id).filter(Boolean));
+      const outboxNow = sbLoadOutbox();
+      const reconciled = new Set(outboxNow.filter(item => remoteRequests.has(item.requestId)).map(item => item.id));
+      if (reconciled.size) sbSaveOutbox(outboxNow.filter(item => !reconciled.has(item.id)));
+      S.txns = S.txns.filter(t => !String(t.id).startsWith("cf-") && !reconciled.has(t.id));
+      S.loans = S.loans.filter(l => !String(l.id).startsWith("cf-"));
 
-    let importedTxns = 0;
+      let importedTxns = 0;
 
-    (ops || []).forEach(op => {
-      const amt = rnd(Math.abs(Number(op.amount || 0)));
-      if (!amt) return;
-      const opType = String(op.operation_type || "").toUpperCase();
-      const fromId = op.from_account_id ? "cf-acc-" + op.from_account_id : "";
-      const toId = op.to_account_id ? "cf-acc-" + op.to_account_id : "";
-      const date = sbIsoDate(op.operation_date || op.created_at) || cfTodayManaus();
-      const ts = op.created_at ? new Date(op.created_at).getTime() || Date.now() : Date.now();
-      const note = String(op.description || "").trim();
+      (ops || []).forEach(op => {
+        const amt = rnd(Math.abs(Number(op.amount || 0)));
+        if (!amt) return;
+        const opType = String(op.operation_type || "").toUpperCase();
+        const fromId = op.from_account_id ? "cf-acc-" + op.from_account_id : "";
+        const toId = op.to_account_id ? "cf-acc-" + op.to_account_id : "";
+        const date = sbIsoDate(op.operation_date || op.created_at) || cfTodayManaus();
+        const ts = op.created_at ? new Date(op.created_at).getTime() || Date.now() : Date.now();
+        const note = String(op.description || "").trim();
 
-      if (opType === "TRANSFER" && fromId && toId && importedAccIds.has(fromId) && importedAccIds.has(toId)) {
+        if (opType === "TRANSFER" && fromId && toId && importedAccIds.has(fromId) && importedAccIds.has(toId)) {
+          sbUpsertById(S.txns, {
+            id: "cf-op-" + op.id,
+            type: "transfer",
+            amount: amt,
+            account: fromId,
+            to: toId,
+            toAmount: amt,
+            date,
+            note,
+            ts,
+          });
+          importedTxns++;
+        } else if (
+          (opType === "INCOME" || opType === "DEPOSIT" || opType === "CREDIT" || opType === "IN") &&
+          (toId || fromId) &&
+          importedAccIds.has(toId || fromId)
+        ) {
+          sbUpsertById(S.txns, {
+            id: "cf-op-" + op.id,
+            type: "income",
+            amount: amt,
+            account: toId || fromId,
+            cat: "income",
+            date,
+            note,
+            ts,
+          });
+          importedTxns++;
+        } else if (fromId && importedAccIds.has(fromId)) {
+          sbUpsertById(S.txns, {
+            id: "cf-op-" + op.id,
+            type: "expense",
+            amount: amt,
+            account: fromId,
+            cat: sbMapCat(op.category),
+            date,
+            note,
+            ts,
+          });
+          importedTxns++;
+        }
+      });
+
+      expenses.forEach(ex => {
+        if (ex.entry_type === "INVOICE_OVERRIDE" || ex.is_invoice_credit) return;
+        const amt = rnd(Math.abs(Number(ex.amount || 0)));
+        const cardAccId = ex.card_id ? "cf-card-" + ex.card_id : "";
+        if (!amt || !cardAccId || !importedAccIds.has(cardAccId)) return;
         sbUpsertById(S.txns, {
-          id: "cf-op-" + op.id,
-          type: "transfer",
-          amount: amt,
-          account: fromId,
-          to: toId,
-          toAmount: amt,
-          date,
-          note,
-          ts,
-        });
-        importedTxns++;
-      } else if (
-        (opType === "INCOME" || opType === "DEPOSIT" || opType === "CREDIT" || opType === "IN") &&
-        (toId || fromId) &&
-        importedAccIds.has(toId || fromId)
-      ) {
-        sbUpsertById(S.txns, {
-          id: "cf-op-" + op.id,
-          type: "income",
-          amount: amt,
-          account: toId || fromId,
-          cat: "income",
-          date,
-          note,
-          ts,
-        });
-        importedTxns++;
-      } else if (fromId && importedAccIds.has(fromId)) {
-        sbUpsertById(S.txns, {
-          id: "cf-op-" + op.id,
+          id: "cf-exp-" + ex.id,
           type: "expense",
           amount: amt,
-          account: fromId,
-          cat: sbMapCat(op.category),
-          date,
-          note,
-          ts,
+          account: cardAccId,
+          cat: sbMapCat(ex.category),
+          date: sbIsoDate(ex.expense_date || ex.created_at) || cfTodayManaus(),
+          note: String(ex.description || "").trim(),
+          ts: ex.created_at ? new Date(ex.created_at).getTime() || Date.now() : Date.now(),
         });
         importedTxns++;
-      }
-    });
-
-    expenses.forEach(ex => {
-      if (ex.entry_type === "INVOICE_OVERRIDE" || ex.is_invoice_credit) return;
-      const amt = rnd(Math.abs(Number(ex.amount || 0)));
-      const cardAccId = ex.card_id ? "cf-card-" + ex.card_id : "";
-      if (!amt || !cardAccId || !importedAccIds.has(cardAccId)) return;
-      sbUpsertById(S.txns, {
-        id: "cf-exp-" + ex.id,
-        type: "expense",
-        amount: amt,
-        account: cardAccId,
-        cat: sbMapCat(ex.category),
-        date: sbIsoDate(ex.expense_date || ex.created_at) || cfTodayManaus(),
-        note: String(ex.description || "").trim(),
-        ts: ex.created_at ? new Date(ex.created_at).getTime() || Date.now() : Date.now(),
       });
-      importedTxns++;
-    });
 
-    /* Map CapitalFlow client contracts -> SimpleCapital lendings. The debt
+      /* Map CapitalFlow client contracts -> SimpleCapital lendings. The debt
        itself (balance/status/next due) is derived by cf-engine.js from the
        cached metadata; the synthetic draw/payment pair below only anchors
        the loan in the local ledger (account alignment, offline fallback)
        and is sized so its local remainder matches the engine balance. */
-    const defaultLoanAcc = firstActiveAccId || (S.accounts[0] && S.accounts[0].id) || "";
-    const clientNameMap = new Map((clients || []).map(c => [c.id, c.name]));
-    const cfMeta = cfLoadMeta();
+      const defaultLoanAcc = firstActiveAccId || (S.accounts[0] && S.accounts[0].id) || "";
+      const clientNameMap = new Map((clients || []).map(c => [c.id, c.name]));
+      const cfMeta = cfLoadMeta();
 
-    let importedLoans = 0;
-    if (defaultLoanAcc) {
-      (contratos || []).forEach(ct => {
-        const contract = cfMeta ? cfMeta.contracts.get(ct.id) : null;
-        if (!contract) return;
-        const summary = cfContractSummary(
-          contract,
-          (cfMeta && cfMeta.installmentsByLoan.get(ct.id)) || [],
-          (cfMeta && cfMeta.agreementsByLoan.get(ct.id)) || null
-        );
-        /* archived/settled contracts stay in the metadata cache only;
-           a renegotiated contract with an active agreement IS imported */
-        if (!summary.open) return;
-        const principal = cfRound2(Math.abs(Number(ct.principal || 0))) || summary.principal;
-        if (!principal && !summary.total) return;
-        const paidSum = summary.paidTotal;
-        const due = summary.nextDue || contract.nextDueDate || "";
-        const onTop = cfRound2(Math.max(0, summary.total + paidSum - principal));
-        const loanId = "cf-loan-" + ct.id;
-        const person = (clientNameMap.get(ct.client_id) || ct.debtor_name || "Cliente").trim();
-        const date = sbIsoDate(ct.start_date || ct.created_at) || cfTodayManaus();
-        const ts = ct.created_at ? new Date(ct.created_at).getTime() || Date.now() : Date.now();
-        const note = [contract.billingCycle, ct.interest_rate ? ct.interest_rate + "%" : "", ct.notes || ""]
-          .filter(Boolean)
-          .join(" · ");
-
-        const extraTerm = sbExtraTermFromContract(ct);
-        if (extraTerm && extraTerm.freeze) {
-          /* restante da condição (acompanha parciais), não o valor da concessão */
-          const offers = (parcelas || []).filter(
-            x =>
-              x &&
-              x.loan_id === ct.id &&
-              String(x.payment_offer_status || "").toUpperCase() === "ACTIVE" &&
-              String(x.payment_offer_valid_until || "").slice(0, 10) >= todayManaus() &&
-              Number(x.payment_offer_amount || 0) > 0
+      let importedLoans = 0;
+      if (defaultLoanAcc) {
+        (contratos || []).forEach(ct => {
+          const contract = cfMeta ? cfMeta.contracts.get(ct.id) : null;
+          if (!contract) return;
+          const summary = cfContractSummary(
+            contract,
+            (cfMeta && cfMeta.installmentsByLoan.get(ct.id)) || [],
+            (cfMeta && cfMeta.agreementsByLoan.get(ct.id)) || null
           );
-          extraTerm.remaining = offers.length
-            ? rnd(offers.reduce((sum, x) => sum + Number(x.payment_offer_amount || 0), 0))
-            : null;
-        }
-        sbUpsertById(S.loans, {
-          id: loanId,
-          ts,
-          kind: "lend",
-          person,
-          /* the CapitalFlow client, so the Capital list groups this client's contracts into one card (loans.js);
+          /* archived/settled contracts stay in the metadata cache only;
+           a renegotiated contract with an active agreement IS imported */
+          if (!summary.open) return;
+          const principal = cfRound2(Math.abs(Number(ct.principal || 0))) || summary.principal;
+          if (!principal && !summary.total) return;
+          const paidSum = summary.paidTotal;
+          const due = summary.nextDue || contract.nextDueDate || "";
+          const onTop = cfRound2(Math.max(0, summary.total + paidSum - principal));
+          const loanId = "cf-loan-" + ct.id;
+          const person = (clientNameMap.get(ct.client_id) || ct.debtor_name || "Cliente").trim();
+          const date = sbIsoDate(ct.start_date || ct.created_at) || cfTodayManaus();
+          const ts = ct.created_at ? new Date(ct.created_at).getTime() || Date.now() : Date.now();
+          const note = [contract.billingCycle, ct.interest_rate ? ct.interest_rate + "%" : "", ct.notes || ""]
+            .filter(Boolean)
+            .join(" · ");
+
+          const extraTerm = sbExtraTermFromContract(ct);
+          if (extraTerm && extraTerm.freeze) {
+            /* restante da condição (acompanha parciais), não o valor da concessão */
+            const offers = (parcelas || []).filter(
+              x =>
+                x &&
+                x.loan_id === ct.id &&
+                String(x.payment_offer_status || "").toUpperCase() === "ACTIVE" &&
+                String(x.payment_offer_valid_until || "").slice(0, 10) >= todayManaus() &&
+                Number(x.payment_offer_amount || 0) > 0
+            );
+            extraTerm.remaining = offers.length
+              ? rnd(offers.reduce((sum, x) => sum + Number(x.payment_offer_amount || 0), 0))
+              : null;
+          }
+          sbUpsertById(S.loans, {
+            id: loanId,
+            ts,
+            kind: "lend",
+            person,
+            /* the CapitalFlow client, so the Capital list groups this client's contracts into one card (loans.js);
              homonyms with different client ids never merge */
-          ...(ct.client_id ? { clientId: String(ct.client_id) } : {}),
-          account: defaultLoanAcc,
-          date,
-          note,
-          status: "open",
-          ...(extraTerm ? { extraTerm } : {}),
-        });
-        sbUpsertById(S.txns, {
-          id: "cf-ld-" + ct.id,
-          type: "loan",
-          loan: loanId,
-          dir: "out",
-          principal: true,
-          amount: principal || summary.total,
-          ...(onTop > 0 ? { onTop } : {}),
-          ...(due ? { due } : {}),
-          account: defaultLoanAcc,
-          date,
-          note,
-          ts,
-        });
-        if (paidSum > 0) {
-          sbUpsertById(S.txns, {
-            id: "cf-lp-" + ct.id,
-            type: "loan",
-            loan: loanId,
-            dir: "in",
-            principal: false,
-            amount: paidSum,
+            ...(ct.client_id ? { clientId: String(ct.client_id) } : {}),
             account: defaultLoanAcc,
             date,
-            note: "Recebido",
-            ts: ts + 1,
+            note,
+            status: "open",
+            ...(extraTerm ? { extraTerm } : {}),
           });
-        }
-        importedLoans++;
-      });
-
-      /* Map CapitalFlow open personal payables -> SimpleCapital borrows (Dívidas) */
-      (payables || []).forEach(pb => {
-        const pst = String(pb.status || "").toUpperCase();
-        if (pst === "PAID" || pst === "CANCELED") return;
-        const total = rnd(Math.abs(Number(pb.total_amount || pb.amount || 0)));
-        const remaining = rnd(Math.abs(Number(pb.outstanding_balance ?? total)));
-        if (!total || remaining <= 0) return;
-        const originType = String(pb.origin_type || "").toUpperCase();
-        const originCardId =
-          pb.origin_card_id && importedAccIds.has("cf-card-" + pb.origin_card_id) ? "cf-card-" + pb.origin_card_id : "";
-        const originAccId =
-          pb.origin_account_id && importedAccIds.has("cf-acc-" + pb.origin_account_id)
-            ? "cf-acc-" + pb.origin_account_id
-            : "";
-        const payOrigin = originType === "CARD" ? originCardId || originAccId : originAccId || originCardId;
-        const accId = originAccId || defaultLoanAcc;
-        const loanId = "cf-pay-" + pb.id;
-        const date = sbIsoDate(pb.created_at || pb.due_date) || cfTodayManaus();
-        const due = pb.due_date ? sbIsoDate(pb.due_date) : "";
-        const ts = pb.created_at ? new Date(pb.created_at).getTime() || Date.now() : Date.now();
-        const paid = rnd(Math.max(0, total - remaining));
-
-        sbUpsertById(S.loans, {
-          id: loanId,
-          ts,
-          kind: "borrow",
-          person: (pb.creditor_name || "Credor").trim(),
-          account: accId,
-          ...(payOrigin ? { payOrigin } : {}),
-          date,
-          note: String(pb.description || "").trim(),
-          status: "open",
-        });
-        sbUpsertById(S.txns, {
-          id: "cf-pd-" + pb.id,
-          type: "loan",
-          loan: loanId,
-          dir: "in",
-          principal: true,
-          amount: total,
-          ...(due ? { due } : {}),
-          account: accId,
-          date,
-          note: String(pb.description || "").trim(),
-          ts,
-        });
-        if (paid > 0) {
           sbUpsertById(S.txns, {
-            id: "cf-pp-" + pb.id,
+            id: "cf-ld-" + ct.id,
             type: "loan",
             loan: loanId,
             dir: "out",
-            principal: false,
-            amount: paid,
+            principal: true,
+            amount: principal || summary.total,
+            ...(onTop > 0 ? { onTop } : {}),
+            ...(due ? { due } : {}),
+            account: defaultLoanAcc,
+            date,
+            note,
+            ts,
+          });
+          if (paidSum > 0) {
+            sbUpsertById(S.txns, {
+              id: "cf-lp-" + ct.id,
+              type: "loan",
+              loan: loanId,
+              dir: "in",
+              principal: false,
+              amount: paidSum,
+              account: defaultLoanAcc,
+              date,
+              note: "Recebido",
+              ts: ts + 1,
+            });
+          }
+          importedLoans++;
+        });
+
+        /* Map CapitalFlow open personal payables -> SimpleCapital borrows (Dívidas) */
+        (payables || []).forEach(pb => {
+          const pst = String(pb.status || "").toUpperCase();
+          if (pst === "PAID" || pst === "CANCELED") return;
+          const total = rnd(Math.abs(Number(pb.total_amount || pb.amount || 0)));
+          const remaining = rnd(Math.abs(Number(pb.outstanding_balance ?? total)));
+          if (!total || remaining <= 0) return;
+          const originType = String(pb.origin_type || "").toUpperCase();
+          const originCardId =
+            pb.origin_card_id && importedAccIds.has("cf-card-" + pb.origin_card_id)
+              ? "cf-card-" + pb.origin_card_id
+              : "";
+          const originAccId =
+            pb.origin_account_id && importedAccIds.has("cf-acc-" + pb.origin_account_id)
+              ? "cf-acc-" + pb.origin_account_id
+              : "";
+          const payOrigin = originType === "CARD" ? originCardId || originAccId : originAccId || originCardId;
+          const accId = originAccId || defaultLoanAcc;
+          const loanId = "cf-pay-" + pb.id;
+          const date = sbIsoDate(pb.created_at || pb.due_date) || cfTodayManaus();
+          const due = pb.due_date ? sbIsoDate(pb.due_date) : "";
+          const ts = pb.created_at ? new Date(pb.created_at).getTime() || Date.now() : Date.now();
+          const paid = rnd(Math.max(0, total - remaining));
+
+          sbUpsertById(S.loans, {
+            id: loanId,
+            ts,
+            kind: "borrow",
+            person: (pb.creditor_name || "Credor").trim(),
+            account: accId,
+            ...(payOrigin ? { payOrigin } : {}),
+            date,
+            note: String(pb.description || "").trim(),
+            status: "open",
+          });
+          sbUpsertById(S.txns, {
+            id: "cf-pd-" + pb.id,
+            type: "loan",
+            loan: loanId,
+            dir: "in",
+            principal: true,
+            amount: total,
+            ...(due ? { due } : {}),
             account: accId,
             date,
-            note: "Pago",
-            ts: ts + 1,
+            note: String(pb.description || "").trim(),
+            ts,
           });
-        }
-        importedLoans++;
+          if (paid > 0) {
+            sbUpsertById(S.txns, {
+              id: "cf-pp-" + pb.id,
+              type: "loan",
+              loan: loanId,
+              dir: "out",
+              principal: false,
+              amount: paid,
+              account: accId,
+              date,
+              note: "Pago",
+              ts: ts + 1,
+            });
+          }
+          importedLoans++;
+        });
+      }
+
+      /* Align each synced account's opening balance so SimpleCapital matches CapitalFlow's exact current balance */
+      const curBals = balances();
+      targetBalances.forEach((target, id) => {
+        const targetAcc = S.accounts.find(a => a.id === id);
+        if (!targetAcc) return;
+        const computed = Number(curBals[id] || 0);
+        targetAcc.opening = rnd(Number(targetAcc.opening || 0) + (target - computed));
       });
+
+      if (!sess.lastSync && !silent && importedTxns > 0 && V.period === "day") {
+        const todayKey = today();
+        if (!S.txns.some(t => t.date === todayKey)) V.period = "month";
+      }
+
+      sess.lastSync = Date.now();
+      sbSaveSession(sess);
+      sbClearConfirmedPayAttempts(); // snapshot confirmado: libera o bloqueio pós-pagamento
+      save();
+      if (!cfMetaSaved)
+        snack("Sincronizado, mas sem espaço para guardar os detalhes dos contratos; valores podem ficar defasados.");
+      else if (!silent)
+        snack(
+          "Sincronizado: " +
+            (accounts ? accounts.length : 0) +
+            " contas, " +
+            (cards ? cards.length : 0) +
+            " cartões, " +
+            importedTxns +
+            " lanç., " +
+            (clients ? clients.length : 0) +
+            " clientes, " +
+            importedLoans +
+            " empr."
+        );
+      return { ok: true };
+    } catch (e) {
+      const message = sbErrorMessage(e, T("capitalflow.syncError"));
+      if (!silent) snack(message);
+      return { ok: false, error: message };
+    } finally {
+      sbPullBusy = false;
+      sbPullPromise = null;
+      render();
     }
-
-    /* Align each synced account's opening balance so SimpleCapital matches CapitalFlow's exact current balance */
-    const curBals = balances();
-    targetBalances.forEach((target, id) => {
-      const targetAcc = S.accounts.find(a => a.id === id);
-      if (!targetAcc) return;
-      const computed = Number(curBals[id] || 0);
-      targetAcc.opening = rnd(Number(targetAcc.opening || 0) + (target - computed));
-    });
-
-    if (!sess.lastSync && !silent && importedTxns > 0 && V.period === "day") {
-      const todayKey = today();
-      if (!S.txns.some(t => t.date === todayKey)) V.period = "month";
-    }
-
-    sess.lastSync = Date.now();
-    sbSaveSession(sess);
-    sbClearConfirmedPayAttempts(); // snapshot confirmado: libera o bloqueio pós-pagamento
-    save();
-    if (!cfMetaSaved)
-      snack("Sincronizado, mas sem espaço para guardar os detalhes dos contratos; valores podem ficar defasados.");
-    else if (!silent)
-      snack(
-        "Sincronizado: " +
-          (accounts ? accounts.length : 0) +
-          " contas, " +
-          (cards ? cards.length : 0) +
-          " cartões, " +
-          importedTxns +
-          " lanç., " +
-          (clients ? clients.length : 0) +
-          " clientes, " +
-          importedLoans +
-          " empr."
-      );
-    return { ok: true };
-  } catch (e) {
-    const message = sbErrorMessage(e, T("capitalflow.syncError"));
-    if (!silent) snack(message);
-    return { ok: false, error: message };
-  } finally {
-    sbBusy = false;
-    render();
-  }
+  })();
+  sbPullPromise = run;
+  return run;
 }
 
 function sbAutoSync() {
   const sync = () => {
     if (document.visibilityState === "hidden") return;
+    if (sbBusy || sbPullBusy) return;
+    const now = Date.now();
+    if (now - sbLastAutoSyncAt < 15000) return;
     const sess = sbLoadSession();
     if (sess && sess.access_token) {
+      sbLastAutoSyncAt = now;
       sbFlushOfflineQueue({ silent: true })
         .then(() => sbPullWallet({ silent: true }))
         .then(() => maybeOpenBalanceCheck())
@@ -2601,7 +2628,7 @@ async function sbSubmitReceive() {
     CF_RECV = null;
     closeSheet();
     sbBusy = false;
-    const pulled = await sbPullWallet({ silent: true });
+    const pulled = await sbPullWallet({ silent: true, afterWrite: true });
     /* comprovante simples pós-recebimento (cf-collect.js): saldo restante do motor após o pull;
        se o pull falhou, estimado (saldo de antes − recebido) e avisado na folha, sem esconder */
     const after = pulled && pulled.ok ? (loan(r.loanId) ? loanInfo(loan(r.loanId)).left : 0) : null;
@@ -3184,7 +3211,7 @@ async function sbDoPay(amount, date) {
       if ($("#pg-amt")) closeSheet();
     }
     sbBusy = false;
-    const pulled = await sbPullWallet({ silent: true });
+    const pulled = await sbPullWallet({ silent: true, afterWrite: true });
     if (pulled && pulled.ok) snack(resultText);
     else snack(resultText + " " + T("capitalflow.paySyncFailed", { error: (pulled && pulled.error) || "" }).trim());
   } catch (e) {
@@ -3336,7 +3363,7 @@ async function sbSubmitExtraTerm() {
     CF_EXTRA = null;
     closeSheet();
     sbBusy = false;
-    const pulled = await sbPullWallet({ silent: true }); // ressincroniza: o selo vem do banco, não de estado local
+    const pulled = await sbPullWallet({ silent: true, afterWrite: true }); // ressincroniza: o selo vem do banco, não de estado local
     const msg = "Prazo extra salvo até " + until.slice(8, 10) + "/" + until.slice(5, 7) + ".";
     snack(pulled && pulled.ok ? msg : msg + " Sincronize para atualizar a lista.");
   } catch (e) {
@@ -3370,7 +3397,7 @@ async function sbCancelExtraTerm() {
     CF_EXTRA = null;
     closeSheet();
     sbBusy = false;
-    const pulled = await sbPullWallet({ silent: true });
+    const pulled = await sbPullWallet({ silent: true, afterWrite: true });
     snack(pulled && pulled.ok ? "Prazo extra cancelado." : "Prazo extra cancelado. Sincronize para atualizar a lista.");
   } catch (e) {
     sbBusy = false;
@@ -3726,7 +3753,7 @@ async function sbSubmitUnify() {
       closeSheet();
     }
     sbBusy = false;
-    const pulled = await sbPullWallet({ silent: true });
+    const pulled = await sbPullWallet({ silent: true, afterWrite: true });
     snack(
       pulled && pulled.ok
         ? "Contratos unificados: saldo consolidado no contrato principal, histórico preservado."
