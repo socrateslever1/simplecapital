@@ -15,6 +15,8 @@ const {
   cfReceiveCap,
   cfAllocate,
   cfContractSummary,
+  cfScheduleRows,
+  cfIsUnifiedChild,
   cfTotals,
   cfOfferAllowsDate,
   cfFirstPositive,
@@ -371,5 +373,73 @@ quotaStore.setItem = () => {
 eq(cfStoreMeta(quotaStore, { contracts: [{ id: "new" }], installments: [], agreements: [] }), false, "quota fails");
 eq(quotaStore.data[CF_META_KEYS.contracts], "old-contracts", "quota failure leaves legacy snapshot whole");
 eq(quotaStore.data[CF_META_KEYS.meta], "old-meta", "quota failure leaves previous snapshot whole");
+
+/* Unified child contracts (CapitalFlow isUnifiedChildLoan parity): absorbed
+   contracts must stay closed/zeroed even if their status wasn't changed or an
+   old active agreement row still exists, while the main unified contract stays open */
+for (const marker of [
+  "[UNIFICADO EM a1b2c3d4]",
+  "[LEGADO_PARCELAMENTO:a1b2c3d4;STATUS_ANTERIOR:ATIVO] Contrato unificado no parcelamento a1b2c3d4.",
+  "[LEGADO_UNIFICACAO_NORMAL:a1b2c3d4] Contrato unificado no contrato principal.",
+  "[UNIFICADO_COM_JUROS:a1b2c3d4] Contrato somado ao contrato principal.",
+  "Contrato migrado para a unificação a1b2c3d4",
+]) {
+  const child = {
+    id: "child-1",
+    billingCycle: "MONTHLY",
+    status: "ATIVO",
+    isArchived: false,
+    principal: 500,
+    interestRate: 20,
+    notes: marker,
+  };
+  const childInsts = [
+    {
+      id: "ci1",
+      loanId: "child-1",
+      dueDate: "2026-12-04",
+      principalRemaining: 500,
+      interestRemaining: 100,
+      status: "PENDING",
+    },
+  ];
+  const staleAg = {
+    id: "ag-old",
+    loanId: "child-1",
+    status: "ACTIVE",
+    installments: [{ id: "ai1", dueDate: "2026-12-04", amount: 600, paidAmount: 0, status: "PENDING" }],
+  };
+  eq(cfIsUnifiedChild(child), true, "unified child marker detected: " + marker.slice(0, 24));
+  const sum = cfContractSummary(child, childInsts, staleAg, TODAY);
+  eq(sum.open, false, "unified child is not open: " + marker.slice(0, 24));
+  eq(sum.total, 0, "unified child total is zero: " + marker.slice(0, 24));
+  eq(sum.agreementActive, false, "unified child ignores stale agreement: " + marker.slice(0, 24));
+  eq(
+    cfScheduleRows(child, childInsts, staleAg, TODAY).rows.some(r => r.collectible),
+    false,
+    "unified child has no collectible rows: " + marker.slice(0, 24)
+  );
+}
+const mainUnified = {
+  id: "main-1",
+  billingCycle: "MONTHLY",
+  status: "PENDING",
+  isArchived: false,
+  principal: 1500,
+  interestRate: 20,
+  notes: "[UNIFICACAO_JUROS_NORMAIS] 3 contrato(s) somados; cobranca normal mantida.",
+};
+const mainInsts = [
+  {
+    id: "mi1",
+    loanId: "main-1",
+    dueDate: "2027-01-04",
+    principalRemaining: 1500,
+    interestRemaining: 300,
+    status: "PENDING",
+  },
+];
+eq(cfIsUnifiedChild(mainUnified), false, "main unified contract is not treated as child");
+eq(cfContractSummary(mainUnified, mainInsts, null, TODAY).open, true, "main unified contract stays open");
 
 console.log("cf-parity.unit: " + checks + " checks passed");

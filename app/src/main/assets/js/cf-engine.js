@@ -383,9 +383,37 @@ function cfAllocate(amount, debt) {
   return { interest, lateFee, principal, excess: cfRound2(Math.max(0, remaining)) };
 }
 
+const CF_UNIFIED_CHILD_MARKERS = [
+  "[UNIFICADO EM",
+  "[LEGADO_PARCELAMENTO:",
+  "[LEGADO_UNIFICACAO_NORMAL:",
+  "[UNIFICADO_COM_JUROS:",
+  "Contrato migrado para a unificação",
+  "Contrato unificado no parcelamento",
+  "Contrato unificado no contrato principal",
+  "Contrato somado ao contrato principal",
+];
+
+function cfIsUnifiedChild(contract) {
+  if (!contract) return false;
+  if (contract.unifiedChild === true) return true;
+  const notes = String(contract.notes || "");
+  if (!notes) return false;
+  return CF_UNIFIED_CHILD_MARKERS.some(marker => notes.includes(marker));
+}
+
 function cfSettledByStatus(contract, agreement) {
+  if (cfIsUnifiedChild(contract)) return true;
   const status = cfStatus(contract && contract.status);
-  if (CF_PAID_STATUSES.includes(status) || status === "CANCELADO" || status === "ENCERRADO") return true;
+  if (
+    CF_PAID_STATUSES.includes(status) ||
+    status === "CANCELADO" ||
+    status === "ENCERRADO" ||
+    status === "UNIFICADO" ||
+    status === "CONSOLIDADO" ||
+    status === "UNIFIED"
+  )
+    return true;
   return status === "RENEGOCIADO" && !cfAgreementActive(agreement);
 }
 
@@ -393,19 +421,21 @@ function cfSettledByStatus(contract, agreement) {
  * Contract summary: balance, classification, next due, days late.
  * Balance is the sum of the displayed debt of unpaid installments (the
  * agreement schedule when an agreement is active); settled/cancelled/
- * renegotiated-without-agreement contracts are zero. A payment offer never
- * lowers the contract total, only the chargeable amount of its installment.
+ * unified-child/renegotiated-without-agreement contracts are zero. A payment
+ * offer never lowers the contract total, only the chargeable amount of its
+ * installment.
  */
 function cfContractSummary(contract, installments, agreement, ref) {
   const todayRef = cfIsoDate(ref) || cfTodayManaus();
   const insts = Array.isArray(installments) ? installments : [];
-  const agreementActive = cfAgreementActive(agreement);
+  const unifiedChild = cfIsUnifiedChild(contract);
+  const agreementActive = !unifiedChild && cfAgreementActive(agreement);
   const status = contract && contract.status;
   const archived =
     !!(contract && (contract.isArchived || contract.is_archived)) ||
     ["ARQUIVADO", "ARCHIVED"].includes(cfStatus(status));
   const agreementFinalized = !!agreement && ["PAID", "PAGO", "FINALIZADO"].includes(cfStatus(agreement.status));
-  const settled = cfSettledByStatus(contract, agreement) || agreementFinalized;
+  const settled = unifiedChild || cfSettledByStatus(contract, agreement) || agreementFinalized;
 
   const schedule = agreementActive && Array.isArray(agreement.installments) ? agreement.installments : insts;
   const rows = schedule.map(inst => {
@@ -493,12 +523,13 @@ function cfContractSummary(contract, installments, agreement, ref) {
  */
 function cfScheduleRows(contract, installments, agreement, ref) {
   const todayRef = cfIsoDate(ref) || cfTodayManaus();
-  const agreementActive = cfAgreementActive(agreement);
+  const unifiedChild = cfIsUnifiedChild(contract);
+  const agreementActive = !unifiedChild && cfAgreementActive(agreement);
   const status = contract && contract.status;
   const archived =
     !!(contract && (contract.isArchived || contract.is_archived)) ||
     ["ARQUIVADO", "ARCHIVED"].includes(cfStatus(status));
-  const blocked = archived || cfSettledByStatus(contract, agreement);
+  const blocked = archived || unifiedChild || cfSettledByStatus(contract, agreement);
   const schedule =
     agreementActive && Array.isArray(agreement.installments)
       ? agreement.installments
@@ -737,6 +768,7 @@ if (typeof module !== "undefined" && module.exports) {
     cfModality,
     cfRates,
     cfCapitalOnly,
+    cfIsUnifiedChild,
     cfAgreementActive,
     cfIsPaidInstallment,
     cfOffer,

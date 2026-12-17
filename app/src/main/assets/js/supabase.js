@@ -530,6 +530,7 @@ function sbNormContract(ct) {
     billingCycle: String(ct.billing_cycle || ct.modalidade || "MONTHLY").toUpperCase(),
     status: String(ct.status || ""),
     isArchived: !!ct.is_archived,
+    unifiedChild: cfIsUnifiedChild(ct),
     principal: cfRound2(Number(ct.principal || 0)),
     totalToReceive: cfRound2(Number(ct.total_to_receive || 0)),
     /* first-positive, like the CapitalFlow adapter: interest_rate=0 with
@@ -621,9 +622,19 @@ function sbSaveCfMeta(contratos, parcelas, acordos, acordoParcelas) {
         .filter(
           ct =>
             ct.isArchived ||
-            ["PAID", "PAGO", "QUITADO", "QUITADA", "FINALIZADO", "CANCELADO", "ENCERRADO"].includes(
-              String(ct.status || "").toUpperCase()
-            ) ||
+            ct.unifiedChild ||
+            [
+              "PAID",
+              "PAGO",
+              "QUITADO",
+              "QUITADA",
+              "FINALIZADO",
+              "CANCELADO",
+              "ENCERRADO",
+              "UNIFICADO",
+              "CONSOLIDADO",
+              "UNIFIED",
+            ].includes(String(ct.status || "").toUpperCase()) ||
             activeAgreementLoans.has(ct.id)
         )
         .map(ct => ct.id)
