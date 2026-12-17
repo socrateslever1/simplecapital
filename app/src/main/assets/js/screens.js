@@ -395,7 +395,9 @@ function homeView() {
             k +
             '" aria-selected="' +
             (stab === k) +
-            '">' +
+            '"><img class="stic" src="img/tabs/' +
+            k +
+            '.png" alt="" width="20" height="20" decoding="async">' +
             esc(lbl) +
             (cnt ? '<span class="stcnt">' + cnt + "</span>" : "") +
             "</button>"

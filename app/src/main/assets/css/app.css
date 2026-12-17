@@ -4295,6 +4295,17 @@ body.rail.hasnav .snack {
   background: var(--secondary-container);
   color: var(--on-secondary-container);
 }
+.stic {
+  width: 20px;
+  height: 20px;
+  flex: 0 0 auto;
+  object-fit: contain;
+  filter: drop-shadow(0 1px 1px rgba(0, 0, 0, 0.22));
+  transition: transform 0.15s ease;
+}
+.stab[aria-selected="true"] .stic {
+  transform: scale(1.08);
+}
 .stcnt {
   font-size: 0.72rem;
   padding: 1px 6px;
