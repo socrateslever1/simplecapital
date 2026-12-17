@@ -86,10 +86,7 @@ function ringHTML(cats, o) {
     floor = home && document.body.classList.contains("homefix") ? 160 : 240,
     W = Math.max(
       floor,
-      Math.min(
-        RINGW || $("#app").clientWidth - 24,
-        home ? Math.max(floor, innerHeight - 385) : Infinity
-      )
+      Math.min(RINGW || $("#app").clientWidth - 24, home ? Math.max(floor, innerHeight - 385) : Infinity)
     ),
     L = ringLayout(Math.max(cats.length, 1), W);
   const { u, D, cx, cy, H } = L,

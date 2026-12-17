@@ -137,9 +137,7 @@ const ok = (c, m) => {
   });
   s = await homeState();
   ok(
-    !s.check &&
-      !!s.strip &&
-      !(await page.evaluate(() => $("#app .check-trigger"))),
+    !s.check && !!s.strip && !(await page.evaluate(() => $("#app .check-trigger"))),
     "Home has no embedded balance card"
   );
   allVisible(s, "Home without embedded balance card");
@@ -178,7 +176,16 @@ const ok = (c, m) => {
     "closing does not reopen on the same day without a new entry"
   );
   await page.evaluate(() => {
-    S.txns.push({ id: "after-close", ts: Date.now(), date: today(), type: "expense", amount: 4, account: "a0", cat: "food", note: "" });
+    S.txns.push({
+      id: "after-close",
+      ts: Date.now(),
+      date: today(),
+      type: "expense",
+      amount: 4,
+      account: "a0",
+      cat: "food",
+      note: "",
+    });
     save();
     maybeOpenBalanceCheck();
   });

@@ -330,7 +330,7 @@ const stub = () => {
   await page.evaluate(() => window.simplecapitalOpen("check"));
   await settle();
   ok(
-    (await page.evaluate(() => V.screen === "home" && V.period === "day" && !!$("#sheet .check"))),
+    await page.evaluate(() => V.screen === "home" && V.period === "day" && !!$("#sheet .check")),
     "the balance check opens today's suspended check"
   );
   await page.evaluate(() => closeSheet());

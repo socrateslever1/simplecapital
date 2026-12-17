@@ -359,7 +359,7 @@ function homeView() {
         esc(S.settings.home === "day" ? T("home.backToday") : T("settings.opens." + S.settings.home)) +
         '">' +
         ic("reset") +
-        '<span>' +
+        "<span>" +
         esc(S.settings.home === "day" ? T("day.today") : T("settings.opens." + S.settings.home)) +
         "</span></button>"
       : "") +
@@ -1347,8 +1347,10 @@ function balBar(b, n) {
         target: "liabs",
         value: c =>
           rnd(
-            sum(c, openLoans.filter(l => l.kind === "borrow")) +
-              cards.filter(a => a.currency === c).reduce((v, a) => v + Math.max(0, -(b[a.id] || 0)), 0)
+            sum(
+              c,
+              openLoans.filter(l => l.kind === "borrow")
+            ) + cards.filter(a => a.currency === c).reduce((v, a) => v + Math.max(0, -(b[a.id] || 0)), 0)
           ),
       },
       {
@@ -1357,7 +1359,11 @@ function balBar(b, n) {
         sub: "",
         act: "tab",
         target: "assets",
-        value: c => sum(c, openLoans.filter(l => l.kind === "lend")),
+        value: c =>
+          sum(
+            c,
+            openLoans.filter(l => l.kind === "lend")
+          ),
       },
       {
         label: T("assets.netWorth"),
