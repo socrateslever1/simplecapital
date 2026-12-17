@@ -8,7 +8,7 @@
     <string name="w_add">Adição rápida</string>
     <string name="qa_title">Adição rápida</string>
     <string name="qa_out">Gasto</string>
-    <string name="qa_in">Entrada</string>
+    <string name="qa_in">Receita</string>
     <string name="qa_tr">Transferir</string>
     <string name="page_stopped">A tela do SimpleCapital está parando. Tudo o que você salvou está guardado.</string>
     <string name="try_again">Tentar de novo</string>
@@ -70,7 +70,7 @@
     <string name="bk_folder_sd_path">Cartão SD/%1$s</string>
     <string name="bk_folder_other">Pasta escolhida</string>
     <string name="lock_title">O SimpleCapital está bloqueado</string>
-    <string name="lock_sub">Desbloqueie para ver seu caderno</string>
+    <string name="lock_sub">Desbloqueie para ver suas finanças</string>
     <string name="lock_unlock">Desbloquear</string>
     <string name="lock_prompt">Desbloquear o SimpleCapital</string>
     <string name="lock_prompt_change">Confirme que é você</string>
