@@ -291,6 +291,7 @@ function dragBegin() {
 /* where a row may be dropped (source list data-src -> slot data-zone): archived <-> accounts, cleared -> open (clearing stays explicit) */
 const ZONE_TO = {
   acc: "arch",
+  cards: "arch",
   arch: "acc",
   "lend-done": "lend-open",
   "borrow-done": "borrow-open",

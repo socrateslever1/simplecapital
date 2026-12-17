@@ -8,6 +8,34 @@
    the shell has it (absent in a browser and in older shells, where Settings leaves its rows out); on: the lock in
    force; after: Lock after, in seconds; can: the phone has a screen lock to unlock with. */
 let LOCK = { has: false, on: false, after: 0, can: false };
+/* Copies text using the Android shell's ClipboardManager when available (WebView often blocks
+   navigator.clipboard.writeText), falling back to navigator.clipboard and execCommand("copy"). */
+async function copyClipboard(text) {
+  const value = String(text || "");
+  if (!value) return false;
+  try {
+    if (window.Android && typeof Android.copyText === "function" && Android.copyText(value)) return true;
+  } catch (e) {}
+  try {
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      await navigator.clipboard.writeText(value);
+      return true;
+    }
+  } catch (e) {}
+  try {
+    const ta = document.createElement("textarea");
+    ta.value = value;
+    ta.setAttribute("readonly", "");
+    ta.style.cssText = "position:fixed;top:-9999px;opacity:0";
+    document.body.appendChild(ta);
+    ta.select();
+    const ok = document.execCommand && document.execCommand("copy");
+    ta.remove();
+    return !!ok;
+  } catch (e) {
+    return false;
+  }
+}
 function readLock() {
   try {
     if (window.Android && Android.lockState) LOCK = Object.assign({ has: true }, JSON.parse(Android.lockState()));

@@ -63,8 +63,12 @@ function capitalApplyPayment(bill, amount) {
   return { paid: nextPaid, remaining: Math.round((total - nextPaid) * 100) / 100 };
 }
 
+function capitalPlanTxId(planId, date) {
+  return planId + "-" + date;
+}
+
 if (typeof module !== "undefined" && module.exports) {
-  module.exports = { capitalNextDate, capitalDueOccurrences, capitalApplyPayment };
+  module.exports = { capitalNextDate, capitalDueOccurrences, capitalApplyPayment, capitalPlanTxId };
 }
 
 /* The browser half is deliberately small: a plan is only a rule for creating ordinary SimpleCapital entries. */
@@ -84,9 +88,22 @@ function capitalPendingCount() {
   return (S.plans || []).reduce((n, p) => n + (p.active ? capitalPlanPending(p) : 0), 0);
 }
 
+function openCapitalListSheet() {
+  F = { kind: "capital-list" };
+  openSheet(T("assets.planning"), '<div id="capital-sheet-body">' + capitalView() + "</div>");
+}
+
+function capitalRefreshSheet() {
+  const box = $("#capital-sheet-body");
+  if (!box) return;
+  box.innerHTML = capitalView();
+  fitFigures(box);
+}
+
 function capitalPlanForm() {
   const accounts = capitalPlanOptions();
   if (!accounts) return snack(T("account.addFirst"));
+  if ($("#capital-sheet-body")) BACKTO = { screen: V.screen, open: openCapitalListSheet };
   openSheet(
     "Novo planejamento",
     '<div class="field"><label for="cp-title">Descrição</label><input id="cp-title" placeholder="Salário, aluguel, assinatura…"></div>' +
@@ -152,39 +169,44 @@ function capitalConfirmDue(planId) {
     to = plan.kind === "transfer" ? acc(plan.to) : null;
   if (!from || from.archived || (plan.kind === "transfer" && (!to || to.archived || to.currency !== from.currency)))
     return snack("Confira as contas e moedas do planejamento.");
-  const id = plan.id + ":" + date;
-  if (typeof confirm === "function" && !confirm("Confirmar realização de " + plan.title + " em " + date + "?")) return;
-  if (!S.txns.some(t => t.id === id)) {
-    const tx = {
-      id,
-      type: plan.kind,
-      amount: plan.amount,
-      account: plan.account,
-      date,
-      note: plan.title,
-      ts: Date.now(),
-      ...(plan.kind === "transfer" ? { to: plan.to, toAmount: plan.amount } : {}),
-      ...(plan.kind === "income" ? { cat: "income" } : {}),
-      ...(plan.kind === "expense" ? { cat: plan.category || "other" } : {}),
-    };
-    S.txns.push(tx);
-  }
-  generated.add(date);
-  plan.generated = [...generated];
-  commit();
-  snack("Lançamento confirmado.");
+  const id = capitalPlanTxId(plan.id, date);
+  const legacyId = plan.id + ":" + date;
+  askDialog("Confirmar lançamento", "Confirmar realização de " + plan.title + " em " + date + "?", "Confirmar", () => {
+    if (!S.txns.some(t => t.id === id || t.id === legacyId)) {
+      const tx = {
+        id,
+        type: plan.kind,
+        amount: plan.amount,
+        account: plan.account,
+        date,
+        note: plan.title,
+        ts: Date.now(),
+        ...(plan.kind === "transfer" ? { to: plan.to, toAmount: plan.amount } : {}),
+        ...(plan.kind === "income" ? { cat: "income" } : {}),
+        ...(plan.kind === "expense" ? { cat: plan.category || "other" } : {}),
+      };
+      S.txns.push(tx);
+    }
+    generated.add(date);
+    plan.generated = [...generated];
+    commit();
+    snack("Lançamento confirmado.");
+  });
 }
 
 function capitalView() {
   const plans = S.plans || [],
     rows = plans.length
-      ? plans
+      ? '<div class="list">' +
+        plans
           .map(p => {
             const a = acc(p.account),
               to = p.to && acc(p.to),
               pending = capitalPlanPending(p);
             return (
-              '<div class="tx stk"><span class="mid"><div class="d">' +
+              '<div class="cap-item' +
+              (p.active ? "" : " paused") +
+              '"><div class="cap-top"><span class="mid"><div class="d">' +
               esc(p.title) +
               '</div><div class="s">' +
               esc(p.kind === "income" ? "Recebimento" : p.kind === "expense" ? "Saída" : "Transferência") +
@@ -207,9 +229,10 @@ function capitalView() {
               esc(p.id) +
               '" aria-label="Excluir planejamento">' +
               ic("delete") +
-              '</button><span class="s">' +
+              '</button></div><div class="cap-foot"><span class="s">' +
               pending +
               " pendente(s)</span>" +
+              '<div class="cap-acts">' +
               (p.active && pending
                 ? '<button class="btn text" data-act="capital-confirm" data-v="' +
                   esc(p.id) +
@@ -219,16 +242,17 @@ function capitalView() {
               esc(p.id) +
               '">' +
               (p.active ? "Pausar" : "Reativar") +
-              "</button></div>"
+              "</button></div></div></div>"
             );
           })
-          .join("")
+          .join("") +
+        "</div>"
       : '<div class="empty">Nenhum recebimento, saída ou transferência planejado.</div>';
   return (
-    '<div class="sec">Capital planejado</div><p class="hint">Vencimentos previstos não alteram o saldo. Confirme a realização para registrar no histórico.</p><button class="btn" data-act="capital-open">' +
-    ic("add") +
-    'Adicionar planejamento</button><div class="list">' +
+    '<div class="sec">Capital planejado</div><p class="hint">Vencimentos previstos não alteram o saldo. Confirme a realização para registrar no histórico.</p>' +
     rows +
-    "</div>"
+    '<button class="btn text" data-act="capital-open" style="margin-top:4px">' +
+    ic("add") +
+    "Adicionar planejamento</button>"
   );
 }

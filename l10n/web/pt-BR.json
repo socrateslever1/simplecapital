@@ -89,7 +89,10 @@
     "deleteQ": "Excluir esta conta?",
     "deleteBody": "Ela não tem lançamentos, então nada mais muda.",
     "deleted": "Conta excluída",
-    "archivedSt": "Arquivada"
+    "archivedSt": "Arquivada",
+    "addCard": "Adicionar cartão",
+    "newCard": "Novo cartão",
+    "cardExample": "ex.: Nubank, Inter, Cartão principal"
   },
   "asset": {
     "fallbackName": "Bem",
@@ -566,7 +569,9 @@
     "cardsTab": "Cartões",
     "plannedTab": "Planejado",
     "balance": "Saldo em contas",
-    "balanceIn": "Saldo em contas ({{cur}})"
+    "balanceIn": "Saldo em contas ({{cur}})",
+    "periodResult": "Resultado do período",
+    "inOutTitle": "Receitas e despesas"
   },
   "fix": {
     "title": "Ajuste de saldo",
@@ -813,7 +818,7 @@
     "loansHint": "O dinheiro que você pega emprestado aparece aqui até ser devolvido.",
     "borrowBtn": "Pegar dinheiro emprestado",
     "cards": "Cartões de crédito",
-    "noCardsSynced": "Nenhum cartão sincronizado.",
+    "noCardsSynced": "Nenhum cartão cadastrado.",
     "bills": "Faturas",
     "credit": "Crédito",
     "committed": "Comprometido",

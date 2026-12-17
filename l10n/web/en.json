@@ -89,7 +89,10 @@
     "deleteQ": "Delete this account?",
     "deleteBody": "It has no entries, so nothing else changes.",
     "deleted": "Account deleted",
-    "archivedSt": "Archived"
+    "archivedSt": "Archived",
+    "addCard": "Add card",
+    "newCard": "New card",
+    "cardExample": "e.g. Visa, Main card"
   },
   "asset": {
     "fallbackName": "Asset",
@@ -560,7 +563,9 @@
     "cardsTab": "Cards",
     "plannedTab": "Planned",
     "balance": "Account balance",
-    "balanceIn": "Account balance ({{cur}})"
+    "balanceIn": "Account balance ({{cur}})",
+    "periodResult": "Period result",
+    "inOutTitle": "Income and expenses"
   },
   "fix": {
     "title": "Balance fix",
@@ -801,7 +806,7 @@
     "loansHint": "Money you borrow shows here until it’s paid back.",
     "borrowBtn": "Borrow money",
     "cards": "Credit cards",
-    "noCardsSynced": "No synced cards.",
+    "noCardsSynced": "No cards yet.",
     "bills": "Bills",
     "credit": "Credit",
     "committed": "Committed",

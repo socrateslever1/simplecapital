@@ -89,7 +89,10 @@
     "deleteQ": "Dieses Konto löschen?",
     "deleteBody": "Es hat keine Einträge, also ändert sich sonst nichts.",
     "deleted": "Konto gelöscht",
-    "archivedSt": "Archiviert"
+    "archivedSt": "Archiviert",
+    "addCard": "Karte hinzufügen",
+    "newCard": "Neue Karte",
+    "cardExample": "z. B. Visa, Hauptkarte"
   },
   "asset": {
     "fallbackName": "Sachwert",
@@ -560,7 +563,9 @@
     "cardsTab": "Karten",
     "plannedTab": "Geplant",
     "balance": "Kontostand",
-    "balanceIn": "Kontostand ({{cur}})"
+    "balanceIn": "Kontostand ({{cur}})",
+    "periodResult": "Ergebnis im Zeitraum",
+    "inOutTitle": "Einnahmen und Ausgaben"
   },
   "fix": {
     "title": "Korrektur",
@@ -801,7 +806,7 @@
     "loansHint": "Geld, das du dir leihst, steht hier, bis es zurückgezahlt ist.",
     "borrowBtn": "Geld leihen",
     "cards": "Kreditkarten",
-    "noCardsSynced": "Keine synchronisierten Karten.",
+    "noCardsSynced": "Noch keine Karten.",
     "bills": "Rechnungen",
     "credit": "Kredit",
     "committed": "Gebunden",

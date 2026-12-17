@@ -5426,3 +5426,61 @@ body.land .hmon .hcol {
 .ai-warn {
   margin: 12px 0;
 }
+.cap-item {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px 14px;
+  border-bottom: 1px solid var(--outline-variant);
+}
+.cap-item:last-child {
+  border-bottom: 0;
+}
+.cap-item.paused {
+  opacity: 0.72;
+}
+.cap-top {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.cap-top .mid {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+.cap-top .d {
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.cap-top .s {
+  font-size: 0.82rem;
+  color: var(--on-surface-variant);
+  margin-top: 2px;
+}
+.cap-top .a {
+  font-weight: 600;
+  white-space: nowrap;
+}
+.cap-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 6px 10px;
+}
+.cap-foot .s {
+  font-size: 0.82rem;
+  color: var(--on-surface-variant);
+}
+.cap-acts {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-left: auto;
+}
+.cap-acts .btn.text {
+  width: auto;
+  min-height: 40px;
+  padding: 6px 10px;
+}

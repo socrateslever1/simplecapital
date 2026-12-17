@@ -26,7 +26,7 @@ let sbSessionRefresh = null;
 function sbErrorMessage(e, fallback) {
   const raw = String((e && e.message) || e || fallback || "");
   return /failed to fetch|networkerror|network request failed|load failed/i.test(raw)
-    ? "Sem conexão com o CapitalFlow. Verifique a internet e tente novamente."
+    ? "Sem conexão com o servidor. Verifique a internet e tente novamente."
     : raw || fallback;
 }
 
@@ -72,6 +72,13 @@ function sbClearLocalData() {
     }
   });
   cfInvalidateMetaCache();
+  CF_DRAFT = null;
+  CF_RECV = null;
+  CF_PAY = null;
+  CF_UNIFY = null;
+  CF_EXTRA = null;
+  CF_ORIGINS = [];
+  if (typeof aiResetState === "function") aiResetState();
   /* comprovante em memória (texto com link do portal + telefone) também sai no logout */
   if (typeof cfClearReceipt === "function") cfClearReceipt();
   save();
@@ -167,18 +174,36 @@ function sbQueueItem(t) {
 
 function sbQueueLocalChanges() {
   if (!sbIsConnected()) return;
-  const outbox = sbLoadOutbox();
-  const known = new Set(outbox.map(item => item.id));
+  const prev = sbLoadOutbox();
+  const byId = new Map();
   (S.txns || []).forEach(t => {
-    if (known.has(t.id)) return;
+    if (t && t.id) byId.set(t.id, t);
+  });
+  const next = [];
+  const seen = new Set();
+  prev.forEach(queued => {
+    if (!queued || !queued.id) return;
+    seen.add(queued.id);
+    if (queued.sent) {
+      next.push(queued);
+      return;
+    }
+    const tx = byId.get(queued.id);
+    if (!tx) return; // deleted locally before it was sent
+    const fresh = sbQueueItem(tx);
+    if (!fresh) return;
+    next.push({ ...fresh, requestId: queued.requestId || fresh.requestId });
+  });
+  (S.txns || []).forEach(t => {
+    if (!t || !t.id || seen.has(t.id)) return;
     const item = sbQueueItem(t);
     if (item) {
-      outbox.push(item);
-      known.add(item.id);
+      next.push(item);
+      seen.add(item.id);
     }
   });
-  sbSaveOutbox(outbox);
-  if (outbox.some(item => !item.sent) && !sbOutboxBusy) setTimeout(() => sbFlushOfflineQueue({ silent: true }), 0);
+  sbSaveOutbox(next);
+  if (next.some(item => !item.sent) && !sbOutboxBusy) setTimeout(() => sbFlushOfflineQueue({ silent: true }), 0);
 }
 
 async function sbFlushOfflineQueue(opts) {
@@ -763,12 +788,11 @@ async function sbRefreshSession() {
   return next;
 }
 
-async function sbSignOut() {
+async function sbDoSignOut() {
   if (sbOutboxBusy || sbBusy || sbLoadOutbox().some(item => !item.sent)) {
     snack("Sincronize os lançamentos pendentes antes de sair.");
     return;
   }
-  if (typeof confirm === "function" && !confirm(T("capitalflow.logoutQ"))) return;
   const sess = sbLoadSession();
   sbSaveSession(null);
   sbClearLocalData();
@@ -784,6 +808,16 @@ async function sbSignOut() {
   }
   render();
   snack(T("capitalflow.loggedOut"));
+}
+
+function sbSignOut() {
+  if (sbOutboxBusy || sbBusy || sbLoadOutbox().some(item => !item.sent)) {
+    snack("Sincronize os lançamentos pendentes antes de sair.");
+    return;
+  }
+  askDialog(T("capitalflow.disconnect"), T("capitalflow.logoutQ"), T("capitalflow.disconnect"), sbDoSignOut, {
+    danger: true,
+  });
 }
 
 async function sbRest(table, query, token) {
@@ -861,12 +895,25 @@ const SB_MODALITIES = [
   { id: "DAILY_FIXED_TERM", label: "Diário", stepDays: 1, defaultCount: 20, monthly: false },
 ];
 
-function sbSuggestDue(startDate, modId) {
-  const m = SB_MODALITIES.find(x => x.id === modId) || SB_MODALITIES[0];
-  return addDays(startDate || today(), m.stepDays);
+function sbAddMonths(isoDate, months) {
+  const base = cfIsoDate(isoDate) || today();
+  const [y, mo, d] = base.split("-").map(Number);
+  const dt = new Date(Date.UTC(y, mo - 1 + months, 1));
+  const last = new Date(Date.UTC(dt.getUTCFullYear(), dt.getUTCMonth() + 1, 0)).getUTCDate();
+  dt.setUTCDate(Math.min(d, last));
+  return dt.toISOString().slice(0, 10);
 }
 
-function sbCalcSchedule(principal, ratePct, modId, count, firstDue) {
+function sbSuggestDue(startDate, modId) {
+  const m = SB_MODALITIES.find(x => x.id === modId) || SB_MODALITIES[0];
+  /* CapitalFlow: MONTHLY vence em +30 dias exatos (monthly.calculations.ts);
+     INSTALLMENT_FIXED avança mês civil (installmentFixed/index.ts). */
+  return m.id === "INSTALLMENT_FIXED"
+    ? sbAddMonths(startDate || today(), 1)
+    : addDays(startDate || today(), m.stepDays);
+}
+
+function sbCalcSchedule(principal, ratePct, modId, count, firstDue, presetIds) {
   const p = rnd(Math.max(0, Number(principal || 0)));
   const r = Math.max(0, Number(ratePct || 0));
   const m = SB_MODALITIES.find(x => x.id === modId) || SB_MODALITIES[0];
@@ -885,10 +932,11 @@ function sbCalcSchedule(principal, ratePct, modId, count, firstDue) {
     const si = isLast ? rnd(remI) : baseInt;
     remP = rnd(remP - sp);
     remI = rnd(remI - si);
-    const due = i === 0 ? startDue : addDays(startDue, m.stepDays * i);
+    const due =
+      i === 0 ? startDue : m.id === "INSTALLMENT_FIXED" ? sbAddMonths(startDue, i) : addDays(startDue, m.stepDays * i);
     const amt = rnd(sp + si);
     list.push({
-      id: sbUuid(),
+      id: (Array.isArray(presetIds) && presetIds[i]) || sbUuid(),
       numero_parcela: i + 1,
       due_date: due,
       amount: amt,
@@ -957,6 +1005,9 @@ function sbOpenContractSheet() {
   const start = today();
   CF_DRAFT = {
     requestId: sbUuid(),
+    loanId: sbUuid(),
+    installmentIds: [],
+    attemptedSig: "",
     clientId: "",
     name: "",
     phone: "",
@@ -1176,9 +1227,9 @@ async function sbSubmitContract() {
   const name = String(($("#cf-name") && $("#cf-name").value) || d.name || "").trim();
   const principal = rnd(Number(($("#cf-prin") && $("#cf-prin").value) || d.principal || 0));
   const rate = Number(($("#cf-rate") && $("#cf-rate").value) || d.rate || 0);
-  const count = Math.max(1, Math.floor(Number(($("#cf-cnt") && $("#cf-cnt").value) || d.count || 1)));
-  const startDate = ($("#cf-start") && $("#cf-start").value) || d.startDate || today();
-  const firstDue = ($("#cf-due") && $("#cf-due").value) || d.firstDue || sbSuggestDue(startDate, d.modality);
+  const count = Math.max(1, Math.min(120, Math.floor(Number(($("#cf-cnt") && $("#cf-cnt").value) || d.count || 1))));
+  const startDate = cfIsoDate(($("#cf-start") && $("#cf-start").value) || d.startDate) || today();
+  const firstDue = cfIsoDate(($("#cf-due") && $("#cf-due").value) || d.firstDue) || sbSuggestDue(startDate, d.modality);
   const fine = Number(($("#cf-fine") && $("#cf-fine").value) || d.fine || 0);
   const dailyInt = Number(($("#cf-daily") && $("#cf-daily").value) || d.dailyInt || 0);
   const originRaw = ($("#cf-origin") && $("#cf-origin").value) || d.originVal || "DEFAULT:";
@@ -1186,10 +1237,54 @@ async function sbSubmitContract() {
     snack(T("capitalflow.contractDebtor"));
     return;
   }
-  if (!(principal > 0)) {
+  if (!Number.isFinite(principal) || !(principal > 0)) {
     snack(T("capitalflow.contractAmount"));
     return;
   }
+  if (
+    !Number.isFinite(rate) ||
+    rate < 0 ||
+    !Number.isFinite(fine) ||
+    fine < 0 ||
+    !Number.isFinite(dailyInt) ||
+    dailyInt < 0
+  ) {
+    snack("Informe taxas válidas (maiores ou iguais a zero).");
+    return;
+  }
+  if (firstDue < startDate) {
+    snack("O primeiro vencimento não pode ser anterior à data do empréstimo.");
+    return;
+  }
+  const phoneClean = (($("#cf-phone") && $("#cf-phone").value) || d.phone || "").replace(/\D/g, "");
+  const docClean = (($("#cf-doc") && $("#cf-doc").value) || d.doc || "").replace(/\D/g, "");
+  /* create_contract_atomic_v2 calcula v_fingerprint com p_contract.id e p_installments[].id:
+     retry idêntico precisa reusar requestId + loanId + installmentIds; qualquer edição gira tudo. */
+  const contractSig = [
+    d.clientId || "",
+    name,
+    phoneClean,
+    docClean,
+    d.modality,
+    principal.toFixed(2),
+    rate,
+    count,
+    startDate,
+    firstDue,
+    fine,
+    dailyInt,
+    originRaw,
+  ].join("|");
+  if (d.attemptedSig && d.attemptedSig !== contractSig) {
+    d.requestId = sbUuid();
+    d.loanId = sbUuid();
+    d.installmentIds = [];
+  }
+  if (!d.loanId) d.loanId = sbUuid();
+  if (!Array.isArray(d.installmentIds) || d.installmentIds.length !== count) {
+    d.installmentIds = Array.from({ length: count }, () => sbUuid());
+  }
+  d.attemptedSig = contractSig;
   sbBusy = true;
   const btn = $("#cf-submit");
   if (btn) {
@@ -1206,23 +1301,22 @@ async function sbSubmitContract() {
       phone: ($("#cf-phone") && $("#cf-phone").value) || d.phone,
       doc: ($("#cf-doc") && $("#cf-doc").value) || d.doc,
     });
-    const sch = sbCalcSchedule(principal, rate, d.modality, count, firstDue);
+    const sch = sbCalcSchedule(principal, rate, d.modality, count, firstDue, d.installmentIds);
     const [oKindRaw, oIdRaw] = originRaw.split(":");
     const oKind = oKindRaw || "DEFAULT";
     const oId = oKind === "DEFAULT" ? null : oIdRaw || null;
-    const loanId = sbUuid();
     await sbRpc(
       "create_contract_atomic_v2",
       {
         p_contract: {
-          id: loanId,
+          id: d.loanId,
           owner_id: pid,
           operador_responsavel_id: null,
           client_id: clientId,
           status: "ATIVO",
           debtor_name: name,
-          debtor_phone: (($("#cf-phone") && $("#cf-phone").value) || d.phone || "").replace(/\D/g, "") || null,
-          debtor_document: (($("#cf-doc") && $("#cf-doc").value) || d.doc || "").replace(/\D/g, "") || null,
+          debtor_phone: phoneClean || null,
+          debtor_document: docClean || null,
           principal,
           original_principal: principal,
           interest_rate: rate,
@@ -1253,8 +1347,13 @@ async function sbSubmitContract() {
     CF_DRAFT = null;
     closeSheet();
     sbBusy = false;
-    await sbPullWallet({ silent: true });
-    snack(T("capitalflow.contractCreated", { name, amount: money(sch.totalToReceive, "BRL") }));
+    const pulled = await sbPullWallet({ silent: true });
+    snack(
+      pulled && pulled.ok
+        ? T("capitalflow.contractCreated", { name, amount: money(sch.totalToReceive, "BRL") })
+        : T("capitalflow.contractCreated", { name, amount: money(sch.totalToReceive, "BRL") }) +
+            " Sincronização pendente — atualize antes de emitir novamente."
+    );
   } catch (e) {
     sbBusy = false;
     if (btn) {
@@ -1373,6 +1472,7 @@ function sbMergeExtraTerm(contratos, extraRows) {
 }
 async function sbFetchContratos(token) {
   const contratos = await sbRestAll("contratos", "select=*", token);
+  if (contratos.some(ct => ct && Object.prototype.hasOwnProperty.call(ct, "prazo_extra_ate"))) return contratos;
   try {
     const extraRows = await sbRestAll("contratos", "select=id," + SB_EXTRA_TERM_COLS, token);
     return sbMergeExtraTerm(contratos, extraRows);
@@ -1587,11 +1687,9 @@ async function sbPullWallet(opts) {
 
     /* Remove stale cf- transactions and loans before re-upserting clean state */
     const remoteRequests = new Set([...ops, ...expenses].map(row => row.request_id).filter(Boolean));
-    const reconciled = new Set(
-      sbLoadOutbox()
-        .filter(item => remoteRequests.has(item.requestId))
-        .map(item => item.id)
-    );
+    const outboxNow = sbLoadOutbox();
+    const reconciled = new Set(outboxNow.filter(item => remoteRequests.has(item.requestId)).map(item => item.id));
+    if (reconciled.size) sbSaveOutbox(outboxNow.filter(item => !reconciled.has(item.id)));
     S.txns = S.txns.filter(t => !String(t.id).startsWith("cf-") && !reconciled.has(t.id));
     S.loans = S.loans.filter(l => !String(l.id).startsWith("cf-"));
 
@@ -1831,12 +1929,9 @@ async function sbPullWallet(opts) {
       targetAcc.opening = rnd(Number(targetAcc.opening || 0) + (target - computed));
     });
 
-    if (importedTxns > 0) {
+    if (!sess.lastSync && !silent && importedTxns > 0 && V.period === "day") {
       const todayKey = today();
-      if (!S.txns.some(t => t.date === todayKey)) {
-        V.period = "month";
-        if (S.settings.home === "day") S.settings.home = "month";
-      }
+      if (!S.txns.some(t => t.date === todayKey)) V.period = "month";
     }
 
     sess.lastSync = Date.now();
@@ -1984,7 +2079,10 @@ async function sbSubmitDonate() {
   }
   const cents = Math.round(amt * 100);
   const orderNsu = "sc-doacao-" + Date.now();
-  const redirectUrl = typeof location !== "undefined" ? location.href : "";
+  const redirectUrl =
+    typeof location !== "undefined" && location.hostname && location.hostname !== "appassets.androidplatform.net"
+      ? location.href
+      : "https://socrateslever1.github.io/simplecapital/";
   const webhookUrl = SB_URL + "/functions/v1/infinitepay-webhook";
   const items = [{ quantity: 1, price: cents, description: "Apoio SimpleCapital" }];
   let checkoutUrl = "";
@@ -2150,14 +2248,13 @@ function sbScheduleHtml(l) {
   const cfLoanId = String(l.id).slice("cf-loan-".length);
   const meta = cfLoadMeta();
   const contract = meta ? meta.contracts.get(cfLoanId) : null;
-  if (!contract)
-    return '<p class="muted small">Sincronize com o CapitalFlow para consultar as parcelas deste contrato.</p>';
+  if (!contract) return '<p class="muted small">Sincronize sua conta para consultar as parcelas deste contrato.</p>';
   const { rows, summary } = cfScheduleRows(
     contract,
     (meta && meta.installmentsByLoan.get(cfLoanId)) || [],
     sbLoadAgreement(cfLoanId)
   );
-  if (!rows.length) return '<p class="muted small">Cronograma indisponível. Sincronize com o CapitalFlow.</p>';
+  if (!rows.length) return '<p class="muted small">Cronograma indisponível. Sincronize sua conta.</p>';
   const own = "loan:" + l.id;
   const figure = value => figHTML(money(value, "BRL"), own);
   const label = { paid: "Quitada", overdue: "Em atraso", partial: "Parcial", pending: "Pendente" };
@@ -2388,6 +2485,17 @@ async function sbSubmitReceive() {
   const alloc = cfAllocate(paid, row.debt);
   const collectBefore = cfCollectData(r.loanId); // comprovante: quitar some com o empréstimo no pull
   const leftBefore = collectBefore ? collectBefore.info.left : 0;
+  const recvSig = [
+    r.cfLoanId,
+    instId,
+    paid.toFixed(2),
+    payDate,
+    destAcc,
+    r.agreement ? r.agreement.id : "",
+    row.offer.active ? row.offer.type + ":" + row.offer.validUntil : "",
+  ].join("|");
+  if (r.attemptedSig && r.attemptedSig !== recvSig) r.requestId = sbUuid();
+  r.attemptedSig = recvSig;
 
   sbBusy = true;
   const btn = $("#rc-go");
@@ -3169,8 +3277,9 @@ async function sbSubmitExtraTerm() {
     CF_EXTRA = null;
     closeSheet();
     sbBusy = false;
-    await sbPullWallet({ silent: true }); // ressincroniza: o selo vem do banco, não de estado local
-    snack("Prazo extra salvo até " + until.slice(8, 10) + "/" + until.slice(5, 7) + ".");
+    const pulled = await sbPullWallet({ silent: true }); // ressincroniza: o selo vem do banco, não de estado local
+    const msg = "Prazo extra salvo até " + until.slice(8, 10) + "/" + until.slice(5, 7) + ".";
+    snack(pulled && pulled.ok ? msg : msg + " Sincronize para atualizar a lista.");
   } catch (e) {
     sbBusy = false;
     if (btn) {
@@ -3202,8 +3311,8 @@ async function sbCancelExtraTerm() {
     CF_EXTRA = null;
     closeSheet();
     sbBusy = false;
-    await sbPullWallet({ silent: true });
-    snack("Prazo extra cancelado.");
+    const pulled = await sbPullWallet({ silent: true });
+    snack(pulled && pulled.ok ? "Prazo extra cancelado." : "Prazo extra cancelado. Sincronize para atualizar a lista.");
   } catch (e) {
     sbBusy = false;
     if (btn) {

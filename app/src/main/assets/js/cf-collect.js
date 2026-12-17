@@ -252,22 +252,19 @@ function cfCollectWhats(loanId) {
   window.open(url, "_blank", "noopener");
 }
 
-/* copiar com o mesmo fallback manual das conexões com IA: clipboard recusou, mostra p/ copiar */
+/* copiar via ponte nativa Android / clipboard API / fallback manual */
 async function cfCopyText(text, okMsg) {
-  try {
-    if (!navigator.clipboard || !navigator.clipboard.writeText) throw new Error("no clipboard");
-    await navigator.clipboard.writeText(text);
+  if (await copyClipboard(text)) {
     snack(okMsg);
     return true;
-  } catch (e) {
-    const area = $("#cf-receipt-text");
-    if (area) {
-      area.focus();
-      area.select();
-    }
-    snack(T("capitalflow.collectCopyFail"));
-    return false;
   }
+  const area = $("#cf-receipt-text");
+  if (area) {
+    area.focus();
+    area.select();
+  }
+  snack(T("capitalflow.collectCopyFail"));
+  return false;
 }
 function cfCollectPortal(loanId) {
   const d = cfCollectData(loanId);

@@ -7,6 +7,8 @@ import android.app.AlarmManager;
 import android.app.KeyguardManager;
 import android.app.NotificationManager;
 import android.content.ActivityNotFoundException;
+import android.content.ClipData;
+import android.content.ClipboardManager;
 import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
@@ -62,6 +64,8 @@ import java.io.OutputStream;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.Locale;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.TimeUnit;
 
 public class MainActivity extends Activity {
     private static final String HOST = "appassets.androidplatform.net";
@@ -1378,6 +1382,32 @@ public class MainActivity extends Activity {
                     callPage("window.simplecapitalSaved&&window.simplecapitalSaved(false)");
                 }
             });
+        }
+
+        /** Copies plain text to Android's clipboard on the main thread for WebView copy actions. */
+        @JavascriptInterface
+        public boolean copyText(final String text) {
+            if (text == null) return false;
+            final boolean[] ok = {false};
+            final CountDownLatch latch = new CountDownLatch(1);
+            runOnUiThread(() -> {
+                try {
+                    ClipboardManager cm = (ClipboardManager) getSystemService(Context.CLIPBOARD_SERVICE);
+                    if (cm != null) {
+                        cm.setPrimaryClip(ClipData.newPlainText("SimpleCapital", text));
+                        ok[0] = true;
+                    }
+                } catch (RuntimeException ignored) {
+                } finally {
+                    latch.countDown();
+                }
+            });
+            try {
+                latch.await(1500, TimeUnit.MILLISECONDS);
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+            }
+            return ok[0];
         }
     }
 }

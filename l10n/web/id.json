@@ -89,7 +89,10 @@
     "deleteQ": "Hapus akun ini?",
     "deleteBody": "Akun ini belum punya transaksi, jadi tidak ada yang berubah.",
     "deleted": "Akun dihapus",
-    "archivedSt": "Diarsipkan"
+    "archivedSt": "Diarsipkan",
+    "addCard": "Tambah kartu",
+    "newCard": "Kartu baru",
+    "cardExample": "mis. Visa, Kartu utama"
   },
   "asset": {
     "fallbackName": "Aset",
@@ -554,7 +557,9 @@
     "cardsTab": "Kartu",
     "plannedTab": "Terencana",
     "balance": "Saldo rekening",
-    "balanceIn": "Saldo rekening ({{cur}})"
+    "balanceIn": "Saldo rekening ({{cur}})",
+    "periodResult": "Hasil periode",
+    "inOutTitle": "Pemasukan dan pengeluaran"
   },
   "fix": {
     "title": "Koreksi saldo",
@@ -789,7 +794,7 @@
     "loansHint": "Uang yang kamu pinjam tampil di sini sampai lunas.",
     "borrowBtn": "Pinjam uang",
     "cards": "Kartu kredit",
-    "noCardsSynced": "Tidak ada kartu tersinkron.",
+    "noCardsSynced": "Belum ada kartu.",
     "bills": "Tagihan",
     "credit": "Kredit",
     "committed": "Terpakai",

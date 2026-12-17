@@ -11,6 +11,7 @@ interface SimpleCapitalBridge {
   bankNotificationPreview(banks: string): string;
   backupNow(id: number): void;
   backupStatus(): string;
+  copyText(text: string): boolean;
   fontScale(): number;
   getColors(): string | null;
   getLocale(): string;
@@ -48,6 +49,8 @@ interface SimpleCapitalBridge {
 
 declare var Android: SimpleCapitalBridge | undefined;
 
+declare function openCapitalListSheet(): void;
+declare function capitalRefreshSheet(): void;
 declare function capitalPlanForm(): void;
 declare function capitalSavePlan(): void;
 declare function capitalConfirmDue(planId: string): void;

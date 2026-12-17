@@ -19,7 +19,7 @@ let tapFrom = null;
 document.addEventListener(
   "wheel",
   ev => {
-    const bar = ev.target instanceof Element ? ev.target.closest(".sidetabs, .accstrip") : null;
+    const bar = ev.target instanceof Element ? ev.target.closest(".sidetabs, .accstrip, .strip") : null;
     if (!bar || !ev.deltaY || bar.scrollWidth <= bar.clientWidth) return;
     bar.scrollLeft += ev.deltaY;
     ev.preventDefault();
@@ -122,7 +122,7 @@ document.addEventListener(
         });
         break;
       case "capital-list":
-        openSheet(T("assets.planning"), capitalView());
+        openCapitalListSheet();
         break;
       case "capital-del":
         withUndo("Planejamento excluído", () => {
@@ -688,6 +688,12 @@ document.addEventListener(
         guardNavigate(() => {
           if (!v && !S.accounts.length && !sbIsConnected()) localStorage.setItem("sc_use_local", "1");
           accForm(v);
+        });
+        break;
+      case "card-form":
+        guardNavigate(() => {
+          if (!S.accounts.length && !sbIsConnected()) localStorage.setItem("sc_use_local", "1");
+          accForm("", null, "card");
         });
         break;
       case "f-type":

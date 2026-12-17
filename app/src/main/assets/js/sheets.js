@@ -1062,9 +1062,12 @@ function pickMainCur(next) {
   );
 }
 /* then: what to go on with once a new account is saved (the entry, transfer or loan that needed it) */
-function accForm(id, then) {
-  if (!id && !S.settings.cur) return pickMainCur(() => accForm(id, then));
-  const a = id ? acc(id) : { name: "", type: firstType(), currency: S.settings.cur, opening: "" };
+function accForm(id, then, presetType) {
+  if (!id && !S.settings.cur) return pickMainCur(() => accForm(id, then, presetType));
+  const isCardPreset = !id && presetType === "card";
+  const a = id
+    ? acc(id)
+    : { name: "", type: isCardPreset ? "card" : firstType(), currency: S.settings.cur, opening: "" };
   const used = id && S.txns.some(t => t.account === id || t.to === id);
   /* balances hidden: an account's starting balance starts empty, and kept as it is unless one is typed (saveAccount) */
   const keep = !!id && hidden("acc:" + id);
@@ -1089,7 +1092,7 @@ function accForm(id, then) {
     '</span><input id="f-name" value="' +
     esc(a.name) +
     '" placeholder="' +
-    TH("account.example") +
+    TH(isCardPreset ? "account.cardExample" : "account.example") +
     '" maxlength="30"></label>';
   h +=
     '<div class="lbl">' +
@@ -1122,13 +1125,13 @@ function accForm(id, then) {
   h += '<p class="hint">' + TH(id ? "account.openingHint" : "account.cardHint") + "</p>";
   h +=
     '<div class="gap"></div><button class="btn" data-act="acc-save">' +
-    TH(id ? "common.save" : "account.add") +
+    TH(id ? "common.save" : isCardPreset ? "account.addCard" : "account.add") +
     "</button>";
   if (id) {
     if (!used)
       h += '<div class="gap"></div><button class="btn danger" data-act="acc-del">' + TH("account.delete") + "</button>";
   }
-  openSheet(T(id ? "account.edit" : "account.new"), h);
+  openSheet(T(id ? "account.edit" : isCardPreset ? "account.newCard" : "account.new"), h);
 }
 function saveAccount() {
   const name = $("#f-name").value.trim();

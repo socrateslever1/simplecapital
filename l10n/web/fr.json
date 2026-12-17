@@ -89,7 +89,10 @@
     "deleteQ": "Supprimer ce compte ?",
     "deleteBody": "Il n’a aucune opération, donc rien d’autre ne change.",
     "deleted": "Compte supprimé",
-    "archivedSt": "Archivé"
+    "archivedSt": "Archivé",
+    "addCard": "Ajouter une carte",
+    "newCard": "Nouvelle carte",
+    "cardExample": "ex. : Visa, Carte principale"
   },
   "asset": {
     "fallbackName": "Bien",
@@ -566,7 +569,9 @@
     "cardsTab": "Cartes",
     "plannedTab": "Prévu",
     "balance": "Solde des comptes",
-    "balanceIn": "Solde des comptes ({{cur}})"
+    "balanceIn": "Solde des comptes ({{cur}})",
+    "periodResult": "Résultat de la période",
+    "inOutTitle": "Revenus et dépenses"
   },
   "fix": {
     "title": "Correction de solde",
@@ -813,7 +818,7 @@
     "loansHint": "L’argent que vous empruntez apparaît ici jusqu’à son remboursement.",
     "borrowBtn": "Emprunter de l’argent",
     "cards": "Cartes de crédit",
-    "noCardsSynced": "Aucune carte synchronisée.",
+    "noCardsSynced": "Aucune carte pour l’instant.",
     "bills": "Factures",
     "credit": "Crédit",
     "committed": "Engagé",

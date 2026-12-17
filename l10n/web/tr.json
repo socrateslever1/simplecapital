@@ -89,7 +89,10 @@
     "deleteQ": "Bu hesap silinsin mi?",
     "deleteBody": "Hiç kaydı yok, yani başka hiçbir şey değişmez.",
     "deleted": "Hesap silindi",
-    "archivedSt": "Arşivde"
+    "archivedSt": "Arşivde",
+    "addCard": "Kart ekle",
+    "newCard": "Yeni kart",
+    "cardExample": "örn. Visa, Ana kart"
   },
   "asset": {
     "fallbackName": "Varlık",
@@ -560,7 +563,9 @@
     "cardsTab": "Kartlar",
     "plannedTab": "Planlanan",
     "balance": "Hesap bakiyesi",
-    "balanceIn": "Hesap bakiyesi ({{cur}})"
+    "balanceIn": "Hesap bakiyesi ({{cur}})",
+    "periodResult": "Dönem sonucu",
+    "inOutTitle": "Gelir ve giderler"
   },
   "fix": {
     "title": "Bakiye düzeltme",
@@ -801,7 +806,7 @@
     "loansHint": "Aldığın borçlar geri ödenene kadar burada görünür.",
     "borrowBtn": "Borç al",
     "cards": "Kredi kartları",
-    "noCardsSynced": "Senkronize kart yok.",
+    "noCardsSynced": "Henüz kart yok.",
     "bills": "Faturalar",
     "credit": "Kredi",
     "committed": "Kullanılan",

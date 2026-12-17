@@ -48,6 +48,7 @@ function render() {
     DRAWAT = null;
   }
   drawnScreen = V.screen;
+  if (typeof capitalRefreshSheet === "function") capitalRefreshSheet();
   if (f) findRestore(f);
   if (a) toAnchor(a, $("#app"));
 }
@@ -1112,7 +1113,12 @@ function loanSection(kind, title, none, add) {
   return h;
 }
 function cardsBlock(cardAccs, b) {
-  if (!cardAccs.length) return '<div class="empty">' + TH("liabs.noCardsSynced") + "</div>";
+  const addBtn =
+    '<button class="btn text" data-act="card-form" style="margin-top:4px">' +
+    ic("add") +
+    TH("account.addCard") +
+    "</button>";
+  if (!cardAccs.length) return '<div class="empty">' + TH("liabs.noCardsSynced") + "</div>" + addBtn;
   const mode = V.cardSub || "faturas",
     meta = sbLoadCardMeta(),
     cur0 = (cardAccs[0] && cardAccs[0].currency) || S.settings.cur || "BRL",
@@ -1206,7 +1212,8 @@ function cardsBlock(cardAccs, b) {
     "</span><b>" +
     figHTML(sumVal) +
     "</b></div>" +
-    zoneList("cards", rows)
+    zoneList("cards", rows) +
+    addBtn
   );
 }
 function liabsView() {
@@ -1263,7 +1270,7 @@ function liabsView() {
     dropBox("arch", T("assets.dropArchive"), icArchive()) +
     (arch.length && V.showArchived ? zoneList("arch", arch.map(a => accRow(a, b, true)).join("")) + dragTip() : "");
   let right = '<div class="sumcard soft"><div class="t">' + TH("liabs.owe") + "</div>" + curLines(owed) + "</div>";
-  if (cards.length) right += '<div class="sec">' + TH("liabs.cards") + "</div>" + cardsBlock(cards, b);
+  right += '<div class="sec">' + TH("liabs.cards") + "</div>" + cardsBlock(cards, b);
   right += loanSection("borrow", T("liabs.loans"), T("liabs.loansHint"), T("liabs.borrowBtn"));
   right +=
     '<div class="sec">' +
@@ -1334,9 +1341,9 @@ function balBar(b, n) {
         target: "liabs",
         value: c => {
           const list = cards.filter(a => a.currency === c);
-          return list.some(a => !meta[a.id] || !Number.isFinite(Number(meta[a.id].available)))
-            ? null
-            : rnd(list.reduce((v, a) => v + cardAvailableOf(a, meta), 0));
+          if (!list.length) return 0;
+          const synced = list.filter(a => meta[a.id] && Number.isFinite(Number(meta[a.id].available)));
+          return synced.length ? rnd(synced.reduce((v, a) => v + cardAvailableOf(a, meta), 0)) : null;
         },
       },
       {
@@ -1374,8 +1381,8 @@ function balBar(b, n) {
         value: c => worth[c] || 0,
       },
       {
-        label: "Resultado do período",
-        title: "Receitas e despesas",
+        label: T("home.periodResult"),
+        title: T("home.inOutTitle"),
         sub: periodLabel(),
         act: "summary",
         target: "",
@@ -2223,7 +2230,8 @@ function settingsView() {
         )
         .join("") +
       "</div>";
-  const noData = !S.accounts.length && !S.txns.length && !S.loans.length && !S.assets.length;
+  const noData =
+    !S.accounts.length && !S.txns.length && !S.loans.length && !(S.plans && S.plans.length) && !S.assets.length;
   /* with auto backup on, Back up now replaces Save backup */
   const autoOn = canBackup() && S.settings.backup.on;
   h +=

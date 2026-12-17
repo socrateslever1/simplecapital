@@ -89,7 +89,10 @@
     "deleteQ": "删除这个账户？",
     "deleteBody": "它没有任何记录，其他内容不受影响。",
     "deleted": "账户已删除",
-    "archivedSt": "已归档"
+    "archivedSt": "已归档",
+    "addCard": "添加银行卡",
+    "newCard": "新银行卡",
+    "cardExample": "例如：Visa、主卡"
   },
   "asset": {
     "fallbackName": "资产",
@@ -554,7 +557,9 @@
     "cardsTab": "卡片",
     "plannedTab": "已规划",
     "balance": "账户余额",
-    "balanceIn": "账户余额 ({{cur}})"
+    "balanceIn": "账户余额 ({{cur}})",
+    "periodResult": "本期结余",
+    "inOutTitle": "收入与支出"
   },
   "fix": {
     "title": "余额校正",
@@ -789,7 +794,7 @@
     "loansHint": "你借入的钱会显示在这里，直到还清。",
     "borrowBtn": "借入",
     "cards": "信用卡",
-    "noCardsSynced": "没有已同步的卡片。",
+    "noCardsSynced": "暂无银行卡。",
     "bills": "账单",
     "credit": "信用额度",
     "committed": "已占用",

@@ -309,18 +309,24 @@ function aiPendingHtml() {
   );
 }
 
+function aiResetState() {
+  AI_CONN.status = "idle";
+  AI_CONN.userId = "";
+  AI_CONN.tokens = [];
+  AI_CONN.pending = [];
+  AI_CONN.audit = [];
+  AI_CONN.error = "";
+  AI_CONN.confirmRevoke = "";
+  AI_CONN.loadedAt = 0;
+  aiDropQueued();
+}
+
 /* Settings → AI connections: without a CapitalFlow session it only explains itself (local mode keeps
    working); with one it mirrors CapitalFlow's page — approvals first, then the connections. */
 function aiSettingsHtml() {
   const sess = sbLoadSession();
   if (!sess || !sess.access_token) {
-    AI_CONN.status = "idle";
-    AI_CONN.userId = "";
-    AI_CONN.tokens = [];
-    AI_CONN.pending = [];
-    AI_CONN.audit = [];
-    AI_CONN.loadedAt = 0;
-    aiDropQueued();
+    aiResetState();
     return (
       '<div class="card"><p class="muted small" style="margin:0 0 12px">' +
       TH("ai.needConnect") +
@@ -542,29 +548,25 @@ async function aiCopyCreated(key) {
   const link = $("#ai-connector-url");
   const text = key === "prompt" ? (area && area.value) || "" : (link && link.value) || "";
   if (!text) return;
-  try {
-    if (!navigator.clipboard || !navigator.clipboard.writeText) throw new Error("no clipboard");
-    await navigator.clipboard.writeText(text);
+  if (await copyClipboard(text)) {
     const btn = document.querySelector('[data-act="ai-copy-' + key + '"]');
     if (btn) btn.innerHTML = ic("check") + esc(T(key === "prompt" ? "ai.promptCopied" : "ai.copied"));
-  } catch (e) {
-    const manual = $("#ai-manual");
-    if (manual) manual.removeAttribute("hidden");
-    if (area) {
-      area.focus();
-      area.select();
-    }
-    snack(T("ai.copyFailed"));
+    return;
   }
+  const manual = $("#ai-manual");
+  if (manual) manual.removeAttribute("hidden");
+  if (area) {
+    area.focus();
+    area.select();
+  }
+  snack(T("ai.copyFailed"));
 }
 async function aiCopySchema() {
-  try {
-    if (!navigator.clipboard || !navigator.clipboard.writeText) throw new Error("no clipboard");
-    await navigator.clipboard.writeText(aiOpenApiUrl());
+  if (await copyClipboard(aiOpenApiUrl())) {
     snack(T("ai.copied"));
-  } catch (e) {
-    snack(T("ai.copyFailed"));
+    return;
   }
+  snack(T("ai.copyFailed"));
 }
 
 /* ---- revoke and pending approvals ---- */
