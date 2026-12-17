@@ -388,10 +388,10 @@ function loanRow(l, i = loanInfo(l)) {
    A client with several open contracts shows as a single card (the sum still owed, the worst status, the next due
    date); tapping it lists the contracts, each with its own Receber. Grouping is presentation only: the contracts
    stay separate loans (and separate CapitalFlow contratos) for receiving and audit. The key is the CapitalFlow
-   client id the sync stamps on the loan (clientId, from contratos.client_id); loans without one (local lendings)
-   group by normalised name. Two clients who share a name but have different client ids never merge, and a local
-   lending never merges into a synced client of the same name (no id to prove it is the same person). Currency is
-   part of the group, so sums never mix currencies. */
+   client id the sync stamps on the loan (clientId, from contratos.client_id). Loans without one group by
+   normalised name. If exactly one synced client has that same name, a name-only record is folded into it as
+   recovery for older/local records whose client id was not cached yet. Two synced clients who share a name but
+   have different client ids never merge. Currency is part of the group, so sums never mix currencies. */
 const loanNameKey = name =>
   String(name || "")
     .normalize("NFD")
@@ -412,11 +412,21 @@ function groupLoansByClient(pairs) {
   const byKey = new Map(),
     rank = { overdue: 0, partly: 1, active: 2 },
     cents = n => Math.round(n * 100) / 100;
+  const addPair = (g, pair) => {
+    const i = pair[1];
+    g.items.push(pair);
+    g.left = cents(g.left + i.left);
+    if (i.st === "overdue") g.lateLeft = cents(g.lateLeft + i.left);
+    if (i.nextDue && (!g.nextDue || i.nextDue < g.nextDue)) g.nextDue = i.nextDue;
+    if ((rank[i.st] ?? 2) < (rank[g.st] ?? 2)) g.st = i.st;
+  };
   pairs.forEach(pair => {
     const key = loanGroupKey(pair[0], pair[1]);
     if (!byKey.has(key))
       byKey.set(key, {
         key,
+        clientKey: loanClientKey(pair[0]),
+        nameKey: loanNameKey(pair[0].person),
         who: String(pair[0].person || "").trim() || "Cliente",
         cur: pair[1].cur,
         items: [],
@@ -425,15 +435,30 @@ function groupLoansByClient(pairs) {
         nextDue: "",
         st: "active",
       });
-    const g = byKey.get(key),
-      i = pair[1];
-    g.items.push(pair);
-    g.left = cents(g.left + i.left);
-    if (i.st === "overdue") g.lateLeft = cents(g.lateLeft + i.left);
-    if (i.nextDue && (!g.nextDue || i.nextDue < g.nextDue)) g.nextDue = i.nextDue;
-    if ((rank[i.st] ?? 2) < (rank[g.st] ?? 2)) g.st = i.st;
+    addPair(byKey.get(key), pair);
   });
-  return [...byKey.values()];
+  const groups = [...byKey.values()],
+    syncedByName = new Map();
+  groups.forEach(g => {
+    if (!g.clientKey.startsWith("nome:") && g.nameKey) {
+      const nameCur = g.nameKey + "|" + g.cur;
+      const list = syncedByName.get(nameCur) || [];
+      list.push(g);
+      syncedByName.set(nameCur, list);
+    }
+  });
+  const merged = [];
+  groups.forEach(g => {
+    if (g.clientKey.startsWith("nome:")) {
+      const candidates = syncedByName.get(g.nameKey + "|" + g.cur) || [];
+      if (candidates.length === 1) {
+        g.items.forEach(pair => addPair(candidates[0], pair));
+        return;
+      }
+    }
+    merged.push(g);
+  });
+  return merged;
 }
 /* whether a client card belongs in a list filter (all/late/soon/part) and search (q already normalised): it does
    when any of its contracts does. Late/soon are the cfBucket buckets (cf-engine.js, the single source the

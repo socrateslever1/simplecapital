@@ -55,17 +55,27 @@ const homonyms = groupLoansByClient([
 assert.strictEqual(homonyms.length, 2);
 
 /* local lendings (no client id) group by normalised name: accents, case and extra
-   spaces do not split the client, and a local lending never merges into a synced
-   client of the same name */
+   spaces do not split the client. If there is exactly one synced client with that
+   name, the id-less record is folded into it (older/local cache recovery). */
 assert.strictEqual(loanClientKey(loan("l1", "  María   SILVA ")), loanClientKey(loan("l2", "maria silva")));
 const local = groupLoansByClient([
   [loan("l1", "María Silva"), info(100, "active", "2027-01-01")],
   [loan("l2", "maria  silva"), info(50, "partly", "2026-12-18", 10)],
   [loan("cf-loan-c", "Maria Silva", "cli-1"), info(70, "active", "2027-01-01")],
 ]);
-assert.strictEqual(local.length, 2);
-assert.strictEqual(local[0].left, 150);
+assert.strictEqual(local.length, 1);
+assert.strictEqual(local[0].items.length, 3);
+assert.strictEqual(local[0].left, 220);
 assert.strictEqual(local[0].st, "partly");
+
+/* an id-less record stays separate when the same name belongs to two distinct
+   synced CapitalFlow clients, avoiding an unsafe homonym merge */
+const ambiguous = groupLoansByClient([
+  [loan("l3", "Maria Silva"), info(50, "active", "2027-01-01")],
+  [loan("cf-loan-d1", "Maria Silva", "cli-1"), info(100, "active", "2027-01-01")],
+  [loan("cf-loan-d2", "Maria Silva", "cli-2"), info(200, "active", "2027-01-01")],
+]);
+assert.strictEqual(ambiguous.length, 3);
 
 /* different currencies never sum into one card */
 const currencies = groupLoansByClient([
