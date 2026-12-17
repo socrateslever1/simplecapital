@@ -250,18 +250,20 @@ function drawScreen() {
   $("#nav").innerHTML = tabs
     ? '<div class="in">' +
       [
-        ["home", "home"],
-        ["assets", "volunteer_activism"],
-        ["liabs", "wallet"],
+        ["home", "home", "#818cf8"],
+        ["assets", "volunteer_activism", "#38bdf8"],
+        ["liabs", "wallet", "#a78bfa"],
       ]
         .map(
-          ([k, i]) =>
+          ([k, i, col]) =>
             '<button data-act="tab" data-v="' +
             k +
+            '" style="--nc:' +
+            col +
             '"' +
             (V.screen === k ? ' aria-current="page"' : "") +
             '><span class="ind">' +
-            duoSvg(i, FLIP === k ? "ic flip" : "ic") +
+            duoSvg(i, FLIP === k ? "ic nav-duo flip" : "ic nav-duo") +
             "</span>" +
             TH("nav." + k) +
             "</button>"
