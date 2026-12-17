@@ -4598,21 +4598,54 @@ body.rail.hasnav .snack {
   border-bottom: none;
 }
 .recvbtn {
+  position: relative;
+  overflow: visible; /* ::after keeps the 48px tap target without bloating the button */
   flex: 0 0 auto;
-  margin: 0 12px 10px auto; /* at the right, beside the row or dropped below it */
-  min-height: 48px;
-  padding: 0 12px;
-  border: none;
-  border-radius: 999px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  margin: 0 12px 0 auto; /* vertically centered at the right, beside the row */
+  min-height: 36px;
+  padding: 0 14px;
+  border: 1px solid color-mix(in srgb, var(--primary) 42%, transparent);
+  border-radius: 10px;
   background: var(--primary-container);
   color: var(--on-primary-container);
   font: inherit;
-  font-size: 0.78rem;
+  font-size: 0.8rem;
   font-weight: 700;
+  letter-spacing: 0.01em;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.16);
   cursor: pointer;
+  transition:
+    transform 0.12s ease,
+    background-color 0.15s ease,
+    border-color 0.15s ease,
+    box-shadow 0.15s ease,
+    filter 0.15s ease;
+}
+.recvbtn::after {
+  content: "";
+  position: absolute;
+  inset: -7px 0;
 }
 .recvbtn:hover {
-  filter: brightness(1.08);
+  background: var(--primary);
+  color: var(--on-primary);
+  border-color: var(--primary);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.24);
+  transform: translateY(-1px);
+}
+.recvbtn:active,
+.recvbtn.pressed {
+  transform: scale(0.96);
+  filter: brightness(0.94);
+  box-shadow: none;
+}
+.recvbtn:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
 }
 /* narrow phones (320px): the status pill keeps its whole words — the row takes the full width and
    Receber drops below it, at the right, instead of squeezing the pill into an ellipsis */
@@ -4625,6 +4658,9 @@ body.rail.hasnav .snack {
   }
   .loanrow .st {
     white-space: nowrap;
+  }
+  .recvbtn {
+    margin: 0 12px 10px auto;
   }
 }
 /* two panes (only rendered when wanted: 840px+, or a phone held sideways) */
