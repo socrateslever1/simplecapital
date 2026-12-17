@@ -26,6 +26,35 @@ let sbAutoSyncBound = false;
 let sbOutboxBusy = false;
 let sbSessionRefresh = null;
 
+/* ---- Supabase Realtime (Phoenix Channels WebSocket, zero external SDK) ---- */
+const SB_RT_PAUSE_MS = 60000;
+const SB_RT_HEARTBEAT_MS = 30000;
+const SB_RT_DEBOUNCE_MS = 350;
+const SB_RT_TABLES = [
+  { table: "personal_wallet_accounts", filter: "owner_user_id" },
+  { table: "personal_wallet_cards", filter: "owner_user_id" },
+  { table: "personal_wallet_expenses", filter: "owner_user_id" },
+  { table: "personal_wallet_expense_installments", filter: "owner_user_id" },
+  { table: "personal_wallet_account_operations", filter: "owner_user_id" },
+  { table: "personal_wallet_payables", filter: "owner_user_id" },
+  { table: "personal_wallet_payable_payments", filter: "owner_user_id" },
+  { table: "contratos", filter: "" },
+  { table: "parcelas", filter: "" },
+  { table: "acordos_inadimplencia", filter: "" },
+  { table: "acordo_parcelas", filter: "" },
+  { table: "clientes", filter: "" },
+];
+let sbRtWs = null;
+let sbRtTopic = "";
+let sbRtRef = 0;
+let sbRtHeartbeat = null;
+let sbRtReconnect = null;
+let sbRtPause = null;
+let sbRtDebounce = null;
+let sbRtBackoff = 2000;
+let sbRtSubscribedOnce = false;
+let sbRtLastToken = "";
+
 function sbErrorMessage(e, fallback) {
   const raw = String((e && e.message) || e || fallback || "");
   return /failed to fetch|networkerror|network request failed|load failed/i.test(raw)
@@ -49,6 +78,8 @@ function sbSaveSession(sess) {
   } catch (e) {
     /* ignore storage errors */
   }
+  if (sess && sess.access_token) sbRealtimePushToken(sess.access_token);
+  else sbRealtimeClose();
 }
 
 /* Logout is a device wipe: the next login starts from a fresh CapitalFlow snapshot. */
@@ -84,6 +115,7 @@ function sbClearLocalData() {
   if (typeof aiResetState === "function") aiResetState();
   /* comprovante em memória (texto com link do portal + telefone) também sai no logout */
   if (typeof cfClearReceipt === "function") cfClearReceipt();
+  sbRealtimeClose();
   save();
 }
 
@@ -1994,6 +2026,172 @@ async function sbPullWallet(opts) {
   return run;
 }
 
+function sbRtSend(msg) {
+  if (!sbRtWs || sbRtWs.readyState !== 1) return;
+  try {
+    sbRtWs.send(JSON.stringify(msg));
+  } catch (e) {
+    /* ignore transient socket send errors */
+  }
+}
+
+function sbRealtimePushToken(token) {
+  if (!token || token === sbRtLastToken) return;
+  sbRtLastToken = token;
+  if (sbRtWs && sbRtWs.readyState === 1 && sbRtTopic) {
+    sbRtSend({ topic: sbRtTopic, event: "access_token", payload: { access_token: token }, ref: String(++sbRtRef) });
+  }
+}
+
+function sbRealtimeSchedulePull() {
+  if (sbRtDebounce) clearTimeout(sbRtDebounce);
+  sbRtDebounce = setTimeout(() => {
+    sbRtDebounce = null;
+    if (document.visibilityState === "hidden" || !sbIsConnected()) return;
+    if (sbBusy) {
+      sbRealtimeSchedulePull();
+      return;
+    }
+    sbPullWallet({ silent: true, afterWrite: true }).catch(e =>
+      console.warn("[SimpleCapital][Realtime] pull", e && e.message ? e.message : e)
+    );
+  }, SB_RT_DEBOUNCE_MS);
+}
+
+function sbRealtimeClose() {
+  if (sbRtHeartbeat) {
+    clearInterval(sbRtHeartbeat);
+    sbRtHeartbeat = null;
+  }
+  if (sbRtReconnect) {
+    clearTimeout(sbRtReconnect);
+    sbRtReconnect = null;
+  }
+  if (sbRtPause) {
+    clearTimeout(sbRtPause);
+    sbRtPause = null;
+  }
+  if (sbRtDebounce) {
+    clearTimeout(sbRtDebounce);
+    sbRtDebounce = null;
+  }
+  const ws = sbRtWs;
+  sbRtWs = null;
+  sbRtTopic = "";
+  if (ws) {
+    ws.onopen = ws.onmessage = ws.onerror = ws.onclose = null;
+    try {
+      ws.close();
+    } catch (e) {
+      /* ignore */
+    }
+  }
+}
+
+async function sbRealtimeOpen() {
+  if (typeof WebSocket !== "function" || document.visibilityState === "hidden") return;
+  if (sbRtWs && (sbRtWs.readyState === 0 || sbRtWs.readyState === 1)) return;
+  const cached = sbLoadSession();
+  if (!cached || !cached.access_token || !cached.user || !cached.user.id) return;
+  let sess = cached;
+  try {
+    sess = await sbEnsureSession();
+  } catch (e) {
+    sbRealtimeScheduleReconnect();
+    return;
+  }
+  if (!sess || !sess.access_token || !sess.user || !sess.user.id || document.hidden) return;
+  if (sbRtWs && (sbRtWs.readyState === 0 || sbRtWs.readyState === 1)) return;
+
+  const userId = String(sess.user.id);
+  const topic = "realtime:sc-" + userId;
+  const wsUrl =
+    SB_URL.replace(/^https:/, "wss:").replace(/^http:/, "ws:") +
+    "/realtime/v1/websocket?apikey=" +
+    encodeURIComponent(SB_ANON_KEY) +
+    "&vsn=1.0.0";
+
+  let ws;
+  try {
+    ws = new WebSocket(wsUrl);
+  } catch (e) {
+    sbRealtimeScheduleReconnect();
+    return;
+  }
+  sbRtWs = ws;
+  sbRtTopic = topic;
+  sbRtLastToken = sess.access_token;
+
+  ws.onopen = () => {
+    if (sbRtWs !== ws) return;
+    sbRtBackoff = 2000;
+    sbRtSend({
+      topic,
+      event: "phx_join",
+      payload: {
+        config: {
+          broadcast: { ack: false, self: false },
+          presence: { key: "" },
+          postgres_changes: SB_RT_TABLES.map(t => ({
+            event: "*",
+            schema: "public",
+            table: t.table,
+            ...(t.filter ? { filter: t.filter + "=eq." + userId } : {}),
+          })),
+        },
+        access_token: sess.access_token,
+      },
+      ref: String(++sbRtRef),
+    });
+    if (sbRtHeartbeat) clearInterval(sbRtHeartbeat);
+    sbRtHeartbeat = setInterval(() => {
+      sbRtSend({ topic: "phoenix", event: "heartbeat", payload: {}, ref: String(++sbRtRef) });
+    }, SB_RT_HEARTBEAT_MS);
+  };
+
+  ws.onmessage = ev => {
+    if (sbRtWs !== ws) return;
+    let msg;
+    try {
+      msg = JSON.parse(String(ev.data || ""));
+    } catch (e) {
+      return;
+    }
+    if (!msg) return;
+    if (msg.event === "postgres_changes") {
+      sbRealtimeSchedulePull();
+    } else if (msg.event === "phx_reply" && msg.topic === topic && msg.payload && msg.payload.status === "ok") {
+      if (sbRtSubscribedOnce) sbRealtimeSchedulePull();
+      sbRtSubscribedOnce = true;
+    }
+  };
+
+  ws.onerror = () => {
+    /* onclose handles reconnect with backoff */
+  };
+
+  ws.onclose = () => {
+    if (sbRtWs !== ws) return;
+    sbRtWs = null;
+    sbRtTopic = "";
+    if (sbRtHeartbeat) {
+      clearInterval(sbRtHeartbeat);
+      sbRtHeartbeat = null;
+    }
+    if (document.visibilityState !== "hidden" && sbIsConnected()) sbRealtimeScheduleReconnect();
+  };
+}
+
+function sbRealtimeScheduleReconnect() {
+  if (sbRtReconnect || document.visibilityState === "hidden" || !sbIsConnected()) return;
+  const delay = sbRtBackoff;
+  sbRtBackoff = Math.min(30000, sbRtBackoff * 2);
+  sbRtReconnect = setTimeout(() => {
+    sbRtReconnect = null;
+    sbRealtimeOpen();
+  }, delay);
+}
+
 function sbAutoSync() {
   const sync = () => {
     if (document.visibilityState === "hidden") return;
@@ -2009,13 +2207,40 @@ function sbAutoSync() {
         .catch(e => console.warn("[SimpleCapital][Supabase] automatic sync", e && e.message ? e.message : e));
     }
   };
+  const onVisibility = () => {
+    if (document.visibilityState === "hidden") {
+      if (sbRtPause) clearTimeout(sbRtPause);
+      sbRtPause = setTimeout(() => {
+        sbRtPause = null;
+        sbRealtimeClose();
+      }, SB_RT_PAUSE_MS);
+      return;
+    }
+    if (sbRtPause) {
+      clearTimeout(sbRtPause);
+      sbRtPause = null;
+    }
+    sbRealtimeOpen();
+    sync();
+  };
+  const onOnline = () => {
+    sbRtBackoff = 2000;
+    if (sbRtReconnect) {
+      clearTimeout(sbRtReconnect);
+      sbRtReconnect = null;
+    }
+    sbRealtimeOpen();
+    sync();
+  };
 
   if (sbSyncTimer) clearInterval(sbSyncTimer);
   if (!sbAutoSyncBound) {
-    document.addEventListener("visibilitychange", sync);
+    document.addEventListener("visibilitychange", onVisibility);
     window.addEventListener("focus", sync);
+    window.addEventListener("online", onOnline);
     sbAutoSyncBound = true;
   }
+  sbRealtimeOpen();
   sync();
   sbSyncTimer = setInterval(sync, 5 * 60 * 1000);
 }
@@ -3466,6 +3691,7 @@ async function sbSubmitLogin() {
     closeSheet();
     sbBusy = false;
     await sbPullWallet();
+    sbRealtimeOpen();
   } catch (e) {
     sbBusy = false;
     snack(
