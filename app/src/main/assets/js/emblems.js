@@ -38,19 +38,51 @@ const TYPE_ICON = {
 /* each account type's colour until one is picked; cards are purple so they don't look like banks (#2a78d6 beside the
    indigo #4b5fd6 they had until 1.4.3) */
 const TYPE_COL = { bank: "#2a78d6", wallet: "#e0578c", cash: "#15a06f", card: "#a646c9", savings: "#c98500" };
-const CUSTOM_CAT_ICONS = {
-  shopping_cart: "#15a06f",
-  restaurant: "#c98500",
-  directions_bus: "#0a91b8",
-  home: "#7c9a0d",
-  receipt_long: "#a646c9",
-  shopping_bag: "#e0578c",
-  school: "#4b5fd6",
-  medication: "#e0504f",
-  movie: "#2a78d6",
-  family_restroom: "#df5f2b",
-  category: "#b0671f",
+/* Handcrafted 2D Duotone SVG icon set (24x24 viewBox, 1.85px rounded stroke + soft 22% duotone fill).
+   Used across category medallions, loan buttons, Home side tabs, and main navigation for one unified 2D look. */
+const DUO_SVGS = {
+  shopping_cart:
+    '<path d="M6.5 6.5h13.5l-1.5 7.5a2 2 0 0 1-2 1.6H9.2a2 2 0 0 1-2-1.6L5.7 5.2A1.5 1.5 0 0 0 4.2 4H3" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"/><path d="M6.8 7.5h12.2l-1.2 6.2a1.2 1.2 0 0 1-1.2 1H9.5a1.2 1.2 0 0 1-1.2-1Z" fill="currentColor" opacity=".24"/><circle cx="9.5" cy="19.2" r="1.4" fill="currentColor"/><circle cx="16.8" cy="19.2" r="1.4" fill="currentColor"/>',
+  restaurant:
+    '<path d="M6 3.5v6a3 3 0 0 0 3 3h0a3 3 0 0 0 3-3v-6" fill="currentColor" opacity=".2"/><path d="M6 3.5v5.5a3 3 0 0 0 6 0V3.5M9 3.5v17" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"/><path d="M16 3.5c2.2 0 3.2 2 3.2 5.2 0 2.1-.7 3.6-2 4.1V20.5H16Z" fill="currentColor" opacity=".24"/><path d="M16 20.5v-17c2.1 0 3.2 2 3.2 5.2 0 2.2-.8 3.8-2.2 4.2H16" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"/>',
+  directions_bus:
+    '<rect x="5" y="4" width="14" height="14" rx="3" fill="currentColor" opacity=".18"/><rect x="5" y="4" width="14" height="14" rx="3" fill="none" stroke="currentColor" stroke-width="1.85"/><path d="M5 11.5h14M8.5 18v2M15.5 18v2M8 7.5h8" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round"/><circle cx="8.5" cy="14.8" r="1.1" fill="currentColor"/><circle cx="15.5" cy="14.8" r="1.1" fill="currentColor"/>',
+  home: '<path d="M4.5 10.8 12 4.5l7.5 6.3V19a1.8 1.8 0 0 1-1.8 1.8H6.3A1.8 1.8 0 0 1 4.5 19Z" fill="currentColor" opacity=".2"/><path d="M3.5 11.2 12 4.2l8.5 7M5.5 9.8V19a1.5 1.5 0 0 0 1.5 1.5h10a1.5 1.5 0 0 0 1.5-1.5V9.8" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"/><path d="M9.8 20.5v-5.2a1.2 1.2 0 0 1 1.2-1.2h2a1.2 1.2 0 0 1 1.2 1.2v5.2" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round"/>',
+  receipt_long:
+    '<path d="M6 4.5A1.5 1.5 0 0 1 7.5 3h9A1.5 1.5 0 0 1 18 4.5v16l-2-1.4-2 1.4-2-1.4-2 1.4-2-1.4-2 1.4Z" fill="currentColor" opacity=".2"/><path d="M6 4.5A1.5 1.5 0 0 1 7.5 3h9A1.5 1.5 0 0 1 18 4.5v16l-2-1.4-2 1.4-2-1.4-2 1.4-2-1.4-2 1.4Z" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linejoin="round"/><path d="M9 8h6M9 11.8h6M9 15.4h3.8" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round"/>',
+  shopping_bag:
+    '<path d="M5.5 8.5h13l1 10a2 2 0 0 1-2 2.2h-11a2 2 0 0 1-2-2.2Z" fill="currentColor" opacity=".22"/><path d="M5.5 8.5h13l1 10a2 2 0 0 1-2 2.2h-11a2 2 0 0 1-2-2.2Z" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linejoin="round"/><path d="M8.8 8.5V6.8a3.2 3.2 0 0 1 6.4 0v1.7" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round"/>',
+  school:
+    '<path d="m2.8 9.5 9.2-4.5 9.2 4.5-9.2 4.5Z" fill="currentColor" opacity=".26"/><path d="m2.8 9.5 9.2-4.5 9.2 4.5-9.2 4.5Z" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linejoin="round"/><path d="M6.5 11.6v4.6c0 1.4 2.5 2.6 5.5 2.6s5.5-1.2 5.5-2.6v-4.6M20.5 10.2v5.3" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"/>',
+  medication:
+    '<rect x="6" y="7" width="12" height="13.5" rx="2.8" fill="currentColor" opacity=".2"/><rect x="6" y="7" width="12" height="13.5" rx="2.8" fill="none" stroke="currentColor" stroke-width="1.85"/><path d="M8.5 7V4.8A1.3 1.3 0 0 1 9.8 3.5h4.4a1.3 1.3 0 0 1 1.3 1.3V7M12 10.8v5.8M9.1 13.7h5.8" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round"/>',
+  movie:
+    '<rect x="4" y="9" width="16" height="11" rx="2.2" fill="currentColor" opacity=".2"/><path d="M4 9h16v8.8A2.2 2.2 0 0 1 17.8 20H6.2A2.2 2.2 0 0 1 4 17.8Z" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linejoin="round"/><path d="m4.2 9 14.8-3.8a1.4 1.4 0 0 1 1.7 1l.4 1.6L4.2 9ZM8.5 7.9l1.2-2.4M13.8 6.5 15 4.1" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"/>',
+  family_restroom:
+    '<circle cx="7.2" cy="6.6" r="2.1" fill="currentColor" opacity=".28"/><circle cx="16.8" cy="6.6" r="2.1" fill="currentColor" opacity=".28"/><circle cx="12" cy="10.2" r="1.7" fill="currentColor" opacity=".28"/><circle cx="7.2" cy="6.6" r="2.1" fill="none" stroke="currentColor" stroke-width="1.75"/><circle cx="16.8" cy="6.6" r="2.1" fill="none" stroke="currentColor" stroke-width="1.75"/><circle cx="12" cy="10.2" r="1.7" fill="none" stroke="currentColor" stroke-width="1.75"/><path d="M3.8 19.5v-3.2a3 3 0 0 1 3-3h.8a3 3 0 0 1 2.2 1M20.2 19.5v-3.2a3 3 0 0 0-3-3h-.8a3 3 0 0 0-2.2 1M9.2 19.5v-2.4a2.8 2.8 0 0 1 5.6 0v2.4" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"/>',
+  category:
+    '<path d="m12 4.2 3.8 6.3H8.2Z" fill="currentColor" opacity=".26"/><path d="m12 4.2 3.8 6.3H8.2Z" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linejoin="round"/><rect x="4.5" y="13.5" width="6" height="6" rx="1.4" fill="currentColor" opacity=".22"/><rect x="4.5" y="13.5" width="6" height="6" rx="1.4" fill="none" stroke="currentColor" stroke-width="1.85"/><circle cx="16.5" cy="16.5" r="3.1" fill="currentColor" opacity=".22"/><circle cx="16.5" cy="16.5" r="3.1" fill="none" stroke="currentColor" stroke-width="1.85"/>',
+  handshake:
+    '<path d="M8 12.2 11.4 9a2 2 0 0 1 2.8 0l2.8 2.8a1.8 1.8 0 0 1 0 2.6l-3.3 3.3a2 2 0 0 1-2.8 0L7.5 14.3Z" fill="currentColor" opacity=".22"/><path d="m3.5 11.5 3.2-3.2a2.5 2.5 0 0 1 3.5 0l.8.8 1.4-1.4a2.2 2.2 0 0 1 3.1 0l5 5M3.5 12.5l6.8 6.2a2 2 0 0 0 2.8 0l4.2-4.2a1.7 1.7 0 0 0 0-2.4l-2.5-2.5-2.4 2.4a1.6 1.6 0 0 1-2.3 0" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>',
+  volunteer_activism:
+    '<path d="M14.5 5.4a2.4 2.4 0 0 1 3.4 3.4L14.5 12l-3.4-3.2a2.4 2.4 0 0 1 3.4-3.4Z" fill="currentColor" opacity=".28"/><path d="M14.5 5.4a2.4 2.4 0 0 1 3.4 3.4L14.5 12l-3.4-3.2a2.4 2.4 0 0 1 3.4-3.4Z" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linejoin="round"/><path d="M3.5 15.5h5.2l2.8 1.4h6.2a1.6 1.6 0 0 1 0 3.2h-7.8l-3.6-1.4H3.5Z" fill="currentColor" opacity=".18"/><path d="M3.5 15.5h5.2l2.8 1.4h6.2a1.6 1.6 0 0 1 0 3.2h-7.8l-3.6-1.4H3.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>',
+  payments:
+    '<rect x="3.5" y="6.5" width="17" height="11" rx="2.4" fill="currentColor" opacity=".2"/><rect x="3.5" y="6.5" width="17" height="11" rx="2.4" fill="none" stroke="currentColor" stroke-width="1.85"/><circle cx="12" cy="12" r="2.6" fill="currentColor" opacity=".26"/><circle cx="12" cy="12" r="2.6" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M6.8 9.5v5M17.2 9.5v5" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/>',
+  redeem:
+    '<rect x="4" y="9.5" width="16" height="10.5" rx="2" fill="currentColor" opacity=".2"/><rect x="4" y="9.5" width="16" height="10.5" rx="2" fill="none" stroke="currentColor" stroke-width="1.85"/><path d="M3 9.5h18M12 9.5V20M12 9.5H8.8a2.3 2.3 0 1 1 2.3-2.3V9.5Zm0 0h3.2a2.3 2.3 0 1 0-2.3-2.3V9.5Z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>',
+  wallet:
+    '<rect x="3.5" y="6" width="17" height="12.5" rx="2.8" fill="currentColor" opacity=".2"/><rect x="3.5" y="6" width="17" height="12.5" rx="2.8" fill="none" stroke="currentColor" stroke-width="1.85"/><path d="M15 10.5h5.5v4H15a2 2 0 0 1 0-4Z" fill="currentColor" opacity=".26"/><path d="M15 10.5h5.5v4H15a2 2 0 0 1 0-4Z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><circle cx="16.2" cy="12.5" r=".9" fill="currentColor"/>',
+  credit_card:
+    '<rect x="3" y="5.8" width="18" height="12.4" rx="2.6" fill="currentColor" opacity=".2"/><rect x="3" y="5.8" width="18" height="12.4" rx="2.6" fill="none" stroke="currentColor" stroke-width="1.85"/><path d="M3 10h18M7 14.5h3.5" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round"/>',
+  calendar_check:
+    '<rect x="4" y="5.5" width="16" height="15" rx="2.6" fill="currentColor" opacity=".18"/><rect x="4" y="5.5" width="16" height="15" rx="2.6" fill="none" stroke="currentColor" stroke-width="1.85"/><path d="M4 10h16M8.5 3.5v3.2M15.5 3.5v3.2M9.2 14.8l2 2 3.8-3.8" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"/>',
+  coin_in:
+    '<circle cx="11.5" cy="12.5" r="7" fill="currentColor" opacity=".22"/><circle cx="11.5" cy="12.5" r="7" fill="none" stroke="currentColor" stroke-width="1.85"/><path d="M14.2 9.8 9.2 14.8M9.2 10.8v4h4" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"/>',
+  swap_arrows:
+    '<path d="M4.5 8.5h14.5m0 0-3.5-3.5M19 8.5 15.5 12" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/><path d="M19.5 15.5H5m0 0 3.5-3.5M5 15.5 8.5 19" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" opacity=".72"/>',
 };
+const duoSvg = (name, cls) =>
+  '<svg class="' + (cls || "ic") + '" viewBox="0 0 24 24" aria-hidden="true">' + (DUO_SVGS[name] || "") + "</svg>";
 /* white or near-black glyph, whichever reads better on the circle (lumOf: theme.js) */
 const glyphOn = bg => {
   const L = lumOf(bg);
@@ -183,18 +215,14 @@ function emblem(o, cls, extra) {
   const c = (o && o.c) || "#7a8190",
     fg = glyphOn(c),
     p = o && o.i && ICONS[o.i];
-  const artCol = o && o.i && CUSTOM_CAT_ICONS[o.i];
-  if (artCol && String(c).toLowerCase() === artCol) {
+  if (o && o.i && DUO_SVGS[o.i]) {
     return (
       '<span class="' +
       (cls ? cls + " " : "") +
-      'emb cat-art" style="background:transparent;--ec:' +
+      'emb emb-duo" style="--ec:' +
       c +
-      ";color:" +
-      fg +
-      '"><img class="cat-art-img" src="img/cats/' +
-      o.i +
-      '.png" alt="" decoding="async">' +
+      '">' +
+      duoSvg(o.i, "duo-svg") +
       (extra || "") +
       "</span>"
     );

@@ -251,8 +251,8 @@ function drawScreen() {
     ? '<div class="in">' +
       [
         ["home", "home"],
-        ["assets", "wallet"],
-        ["liabs", "card"],
+        ["assets", "volunteer_activism"],
+        ["liabs", "wallet"],
       ]
         .map(
           ([k, i]) =>
@@ -261,7 +261,7 @@ function drawScreen() {
             '"' +
             (V.screen === k ? ' aria-current="page"' : "") +
             '><span class="ind">' +
-            (FLIP === k ? ic(i).replace('class="ic"', 'class="ic flip"') : ic(i)) +
+            duoSvg(i, FLIP === k ? "ic flip" : "ic") +
             "</span>" +
             TH("nav." + k) +
             "</button>"
@@ -379,25 +379,38 @@ function homeView() {
       cardAccs = act.filter(a => a.type === "card"),
       list = periodTxns().sort(byNewest),
       tabs = [
-        ["accounts", T("home.accounts"), bankAccs.length],
-        ["cards", T("home.cardsTab"), cardAccs.length],
-        ["capital", T("home.plannedTab"), capitalPendingCount()],
-        ["lend", T("assets.owedToYou"), S.loans.filter(l => l.kind === "lend" && loanInfo(l).open).length],
-        ["borrow", T("history.kind.borrow"), S.loans.filter(l => l.kind === "borrow" && loanInfo(l).open).length],
-        ["txns", T("search.entries"), histRows(list).length],
+        ["accounts", T("home.accounts"), bankAccs.length, "wallet", "#60a5fa"],
+        ["cards", T("home.cardsTab"), cardAccs.length, "credit_card", "#a78bfa"],
+        ["capital", T("home.plannedTab"), capitalPendingCount(), "calendar_check", "#fbbf24"],
+        [
+          "lend",
+          T("assets.owedToYou"),
+          S.loans.filter(l => l.kind === "lend" && loanInfo(l).open).length,
+          "coin_in",
+          "#34d399",
+        ],
+        [
+          "borrow",
+          T("history.kind.borrow"),
+          S.loans.filter(l => l.kind === "borrow" && loanInfo(l).open).length,
+          "receipt_long",
+          "#fb7185",
+        ],
+        ["txns", T("search.entries"), histRows(list).length, "swap_arrows", "#38bdf8"],
       ];
     side =
       '<div class="sidetabs" role="tablist">' +
       tabs
         .map(
-          ([k, lbl, cnt]) =>
+          ([k, lbl, cnt, ico, col]) =>
             '<button class="stab" role="tab" data-act="side-tab" data-v="' +
             k +
             '" aria-selected="' +
             (stab === k) +
-            '"><img class="stic" src="img/tabs/' +
-            k +
-            '.png" alt="" width="20" height="20" decoding="async">' +
+            '" style="--tc:' +
+            col +
+            '">' +
+            duoSvg(ico, "stic") +
             esc(lbl) +
             (cnt ? '<span class="stcnt">' + cnt + "</span>" : "") +
             "</button>"
@@ -1462,7 +1475,7 @@ function txTitle(t) {
   if (t.feeOf) {
     const host = entry(t.feeOf) || {};
     return t.note && !autoNote(t.note)
-      ? hl(t.note)
+      ? hl(t.type === "loan" ? displayLoanNote(t.note) : t.note)
       : esc(noteShown(t, host.type === "loan" && loan(host.loan) ? "loan.feeNote" : "transfer.feeNote"));
   }
   if (t.payee || t.note)
@@ -1551,7 +1564,7 @@ function txLine(t) {
   /* search mode: a loan's or balance fix's note is not on its row; when a word matched it, it is a third line */
   let noteLine = "";
   if (HLW && t.note && (t.type === "loan" || t.type === "adjust")) {
-    const n = hl(t.note);
+    const n = hl(t.type === "loan" ? displayLoanNote(t.note) : t.note);
     if (n.includes("<mark"))
       noteLine = '<span class="hnote">' + TH("search.noteLine", { note: { html: "<bdi>" + n + "</bdi>" } }) + "</span>";
   }
@@ -1720,7 +1733,7 @@ function txOpenView(t) {
   });
   /* a loan's or fix's note lives here only; an expense's, income's and transfer's is their title */
   if (t.note && !autoNote(t.note) && (t.type === "loan" || t.type === "adjust"))
-    h += '<div class="onote" dir="auto">' + bdi(t.note) + "</div>";
+    h += '<div class="onote" dir="auto">' + bdi(t.type === "loan" ? displayLoanNote(t.note) : t.note) + "</div>";
   if (t.type === "transfer") {
     const to = acc(t.to);
     h += row(f ? box(TH("tx.sent"), M(t.amount, cur)) + box(TH("tx.xcharge"), M(f.amount, fc)) : "");
