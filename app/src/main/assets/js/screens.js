@@ -383,7 +383,7 @@ function homeView() {
         ["cards", T("home.cardsTab"), cardAccs.length],
         ["capital", T("home.plannedTab"), capitalPendingCount()],
         ["lend", T("assets.owedToYou"), S.loans.filter(l => l.kind === "lend" && loanInfo(l).open).length],
-        ["borrow", T("nav.liabs"), S.loans.filter(l => l.kind === "borrow" && loanInfo(l).open).length],
+        ["borrow", T("history.kind.borrow"), S.loans.filter(l => l.kind === "borrow" && loanInfo(l).open).length],
         ["txns", T("search.entries"), histRows(list).length],
       ];
     side =
@@ -1347,7 +1347,7 @@ function balBar(b, n) {
         },
       },
       {
-        label: T("nav.liabs"),
+        label: T("liabs.owe"),
         title: T("nav.liabs"),
         sub: "",
         act: "tab",

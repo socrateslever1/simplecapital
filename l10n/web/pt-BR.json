@@ -543,7 +543,7 @@
   "home": {
     "nothingYet": "Nada anotado ainda.",
     "allArchived": "Todas as contas estão arquivadas",
-    "allArchivedHint": "Traga uma de volta em Capital ou adicione uma nova.",
+    "allArchivedHint": "Traga uma de volta em Carteira ou adicione uma nova.",
     "showArchived": "Mostrar contas arquivadas",
     "addAccount": "Adicionar uma conta",
     "accounts": "Contas",
@@ -782,8 +782,8 @@
   },
   "nav": {
     "home": "Início",
-    "assets": "Capital",
-    "liabs": "A pagar"
+    "assets": "Empréstimos",
+    "liabs": "Carteira"
   },
   "assets": {
     "dragTip": "Dica: segure uma linha e arraste até o espaço vazio para trazê-la de volta.",
