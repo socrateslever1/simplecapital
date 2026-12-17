@@ -2844,9 +2844,10 @@ mark.hl {
   position: sticky;
   bottom: calc(4px + env(safe-area-inset-bottom, 0px));
   z-index: 2;
+  margin-top: 8px;
   box-shadow:
-    0 0 0 20px var(--surface-low),
-    0 -8px 16px rgba(0, 0, 0, 0.08);
+    0 12px 0 20px var(--surface-low),
+    0 -4px 12px rgba(0, 0, 0, 0.08);
 }
 /* com a calculadora aberta quem confirma é o teclado dela, grudado embaixo da tela: o botão volta
    para o lugar dele no formulário, sem cobrir o campo que está sendo preenchido */
