@@ -1869,10 +1869,15 @@ async function sbPullWallet(opts) {
         const total = rnd(Math.abs(Number(pb.total_amount || pb.amount || 0)));
         const remaining = rnd(Math.abs(Number(pb.outstanding_balance ?? total)));
         if (!total || remaining <= 0) return;
-        const accId =
+        const originType = String(pb.origin_type || "").toUpperCase();
+        const originCardId =
+          pb.origin_card_id && importedAccIds.has("cf-card-" + pb.origin_card_id) ? "cf-card-" + pb.origin_card_id : "";
+        const originAccId =
           pb.origin_account_id && importedAccIds.has("cf-acc-" + pb.origin_account_id)
             ? "cf-acc-" + pb.origin_account_id
-            : defaultLoanAcc;
+            : "";
+        const payOrigin = originType === "CARD" ? originCardId || originAccId : originAccId || originCardId;
+        const accId = originAccId || defaultLoanAcc;
         const loanId = "cf-pay-" + pb.id;
         const date = sbIsoDate(pb.created_at || pb.due_date) || cfTodayManaus();
         const due = pb.due_date ? sbIsoDate(pb.due_date) : "";
@@ -1885,6 +1890,7 @@ async function sbPullWallet(opts) {
           kind: "borrow",
           person: (pb.creditor_name || "Credor").trim(),
           account: accId,
+          ...(payOrigin ? { payOrigin } : {}),
           date,
           note: String(pb.description || "").trim(),
           status: "open",
@@ -2690,6 +2696,18 @@ function sbClearConfirmedPayAttempts() {
 function sbCfPayAccounts() {
   return activeAccounts().filter(a => a.type !== "card" && String(a.id).startsWith("cf-acc-"));
 }
+function sbCfPayCards() {
+  const meta = sbLoadCardMeta();
+  return activeAccounts().filter(
+    a =>
+      a.type === "card" &&
+      String(a.id).startsWith("cf-card-") &&
+      String((meta[a.id] && meta[a.id].status) || "").toUpperCase() !== "BLOCKED"
+  );
+}
+function sbCfPaySources() {
+  return [...sbCfPayAccounts(), ...sbCfPayCards()];
+}
 /* motivo pelo qual pagar está indisponível, ou "" se dá para pagar */
 function sbPayInvoiceBlockReason(accId) {
   const a = acc(accId);
@@ -2709,7 +2727,7 @@ function sbPayPayableBlockReason(loanId) {
     const attempt = sbPayAttemptFor("payable", String(loanId).slice("cf-pay-".length));
     if (attempt && attempt.state === "paid") return T("capitalflow.paySyncPending");
   }
-  if (!sbCfPayAccounts().length) return T("capitalflow.payNoAccount");
+  if (!sbCfPaySources().length) return T("capitalflow.payNoAccount");
   return "";
 }
 const sbMonthLabel = dueMonth => String(dueMonth || "").slice(5, 7) + "/" + String(dueMonth || "").slice(0, 4);
@@ -2762,32 +2780,56 @@ function sbPayPayableBlockHtml(l, i) {
   );
 }
 
-function sbPayAccountChips(selected) {
+function sbPayAccountChips(selected, includeCards) {
   const bals = balances();
-  return (
-    '<div class="chips cf-recv-chips" role="group" aria-label="' +
-    esc(T("capitalflow.payFromAccount")) +
-    '">' +
-    sbCfPayAccounts()
-      .map(
-        a =>
-          '<button class="chip lead acchip" data-act="cf-pay-acc" data-v="' +
-          esc(a.id) +
-          '" aria-pressed="' +
-          (a.id === selected) +
-          '"' +
-          accVar(a) +
-          ">" +
-          chipEmb(accEmb(a)) +
-          '<span class="chn" dir="auto">' +
-          esc(a.name) +
-          '</span><span class="muted small">' +
-          esc(money(bals[a.id] || 0, a.currency)) +
-          "</span></button>"
-      )
-      .join("") +
-    "</div>"
-  );
+  const cardMeta = includeCards ? sbLoadCardMeta() : {};
+  const accounts = sbCfPayAccounts();
+  const cards = includeCards ? sbCfPayCards() : [];
+  const chip = (a, sub) =>
+    '<button class="chip lead acchip" data-act="cf-pay-acc" data-v="' +
+    esc(a.id) +
+    '" aria-pressed="' +
+    (a.id === selected) +
+    '"' +
+    accVar(a) +
+    ">" +
+    chipEmb(accEmb(a)) +
+    '<span class="chn" dir="auto">' +
+    esc(a.name) +
+    '</span><span class="muted small">' +
+    esc(sub) +
+    "</span></button>";
+  const accSection = accounts.length
+    ? '<div class="lbl cf-recv-label">' +
+      esc(T("capitalflow.payFromAccount")) +
+      '</div><div class="chips cf-recv-chips" role="group" aria-label="' +
+      esc(T("capitalflow.payFromAccount")) +
+      '">' +
+      accounts.map(a => chip(a, money(bals[a.id] || 0, a.currency))).join("") +
+      "</div>"
+    : "";
+  const cardSection = cards.length
+    ? '<div class="lbl cf-recv-label">' +
+      esc(T("liabs.cards")) +
+      '</div><div class="chips cf-recv-chips" role="group" aria-label="' +
+      esc(T("liabs.cards")) +
+      '">' +
+      cards
+        .map(a => {
+          const m = cardMeta[a.id];
+          const sub =
+            m && m.limit > 0
+              ? T("liabs.currentBillAvail", { available: money(m.available || 0, a.currency) }).replace(
+                  /^[^·]+·\s*/,
+                  ""
+                )
+              : money(bals[a.id] || 0, a.currency);
+          return chip(a, sub);
+        })
+        .join("") +
+      "</div>"
+    : "";
+  return String(selected || "").startsWith("cf-card-") ? cardSection + accSection : accSection + cardSection;
 }
 
 function sbDrawPaySheet() {
@@ -2854,10 +2896,8 @@ function sbDrawPaySheet() {
           '" value="' +
           esc(d.date) +
           '"></div>') +
-      '</div><div class="lbl cf-recv-label">' +
-      esc(T("capitalflow.payFromAccount")) +
       "</div>" +
-      sbPayAccountChips(d.account) +
+      sbPayAccountChips(d.account, !invoice) +
       '<p class="muted small" id="pg-error" role="alert" style="margin:8px 0 0;color:var(--error,#b3261e)"' +
       (d.error ? "" : " hidden") +
       ">" +
@@ -2928,10 +2968,18 @@ function sbOpenPayPayableSheet(loanId) {
     snack(T("capitalflow.paySettled"));
     return;
   }
-  const accounts = sbCfPayAccounts();
+  const sources = sbCfPaySources();
   const cfId = String(loanId).slice("cf-pay-".length);
   const attempt = sbPayAttemptFor("payable", cfId, "");
   const pending = attempt && attempt.state !== "paid" ? attempt : null;
+  const preferred =
+    pending && sources.some(x => x.id === pending.account)
+      ? pending.account
+      : l.payOrigin && sources.some(x => x.id === l.payOrigin)
+        ? l.payOrigin
+        : sources.some(x => x.id === l.account)
+          ? l.account
+          : sources[0].id;
   CF_PAY = {
     kind: "payable",
     targetId: loanId,
@@ -2942,12 +2990,7 @@ function sbOpenPayPayableSheet(loanId) {
     dueDate: "",
     ceiling: i.left,
     amount: pending ? String(pending.amount) : String(i.left),
-    account:
-      pending && accounts.some(x => x.id === pending.account)
-        ? pending.account
-        : accounts.some(x => x.id === l.account)
-          ? l.account
-          : accounts[0].id,
+    account: preferred,
     date: pending && pending.date ? pending.date : todayManaus(),
     requestId: pending ? pending.requestId : sbUuid(),
     attemptedSig: pending ? pending.sig : "",
@@ -3010,8 +3053,11 @@ function sbSubmitPay() {
     return sbPayError(T("capitalflow.payAmountInvalid"));
   if (amount > d.ceiling + 0.000001)
     return sbPayError(T("capitalflow.payAmountOver", { amount: money(d.ceiling, "BRL") }));
-  if (!d.account || !String(d.account).startsWith("cf-acc-") || !acc(d.account))
-    return sbPayError(T("capitalflow.payPickAccount"));
+  const validSource =
+    d.account &&
+    acc(d.account) &&
+    (String(d.account).startsWith("cf-acc-") || (d.kind === "payable" && String(d.account).startsWith("cf-card-")));
+  if (!validSource) return sbPayError(T("capitalflow.payPickAccount"));
   if (d.kind === "payable") {
     const parsed = new Date(date + "T00:00:00Z");
     if (
@@ -3098,16 +3144,29 @@ async function sbDoPay(amount, date) {
         month: sbMonthLabel(d.dueMonth),
       });
     } else {
-      const params = {
-        p_payable_id: d.cfId,
-        p_amount: amount,
-        p_account_id: d.account.slice("cf-acc-".length),
-        p_proof_path: null,
-        p_request_id: d.requestId,
-      };
+      const fromCard = String(d.account).startsWith("cf-card-");
+      const params = fromCard
+        ? {
+            p_payable_id: d.cfId,
+            p_card_id: d.account.slice("cf-card-".length),
+            p_amount: amount,
+            p_proof_path: null,
+            p_request_id: d.requestId,
+          }
+        : {
+            p_payable_id: d.cfId,
+            p_amount: amount,
+            p_account_id: d.account.slice("cf-acc-".length),
+            p_proof_path: null,
+            p_request_id: d.requestId,
+          };
       /* hoje é omitido, igual ao CapitalFlow (resolveRetroactivePaymentDate) */
       if (date && date < todayManaus()) params.p_payment_date = date;
-      const res = await sbRpc("personal_wallet_pay_payable", params, sess.access_token);
+      const res = await sbRpc(
+        fromCard ? "personal_wallet_pay_payable_from_card" : "personal_wallet_pay_payable",
+        params,
+        sess.access_token
+      );
       const left = res && res.outstanding_balance !== undefined ? Number(res.outstanding_balance) : null;
       resultText =
         T("capitalflow.payPayableDone", { amount: money(amount, "BRL"), creditor: d.targetName }) +
