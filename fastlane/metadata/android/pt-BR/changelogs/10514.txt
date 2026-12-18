@@ -1,0 +1,1 @@
+Parcelas em ordem de vencimento, quitadas no final, cores por situação e linhas mais legíveis.

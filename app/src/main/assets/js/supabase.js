@@ -2494,7 +2494,11 @@ function sbScheduleHtml(l) {
   const own = "loan:" + l.id;
   const figure = value => figHTML(money(value, "BRL"), own);
   const label = { paid: "Quitada", overdue: "Em atraso", partial: "Parcial", pending: "Pendente" };
-  const body = rows
+  const badgeClass = { paid: "cleared", overdue: "overdue", partial: "partly", pending: "active" };
+  // The parity engine already returns chronological rows. Partition only the
+  // presentation, preserving that order and the original installment IDs.
+  const displayRows = [...rows.filter(row => row.state !== "paid"), ...rows.filter(row => row.state === "paid")];
+  const body = displayRows
     .map(row => {
       const inner =
         '<span class="mid"><span class="d">' +
@@ -2504,9 +2508,11 @@ function sbScheduleHtml(l) {
         summary.count +
         '</span><span class="s">' +
         esc(row.dueDate ? dayLabel(row.dueDate) : "—") +
-        " · " +
+        ' <span class="st ' +
+        badgeClass[row.state] +
+        '">' +
         esc(label[row.state]) +
-        '</span><span class="s">Valor: ' +
+        '</span></span><span class="s">Valor: ' +
         figure(row.amount) +
         " · Recebido: " +
         figure(row.paid) +
@@ -2520,13 +2526,16 @@ function sbScheduleHtml(l) {
             ? "<small>Quitada</small>"
             : "<small>Sem cobrança</small>") +
         "</span>";
+      const rowAttrs = ' class="tx" data-state="' + esc(row.state) + '"';
       return row.collectible && sbIsConnected()
-        ? '<button type="button" class="tx stk" data-act="cf-recv-open" data-v="' +
+        ? '<button type="button"' +
+            rowAttrs +
+            ' data-act="cf-recv-open" data-v="' +
             esc(l.id + "|" + row.id) +
             '">' +
             inner +
             "</button>"
-        : '<div class="tx stk">' + inner + "</div>";
+        : "<div" + rowAttrs + ">" + inner + "</div>";
     })
     .join("");
   return (

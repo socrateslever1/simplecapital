@@ -7,6 +7,12 @@ SimpleCapital is an independent evolution of the original open-source work by [I
 
 ## [Unreleased]
 
+## [1.5.14] — 2026-12-18
+
+### Fixed
+
+- Cronograma de contratos e acordos: parcelas pendentes em ordem de vencimento, quitadas no final, cores por situação e linhas de leitura separadas.
+
 ## [1.5.13] — 2026-12-18
 
 ### Fixed

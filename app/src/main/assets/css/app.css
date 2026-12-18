@@ -4464,10 +4464,30 @@ body.rail.hasnav .snack {
   outline: 2px solid var(--primary);
   outline-offset: 2px;
 }
-.cf-schedule-scroll .tx.stk {
-  min-height: 42px;
-  padding: 7px 10px;
+.cf-schedule-scroll .tx {
+  min-height: 48px;
+  padding: 8px 10px;
   gap: 8px;
+}
+.cf-schedule-scroll .tx .mid {
+  display: grid;
+  gap: 4px;
+}
+/* The generic .stk grid has one subtitle slot. A schedule has two;
+   keep them in normal flow and stack the amount only on narrow lists. */
+.cf-schedule-scroll .list.tight .tx {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 4px;
+}
+.cf-schedule-scroll .list.tight .tx .a {
+  max-width: 100%;
+  justify-self: start;
+  text-align: left;
+}
+.cf-schedule-scroll .list.tight .tx .a small {
+  display: inline-block;
+  margin-inline-start: 8px;
 }
 .cf-schedule-scroll .tx .d {
   font-size: 0.82rem;
@@ -4479,6 +4499,37 @@ body.rail.hasnav .snack {
 }
 .cf-schedule-scroll .tx .a {
   font-size: 0.82rem;
+}
+.cf-schedule-scroll .tx .st {
+  margin-inline-start: 3px;
+  white-space: nowrap;
+}
+.cf-schedule-scroll .tx[data-state="overdue"] .a {
+  color: var(--spent);
+}
+.cf-schedule-scroll .tx[data-state="paid"] .a {
+  color: var(--got);
+}
+.cf-schedule-scroll .tx[data-state="partial"] .st {
+  background: #f8e2ad;
+  color: #624400;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .cf-schedule-scroll .tx[data-state="partial"] .st {
+    background: #604600;
+    color: #ffe5a5;
+  }
+}
+:root[data-theme="dark"] .cf-schedule-scroll .tx[data-state="partial"] .st {
+  background: #604600;
+  color: #ffe5a5;
+}
+.cf-schedule-scroll .tx[data-state="pending"] .st {
+  background: var(--primary-container);
+  color: var(--on-primary-container);
+}
+.cf-schedule-scroll .tx[data-state="pending"] .a {
+  color: var(--xfer);
 }
 .ct-id {
   font-size: 0.8rem;

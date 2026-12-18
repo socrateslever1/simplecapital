@@ -1,0 +1,1 @@
+Contract installments: due date order, settled installments last, accessible status colors and separated lines.
