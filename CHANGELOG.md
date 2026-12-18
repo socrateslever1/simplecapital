@@ -7,6 +7,13 @@ SimpleCapital is an independent evolution of the original open-source work by [I
 
 ## [Unreleased]
 
+## [1.5.11] — 2026-12-17
+
+### Fixed
+
+- Publicação do APK oficial alinhada ao estado atual do `main`, incluindo as correções recentes de contratos, nomes, parcelas, sincronização e pagamentos.
+- Atualizador oficial com nova versão instalável sobre a versão 1.5.10.
+
 ## [1.5.10] — 2026-12-16
 
 ### Changed

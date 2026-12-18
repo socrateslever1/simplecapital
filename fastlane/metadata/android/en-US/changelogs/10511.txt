@@ -1,0 +1,1 @@
+Current main build: contract schedules, client names, synchronization and payment fixes. Official APK update from version 1.5.10.

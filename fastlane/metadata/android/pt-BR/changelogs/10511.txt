@@ -1,0 +1,1 @@
+Estado atual do main: correções de cronograma de contratos, nomes de clientes, sincronização e pagamentos. Atualização oficial do APK a partir da versão 1.5.10.
