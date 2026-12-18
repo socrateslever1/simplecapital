@@ -381,7 +381,7 @@ function ringHTML(cats, o) {
     '<div class="ring' +
     (home ? "" : " edit") +
     '"' +
-    (home ? ' id="ring"' : "") +
+    (home ? ' id="ring" role="group" aria-label="' + TH("ring.tapCat") + '"' : "") +
     ' style="' +
     // centred in its pane (sideways phone: vertically too, the pane being the window's height; on the
     // fixed Home it stays right under the chips and the spare height goes above the −/＋ buttons)

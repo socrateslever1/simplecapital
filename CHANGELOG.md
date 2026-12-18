@@ -7,6 +7,12 @@ SimpleCapital is an independent evolution of the original open-source work by [I
 
 ## [Unreleased]
 
+## [1.5.13] — 2026-12-18
+
+### Fixed
+
+- Rótulo de dívidas localizado e orientação do gráfico acessível sem ocupar espaço na tela.
+
 ## [1.5.12] — 2026-12-18
 
 ### Fixed

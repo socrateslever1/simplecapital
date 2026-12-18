@@ -1247,7 +1247,9 @@ function payableSection() {
   const open = list.filter(l => loanInfo(l).open),
     done = list.filter(l => !loanInfo(l).open);
   return (
-    '<section class="wallet-payables"><div class="sec">Dívidas a pagar</div>' +
+    '<section class="wallet-payables"><div class="sec">' +
+    TH("liabs.loans") +
+    "</div>" +
     (open.length
       ? '<div class="list">' + open.map(l => loanRow(l)).join("") + "</div>"
       : '<p class="hint">Nenhuma dívida em aberto.</p>') +
