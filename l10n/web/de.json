@@ -803,6 +803,7 @@
   "liabs": {
     "owe": "Du schuldest",
     "loans": "Schulden",
+    "borrowed": "Aufgenommene Darlehen",
     "loansHint": "Geld, das du dir leihst, steht hier, bis es zurückgezahlt ist.",
     "borrowBtn": "Geld leihen",
     "cards": "Kreditkarten",

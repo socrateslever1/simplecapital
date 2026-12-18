@@ -607,6 +607,9 @@ html[dir="rtl"] .strip.fade {
   display: block;
   padding: 0;
   border-radius: 50%;
+  /* The currency control owns a 48px hit area, including the portion
+     beyond the circular summary button. Do not clip that target. */
+  overflow: visible;
 }
 .dwrap::before {
   display: none;
@@ -755,15 +758,17 @@ html[dir="rtl"] .strip.fade {
   font-size: 0.72rem;
   font-weight: 600;
   padding: 3px 10px;
+  white-space: nowrap;
+  flex-shrink: 0;
   border-radius: 999px;
   background: var(--surface-high);
   color: var(--on-surface-variant);
 }
-/* 48px to tap, reaching mostly into the empty hole below it (the amount above stays the summary's) */
+/* Give the currency switch 48px of touch area without extending into the lower category tiles. */
 .curbtn::after {
   content: "";
   position: absolute;
-  top: -6px;
+  bottom: 0;
   left: -4px;
   right: -4px;
   height: 48px;
@@ -5645,7 +5650,8 @@ body {
 .strip .acc:not(.add) {
   padding-inline: 10px;
   column-gap: 7px;
-  max-width: 220px;
+  /* The horizontal strip scrolls; a long balance must fit inside its chip,
+     even with a billion-unit amount and enlarged accessibility text. */
 }
 .strip .acc .n > span:last-child {
   max-width: 9rem;

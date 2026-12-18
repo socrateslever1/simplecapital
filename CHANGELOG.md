@@ -7,6 +7,13 @@ SimpleCapital is an independent evolution of the original open-source work by [I
 
 ## [Unreleased]
 
+## [1.5.15] — 2026-12-18
+
+### Fixed
+
+- Corrige o corte de saldos longos em telas estreitas e a área de toque da moeda no gráfico.
+- Traduz o título dos empréstimos tomados e atualiza a referência de regressão visual para os rótulos compactos.
+
 ## [1.5.14] — 2026-12-18
 
 ### Fixed

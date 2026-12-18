@@ -435,8 +435,7 @@ function homeView() {
     } else if (stab === "lend") {
       side += loanSection("lend", T("assets.owedToYou"), T("assets.owedHint"), T("assets.lendBtn"));
     } else if (stab === "borrow") {
-      side +=
-        payableSection() + loanSection("borrow", "Empréstimos tomados", T("liabs.loansHint"), T("liabs.borrowBtn"));
+      side += payableSection() + loanSection("borrow", T("liabs.borrowed"), T("liabs.loansHint"), T("liabs.borrowBtn"));
     } else {
       side += dayList(list, "#app", DRAWAT ? drawTo(list, DRAWAT.ids, DRAWAT.pane) : 0);
     }
@@ -452,7 +451,6 @@ function homeView() {
             emblem(accEmb(a), "sm") +
             '<span dir="auto">' +
             esc(a.name) +
-            " " +
             kindTag(a) +
             '</span></span><span class="b">' +
             figHTML(money(mixedValueOf(a, b), a.currency)) +
@@ -1320,7 +1318,7 @@ function liabsView() {
   let right = '<div class="sumcard soft"><div class="t">' + TH("liabs.owe") + "</div>" + curLines(owed) + "</div>";
   right += payableSection();
   right += '<div class="sec">' + TH("liabs.cards") + "</div>" + cardsBlock(cards, b);
-  right += loanSection("borrow", "Empréstimos tomados", T("liabs.loansHint"), T("liabs.borrowBtn"));
+  right += loanSection("borrow", T("liabs.borrowed"), T("liabs.loansHint"), T("liabs.borrowBtn"));
   right +=
     '<div class="sec">' +
     TH("assets.other") +

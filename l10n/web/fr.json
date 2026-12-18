@@ -815,6 +815,7 @@
   "liabs": {
     "owe": "Vous devez",
     "loans": "Emprunts",
+    "borrowed": "Emprunts contractés",
     "loansHint": "L’argent que vous empruntez apparaît ici jusqu’à son remboursement.",
     "borrowBtn": "Emprunter de l’argent",
     "cards": "Cartes de crédit",

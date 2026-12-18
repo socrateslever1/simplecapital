@@ -803,6 +803,7 @@
   "liabs": {
     "owe": "You owe",
     "loans": "Debts to pay",
+    "borrowed": "Loans taken",
     "loansHint": "Money you borrow shows here until it’s paid back.",
     "borrowBtn": "Borrow money",
     "cards": "Credit cards",

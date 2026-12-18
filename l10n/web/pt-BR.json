@@ -815,6 +815,7 @@
   "liabs": {
     "owe": "Você deve",
     "loans": "Dívidas a pagar",
+    "borrowed": "Empréstimos tomados",
     "loansHint": "O dinheiro que você pega emprestado aparece aqui até ser devolvido.",
     "borrowBtn": "Pegar dinheiro emprestado",
     "cards": "Cartões de crédito",

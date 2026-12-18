@@ -803,6 +803,7 @@
   "liabs": {
     "owe": "Borcun",
     "loans": "Aldığın borçlar",
+    "borrowed": "Alınan krediler",
     "loansHint": "Aldığın borçlar geri ödenene kadar burada görünür.",
     "borrowBtn": "Borç al",
     "cards": "Kredi kartları",

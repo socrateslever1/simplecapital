@@ -1,0 +1,1 @@
+Corrige saldos longos em telas estreitas, área de toque da moeda e tradução do título de empréstimos tomados.

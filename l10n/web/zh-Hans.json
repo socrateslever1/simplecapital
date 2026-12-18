@@ -791,6 +791,7 @@
   "liabs": {
     "owe": "你欠的",
     "loans": "借入",
+    "borrowed": "借入款项",
     "loansHint": "你借入的钱会显示在这里，直到还清。",
     "borrowBtn": "借入",
     "cards": "信用卡",

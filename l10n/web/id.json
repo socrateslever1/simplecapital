@@ -791,6 +791,7 @@
   "liabs": {
     "owe": "Utangmu",
     "loans": "Pinjaman",
+    "borrowed": "Pinjaman diterima",
     "loansHint": "Uang yang kamu pinjam tampil di sini sampai lunas.",
     "borrowBtn": "Pinjam uang",
     "cards": "Kartu kredit",
