@@ -81,6 +81,7 @@ function loanEntries(id) {
    feeLeft[draw id] its transfer charge still unpaid (spending, on the draw's day). A loan with no transfer
    charge and no onTop (every loan before data version 8) gives exactly what version 7 gave (tests/e2e/45-charges.js). */
 function loanInfo(l) {
+  if (l.payable) return cfPayableInfo(l, cfTodayManaus());
   const mine = loanEntries(l.id),
     fee = {}; // draw id -> its transfer charge
   mine.forEach(t => {
@@ -367,6 +368,7 @@ function deleteLoanEntry(id) {
 /* "person | what's left", then "● Everyday · Due Tue, Jun 30 | status": the account's dot and name, when it's due (a loan
    that is over: when it was made), the status under the amount. How much of it is due is on the loan's own sheet. */
 function loanRow(l, i = loanInfo(l)) {
+  if (l.payable) return sbPayableRow(l, i);
   const lend = l.kind === "lend",
     date = dayLabel(i.open ? i.nextDue : l.date),
     when = i.open
@@ -615,7 +617,7 @@ function personCandidates(kind, cur, q, chips) {
     seen = new Set(),
     out = [];
   S.loans.forEach(l => {
-    if (l.kind !== kind || !l.person) return;
+    if (l.kind !== kind || !l.person || String(l.id).startsWith("cf-pay-")) return;
     const i = loanInfo(l);
     if (!i.open || i.cur !== cur) return;
     if (qq && !curFold(l.person).startsWith(qq)) return;
@@ -754,6 +756,12 @@ function loanForm(kind) {
   }, 60);
 }
 function loanOpen(id, focusPay) {
+  const payable = loan(id);
+  if (payable && payable.payable) return sbOpenPayableDetail(payable);
+  if (payable && String(id).startsWith("cf-pay-")) {
+    snack("Atualize a sincronização para ver a dívida.");
+    return;
+  }
   RBC = LPC = null;
   const l = loan(id);
   if (!l) {
@@ -1162,7 +1170,14 @@ function saveLoan() {
   let merge = null;
   if (F.merge) {
     const ml = loan(F.merge);
-    if (ml && ml.kind === F.lk && loanInfo(ml).open && loanInfo(ml).cur === acct.currency) merge = ml;
+    if (
+      ml &&
+      !String(ml.id).startsWith("cf-pay-") &&
+      ml.kind === F.lk &&
+      loanInfo(ml).open &&
+      loanInfo(ml).cur === acct.currency
+    )
+      merge = ml;
   }
   const pid = newId(),
     ts = Date.now(),
@@ -1214,7 +1229,7 @@ function saveLoan() {
 }
 function writeOffLoan() {
   const l = loan(F.id);
-  if (!l) return;
+  if (!l || String(l.id).startsWith("cf-pay-")) return;
   const lend = l.kind === "lend",
     back = l.status === "writeoff";
   closeSheet();
@@ -1225,6 +1240,7 @@ function writeOffLoan() {
 }
 function deleteLoan() {
   const id = F.id;
+  if (String(id).startsWith("cf-pay-")) return;
   closeSheet();
   withUndo(T("common.deleted"), () => {
     deleteEntries(S.txns.filter(t => t.type === "loan" && t.loan === id).map(t => t.id)); // with the payments' fees

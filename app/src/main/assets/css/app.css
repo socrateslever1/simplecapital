@@ -5585,3 +5585,76 @@ body.land .hmon .hcol {
   min-height: 40px;
   padding: 6px 10px;
 }
+
+/* Compact source indicators and independently scrollable payment controls. */
+html,
+body {
+  overflow-x: clip;
+}
+.strip .acc:not(.add) {
+  padding-inline: 10px;
+  column-gap: 7px;
+  max-width: 220px;
+}
+.strip .acc .n > span:last-child {
+  max-width: 9rem;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 3px;
+}
+.strip .acc .b {
+  font-variant-numeric: tabular-nums;
+}
+.strip.fade {
+  -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 20px), transparent);
+  mask-image: linear-gradient(to right, #000 calc(100% - 20px), transparent);
+}
+.dcenter .dlabel {
+  max-width: 100%;
+  overflow-wrap: normal;
+  text-wrap: balance;
+}
+.wallet-payables {
+  margin-block: 12px 20px;
+}
+.payable-row .mid,
+.payable-history .mid {
+  min-width: 0;
+}
+.payable-row .s,
+.payable-history .s {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.payable-history {
+  padding: 12px 16px;
+}
+.payable-split {
+  margin: 12px 0;
+  padding: 12px;
+  background: var(--surface-container);
+  border-radius: 16px;
+}
+.payable-split summary {
+  cursor: pointer;
+  font-weight: 600;
+}
+.payable-split-row {
+  margin-top: 10px;
+}
+.payable-split select {
+  width: 100%;
+  min-height: 44px;
+  border: 1px solid var(--outline);
+  border-radius: 10px;
+  background: var(--surface);
+  color: var(--on-surface);
+}
+#sheet .cf-recv-chips {
+  flex-wrap: wrap;
+  white-space: normal;
+}
+#sheet .cf-recv-chips .chip {
+  max-width: 100%;
+}

@@ -1620,6 +1620,8 @@ async function sbPullWallet(opts) {
         acordos,
         acordoParcelas,
         rawPayables,
+        payablePayments,
+        payableSources,
         ipCfgRows,
         cardCycleData,
       ] = await Promise.all([
@@ -1638,6 +1640,8 @@ async function sbPullWallet(opts) {
         sbRestAll("acordos_inadimplencia", "select=*", token),
         sbRestAll("acordo_parcelas", "select=*", token),
         sbRestAll("personal_wallet_payables", "select=*", token),
+        sbRestAll("personal_wallet_payable_payments", "select=*", token),
+        sbRestAll("personal_wallet_payable_payment_sources", "select=*", token),
         safeRest("perfis_config_infinitepay", "select=infinitepay_handle&limit=1"),
         sbFetchCardCycleData(token),
       ]);
@@ -1938,71 +1942,17 @@ async function sbPullWallet(opts) {
           }
           importedLoans++;
         });
-
-        /* Map CapitalFlow open personal payables -> SimpleCapital borrows (Dívidas) */
-        (payables || []).forEach(pb => {
-          const pst = String(pb.status || "").toUpperCase();
-          if (pst === "PAID" || pst === "CANCELED") return;
-          const total = rnd(Math.abs(Number(pb.total_amount || pb.amount || 0)));
-          const remaining = rnd(Math.abs(Number(pb.outstanding_balance ?? total)));
-          if (!total || remaining <= 0) return;
-          const originType = String(pb.origin_type || "").toUpperCase();
-          const originCardId =
-            pb.origin_card_id && importedAccIds.has("cf-card-" + pb.origin_card_id)
-              ? "cf-card-" + pb.origin_card_id
-              : "";
-          const originAccId =
-            pb.origin_account_id && importedAccIds.has("cf-acc-" + pb.origin_account_id)
-              ? "cf-acc-" + pb.origin_account_id
-              : "";
-          const payOrigin = originType === "CARD" ? originCardId || originAccId : originAccId || originCardId;
-          const accId = originAccId || defaultLoanAcc;
-          const loanId = "cf-pay-" + pb.id;
-          const date = sbIsoDate(pb.created_at || pb.due_date) || cfTodayManaus();
-          const due = pb.due_date ? sbIsoDate(pb.due_date) : "";
-          const ts = pb.created_at ? new Date(pb.created_at).getTime() || Date.now() : Date.now();
-          const paid = rnd(Math.max(0, total - remaining));
-
-          sbUpsertById(S.loans, {
-            id: loanId,
-            ts,
-            kind: "borrow",
-            person: (pb.creditor_name || "Credor").trim(),
-            account: accId,
-            ...(payOrigin ? { payOrigin } : {}),
-            date,
-            note: String(pb.description || "").trim(),
-            status: "open",
-          });
-          sbUpsertById(S.txns, {
-            id: "cf-pd-" + pb.id,
-            type: "loan",
-            loan: loanId,
-            dir: "in",
-            principal: true,
-            amount: total,
-            ...(due ? { due } : {}),
-            account: accId,
-            date,
-            note: String(pb.description || "").trim(),
-            ts,
-          });
-          if (paid > 0) {
-            sbUpsertById(S.txns, {
-              id: "cf-pp-" + pb.id,
-              type: "loan",
-              loan: loanId,
-              dir: "out",
-              principal: false,
-              amount: paid,
-              account: accId,
-              date,
-              note: "Pago",
-              ts: ts + 1,
-            });
-          }
-          importedLoans++;
-        });
+      }
+      /* Import obligations separately, including settled ones; movements already come from ops/expenses. */
+      for (const payable of cfPayableSnapshot(
+        payables,
+        payablePayments,
+        payableSources,
+        expenses,
+        ops,
+        cfTodayManaus()
+      )) {
+        sbUpsertById(S.loans, payable);
       }
 
       /* Align each synced account's opening balance so SimpleCapital matches CapitalFlow's exact current balance */
@@ -3004,6 +2954,7 @@ function sbPayInvoiceBlockReason(accId) {
 function sbPayPayableBlockReason(loanId) {
   if (!sbIsConnected()) return T("capitalflow.payConnectFirst");
   if (loanId) {
+    if (!loan(loanId)?.payable) return "Atualize a sincronização antes de pagar esta dívida.";
     const attempt = sbPayAttemptFor("payable", String(loanId).slice("cf-pay-".length));
     if (attempt && attempt.state === "paid") return T("capitalflow.paySyncPending");
   }
@@ -3042,6 +2993,202 @@ function sbPayInvoiceBlockHtml(a) {
 }
 /* bloco oficial na ficha da dívida payable CF (loans.js loanOpen): substitui o
    formulário local, que era sobrescrito no sync e podia duplicar o pagamento */
+/* Payables have their own view and real history; local loan commands must not edit them. */
+function sbPayableDate(date) {
+  return date ? date.split("-").reverse().join("/") : "Sem vencimento";
+}
+function sbPayableOrigin(id, originType) {
+  const a = acc(id);
+  return a ? accTag(a) + " " + kindTag(a) : esc(originType === "CASH" ? "Dinheiro" : "Origem indisponível");
+}
+function sbPayableStatus(l, i) {
+  return l.payable.status === "CANCELED" ? "Cancelada" : i.st === "cleared" ? "Paga" : stLabel(l, i.st);
+}
+function sbPayableRow(l, i) {
+  const p = l.payable;
+  const due = sbPayableDate(p.due);
+  return (
+    '<div class="loanrow payable-row"><button class="tx stk" data-act="loan-open" data-v="' +
+    esc(l.id) +
+    '">' +
+    emblem(LOAN_EMB.borrow, "em") +
+    '<span class="mid"><div class="d">' +
+    esc(loanWho(l)) +
+    '</div><div class="s">' +
+    sbPayableOrigin(l.payOrigin, p.originType) +
+    " · " +
+    esc(due) +
+    '</div></span><span class="a">' +
+    figHTML(money(i.open ? i.left : i.total, "BRL")) +
+    '<small><span class="st ' +
+    i.st +
+    '">' +
+    esc(sbPayableStatus(l, i)) +
+    "</span></small></span></button>" +
+    (i.open
+      ? '<button class="recvbtn" data-act="cf-pay-payable-open" data-v="' +
+        esc(l.id) +
+        '">' +
+        TH("capitalflow.payNow") +
+        "</button>"
+      : "") +
+    "</div>"
+  );
+}
+function sbPayableHistory(l) {
+  const p = l.payable;
+  const rows = p.payments
+    .map(
+      payment =>
+        '<div class="tx payable-history"><span class="mid"><div class="d">' +
+        (payment.reversed ? "Pagamento estornado" : "Pagamento registrado") +
+        '</div><div class="s">' +
+        esc(payment.date ? dayLabel(payment.date) : "Data indisponível") +
+        "</div>" +
+        payment.sources
+          .map(
+            source =>
+              '<div class="s">' +
+              sbPayableOrigin(source.account, "") +
+              " · " +
+              esc(money(source.amount, "BRL")) +
+              (source.interest > 0 ? " · Juros " + esc(money(source.interest, "BRL")) : "") +
+              "</div>"
+          )
+          .join("") +
+        '</span><span class="a">' +
+        esc(money(payment.amount, "BRL")) +
+        "</span></div>"
+    )
+    .join("");
+  return (
+    '<div class="sec">' +
+    TH("common.history") +
+    "</div>" +
+    (rows ? '<div class="list">' + rows + "</div>" : '<p class="hint">Nenhum pagamento registrado.</p>')
+  );
+}
+function sbPayableDetailHtml(l) {
+  const i = loanInfo(l),
+    p = l.payable;
+  return (
+    '<div class="hero"><div class="t">Vencimento: ' +
+    esc(sbPayableDate(p.due)) +
+    '</div><div class="v">' +
+    figHTML(money(i.open ? i.left : i.total, "BRL")) +
+    '</div><div class="t">' +
+    '<span class="st ' +
+    i.st +
+    '">' +
+    esc(sbPayableStatus(l, i)) +
+    '</span></div><div class="t">' +
+    sbPayableOrigin(l.payOrigin, p.originType) +
+    "</div></div>" +
+    (l.note ? '<p class="muted small">' + esc(l.note) + "</p>" : "")
+  );
+}
+function sbPayableActions(l) {
+  const i = loanInfo(l);
+  if (!i.open || !sbIsConnected() || !l.payable.updatedAt) return "";
+  return (
+    '<div class="gap"></div><button class="btn tonal" data-act="cf-payable-edit" data-v="' +
+    esc(l.id) +
+    '">Editar dívida</button>' +
+    (i.paid === 0
+      ? '<div class="gap"></div><button class="btn danger" data-act="cf-payable-cancel" data-v="' +
+        esc(l.id) +
+        '">Cancelar dívida</button>'
+      : "")
+  );
+}
+function sbOpenPayableDetail(l) {
+  if (loanInfo(l).open && !sbPayPayableBlockReason(l.id)) return sbOpenPayPayableSheet(l.id);
+  CF_PAY = null;
+  openSheet(loanWho(l), sbPayableDetailHtml(l) + sbPayableHistory(l) + sbPayableActions(l));
+}
+function sbPayableEdit(lid) {
+  const l = loan(lid);
+  if (!l?.payable || !loanInfo(l).open || !sbIsConnected()) return;
+  const p = l.payable;
+  CF_PAY = null;
+  openSheet(
+    "Editar dívida",
+    '<div class="field"><label for="pd-name">Credor</label><input id="pd-name" maxlength="160" value="' +
+      esc(l.person) +
+      '"></div><div class="field"><label for="pd-note">Descrição</label><input id="pd-note" maxlength="240" value="' +
+      esc(l.note) +
+      '"></div><div class="field"><label for="pd-cat">Categoria</label><input id="pd-cat" maxlength="100" value="' +
+      esc(p.category) +
+      '"></div><div class="field"><label for="pd-total">Valor total (BRL)</label><input id="pd-total" type="number" min="0.01" step="0.01" value="' +
+      p.total +
+      '"></div><div class="field"><label for="pd-due">Vencimento</label><input id="pd-due" type="date" value="' +
+      esc(p.due) +
+      '"></div><button class="btn" data-act="cf-payable-save" data-v="' +
+      esc(lid) +
+      '">Salvar</button>'
+  );
+}
+async function sbRevisePayable(lid, action) {
+  const l = loan(lid);
+  if (!l?.payable || !loanInfo(l).open || sbBusy || !sbIsConnected()) return;
+  const p = l.payable;
+  const patch =
+    action === "CANCEL"
+      ? {}
+      : {
+          creditor_name: /** @type {HTMLInputElement} */ ($("#pd-name")).value.trim(),
+          description: /** @type {HTMLInputElement} */ ($("#pd-note")).value.trim(),
+          category: /** @type {HTMLInputElement} */ ($("#pd-cat")).value.trim(),
+          total_amount: Number(/** @type {HTMLInputElement} */ ($("#pd-total")).value),
+          due_date: /** @type {HTMLInputElement} */ ($("#pd-due")).value || null,
+        };
+  if (
+    action === "EDIT" &&
+    (!patch.creditor_name ||
+      !patch.description ||
+      !patch.category ||
+      !Number.isFinite(patch.total_amount) ||
+      patch.total_amount <= loanInfo(l).paid ||
+      Math.abs(patch.total_amount * 100 - Math.round(patch.total_amount * 100)) > 0.000001)
+  ) {
+    snack("Confira os campos e o valor total.");
+    return;
+  }
+  const requestId = sbUuid();
+  const apply = async () => {
+    if (sbBusy) return;
+    sbBusy = true;
+    try {
+      const sess = await sbEnsureSession();
+      await sbRpc(
+        "personal_wallet_revise_payable",
+        {
+          p_payable_id: lid.slice(7),
+          p_action: action,
+          p_expected_updated_at: p.updatedAt,
+          p_request_id: requestId,
+          p_patch: patch,
+        },
+        sess.access_token
+      );
+      closeSheet();
+      const result = await sbPullWallet({ silent: true, afterWrite: true });
+      snack(result.ok ? "Dívida atualizada." : "Alteração registrada. Atualize para conferir.");
+    } catch (e) {
+      snack(sbErrorMessage(e, "Não foi possível atualizar a dívida."));
+    } finally {
+      sbBusy = false;
+    }
+  };
+  askDialog(
+    action === "CANCEL" ? "Cancelar dívida?" : "Salvar alterações?",
+    loanWho(l) + " · " + sbPayableDate(p.due),
+    action === "CANCEL" ? "Cancelar dívida" : "Salvar",
+    apply,
+    { cancel: T("common.goBack") }
+  );
+}
+
 function sbPayPayableBlockHtml(l, i) {
   const reason = sbPayPayableBlockReason(l.id);
   return (
@@ -3112,6 +3259,61 @@ function sbPayAccountChips(selected, includeCards) {
   return String(selected || "").startsWith("cf-card-") ? cardSection + accSection : accSection + cardSection;
 }
 
+function sbSplitPayHtml(d) {
+  const options = selected =>
+    '<option value="">Selecionar origem</option>' +
+    sbCfPaySources()
+      .map(
+        a =>
+          '<option value="' +
+          esc(a.id) +
+          '"' +
+          (selected === a.id ? " selected" : "") +
+          ">" +
+          esc(a.name + (a.type === "card" ? " · Cartão" : " · Conta")) +
+          "</option>"
+      )
+      .join("");
+  return (
+    '<details class="payable-split"' +
+    (d.splitOpen ? " open" : "") +
+    "><summary>Dividir pagamento / juros do cartão</summary>" +
+    '<p class="hint">A origem principal paga o restante. Até duas contas e dois cartões.</p>' +
+    '<div class="field"><label for="pg-interest">Juros da origem principal (%)</label><input id="pg-interest" type="number" min="0" max="100" step="0.01" value="' +
+    esc(d.primaryInterest || "") +
+    '"></div>' +
+    [0, 1, 2]
+      .map(i => {
+        const x = (d.extras || [])[i] || {};
+        return (
+          '<div class="payable-split-row"><div class="field"><label for="pg-source-' +
+          i +
+          '">Origem adicional ' +
+          (i + 1) +
+          '</label><select id="pg-source-' +
+          i +
+          '">' +
+          options(x.account) +
+          '</select></div><div class="cfrow2"><div class="field"><label for="pg-part-' +
+          i +
+          '">Valor (BRL)</label><input id="pg-part-' +
+          i +
+          '" type="number" min="0.01" step="0.01" value="' +
+          esc(x.amount || "") +
+          '"></div><div class="field"><label for="pg-rate-' +
+          i +
+          '">Juros cartão (%)</label><input id="pg-rate-' +
+          i +
+          '" type="number" min="0" max="100" step="0.01" value="' +
+          esc(x.interest || "") +
+          '"></div></div></div>'
+        );
+      })
+      .join("") +
+    "</details>"
+  );
+}
+
 function sbDrawPaySheet() {
   const d = CF_PAY;
   if (!d) return;
@@ -3122,14 +3324,17 @@ function sbDrawPaySheet() {
     "sheet-bg",
     "close",
     (invoice ? T("capitalflow.payInvoice") : T("capitalflow.payNow")) + " · " + d.targetName,
-    '<p class="muted small" style="margin:0 0 8px">' +
+    (!invoice && loan(d.targetId)?.payable ? sbPayableDetailHtml(loan(d.targetId)) : "") +
+      '<p class="muted small" style="margin:0 0 8px">' +
       esc(
         invoice
           ? T("capitalflow.payInvoiceOf", { month: sbMonthLabel(d.dueMonth), amount: money(d.ceiling, "BRL") }) +
               (d.dueDate ? " · " + T("capitalflow.payDueOn", { date: dayLabel(d.dueDate) }) : "") +
               " " +
               T("capitalflow.payInvoiceDateNote")
-          : T("capitalflow.payPayableHint", { amount: money(d.ceiling, "BRL") })
+          : "Saldo em aberto: " +
+              money(d.ceiling, "BRL") +
+              (d.dueDate ? " · Vencimento: " + sbPayableDate(d.dueDate) : "")
       ) +
       "</p>" +
       (d.attemptPending
@@ -3170,7 +3375,7 @@ function sbDrawPaySheet() {
       (invoice
         ? ""
         : '<div class="field"><label for="pg-date">' +
-          esc(T("common.date")) +
+          "Data do pagamento" +
           '</label><input id="pg-date" type="date" max="' +
           todayManaus() +
           '" value="' +
@@ -3178,6 +3383,7 @@ function sbDrawPaySheet() {
           '"></div>') +
       "</div>" +
       sbPayAccountChips(d.account, !invoice) +
+      (!invoice ? sbSplitPayHtml(d) : "") +
       '<p class="muted small" id="pg-error" role="alert" style="margin:8px 0 0;color:var(--error,#b3261e)"' +
       (d.error ? "" : " hidden") +
       ">" +
@@ -3189,7 +3395,10 @@ function sbDrawPaySheet() {
       '<div class="gap"></div>' +
       '<button class="btn" id="pg-go" data-act="cf-pay-submit">' +
       esc(invoice ? T("capitalflow.payInvoice") : T("capitalflow.payNow")) +
-      "</button>"
+      "</button>" +
+      (!invoice && loan(d.targetId)?.payable
+        ? sbPayableHistory(loan(d.targetId)) + sbPayableActions(loan(d.targetId))
+        : "")
   );
 }
 
@@ -3242,6 +3451,7 @@ function sbOpenPayInvoiceSheet(accId) {
 function sbOpenPayPayableSheet(loanId) {
   const l = loan(loanId);
   if (!l || !String(loanId).startsWith("cf-pay-")) return;
+  F = null;
   const reason = sbPayPayableBlockReason(loanId);
   if (reason) {
     snack(reason);
@@ -3263,7 +3473,7 @@ function sbOpenPayPayableSheet(loanId) {
         ? l.payOrigin
         : sources.some(x => x.id === l.account)
           ? l.account
-          : sources[0].id;
+          : "";
   CF_PAY = {
     kind: "payable",
     targetId: loanId,
@@ -3271,7 +3481,10 @@ function sbOpenPayPayableSheet(loanId) {
     targetName: loanWho(l),
     cycles: [],
     dueMonth: "",
-    dueDate: "",
+    dueDate: l.payable ? l.payable.due : i.nextDue,
+    extras: pending?.extras || [],
+    primaryInterest: pending?.primaryInterest || 0,
+    splitOpen: !!(pending?.extras?.length || pending?.primaryInterest),
     ceiling: i.left,
     amount: pending ? String(pending.amount) : String(i.left),
     account: preferred,
@@ -3300,6 +3513,16 @@ function sbOnPayChange(id, val) {
   if (!CF_PAY) return;
   if (id === "pg-amt") CF_PAY.amount = val;
   else if (id === "pg-date") CF_PAY.date = val;
+  else if (id === "pg-interest") CF_PAY.primaryInterest = val;
+  else {
+    const m = /^pg-(source|part|rate)-(0|1|2)$/.exec(id);
+    if (m) {
+      const i = Number(m[2]);
+      CF_PAY.extras ||= [];
+      CF_PAY.extras[i] ||= {};
+      CF_PAY.extras[i][{ source: "account", part: "amount", rate: "interest" }[m[1]]] = val;
+    }
+  }
 }
 function sbPickPayAccount(id) {
   if (!CF_PAY || CF_PAY.sending) return;
@@ -3360,6 +3583,24 @@ function sbSubmitPay() {
       return sbPayError(T("capitalflow.payDateInvalid"));
     if (date > todayManaus()) return sbPayError(T("capitalflow.payDateFuture"));
   }
+  let sources = null;
+  if (d.kind === "payable") {
+    const val = id => /** @type {HTMLInputElement} */ ($(id))?.value || "";
+    d.primaryInterest = val("#pg-interest");
+    d.extras = [0, 1, 2].map(i => ({
+      account: val("#pg-source-" + i),
+      amount: val("#pg-part-" + i),
+      interest: val("#pg-rate-" + i),
+    }));
+    sources = cfPayablePaymentSources(
+      amount,
+      d.account,
+      d.extras,
+      sbCfPaySources().map(a => a.id),
+      d.primaryInterest
+    );
+    if (!sources) return sbPayError("Confira as origens, valores e juros. Não repita a mesma conta ou cartão.");
+  }
   sbPayError("");
   const accountName = acc(d.account).name;
   const body =
@@ -3375,16 +3616,38 @@ function sbSubmitPay() {
           account: accountName,
           creditor: d.targetName,
           date: dayLabel(date),
-        });
-  askDialog(T("capitalflow.payConfirmQ"), body, T("capitalflow.payNow"), () => sbDoPay(amount, date), {
-    cancel: T("common.cancel"),
-  });
+        }) + (d.dueDate ? " · Vencimento da dívida: " + sbPayableDate(d.dueDate) : " · Sem vencimento");
+  const sourceSummary =
+    sources && (sources.length > 1 || sources.some(x => x.interestRate > 0))
+      ? " · " +
+        sources
+          .map(
+            x =>
+              (acc((x.kind === "CARD" ? "cf-card-" : "cf-acc-") + x.id)?.name || x.id) +
+              ": " +
+              money(x.amount, "BRL") +
+              (x.interestRate ? " + " + x.interestRate + "% de juros" : "")
+          )
+          .join(" · ")
+      : "";
+  askDialog(
+    T("capitalflow.payConfirmQ"),
+    body + sourceSummary,
+    T("capitalflow.payNow"),
+    () => sbDoPay(amount, date, sources),
+    {
+      cancel: T("common.cancel"),
+    }
+  );
 }
 
-async function sbDoPay(amount, date) {
+async function sbDoPay(amount, date, sources = null) {
   const d = CF_PAY;
   if (!d || d.sending) return; // duplo toque não paga duas vezes
-  const sig = [d.kind, d.cfId, d.dueMonth, d.account, amount.toFixed(2), d.kind === "payable" ? date : ""].join(":");
+  const split = sources && (sources.length > 1 || sources.some(x => x.interestRate > 0));
+  const sig =
+    [d.kind, d.cfId, d.dueMonth, d.account, amount.toFixed(2), d.kind === "payable" ? date : ""].join(":") +
+    (split ? ":" + JSON.stringify(sources) : "");
   /* mesma assinatura de uma tentativa persistida (fechou/reabriu, erro ambíguo):
      reusa a chave dela; mudou qualquer dado, é operação nova com chave nova */
   const stored = sbPayAttemptFor(d.kind, d.cfId, d.dueMonth);
@@ -3403,6 +3666,8 @@ async function sbDoPay(amount, date) {
     amount,
     account: d.account,
     date: d.kind === "payable" ? date : "",
+    extras: d.extras || [],
+    primaryInterest: d.primaryInterest || 0,
   };
   /* persiste ANTES de enviar: se o app morrer no meio, a reabertura reusa a chave */
   sbStorePayAttempt({ ...attemptBase, state: "sending", updatedAt: new Date().toISOString() });
@@ -3447,25 +3712,31 @@ async function sbDoPay(amount, date) {
         });
       }
       const fromCard = String(d.account).startsWith("cf-card-");
-      const params = fromCard
-        ? {
-            p_payable_id: d.cfId,
-            p_card_id: d.account.slice("cf-card-".length),
-            p_amount: amount,
-            p_proof_path: null,
-            p_request_id: d.requestId,
-          }
-        : {
-            p_payable_id: d.cfId,
-            p_amount: amount,
-            p_account_id: d.account.slice("cf-acc-".length),
-            p_proof_path: null,
-            p_request_id: d.requestId,
-          };
+      const params = split
+        ? { p_payable_id: d.cfId, p_sources: sources, p_proof_path: null, p_request_id: d.requestId }
+        : fromCard
+          ? {
+              p_payable_id: d.cfId,
+              p_card_id: d.account.slice("cf-card-".length),
+              p_amount: amount,
+              p_proof_path: null,
+              p_request_id: d.requestId,
+            }
+          : {
+              p_payable_id: d.cfId,
+              p_amount: amount,
+              p_account_id: d.account.slice("cf-acc-".length),
+              p_proof_path: null,
+              p_request_id: d.requestId,
+            };
       /* hoje é omitido, igual ao CapitalFlow (resolveRetroactivePaymentDate) */
       if (date && date < todayManaus()) params.p_payment_date = date;
       const res = await sbRpc(
-        fromCard ? "personal_wallet_pay_payable_from_card" : "personal_wallet_pay_payable",
+        split
+          ? "personal_wallet_pay_payable_split"
+          : fromCard
+            ? "personal_wallet_pay_payable_from_card"
+            : "personal_wallet_pay_payable",
         params,
         token
       );

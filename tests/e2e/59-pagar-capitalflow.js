@@ -41,6 +41,8 @@ const pastDate = (() => {
 
 const state = {
   rpc: [],
+  extraPayables: [],
+  payablePayments: [],
   seenRequests: new Set(),
   failInvoice: false,
   failPull: false,
@@ -140,7 +142,8 @@ async function mockSupabase(page) {
       personal_wallet_cards: [state.card],
       personal_wallet_expenses: state.expenses,
       personal_wallet_expense_installments: state.installments.filter(i => i.status === "PENDING"),
-      personal_wallet_payables: [state.payable],
+      personal_wallet_payables: [state.payable, ...state.extraPayables],
+      personal_wallet_payable_payments: state.payablePayments,
     };
     return json(tables[table] || []);
   });
@@ -288,11 +291,10 @@ async function mockSupabase(page) {
   await settle(page);
   ok((await page.locator('[data-act="loan-pay"]').count()) === 0, "ficha do payable sem pagamento local");
   ok(
-    (await page.locator('#sheet [data-act="cf-pay-payable-open"]').count()) === 1,
-    "ficha do payable com Pagar oficial"
+    (await page.locator("#sheet #pg-go").count()) === 1,
+    "ficha do payable com pagamento oficial e origens na mesma janela"
   );
-  await page.click('#sheet [data-act="cf-pay-payable-open"]');
-  await settle(page);
+  ok((await page.locator('#sheet [data-act="cf-pay-acc"]').count()) >= 2, "contas e cartões disponíveis");
   ok((await page.inputValue("#pg-amt")) === "500", "sugerido = saldo do payable");
   await page.fill("#pg-amt", "200");
   await page.fill("#pg-date", pastDate);
@@ -668,6 +670,84 @@ async function mockSupabase(page) {
     cycleRules.settingDue === "2026-06-25" && cycleRules.settingNotYetDue && !cycleRules.plainNotYetDue,
     "cycle_settings.due_day vigente muda o vencimento do mês"
   );
+  // Regression: same creditor and amount, different actual monthly IDs, origin card and retained paid history.
+  const dec = "d0000000-1111-4111-8111-111111111111";
+  const jan = "a0000000-1111-4111-8111-111111111111";
+  const feb = "b0000000-1111-4111-8111-111111111111";
+  const ms = (id, due_date, status, outstanding_balance) => ({
+    id,
+    due_date,
+    status,
+    outstanding_balance,
+    creditor_name: "Microsoft",
+    description: "Office",
+    total_amount: 60,
+    origin_type: "CARD",
+    origin_card_id: CARD,
+    created_at: "2026-01-01T00:00:00Z",
+    updated_at: "2026-01-01T00:00:00Z",
+  });
+  state.extraPayables = [
+    ms(feb, "2026-08-11", "PENDING", 60),
+    ms(dec, "2026-06-11", "PAID", 0),
+    ms(jan, "2026-07-11", "PENDING", 60),
+  ];
+  state.payablePayments = [
+    {
+      id: "ms-payment",
+      payable_id: dec,
+      amount: 60,
+      paid_at: "2026-06-12T00:00:00Z",
+      card_id: CARD,
+      expense_id: "exp-1",
+    },
+  ];
+  await page.evaluate(async () => {
+    closeSheet();
+    await sbPullWallet({ silent: true, afterWrite: true });
+  });
+  await goLiabs();
+  const monthIds = await page
+    .locator(".wallet-payables .payable-row [data-act=loan-open]")
+    .evaluateAll(els =>
+      els
+        .map(e => e.getAttribute("data-v"))
+        .filter(
+          v =>
+            v === "cf-pay-" + "a0000000-1111-4111-8111-111111111111" ||
+            v === "cf-pay-" + "b0000000-1111-4111-8111-111111111111"
+        )
+    );
+  ok(
+    JSON.stringify(monthIds) === JSON.stringify(["cf-pay-" + jan, "cf-pay-" + feb]),
+    "recorrências iguais ordenadas pelo vencimento e não pela criação"
+  );
+  ok(
+    await page.evaluate(() => !S.txns.some(t => t.id.startsWith("cf-pd-") || t.id.startsWith("cf-pp-"))),
+    "dívida não gera movimentação fictícia"
+  );
+  await page.click('[data-act="loan-open"][data-v="cf-pay-' + jan + '"]');
+  ok((await page.locator("#sheet").innerText()).includes("11/07/2026"), "vencimento exato na janela de pagamento");
+  ok(
+    (await page.locator('[data-act="cf-pay-acc"][data-v="cf-card-' + CARD + '"]').getAttribute("aria-pressed")) ===
+      "true",
+    "cartão real pré-selecionado"
+  );
+  await page.click("#pg-go");
+  ok(
+    (await page.locator("#pop").innerText()).includes("11/07/2026"),
+    "confirmação distingue vencimentos do mesmo credor"
+  );
+  await page.click('#pop [data-act="pd-close"]');
+  await page.evaluate(() => closeSheet());
+  await page.click('[data-act="toggle-payable-history"]');
+  await page.click('[data-act="loan-open"][data-v="cf-pay-' + dec + '"]');
+  ok(
+    (await page.locator("#sheet").innerText()).includes("Pagamento registrado"),
+    "pagamento da dívida quitada acessível no histórico"
+  );
+  ok((await page.locator("#sheet").innerText()).includes("Cartão Nubank"), "histórico exibe origem real");
+  ok((await page.locator("#sheet #pg-go").count()) === 0, "dívida quitada não pode pagar novamente");
   ok(!errors.length, "sem erros de página: " + errors.join("; "));
 
   await browser.close();

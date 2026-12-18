@@ -437,7 +437,10 @@ const ok = (c, m) => {
   });
   await page.reload();
   await page.waitForTimeout(100);
-  ok((await fits()) && (await txt(".dcenter .hint")) === "Tap a category", "empty donut text fits");
+  ok(
+    (await fits()) && (await page.locator(".dcenter .hint").count()) === 0,
+    "empty donut stays legible without redundant text"
+  );
   await page.screenshot({ path: OUT + "/donut-empty-360.png", clip: { x: 0, y: 120, width: 360, height: 420 } });
   ok(dialogs === 0, "no browser dialogs");
   ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), "no horizontal overflow at 360px");

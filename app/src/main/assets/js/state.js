@@ -354,7 +354,8 @@ function migrate(o) {
       const id = sid(l.id),
         draw = newestDraw(id),
         account = okAcc.has(sid(l.account)) ? sid(l.account) : draw ? draw.account : null;
-      if (!account) return null;
+      const syncedPayable = id.startsWith("cf-pay-") && l.payable && typeof l.payable === "object";
+      if (!account && !syncedPayable) return null;
       /** @type {any} */
       const loanOut = {
         id,
@@ -368,6 +369,37 @@ function migrate(o) {
         note: str(l.note),
         status: l.status === "writeoff" ? "writeoff" : "open",
       };
+      if (syncedPayable) {
+        const p = l.payable;
+        if (!okNum(p.total) || !okNum(p.remaining) || +p.total <= 0 || +p.remaining < 0) return null;
+        loanOut.account = str(l.account);
+        loanOut.payOrigin = str(l.payOrigin);
+        loanOut.payable = {
+          total: rnd(+p.total),
+          remaining: rnd(+p.remaining),
+          status: str(p.status),
+          due: isDay(p.due) ? day(p.due) : "",
+          updatedAt: str(p.updatedAt),
+          category: str(p.category),
+          originType: str(p.originType),
+          payments: (Array.isArray(p.payments) ? p.payments : [])
+            .filter(x => x && x.id && okNum(x.amount))
+            .map(x => ({
+              id: str(x.id),
+              date: isDay(x.date) ? day(x.date) : "",
+              amount: rnd(+x.amount),
+              reversed: !!x.reversed,
+              sources: (Array.isArray(x.sources) ? x.sources : [])
+                .filter(y => y && okNum(y.amount))
+                .map(y => ({
+                  account: str(y.account),
+                  amount: rnd(+y.amount),
+                  interest: okNum(y.interest) ? rnd(+y.interest) : 0,
+                  date: isDay(y.date) ? day(y.date) : "",
+                })),
+            })),
+        };
+      }
       /* Prazo extra (CapitalFlow): cache do sync do Supabase, fonte única é contratos.prazo_extra_*;
          preservado no reload, sobrescrito a cada ressync. Só empréstimo CF (cf-loan-). */
       const et = l.extraTerm;

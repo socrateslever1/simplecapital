@@ -1,0 +1,1 @@
+Dívidas ordenadas por vencimento e histórico real. Pagamentos por conta, cartão ou múltiplas origens. Correções de sincronização e layout.

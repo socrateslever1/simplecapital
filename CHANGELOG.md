@@ -7,6 +7,15 @@ SimpleCapital is an independent evolution of the original open-source work by [I
 
 ## [Unreleased]
 
+## [1.5.12] — 2026-12-18
+
+### Fixed
+
+- Dívidas do CapitalFlow separadas dos empréstimos, ordenadas por vencimento, com histórico de pagamentos real e origem correta; não geram mais recebimentos ou débitos fictícios.
+- Pagamento com identificação do vencimento, conta/cartão selecionável na própria janela e divisão entre até duas contas e dois cartões.
+- Edição e cancelamento de dívidas pela operação oficial do Supabase, respeitando a versão do registro e os pagamentos existentes.
+- Indicadores de origem compactos e centro da rosca sem instruções redundantes.
+
 ## [1.5.11] — 2026-12-17
 
 ### Fixed
@@ -294,7 +303,7 @@ SimpleCapital is an independent evolution of the original open-source work by [I
 ### Added
 
 - A loan or lending with no payback day gets a reminder once a month, on the day the money was lent, until it is paid
-  back, with *Record payment* and *Set a due date* buttons.
+  back, with _Record payment_ and _Set a due date_ buttons.
 - **A year** as a period on Home and in History, picked from a grid of years like the months (#41).
 - The spending summary's **Year** tab: a year's 12 months as bars you swipe through, the year against the same months
   of the year before, and its categories (#41).

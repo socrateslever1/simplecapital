@@ -12,6 +12,7 @@ function viewCur() {
 }
 const V = {
   showCleared: false,
+  showPayableHistory: false,
   screen: "home",
   period: "day",
   anchor: today(),

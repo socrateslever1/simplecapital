@@ -776,7 +776,7 @@ function sheetGuarded(layer) {
   if (layer === "#sheet2") return !!(F && F.editTxn && root.querySelector("#ed-amt"));
   return !!(
     (F && GUARDED_KINDS[F.kind]) ||
-    root.querySelector("#cf-name, #rc-amt, #cp-title, #px-until, #ai-name, #pg-amt")
+    root.querySelector("#cf-name, #rc-amt, #cp-title, #px-until, #ai-name, #pg-amt, #pd-name")
   );
 }
 const sheetDirty = layer =>

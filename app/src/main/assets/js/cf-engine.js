@@ -759,6 +759,170 @@ function cfSummaryForLoan(loanId, ref) {
   return summary;
 }
 
+/* Personal payables are obligations, not cash loans. Use server balance and real payment links,
+ * never synthesize a cash receipt or another debit in the wallet ledger. */
+function cfPayableSnapshot(rows, payments, sources, expenses, operations, ref) {
+  const byExpense = new Map(expenses.map(e => [e.id, e]));
+  const byOp = new Map(operations.map(o => [o.id, o]));
+  const byRequest = new Map(operations.filter(o => o.request_id).map(o => [o.request_id, o]));
+  const legs = new Map();
+  for (const s of sources) {
+    if (!legs.has(s.payment_id)) legs.set(s.payment_id, []);
+    legs.get(s.payment_id).push(s);
+  }
+  const history = new Map();
+  const sourceId = (card, account) => (card ? "cf-card-" + card : account ? "cf-acc-" + account : "");
+  for (const p of payments) {
+    const details = legs.get(p.id) || [];
+    const linked = details.length
+      ? details.map(s => ({
+          account: sourceId(s.card_id, s.account_id),
+          amount: cfRound2(cfNum(s.principal_amount)),
+          interest: cfRound2(cfNum(s.interest_amount)),
+          date: cfIsoDate(
+            byExpense.get(s.expense_id)?.expense_date || byOp.get(s.account_operation_id)?.operation_date
+          ),
+        }))
+      : [
+          {
+            account: sourceId(p.card_id, p.account_id),
+            amount: cfRound2(cfNum(p.amount)),
+            interest: cfRound2(cfNum(p.card_interest_amount)),
+            date: cfIsoDate(byExpense.get(p.expense_id)?.expense_date || byRequest.get(p.request_id)?.operation_date),
+          },
+        ];
+    const item = {
+      id: String(p.id),
+      amount: cfRound2(cfNum(p.amount)),
+      date: linked.find(s => s.date)?.date || (p.paid_at ? cfTodayManaus(new Date(p.paid_at)) : ""),
+      reversed: !!p.reversed_at,
+      sources: linked,
+    };
+    if (!history.has(p.payable_id)) history.set(p.payable_id, []);
+    history.get(p.payable_id).push(item);
+  }
+  return rows
+    .filter(r => r && r.id && cfNum(r.total_amount ?? r.amount) > 0)
+    .map(r => {
+      const account = sourceId(r.origin_card_id, r.origin_account_id);
+      return {
+        id: "cf-pay-" + r.id,
+        kind: "borrow",
+        person: String(r.creditor_name || "Credor").trim(),
+        ts: Date.parse(r.created_at || "") || 0,
+        date: cfIsoDate(r.created_at) || cfIsoDate(r.due_date) || ref,
+        account,
+        payOrigin: account,
+        note: String(r.description || ""),
+        status: "open",
+        payable: {
+          status: cfStatus(r.status),
+          total: cfRound2(cfNum(r.total_amount ?? r.amount)),
+          remaining: cfRound2(Math.max(0, cfNum(r.outstanding_balance ?? r.total_amount ?? r.amount))),
+          due: cfIsoDate(r.due_date),
+          updatedAt: String(r.updated_at || ""),
+          category: String(r.category || ""),
+          originType: String(r.origin_type || ""),
+          payments: (history.get(r.id) || []).sort((a, b) => b.date.localeCompare(a.date) || a.id.localeCompare(b.id)),
+        },
+      };
+    })
+    .sort((a, b) => cfPayableOrder(a, b, ref));
+}
+function cfPayableInfo(l, ref) {
+  const p = l.payable,
+    left = p.remaining,
+    paid = cfRound2(Math.max(0, p.total - left));
+  const open = p.status !== "PAID" && p.status !== "CANCELED" && left > 0;
+  const st =
+    p.status === "CANCELED"
+      ? "writeoff"
+      : !open
+        ? "cleared"
+        : p.due && p.due < ref
+          ? "overdue"
+          : paid > 0
+            ? "partly"
+            : "active";
+  return {
+    draws: [],
+    pays: [],
+    total: p.total,
+    money: p.total,
+    top: 0,
+    paid,
+    left,
+    unpaid: left,
+    moneyLeft: left,
+    topLeft: 0,
+    topPaid: {},
+    topOn: [],
+    fee: {},
+    feeLeft: {},
+    owes: {},
+    rem: {},
+    cur: "BRL",
+    nextDue: p.due,
+    dueDraw: null,
+    dueAmt: open ? left : 0,
+    st,
+    extraTerm: null,
+    extraActive: false,
+    open,
+  };
+}
+function cfPayableOrder(a, b, ref) {
+  const ia = cfPayableInfo(a, ref),
+    ib = cfPayableInfo(b, ref);
+  return (
+    Number(ib.open) - Number(ia.open) ||
+    (ia.nextDue || "9999-12-31").localeCompare(ib.nextDue || "9999-12-31") ||
+    a.id.localeCompare(b.id)
+  );
+}
+
+/* Validate split in integer cents; the first source pays the remainder. */
+function cfPayablePaymentSources(total, primary, extras, allowed, primaryInterest = 0) {
+  const cents = n => {
+    const v = Number(n);
+    return Number.isFinite(v) && v > 0 && Math.abs(v * 100 - Math.round(v * 100)) < 0.000001 ? Math.round(v * 100) : 0;
+  };
+  const sum = cents(total),
+    seen = new Set(),
+    counts = { ACCOUNT: 0, CARD: 0 };
+  if (!sum || extras.length > 3) return null;
+  let rest = sum;
+  const out = [];
+  const leg = (account, amount, interest) => {
+    const kind = account.startsWith("cf-card-") ? "CARD" : account.startsWith("cf-acc-") ? "ACCOUNT" : "";
+    const rate = Number(interest || 0);
+    if (
+      !kind ||
+      !allowed.includes(account) ||
+      seen.has(account) ||
+      amount <= 0 ||
+      !Number.isFinite(rate) ||
+      rate < 0 ||
+      rate > 100 ||
+      (kind === "ACCOUNT" && rate !== 0) ||
+      counts[kind] >= 2
+    )
+      return false;
+    seen.add(account);
+    counts[kind]++;
+    out.push({ kind, id: account.slice(kind === "CARD" ? 8 : 7), amount: amount / 100, interestRate: rate });
+    return true;
+  };
+  for (const x of extras) {
+    if (!x.account && !x.amount && !x.interest) continue;
+    const n = cents(x.amount);
+    if (!leg(x.account || "", n, x.interest)) return null;
+    rest -= n;
+  }
+  if (!leg(primary || "", rest, primaryInterest)) return null;
+  return [out.pop(), ...out];
+}
+
 if (typeof module !== "undefined" && module.exports) {
   module.exports = {
     CF_ZERO,
@@ -787,5 +951,9 @@ if (typeof module !== "undefined" && module.exports) {
     cfContractSummary,
     cfScheduleRows,
     cfTotals,
+    cfPayableSnapshot,
+    cfPayableInfo,
+    cfPayableOrder,
+    cfPayablePaymentSources,
   };
 }

@@ -81,6 +81,23 @@ declare function cfStoreMeta(storage: any, meta: any): boolean;
 declare function cfLoadMeta(): any;
 declare function cfInvalidateMetaCache(): void;
 declare function cfSummaryForLoan(loanId: string, ref?: string): any;
+declare function cfPayableSnapshot(
+  rows: any[],
+  payments: any[],
+  sources: any[],
+  expenses: any[],
+  operations: any[],
+  ref: string
+): any[];
+declare function cfPayableInfo(loan: any, ref: string): any;
+declare function cfPayableOrder(a: any, b: any, ref: string): number;
+declare function cfPayablePaymentSources(
+  total: number,
+  primary: string,
+  extras: any[],
+  allowed: string[],
+  primaryInterest?: number | string
+): any[] | null;
 
 interface Window {
   Android?: SimpleCapitalBridge;

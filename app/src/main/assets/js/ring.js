@@ -324,13 +324,10 @@ function ringHTML(cats, o) {
       esc(money(n, o.cur, true)) +
       "</div>";
     let mid = "";
-    if (mode === "out") mid = big(o.spent, "") + (!o.spent ? '<div class="hint">' + TH("ring.tapCat") + "</div>" : "");
+    if (mode === "out") mid = big(o.spent, "");
     else if (mode === "in") mid = big(o.got, " in", "+");
     else if (mode === "both")
-      mid =
-        (o.got ? '<div class="g">+' + esc(money(o.got, o.cur, true)) + "</div>" : "") +
-        big(o.spent, "") +
-        (!o.spent && !o.got ? '<div class="hint">' + TH("ring.tapCat") + "</div>" : "");
+      mid = (o.got ? '<div class="g">+' + esc(money(o.got, o.cur, true)) + "</div>" : "") + big(o.spent, "");
     const desc = TH("donut." + mode);
     center =
       '<button class="dwrap" data-act="summary" aria-label="' +

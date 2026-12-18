@@ -435,7 +435,8 @@ function homeView() {
     } else if (stab === "lend") {
       side += loanSection("lend", T("assets.owedToYou"), T("assets.owedHint"), T("assets.lendBtn"));
     } else if (stab === "borrow") {
-      side += loanSection("borrow", T("liabs.loans"), T("liabs.loansHint"), T("liabs.borrowBtn"));
+      side +=
+        payableSection() + loanSection("borrow", "Empréstimos tomados", T("liabs.loansHint"), T("liabs.borrowBtn"));
     } else {
       side += dayList(list, "#app", DRAWAT ? drawTo(list, DRAWAT.ids, DRAWAT.pane) : 0);
     }
@@ -451,10 +452,10 @@ function homeView() {
             emblem(accEmb(a), "sm") +
             '<span dir="auto">' +
             esc(a.name) +
-            '</span></span><span class="b">' +
-            figHTML(money(mixedValueOf(a, b), a.currency)) +
             " " +
             kindTag(a) +
+            '</span></span><span class="b">' +
+            figHTML(money(mixedValueOf(a, b), a.currency)) +
             "</span></button>"
         )
         .join("") +
@@ -1109,7 +1110,7 @@ function assetsView() {
 /* one kind of loan on Assets (lend) or Liabilities (borrow): the open ones (or a hint) and a button for a new one, then
    the cleared ones behind "Show cleared"; open and cleared are drop zones, to drag a loan between them */
 function loanSection(kind, title, none, add) {
-  const mine = S.loans.filter(l => l.kind === kind).map(l => [l, loanInfo(l)]),
+  const mine = S.loans.filter(l => l.kind === kind && !l.payable).map(l => [l, loanInfo(l)]),
     open = mine.filter(x => x[1].open),
     done = mine.filter(x => !x[1].open);
   let h =
@@ -1240,6 +1241,27 @@ function cardsBlock(cardAccs, b) {
     addBtn
   );
 }
+function payableSection() {
+  const list = S.loans.filter(l => l.payable).sort((a, b) => cfPayableOrder(a, b, cfTodayManaus()));
+  if (!list.length) return "";
+  const open = list.filter(l => loanInfo(l).open),
+    done = list.filter(l => !loanInfo(l).open);
+  return (
+    '<section class="wallet-payables"><div class="sec">Dívidas a pagar</div>' +
+    (open.length
+      ? '<div class="list">' + open.map(l => loanRow(l)).join("") + "</div>"
+      : '<p class="hint">Nenhuma dívida em aberto.</p>') +
+    (done.length
+      ? '<button class="btn text" data-act="toggle-payable-history">' +
+        (V.showPayableHistory ? "Ocultar" : "Ver") +
+        " histórico (" +
+        done.length +
+        ")</button>" +
+        (V.showPayableHistory ? '<div class="list">' + done.map(l => loanRow(l)).join("") + "</div>" : "")
+      : "") +
+    "</section>"
+  );
+}
 function liabsView() {
   const b = balances();
   const accs = sortAccountsByBalance(
@@ -1294,8 +1316,9 @@ function liabsView() {
     dropBox("arch", T("assets.dropArchive"), icArchive()) +
     (arch.length && V.showArchived ? zoneList("arch", arch.map(a => accRow(a, b, true)).join("")) + dragTip() : "");
   let right = '<div class="sumcard soft"><div class="t">' + TH("liabs.owe") + "</div>" + curLines(owed) + "</div>";
+  right += payableSection();
   right += '<div class="sec">' + TH("liabs.cards") + "</div>" + cardsBlock(cards, b);
-  right += loanSection("borrow", T("liabs.loans"), T("liabs.loansHint"), T("liabs.borrowBtn"));
+  right += loanSection("borrow", "Empréstimos tomados", T("liabs.loansHint"), T("liabs.borrowBtn"));
   right +=
     '<div class="sec">' +
     TH("assets.other") +

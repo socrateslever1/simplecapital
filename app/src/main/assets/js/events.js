@@ -137,6 +137,19 @@ document.addEventListener(
         V.loanGrpOpen = V.loanGrpOpen === v ? null : v;
         renderLoansPane();
         break;
+      case "toggle-payable-history":
+        V.showPayableHistory = !V.showPayableHistory;
+        render();
+        break;
+      case "cf-payable-edit":
+        sbPayableEdit(v);
+        break;
+      case "cf-payable-save":
+        sbRevisePayable(v, "EDIT");
+        break;
+      case "cf-payable-cancel":
+        sbRevisePayable(v, "CANCEL");
+        break;
       case "toggle-cleared":
         V.showCleared = !V.showCleared;
         render();
