@@ -757,10 +757,12 @@ async function sbSignIn(email, password) {
   if (!res.ok || !data.access_token) {
     throw new Error(data.error_description || data.msg || data.message || T("capitalflow.loginError"));
   }
+  const nowSec = Math.floor(Date.now() / 1000);
+  const expiresIn = Number(data.expires_in || 0);
   const sess = {
     access_token: data.access_token,
     refresh_token: data.refresh_token,
-    expires_at: data.expires_at || Math.floor(Date.now() / 1000) + Number(data.expires_in || 3600),
+    expires_at: expiresIn > 0 ? nowSec + expiresIn : data.expires_at || nowSec + 3600,
     user: {
       id: data.user && data.user.id ? data.user.id : "",
       email: (data.user && data.user.email) || String(email || "").trim(),
@@ -790,9 +792,9 @@ async function sbSignUp(email, password) {
   return sbSignIn(email, password);
 }
 
-async function sbEnsureSession() {
+async function sbEnsureSession(force) {
   if (sbSessionRefresh) return sbSessionRefresh;
-  sbSessionRefresh = sbRefreshSession();
+  sbSessionRefresh = sbRefreshSession(force);
   try {
     return await sbSessionRefresh;
   } finally {
@@ -808,16 +810,18 @@ async function sbEnsurePaymentSession() {
   const sess = sbLoadSession();
   const nowSec = Math.floor(Date.now() / 1000);
   if (sess && sess.access_token && (!sess.expires_at || sess.expires_at > nowSec + 5)) return sess;
-  return sbEnsureSession();
+  return sbEnsureSession(false);
 }
 
-async function sbRefreshSession() {
+async function sbRefreshSession(force) {
   const sess = sbLoadSession();
   if (!sess || !sess.access_token) throw new Error("Conecte sua conta primeiro.");
   const nowSec = Math.floor(Date.now() / 1000);
-  if (sess.expires_at && sess.expires_at > nowSec + 60) return sess;
+  if (!force && sess.expires_at && sess.expires_at > nowSec + 60) return sess;
   if (!sess.refresh_token) {
-    throw new Error("Sessão expirada. Entre novamente; os dados locais foram preservados.");
+    throw Object.assign(new Error("Sessão expirada. Entre novamente; os dados locais foram preservados."), {
+      code: "AUTH_SESSION_EXPIRED",
+    });
   }
   const res = await fetch(SB_URL + "/auth/v1/token?grant_type=refresh_token", {
     method: "POST",
@@ -834,10 +838,11 @@ async function sbRefreshSession() {
       }
     );
   }
+  const expiresIn = Number(data.expires_in || 0);
   const next = {
     access_token: data.access_token,
     refresh_token: data.refresh_token || sess.refresh_token,
-    expires_at: data.expires_at || nowSec + Number(data.expires_in || 3600),
+    expires_at: expiresIn > 0 ? nowSec + expiresIn : data.expires_at || nowSec + 3600,
     user: sess.user,
     lastSync: sess.lastSync || null,
   };
@@ -3411,26 +3416,36 @@ async function sbDoPay(amount, date) {
     if (el) el.disabled = true;
   });
   try {
-    const sess = await sbEnsurePaymentSession();
-    let resultText;
-    if (d.kind === "invoice") {
-      const paid = await sbRpc(
-        "personal_wallet_pay_invoice_partial",
-        {
-          p_card_id: d.cfId,
-          p_due_month: d.dueMonth,
-          p_account_id: d.account.slice("cf-acc-".length),
-          p_amount: amount,
-          p_request_id: d.requestId,
-        },
-        sess.access_token
-      );
-      resultText = T("capitalflow.payInvoiceDone", {
-        amount: money(Number(paid) || amount, "BRL"),
-        card: d.targetName,
-        month: sbMonthLabel(d.dueMonth),
-      });
-    } else {
+    let sess;
+    try {
+      sess = await sbEnsurePaymentSession();
+    } catch (authErr) {
+      /* Clock skew or an already-rotated refresh token must not block a still-valid
+         access token: try the idempotent RPC with the cached token first, and only
+         report AUTH_SESSION_EXPIRED if the server itself rejects it with 401. */
+      const cached = sbLoadSession();
+      if (cached && cached.access_token) sess = cached;
+      else throw authErr;
+    }
+    const callPayRpc = async token => {
+      if (d.kind === "invoice") {
+        const paid = await sbRpc(
+          "personal_wallet_pay_invoice_partial",
+          {
+            p_card_id: d.cfId,
+            p_due_month: d.dueMonth,
+            p_account_id: d.account.slice("cf-acc-".length),
+            p_amount: amount,
+            p_request_id: d.requestId,
+          },
+          token
+        );
+        return T("capitalflow.payInvoiceDone", {
+          amount: money(Number(paid) || amount, "BRL"),
+          card: d.targetName,
+          month: sbMonthLabel(d.dueMonth),
+        });
+      }
       const fromCard = String(d.account).startsWith("cf-card-");
       const params = fromCard
         ? {
@@ -3452,14 +3467,31 @@ async function sbDoPay(amount, date) {
       const res = await sbRpc(
         fromCard ? "personal_wallet_pay_payable_from_card" : "personal_wallet_pay_payable",
         params,
-        sess.access_token
+        token
       );
       const left = res && res.outstanding_balance !== undefined ? Number(res.outstanding_balance) : null;
-      resultText =
+      return (
         T("capitalflow.payPayableDone", { amount: money(amount, "BRL"), creditor: d.targetName }) +
         (left !== null && Number.isFinite(left)
           ? " " + T("capitalflow.payRemaining", { amount: money(left, "BRL") })
-          : "");
+          : "")
+      );
+    };
+    let resultText;
+    try {
+      resultText = await callPayRpc(sess.access_token);
+    } catch (rpcErr) {
+      if (rpcErr && rpcErr.status === 401) {
+        const refreshed = await sbEnsureSession(true);
+        try {
+          resultText = await callPayRpc(refreshed.access_token);
+        } catch (retryErr) {
+          if (retryErr && retryErr.status === 401) retryErr.code = "AUTH_SESSION_EXPIRED";
+          throw retryErr;
+        }
+      } else {
+        throw rpcErr;
+      }
     }
     /* RPC confirmou: a tentativa vira "paid" até o pull confirmar o snapshot;
        se o pull falhar, ela bloqueia reoferecer o mesmo alvo (aviso persistente) */
