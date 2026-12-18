@@ -451,9 +451,10 @@ function homeView() {
             emblem(accEmb(a), "sm") +
             '<span dir="auto">' +
             esc(a.name) +
-            kindTag(a) +
-            '</span></span><span class="b">' +
+            '</span></span><span class="b"><span class="acc-figure">' +
             figHTML(money(mixedValueOf(a, b), a.currency)) +
+            "</span>" +
+            kindTag(a) +
             "</span></button>"
         )
         .join("") +

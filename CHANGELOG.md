@@ -7,6 +7,12 @@ SimpleCapital is an independent evolution of the original open-source work by [I
 
 ## [Unreleased]
 
+## [1.5.16] — 2026-12-18
+
+### Fixed
+
+- Cartões de saldo da tela inicial mais compactos: nome acima, valor e indicador de conta/cartão na mesma linha, sem corte em telas estreitas ou com texto ampliado.
+
 ## [1.5.15] — 2026-12-18
 
 ### Fixed

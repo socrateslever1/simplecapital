@@ -1,0 +1,1 @@
+Cartões de saldo da tela inicial em duas linhas, com valor e tipo lado a lado, sem cortar números ou nomes.

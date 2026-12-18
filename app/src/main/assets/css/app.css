@@ -5654,14 +5654,18 @@ body {
      even with a billion-unit amount and enlarged accessibility text. */
 }
 .strip .acc .n > span:last-child {
-  max-width: 9rem;
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 3px;
+  /* A scrollable chip can grow for long names instead of wrapping and making the strip taller. */
+  max-width: none;
+  white-space: nowrap;
 }
 .strip .acc .b {
+  display: flex;
+  align-items: center;
+  gap: 5px;
   font-variant-numeric: tabular-nums;
+}
+.strip .acc-figure {
+  flex: none;
 }
 .strip.fade {
   -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 20px), transparent);

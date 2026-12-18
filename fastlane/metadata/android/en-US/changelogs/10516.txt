@@ -1,0 +1,1 @@
+Compact two-row home balance chips with the amount and account/card label alongside each other, without clipping.
