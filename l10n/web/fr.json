@@ -562,6 +562,7 @@
     "afternoon": "Bon après-midi",
     "evening": "Bonsoir",
     "checkQ": "Ces soldes correspondent-ils toujours à ce que vous avez ?",
+    "syncing": "Synchronisation…",
     "checkYesterday": "Hier, vous avez dépensé {{amount}}.",
     "fix": "Corriger",
     "allMatch": "Tout correspond",

@@ -6,6 +6,13 @@
 
 ---
 
+## Continuidade — 19/12/2026 (retomada: publicar a 1.5.18)
+
+- Causas dos workflows: 50417369935 (commit 1.5.17) falhou nos testes 56 (timeout esperando `#f-amt`, campo de baixa local removido) e 64 (rótulo visível citando CapitalFlow em supabase.js) — ambos já corrigidos no commit 1.5.18 (44e465f). 50424366390 (44e465f) travou na suíte 22-layout (última concluída: 21-region) e queimou o limite de 6h do job; nenhuma suíte tinha timeout. Correção: `tests/e2e/run.js` mata suíte travada em 12 min (grupo de processos, Chromium junto), repete uma vez e só então reprova; job `check` com `timeout-minutes: 75`.
+- Manifesto de atualização: `builds/SimpleCapital-main.json` estava parado na 1.5.8-dev.96 (15/12) porque o workflow nunca gerava manifestos — o app caía no fallback `.txt`/digest. Agora o CI gera e valida o manifesto completo dos dois canais a partir do APK já verificado (pacote, versionCode crescente, tamanho, SHA-256 do APK e do certificado, commit, canal, data, changelog): oficial como asset `SimpleCapital-v<versão>.json` da release, teste como `SimpleCapital-main.json` ao lado do APK na branch builds, com identidade do APK de teste (`.dev` + certificado fixo `TEST_CERT_SHA256`) conferida antes de publicar.
+- Meta de cartão ausente ≠ R$ 0,00: `cardAvailableOf` retorna `null` (desconhecido) sem meta sincronizada; strip da Home, folha de conferência, arquivados e aba Crédito mostram "—", ordenam após valores conhecidos e os totais de crédito/limite somam só conhecidos (sem nenhum conhecido, total é "—"). Snapshot EN regenerado (53 ocorrências de `$0.00` viraram `—`).
+- Lacunas históricas confrontadas (matriz linhas 22–27): criação avançada de acordos, quitação em lote atômica e renovação por juros seguem fora; homologação em aparelho (instalar por cima preservando dados/sessão, sino→download→Instalar) continua pendente e não se confunde com compilação verde.
+
 ## Continuidade — 18/12/2026 (1.5.18)
 
 - Recebimento: journal durável antes da primeira escrita, recuperação explícita por chave + prova nas tabelas autorizadas (payment_transactions, acordo_pagamentos, installment_payment_offer_history), sem repetir baixa confirmada; rejeição definitiva na primeira tentativa libera a edição.

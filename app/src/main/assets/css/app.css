@@ -176,7 +176,7 @@ a {
 .appbar {
   display: flex;
   align-items: center;
-  height: 64px;
+  height: 56px;
   margin: 0 -8px;
 }
 /* Search: the box fills the top bar beside Back */
@@ -418,9 +418,9 @@ html[dir="rtl"] .strip.fade {
   align-items: center;
   justify-content: center;
   gap: 3px;
-  padding: 2px 5px;
-  border-radius: 3px 7px 7px 3px;
-  border-inline-start: 2px solid currentColor;
+  padding: 2px 7px;
+  /* a symmetric pill: the old flag shape (thick curved left edge) read as a "(" before the tag */
+  border-radius: 999px;
   font-size: 0.65rem;
   font-weight: 600;
   line-height: 1.2;
@@ -2692,10 +2692,24 @@ mark.hl {
   color: var(--on-surface-variant);
 }
 .sec {
+  display: flex;
+  align-items: center;
+  gap: 10px;
   font-size: 0.85rem;
-  font-weight: 600;
+  font-weight: 700;
+  letter-spacing: 0.02em;
   color: var(--primary);
-  margin: 24px 4px 8px;
+  margin: 20px 4px 8px;
+}
+.sec::after {
+  content: "";
+  flex: 1;
+  height: 1px;
+  background: var(--outline-variant);
+  opacity: 0.55;
+}
+.sec.center::after {
+  display: none;
 }
 /* the heading search puts the focus on after Enter (tabindex -1): read by TalkBack, never ringed */
 .sec[tabindex="-1"],
@@ -5185,7 +5199,7 @@ body.land .hhd {
 }
 body.land .hhd.back {
   position: sticky;
-  top: 64px; /* under the bar (.appbar's height) */
+  top: 56px; /* under the bar (.appbar's height) */
   z-index: 3;
   animation: hback 0.15s ease-out;
 }

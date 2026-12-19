@@ -556,6 +556,7 @@
     "afternoon": "Guten Tag",
     "evening": "Guten Abend",
     "checkQ": "Passt das noch zu dem, was du hast?",
+    "syncing": "Synchronisieren…",
     "checkYesterday": "Gestern hast du {{amount}} ausgegeben.",
     "fix": "Korrigieren",
     "allMatch": "Alles passt",

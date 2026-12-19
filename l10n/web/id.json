@@ -550,6 +550,7 @@
     "afternoon": "Selamat siang",
     "evening": "Selamat malam",
     "checkQ": "Masih cocok dengan yang kamu punya?",
+    "syncing": "Menyinkronkan…",
     "checkYesterday": "Kemarin kamu mengeluarkan {{amount}}.",
     "fix": "Koreksi",
     "allMatch": "Semua cocok",

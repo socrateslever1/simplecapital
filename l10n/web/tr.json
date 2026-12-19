@@ -556,6 +556,7 @@
     "afternoon": "İyi günler",
     "evening": "İyi akşamlar",
     "checkQ": "Bunlar hâlâ elindekiyle tutuyor mu?",
+    "syncing": "Eşitleniyor…",
     "checkYesterday": "Dün {{amount}} harcadın.",
     "fix": "Düzelt",
     "allMatch": "Hepsi tutuyor",

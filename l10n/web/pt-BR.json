@@ -562,6 +562,7 @@
     "afternoon": "Boa tarde",
     "evening": "Boa noite",
     "checkQ": "Esses saldos ainda conferem com o que você tem?",
+    "syncing": "Sincronizando…",
     "checkYesterday": "Ontem você gastou {{amount}}.",
     "fix": "Ajustar",
     "allMatch": "Tudo confere",

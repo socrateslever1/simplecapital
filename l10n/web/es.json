@@ -562,6 +562,7 @@
     "afternoon": "Buenas tardes",
     "evening": "Buenas noches",
     "checkQ": "¿Siguen coincidiendo con lo que tienes?",
+    "syncing": "Sincronizando…",
     "checkYesterday": "Ayer gastaste {{amount}}.",
     "fix": "Ajustar",
     "allMatch": "Todo coincide",

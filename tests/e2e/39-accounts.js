@@ -200,7 +200,7 @@ const ok = (c, m) => {
       (await page.evaluate(() =>
         [...document.querySelectorAll('[data-src="cards"] .tx')].map(r => r.dataset.v).join()
       )) === "k,k2",
-      "cards stay ordered by available credit (both 0 here, tie by name), not by drag"
+      "cards stay ordered by available credit (both unknown here, tie by name), not by drag"
     );
     ok(
       (await page.evaluate(() => S.accounts.map(a => a.id).join())) === "b,k,c,s,k2",
@@ -214,7 +214,7 @@ const ok = (c, m) => {
       page.evaluate(() => [...document.querySelectorAll(".strip .acc[data-v]")].map(c => c.dataset.v).join());
     ok(
       (await chips()) === "c,s,b,k,k2",
-      "Home's chips mixed by largest figure (100, 100, 80, then the 0-credit cards): " + (await chips())
+      "Home chips mixed by largest figure (100, 100, 80, then the cards with unsynced meta): " + (await chips())
     );
     /* mid-drag: the chip's place is faded where it will land, the lifted copy at its own size */
     const look = await (async () => {
@@ -320,7 +320,8 @@ const ok = (c, m) => {
       render();
     });
     ok((await chips()) === "c,s,b,k,k2", "a drag in Liabs doesn't move Home's chips: " + (await chips()));
-    /* a new account slots in by its balance (0: mixed among the 0-credit cards, tie by name); a deleted one drops out of a saved
+    /* a new account slots in by its balance (0 known: before the cards whose meta has not synced, unknown
+       is not zero); a deleted one drops out of a saved
        chipOrder on the next start (migrate keeps only known accounts) */
     const after = await page.evaluate(() => {
       S.accounts.push({ id: "n", name: "New", type: "bank", currency: "USD", opening: 0, archived: false });
@@ -332,9 +333,8 @@ const ok = (c, m) => {
       return { chipsNow, m: m.join() };
     });
     ok(
-      after.chipsNow === "c,s,b,k,n,k2",
-      "a new 0-balance account slots into Home mixed among the 0-credit cards (tie by name: Card, New, Store card): " +
-        after.chipsNow
+      after.chipsNow === "c,s,b,n,k,k2",
+      "a new 0-balance account slots before the unsynced-meta cards (unknown ≠ 0): " + after.chipsNow
     );
     ok(after.m === "b,c", "a broken saved order keeps only known accounts, once: " + after.m);
     /* a short hold that moves at once is a scroll of the strip, not a drag */
@@ -343,7 +343,7 @@ const ok = (c, m) => {
     await T("touchMove", x - 60, y);
     await T("touchEnd");
     await page.waitForTimeout(250);
-    ok((await chips()) === "c,s,b,k,n,k2", "a quick swipe on the chips changes nothing");
+    ok((await chips()) === "c,s,b,n,k,k2", "a quick swipe on the chips changes nothing");
     await ctx.close();
   }
 

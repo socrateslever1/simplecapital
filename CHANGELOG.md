@@ -14,6 +14,9 @@ SimpleCapital is an independent evolution of the original open-source work by [I
 - Registro durável da tentativa de recebimento antes da escrita; recuperação da mesma operação após falha/reinício, consulta de confirmação pelo identificador oficial e bloqueio de nova baixa ambígua.
 - Valores do recebimento recalculados pela data escolhida; condições que exigem pagamento integral não aceitam parcial indevido.
 - Corrige regressões de navegação/guarda de alterações e rótulos de conexão; builds e releases só após a aprovação dos testes.
+- Folha "Conferir saldos": cartão sem meta sincronizada (caso Bradesco, fatura R$ 3.740,20/disponível R$ 2.650,70) mostra "— Sincronizando…" em vez de R$ 0,00 fabricado, a folha re-renderiza quando a meta chega (mesmos valores da faixa do topo), zerada sem movimentação recente sai da lista, sem nada pra conferir a folha nem abre, e a etiqueta Conta/Cartão vira pílula simétrica (sem o "(" visual). Meta ausente também ordena após valores conhecidos e não entra nos totais de crédito/limite.
+- CI: suíte e2e que trava é morta em 12 min e repetida uma vez (job com teto de 75 min), em vez de queimar o limite de 6h; manifestos completos de atualização (oficial e canal de teste) gerados do APK validado e publicados junto dele, com identidade pacote/certificado conferida antes da publicação.
+- Cabeçalho mais compacto (56px) e títulos de seção com régua, sem texto seco; tags Conta/Cartão seguem em uma linha.
 
 ### Added
 

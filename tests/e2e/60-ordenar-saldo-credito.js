@@ -1,7 +1,7 @@
 // Ordenar por maior saldo/crédito (Sócrates, 14/12/2026 + complemento no vídeo da tela inicial): onde contas e
 // cartões se misturam (strip do topo da Home, conferência de saldo, arquivados) a ordem é pelo MAIOR VALOR
 // primeiro, misturada — saldo da conta × crédito DISPONÍVEL do cartão (meta `available`, nunca o limite total
-// quando diferem; cartão sem meta sincronizada mostra 0 e ordena como 0) — e o chip/linha do cartão exibe esse
+// quando diferem; cartão sem meta sincronizada mostra "—" (desconhecido ≠ R$ 0,00) e ordena depois dos valores conhecidos) — e o chip/linha do cartão exibe esse
 // disponível (não o saldo/fatura), com tag Account/Card diferenciando, para a ordem bater com o número visível.
 // Nas listas só de contas vale o saldo; só de cartões (abas Contas/Cartões da Home larga, Faturas/Crédito/
 // Comprometido em A pagar), o disponível. Empate estável por nome; arquivado é a primeira chave global (por
@@ -16,7 +16,7 @@ const ok = (c, m) => {
 const ACC_ORDER = ["acc-high", "acc-tie-a", "acc-tie-b", "acc-low", "acc-neg"];
 const CARD_ORDER = ["card-avail", "card-tie-a", "card-tie-b", "card-biglimit", "card-nometa"];
 /* mixed by the displayed figure: 900 card (Credito Livre, name tie-break) = 900 account, 500s, 300 cards, 200
-   card, 100 account, 0 card, -50 account — kinds interleaved, never accounts-then-cards */
+   card, 100 account, -50 account, then the card with no synced meta (unknown available: "—", never 0.00) */
 const MIXED_ORDER = [
   "card-avail",
   "acc-high",
@@ -26,10 +26,10 @@ const MIXED_ORDER = [
   "card-tie-b",
   "card-biglimit",
   "acc-low",
-  "card-nometa",
   "acc-neg",
+  "card-nometa",
 ];
-const MIXED_FIGURES = ["900.00", "900.00", "500.00", "500.00", "300.00", "300.00", "200.00", "100.00", "0.00", "50.00"];
+const MIXED_FIGURES = ["900.00", "900.00", "500.00", "500.00", "300.00", "300.00", "200.00", "100.00", "50.00", "—"];
 (async () => {
   const browser = await chromium.launch(launchOptions);
   const errors = [];
@@ -88,12 +88,12 @@ const MIXED_FIGURES = ["900.00", "900.00", "500.00", "500.00", "300.00", "300.00
       [...document.querySelectorAll(".strip .acc[data-v]")].map(c => ({
         id: c.dataset.v,
         tag: c.querySelector(".kindtag").dataset.kind + ":" + c.querySelector(".kindtag").textContent,
-        fig: (c.querySelector(".b").textContent.match(/[\d,]+\.\d{2}/) || [""])[0],
+        fig: (c.querySelector(".acc-figure").textContent.match(/[\d,]+\.\d{2}|—/) || [""])[0],
       }))
     );
     ok(
       chips.map(c => c.tag).join() ===
-        "card:Card,account:Account,account:Account,account:Account,card:Card,card:Card,card:Card,account:Account,card:Card,account:Account",
+        "card:Card,account:Account,account:Account,account:Account,card:Card,card:Card,card:Card,account:Account,account:Account,card:Card",
       "Home top strip: every chip tagged Account/Card, interleaved with the mixed order: " +
         chips.map(c => c.tag).join()
     );
@@ -115,12 +115,12 @@ const MIXED_FIGURES = ["900.00", "900.00", "500.00", "500.00", "300.00", "300.00
       return {
         ids: [...box.querySelectorAll(".ckrow")].map(e => e.dataset.v),
         tags: [...box.querySelectorAll(".ckrow")].map(r => (r.querySelector(".kindtag") || {}).textContent || ""),
-        figs: [...box.querySelectorAll(".ckrow .ckv b")].map(e => (e.textContent.match(/[\d,]+\.\d{2}/) || [""])[0]),
+        figs: [...box.querySelectorAll(".ckrow .ckv b")].map(e => (e.textContent.match(/[\d,]+\.\d{2}|—/) || [""])[0]),
       };
     });
     ok(
       check.ids.join() === MIXED_ORDER.join() &&
-        check.tags.join() === "Card,Account,Account,Account,Card,Card,Card,Account,Card,Account" &&
+        check.tags.join() === "Card,Account,Account,Account,Card,Card,Card,Account,Account,Card" &&
         check.figs.join() === MIXED_FIGURES.join(),
       "balance-check card: same mixed order, Conta/Cartão tag on every row, available-credit figures: " +
         check.ids.join() +
@@ -165,7 +165,7 @@ const MIXED_FIGURES = ["900.00", "900.00", "500.00", "500.00", "300.00", "300.00
       return [...document.querySelectorAll('[data-src="cards"] .tx .a')].map(e => e.textContent.trim());
     });
     ok(
-      shown.join("|").includes("900") && shown[0].includes("900") && shown[shown.length - 1].includes("0"),
+      shown.join("|").includes("900") && shown[0].includes("900") && shown[shown.length - 1].trim() === "—",
       "Crédito tab shows the available figures the order follows: " + shown.join(" | ")
     );
 
@@ -224,7 +224,7 @@ const MIXED_FIGURES = ["900.00", "900.00", "500.00", "500.00", "300.00", "300.00
       [...document.querySelectorAll(".strip .acc[data-v] .kindtag")].map(t => t.textContent)
     );
     ok(
-      tags.join() === "Cartão,Conta,Conta,Conta,Cartão,Cartão,Cartão,Conta,Cartão,Conta",
+      tags.join() === "Cartão,Conta,Conta,Conta,Cartão,Cartão,Cartão,Conta,Conta,Cartão",
       "pt-BR strip tags are Conta/Cartão, interleaved with the mixed order: " + tags.join()
     );
     /* the label carries its icon (wallet × card) and stays one line inside the top chips */
@@ -244,6 +244,109 @@ const MIXED_FIGURES = ["900.00", "900.00", "500.00", "500.00", "300.00", "300.00
       iconTags.filter(t => t.kind === "card").every(t => t.label === "Cartão") &&
         iconTags.filter(t => t.kind === "account").every(t => t.label === "Conta"),
       "aria-label names the kind for screen readers, not just the drawing"
+    );
+    await ctx.close();
+  }
+
+  /* Bradesco (19/12): fatura R$ 3.740,20, disponível R$ 2.650,70 no CapitalFlow; na folha aparecia
+     R$ 0,00. Com meta, folha e topo mostram o disponível; sem meta, "— Sincronizando…", nunca zero;
+     meta chegando com a folha aberta re-renderiza; zerada sem movimento fora; sem "("; sem nada
+     pra conferir a folha nem abre. */
+  {
+    const { ctx, page } = await open({ locale: "pt-BR", uiLang: "pt-BR" });
+    const setup = withMeta =>
+      page.evaluate(wm => {
+        S = blank();
+        S.settings.cur = "BRL";
+        S.settings.remind.check = true;
+        S.settings.remind.checkTime = "00:00";
+        S.accounts.push(
+          { id: "cf-card-bradesco", name: "Bradesco", type: "card", currency: "BRL", opening: -3740.2 },
+          { id: "acc-bmg", name: "BMG", type: "bank", currency: "BRL", opening: 7.71 },
+          { id: "acc-dormant-zero", name: "Zerada Parada", type: "bank", currency: "BRL", opening: 0 },
+          { id: "acc-recent-zero", name: "Zerada Recente", type: "bank", currency: "BRL", opening: 0 }
+        );
+        S.txns.push({
+          id: "t1",
+          type: "expense",
+          amount: 10,
+          account: "acc-recent-zero",
+          date: today(),
+          ts: Date.now(),
+        });
+        sbSaveCardMeta(
+          wm
+            ? {
+                "cf-card-bradesco": {
+                  limit: 10000,
+                  current: 3740.2,
+                  future: 3608.5,
+                  committed: 7348.7,
+                  available: 2650.7,
+                },
+              }
+            : {}
+        );
+        save();
+        V.screen = "home";
+        render();
+      }, withMeta);
+    const sheetRows = () =>
+      page.evaluate(() =>
+        [...document.querySelectorAll("#sheet .ckrow")].map(r => ({
+          id: r.dataset.v,
+          text: r.textContent.replace(/\s+/g, " ").trim(),
+        }))
+      );
+    await setup(false);
+    ok(await page.evaluate(() => maybeOpenBalanceCheck()), "Bradesco sem meta: folha abre (há o que conferir)");
+    let rows = await sheetRows();
+    const brad = rows.find(r => r.id === "cf-card-bradesco");
+    ok(
+      !!brad && brad.text.includes("—") && brad.text.includes("Sincronizando") && !/0,00/.test(brad.text),
+      "Bradesco sem meta: mostra — Sincronizando…, nunca R$ 0,00: " + (brad && brad.text)
+    );
+    ok(
+      !rows.some(r => r.id === "acc-dormant-zero") && rows.some(r => r.id === "acc-recent-zero"),
+      "zerada sem movimento fora da folha; zerada com movimento recente dentro: " + rows.map(r => r.id).join()
+    );
+    ok(!rows.some(r => r.text.includes("(")), "nenhuma linha com ( sobrando: " + rows.map(r => r.text).join(" | "));
+    /* meta chega com a folha aberta: re-renderiza igual ao topo */
+    await page.evaluate(() => {
+      sbSaveCardMeta({
+        "cf-card-bradesco": { limit: 10000, current: 3740.2, future: 3608.5, committed: 7348.7, available: 2650.7 },
+      });
+      render();
+    });
+    rows = await sheetRows();
+    const topFig = await page.evaluate(() => {
+      const chip = document.querySelector('.strip .acc[data-v="cf-card-bradesco"] .acc-figure');
+      return chip ? chip.textContent.trim() : "";
+    });
+    ok(
+      rows[0].id === "cf-card-bradesco" && /2\.650,70/.test(rows[0].text) && /2\.650,70/.test(topFig),
+      "Bradesco com meta: folha e topo mostram o disponível do CapitalFlow (R$ 2.650,70), maior primeiro: " +
+        rows[0].text +
+        " / topo " +
+        topFig
+    );
+    await page.evaluate(() => closeBalanceCheck(true));
+    /* nada pra conferir: só zerada parada -> folha não abre */
+    await page.evaluate(() => {
+      S = blank();
+      S.settings.cur = "BRL";
+      S.settings.remind.check = true;
+      S.settings.remind.checkTime = "00:00";
+      S.accounts.push({ id: "acc-z", name: "Zerada", type: "bank", currency: "BRL", opening: 0 });
+      sbSaveCardMeta({});
+      save();
+      V.screen = "home";
+      render();
+    });
+    ok(
+      !(await page.evaluate(() => maybeOpenBalanceCheck())) &&
+        !(await page.evaluate(() => !!document.querySelector("#sheet .ckrow"))),
+      "sem nada pra conferir, a folha nem abre"
     );
     await ctx.close();
   }

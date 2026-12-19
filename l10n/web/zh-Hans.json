@@ -550,6 +550,7 @@
     "afternoon": "下午好",
     "evening": "晚上好",
     "checkQ": "这些和你实际有的还对得上吗？",
+    "syncing": "同步中…",
     "checkYesterday": "昨天你花了{{amount}}。",
     "fix": "修正",
     "allMatch": "全都对得上",

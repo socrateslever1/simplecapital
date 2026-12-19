@@ -49,6 +49,7 @@ function render() {
   }
   drawnScreen = V.screen;
   if (typeof capitalRefreshSheet === "function") capitalRefreshSheet();
+  refreshBalanceCheck(); // a sync landing while the check sheet is open must reach it too
   if (f) findRestore(f);
   if (a) toAnchor(a, $("#app"));
 }
@@ -452,7 +453,7 @@ function homeView() {
             '<span dir="auto">' +
             esc(a.name) +
             '</span></span><span class="b"><span class="acc-figure">' +
-            figHTML(money(mixedValueOf(a, b), a.currency)) +
+            figHTML(mixedFigureOf(a, b)) +
             "</span>" +
             kindTag(a) +
             "</span></button>"
@@ -545,15 +546,57 @@ function checkDue() {
     [h, m] = r.checkTime.split(":").map(Number);
   return d.getHours() * 60 + d.getMinutes() >= h * 60 + m;
 }
+/* What is worth checking: a known non-zero figure, a zero that moved in the last 30 days, or a card
+   whose meta has not synced yet (unknown available — shown as "— Sincronizando…", never R$ 0,00, and
+   never filtered away before the sync can prove it is really zero). A dormant zero is noise. */
+function checkRows(b) {
+  const since = addDays(today(), -30),
+    moved = new Set();
+  S.txns.forEach(t => {
+    if (String(t.date || "") >= since) {
+      if (t.account) moved.add(t.account);
+      if (t.to) moved.add(t.to);
+    }
+  });
+  return sortMixedAccounts(activeAccounts(), b).filter(a => {
+    const v = mixedValueOf(a, b);
+    return v === null || v !== 0 || moved.has(a.id);
+  });
+}
+let CHECK_SIG = "";
+const checkSig = b =>
+  checkRows(b)
+    .map(a => a.id + "=" + mixedValueOf(a, b))
+    .join("|");
+/* The sheet is not a one-time snapshot: when a sync/meta lands while it is open (the Bradesco case:
+   opened before the card meta arrived, stuck at a fabricated zero while Home showed thousands), the
+   rows are redrawn with the same values the Home strip shows, keeping the sheet's own scroll. */
+function refreshBalanceCheck() {
+  if (!CHECK_SHEET) return;
+  const host = $("#sheet .check");
+  if (!host) return;
+  const b = balances(),
+    sig = checkSig(b);
+  if (sig === CHECK_SIG) return;
+  CHECK_SIG = sig;
+  const panel = $("#sheet .p"),
+    top = panel ? panel.scrollTop : 0;
+  host.outerHTML = checkCard(b, viewCur());
+  if (panel) panel.scrollTop = top;
+  fitFigures($("#sheet"));
+}
 function openBalanceCheck() {
-  if (!activeAccounts().length || !checkDue()) return;
+  if (!checkDue()) return false;
+  const b = balances();
+  if (!checkRows(b).length) return false; // nothing to check: the sheet does not open
   CHECK_SHEET = true;
-  showSheet("#sheet", "sheet check-sheet", "sheet-bg", "close", T("remind.check"), checkCard(balances(), viewCur()));
+  CHECK_SIG = checkSig(b);
+  showSheet("#sheet", "sheet check-sheet", "sheet-bg", "close", T("remind.check"), checkCard(b, viewCur()));
+  return true;
 }
 function maybeOpenBalanceCheck() {
   if (V.screen !== "home" || $("#sheet").innerHTML || $("#pop").innerHTML || !checkDue()) return false;
-  openBalanceCheck();
-  return true;
+  return openBalanceCheck();
 }
 function closeBalanceCheck(accepted) {
   CHECK_SHEET = false;
@@ -626,7 +669,7 @@ function checkCard(b, cur) {
     TH("home.checkQ") +
     (ySpent ? " " + TH("home.checkYesterday", { amount: money(ySpent, cur) }) : "") +
     '</p><div class="ckrows">' +
-    sortMixedAccounts(activeAccounts(), b)
+    checkRows(b)
       .map(
         a =>
           '<button class="ckrow" data-act="acc-open" data-v="' +
@@ -640,9 +683,9 @@ function checkCard(b, cur) {
              truncates first, the tag and the figure never do */
           kindTag(a) +
           '</span><span class="ckv"><b>' +
-          figHTML(money(mixedValueOf(a, b), a.currency)) +
+          figHTML(mixedFigureOf(a, b)) +
           '</b><span class="fx">' +
-          TH("home.fix") +
+          TH(mixedValueOf(a, b) === null ? "home.syncing" : "home.fix") +
           "</span></span></button>"
       )
       .join("") +
@@ -886,7 +929,8 @@ function netWorth() {
    accounts and cards and is ordered by the LARGEST VALUE first, mixed): an account's key is its displayed
    balance (balances()[id]), a card's key is its available credit (card meta `available`, the same number
    cardsBlock shows as Crédito disponível / Disp. — never the total limit when the two differ; a card with no
-   synced meta shows 0 available and sorts as 0). In a mixed list (Home top strip, balance check, archived)
+   synced meta has UNKNOWN available credit: it shows "—", never a fabricated R$ 0,00, and sorts after
+   every known figure). In a mixed list (Home top strip, balance check, archived)
    the two kinds interleave in ONE comparator by that key, and the card's chip/row shows the available credit
    it sorts by — not its balance/bill — so the order matches the visible number; the Conta/Cartão tag
    (kindTag) tells them apart. Presentation only: copies are sorted, S.accounts and every value stay
@@ -900,23 +944,33 @@ function sortAccountsByBalance(list, b) {
     .slice()
     .sort((x, y) => (x.archived ? 1 : 0) - (y.archived ? 1 : 0) || (b[y.id] || 0) - (b[x.id] || 0) || byNameTie(x, y));
 }
+/* null = meta not synced yet (unknown), which is not zero credit */
 function cardAvailableOf(a, meta) {
-  const m = (meta || sbLoadCardMeta())[a.id],
-    v = m ? Number(m.available) : 0;
-  return Number.isFinite(v) ? v : 0;
+  const m = (meta || sbLoadCardMeta())[a.id];
+  if (!m || m.available === null || m.available === undefined || m.available === "") return null;
+  const v = Number(m.available);
+  return Number.isFinite(v) ? v : null;
 }
+const knownDesc = (x, y) => (x === null ? 1 : 0) - (y === null ? 1 : 0) || (y || 0) - (x || 0);
 function sortCardsByAvailable(list, meta) {
   const m = meta || sbLoadCardMeta();
   return list
     .slice()
     .sort(
       (x, y) =>
-        (x.archived ? 1 : 0) - (y.archived ? 1 : 0) || cardAvailableOf(y, m) - cardAvailableOf(x, m) || byNameTie(x, y)
+        (x.archived ? 1 : 0) - (y.archived ? 1 : 0) ||
+        knownDesc(cardAvailableOf(x, m), cardAvailableOf(y, m)) ||
+        byNameTie(x, y)
     );
 }
-/* the figure a mixed list sorts by and shows: balance for an account, available credit for a card */
+/* the figure a mixed list sorts by and shows: balance for an account, available credit for a card
+   (null for a card whose meta has not synced: unknown, displayed as "—", never R$ 0,00) */
 function mixedValueOf(a, b, meta) {
   return a.type === "card" ? cardAvailableOf(a, meta) : b[a.id] || 0;
+}
+function mixedFigureOf(a, b) {
+  const v = mixedValueOf(a, b);
+  return v === null ? "—" : money(v, a.currency);
 }
 function sortMixedAccounts(list, b) {
   const meta = sbLoadCardMeta();
@@ -925,7 +979,7 @@ function sortMixedAccounts(list, b) {
     .sort(
       (x, y) =>
         (x.archived ? 1 : 0) - (y.archived ? 1 : 0) ||
-        mixedValueOf(y, b, meta) - mixedValueOf(x, b, meta) ||
+        knownDesc(mixedValueOf(x, b, meta), mixedValueOf(y, b, meta)) ||
         byNameTie(x, y)
     );
 }
@@ -964,7 +1018,7 @@ function accRow(a, b, tag) {
     esc(typeName(a.type) + " · " + a.currency) +
     '</div></span><span class="a">' +
     /* tagged rows are the mixed archived list: a card there shows the available credit it sorts by */
-    figHTML(money(tag ? mixedValueOf(a, b) : b[a.id], a.currency)) +
+    figHTML(tag ? mixedFigureOf(a, b) : money(b[a.id], a.currency)) +
     (a.archived ? '<small><span class="st">' + TH("account.archivedSt") + "</span></small>" : "") +
     "</span></button>"
   );
@@ -1150,17 +1204,23 @@ function cardsBlock(cardAccs, b) {
       const m = meta[a.id],
         curBill = m ? m.current : Math.max(0, -(b[a.id] || 0));
       return {
-        limit: m ? m.limit : 0,
+        limit: m ? m.limit : null,
         current: curBill,
-        future: m ? m.future : 0,
+        future: m ? m.future : null,
         committed: m ? m.committed : curBill,
-        available: m ? m.available : 0,
+        available: m ? cardAvailableOf(a, meta) : null,
       };
     },
     totCur = rnd(cardAccs.reduce((s, a) => s + infoOf(a).current, 0)),
-    totAvail = rnd(cardAccs.reduce((s, a) => s + infoOf(a).available, 0)),
+    totAvail = (() => {
+      const k = cardAccs.map(a => infoOf(a).available).filter(v => v !== null);
+      return k.length ? rnd(k.reduce((s, v) => s + v, 0)) : null;
+    })(),
     totComm = rnd(cardAccs.reduce((s, a) => s + infoOf(a).committed, 0)),
-    totLim = rnd(cardAccs.reduce((s, a) => s + infoOf(a).limit, 0)),
+    totLim = (() => {
+      const k = cardAccs.map(a => infoOf(a).limit).filter(v => v !== null && v !== undefined);
+      return k.length ? rnd(k.reduce((s, v) => s + Number(v), 0)) : null;
+    })(),
     subs = [
       ["faturas", T("liabs.bills")],
       ["credito", T("liabs.credit")],
@@ -1170,7 +1230,10 @@ function cardsBlock(cardAccs, b) {
     mode === "credito"
       ? TH("liabs.creditAvailable") + " · " + TH("liabs.limit") + " " + figHTML(money(totLim, cur0))
       : TH(mode === "futuro" ? "liabs.totalCommitted" : "liabs.openBills");
-  const sumVal = money(mode === "credito" ? totAvail : mode === "futuro" ? -totComm : -totCur, cur0);
+  const sumVal =
+    mode === "credito" && totAvail === null
+      ? "—"
+      : money(mode === "credito" ? totAvail : mode === "futuro" ? -totComm : -totCur, cur0);
   const rows = sortCardsByAvailable(cardAccs, meta)
     .map(a => {
       const m = infoOf(a);
@@ -1179,18 +1242,24 @@ function cardsBlock(cardAccs, b) {
         bar = "";
       if (mode === "credito") {
         const pct = m.limit > 0 ? Math.min(100, Math.round((m.committed / m.limit) * 100)) : 0;
-        sub = T("liabs.limitUsed", { limit: hideFig(money(m.limit, a.currency)), pct });
+        sub =
+          m.limit === null
+            ? T("liabs.currentBill")
+            : T("liabs.limitUsed", { limit: hideFig(money(m.limit, a.currency)), pct });
         val = m.available;
         bar = '<div class="cbar"><span style="width:' + pct + '%"></span></div>';
       } else if (mode === "futuro") {
-        sub = T("liabs.currentFuture", {
-          current: hideFig(money(m.current, a.currency)),
-          future: hideFig(money(m.future, a.currency)),
-        });
+        sub =
+          m.future === null
+            ? T("liabs.currentBill")
+            : T("liabs.currentFuture", {
+                current: hideFig(money(m.current, a.currency)),
+                future: hideFig(money(m.future, a.currency)),
+              });
         val = -m.committed;
       } else {
         sub =
-          m.limit > 0
+          m.available !== null
             ? T("liabs.currentBillAvail", { available: hideFig(money(m.available, a.currency)) })
             : T("liabs.currentBill");
         val = -m.current;
@@ -1209,9 +1278,9 @@ function cardsBlock(cardAccs, b) {
         "</div>" +
         bar +
         '</span><span class="a' +
-        (mode === "credito" && val > 0 ? " cpos" : "") +
+        (mode === "credito" && val !== null && val > 0 ? " cpos" : "") +
         '">' +
-        figHTML(money(val, a.currency)) +
+        figHTML(val === null ? "—" : money(val, a.currency)) +
         "</span></button>"
       );
     })
