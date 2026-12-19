@@ -7,6 +7,12 @@ SimpleCapital is an independent evolution of the original open-source work by [I
 
 ## [Unreleased]
 
+## [1.5.19] — 2026-12-19
+
+### Fixed
+
+- Republicação da correção da folha "Conferir saldos" (caso Bradesco) com versionCode novo (10519): a 1.5.18 foi republicada com o mesmo versionCode 10518, então aparelhos com a build anterior da 1.5.18 não recebiam a correção pelo sino e seguiam mostrando Bradesco Cartão R$ 0,00, etiqueta com "(" e zeradas paradas na lista. Com o versionCode maior, a atualização é oferecida e instala por cima, sem perder dados: cartão sem meta sincronizada mostra "— Sincronizando…" (nunca R$ 0,00 fabricado), a folha re-renderiza quando a meta chega com os mesmos valores da faixa do topo, zerada sem movimentação recente sai da lista e a etiqueta Conta/Cartão é pílula simétrica.
+
 ## [1.5.18] — 2026-12-18
 
 ### Fixed

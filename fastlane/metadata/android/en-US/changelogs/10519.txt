@@ -1,0 +1,1 @@
+Balance-check sheet fix (Bradesco case) republished with a higher versionCode so the in-app update is offered over the previous 1.5.18 build.
