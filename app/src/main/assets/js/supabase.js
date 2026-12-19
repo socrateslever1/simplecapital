@@ -559,7 +559,6 @@ function sbPickPayableInvoice(card, cycles) {
   };
 }
 
-
 /* Posição de crédito do cartão: porte de getCardCreditPosition (CapitalFlow).
    comprometido = soma dos ciclos efetivos (override/abertura já resolvidos em
    sbCardInvoiceCycles) + initial_future_installments_balance − compras marcadas
@@ -569,9 +568,7 @@ function sbPickPayableInvoice(card, cycles) {
    limite e o disponível zerava na folha/topo, mesmo atualizado. */
 function sbCardCreditPosition(card, expenses, installments, cycles) {
   const limit = rnd(Math.max(0, Number((card && card.credit_limit) || 0)));
-  const list = (cycles || sbCardInvoiceCycles(expenses, installments).get(card.id) || []).filter(
-    c => c.amount > 0
-  );
+  const list = (cycles || sbCardInvoiceCycles(expenses, installments).get(card.id) || []).filter(c => c.amount > 0);
   const initialFuture = Math.max(0, Number(card.initial_future_installments_balance || 0));
   if (!list.length) {
     const current = rnd(Math.max(0, Number(card.current_bill || 0)));
@@ -611,9 +608,7 @@ function sbCardCreditPosition(card, expenses, installments, cycles) {
       return;
     outsideLimit = rnd(outsideLimit + Math.max(0, Number(inst.amount || 0) - Number(inst.paid_amount || 0)));
   });
-  const committed = rnd(
-    Math.max(0, list.reduce((sum, c) => sum + c.amount, 0) + initialFuture - outsideLimit)
-  );
+  const committed = rnd(Math.max(0, list.reduce((sum, c) => sum + c.amount, 0) + initialFuture - outsideLimit));
   return {
     limit,
     current,
@@ -1746,7 +1741,6 @@ async function sbPullWallet(opts) {
 
       /* Remove stale cf- accounts/cards/txns/loans before upserting current CapitalFlow snapshot */
       S.accounts = S.accounts.filter(a => !String(a.id).startsWith("cf-"));
-
 
       let firstActiveAccId = "";
       (accounts || []).forEach((a, i) => {

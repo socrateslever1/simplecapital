@@ -114,13 +114,17 @@ const MIXED_FIGURES = ["900.00", "900.00", "500.00", "500.00", "300.00", "300.00
       box.innerHTML = checkCard(balances(), "USD");
       return {
         ids: [...box.querySelectorAll(".ckrow")].map(e => e.dataset.v),
-        tags: [...box.querySelectorAll(".ckrow")].map(r => { const t = r.querySelector(".kindtag"); return t ? t.getAttribute("aria-label") + ":" + JSON.stringify(t.textContent.trim()) : ""; }),
+        tags: [...box.querySelectorAll(".ckrow")].map(r => {
+          const t = r.querySelector(".kindtag");
+          return t ? t.getAttribute("aria-label") + ":" + JSON.stringify(t.textContent.trim()) : "";
+        }),
         figs: [...box.querySelectorAll(".ckrow .ckv b")].map(e => (e.textContent.match(/[\d,]+\.\d{2}|—/) || [""])[0]),
       };
     });
     ok(
       check.ids.join() === MIXED_ORDER.join() &&
-        check.tags.join() === 'Card:"",Account:"",Account:"",Account:"",Card:"",Card:"",Card:"",Account:"",Account:"",Card:""' &&
+        check.tags.join() ===
+          'Card:"",Account:"",Account:"",Account:"",Card:"",Card:"",Card:"",Account:"",Account:"",Card:""' &&
         check.figs.join() === MIXED_FIGURES.join(),
       "balance-check card: same mixed order, Conta/Cartão tag on every row, available-credit figures: " +
         check.ids.join() +
@@ -175,7 +179,9 @@ const MIXED_FIGURES = ["900.00", "900.00", "500.00", "500.00", "300.00", "300.00
     });
     const arch = await page.evaluate(() => ({
       ids: [...document.querySelectorAll('[data-src="arch"] .tx')].map(e => e.dataset.v),
-      tags: [...document.querySelectorAll('[data-src="arch"] .kindtag')].map(t => t.dataset.kind + ":" + t.getAttribute("aria-label")),
+      tags: [...document.querySelectorAll('[data-src="arch"] .kindtag')].map(
+        t => t.dataset.kind + ":" + t.getAttribute("aria-label")
+      ),
       figs: [...document.querySelectorAll('[data-src="arch"] .tx .a')].map(
         e => (e.textContent.match(/[\d,]+\.\d{2}/) || [""])[0]
       ),
@@ -369,8 +375,10 @@ const MIXED_FIGURES = ["900.00", "900.00", "500.00", "500.00", "300.00", "300.00
         Object.assign({ id, expense_id, amount, paid_amount: 0, due_month, status: "PENDING" }, extra);
       const expenses = [
         ex("ov-jan", { entry_type: "INVOICE_OVERRIDE", invoice_due_month: "2027-01-01" }),
-        ex("abs1"), ex("abs2"), // compras absorvidas pela fatura fechada de jan
-        ex("fut1"), ex("fut2"),
+        ex("abs1"),
+        ex("abs2"), // compras absorvidas pela fatura fechada de jan
+        ex("fut1"),
+        ex("fut2"),
         ex("fora", { affects_limit: false }), // não consome limite (regra do CF)
       ];
       const installments = [
