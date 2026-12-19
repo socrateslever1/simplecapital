@@ -2359,11 +2359,8 @@ let CF_RECV = null;
  * installments ordered by due date. Allocation is interest -> charges ->
  * capital. Agreement receipts go through process_agreement_payment_routed
  * (destination mandatory) and offer receipts through the offer RPCs,
- * mirroring CapitalFlow; a plain receipt still uses
- * process_payment_atomic_v2 — moving it to process_financial_operation_v4
- * needs the preview/expected-preview flow, caixa-livre resolution and the
- * recurring-receipt business choice, so it stays a documented pending item
- * rather than a guessed switch.
+ * mirroring CapitalFlow; a plain receipt uses the V4 server preview and
+ * commits exactly the preview reviewed by the user.
  */
 function sbReceiveRows(cfLoanId) {
   const meta = cfLoadMeta();
@@ -2371,6 +2368,8 @@ function sbReceiveRows(cfLoanId) {
   if (!contract) return { contract: null, agreement: null, rows: [] };
   const agreement = sbLoadAgreement(cfLoanId);
   const todayRef = cfTodayManaus();
+  if (!cfContractSummary(contract, sbLoadParcelas(cfLoanId), agreement, todayRef).open)
+    return { contract, agreement, rows: [] };
   if (cfAgreementActive(agreement)) {
     const rows = (agreement.installments || [])
       .filter(inst => !cfIsPaidInstallment(inst, contract.status))
@@ -2397,54 +2396,98 @@ function sbReceiveRows(cfLoanId) {
   return { contract, agreement: null, rows };
 }
 
-function sbReceiveInstallmentChips(rows, selected, frozen) {
-  if (!rows.length)
-    return '<div class="chips cf-recv-chips"><span class="muted">Nenhuma parcela pendente encontrada</span></div>';
+const SB_INSTALLMENT_LABEL = { paid: "Quitada", overdue: "Em atraso", partial: "Parcial", pending: "Pendente" };
+const SB_INSTALLMENT_BADGE = { paid: "cleared", overdue: "overdue", partial: "partly", pending: "active" };
+
+function sbReceiveRowState(row) {
+  const inst = row.inst;
+  return inst.dueDate && inst.dueDate < cfTodayManaus()
+    ? "overdue"
+    : cfNum(row.agreement ? inst.paidAmount : inst.paidTotal) > 0
+      ? "partial"
+      : "pending";
+}
+
+function sbReceiveRowContent(row, frozen) {
+  const inst = row.inst;
+  const state = sbReceiveRowState(row);
   return (
-    '<div class="chips cf-recv-chips" role="group" aria-label="Parcela">' +
+    '<span class="cf-installment-main"><strong>' +
+    (row.agreement ? "Acordo · Parcela " : "Parcela ") +
+    esc(String(inst.number)) +
+    '</strong><span class="cf-installment-date">' +
+    esc(inst.dueDate ? dayLabel(inst.dueDate) : "—") +
+    '</span><span class="st ' +
+    SB_INSTALLMENT_BADGE[state] +
+    '">' +
+    SB_INSTALLMENT_LABEL[state] +
+    "</span>" +
+    (row.offer.active ? "<small>" + (frozen ? "Valor congelado" : "Condição especial") + "</small>" : "") +
+    '</span><strong class="cf-installment-amount">' +
+    esc(money(row.cap, "BRL")) +
+    "</strong>"
+  );
+}
+
+function sbReceiveInstallmentChips(rows, selected, frozen) {
+  if (!rows.length) return '<p class="muted small">Nenhuma parcela pendente encontrada</p>';
+  const current = rows.find(row => row.inst.id === selected) || rows[0];
+  return (
+    '<details class="cf-recv-picker"><summary class="cf-installment-card" data-state="' +
+    sbReceiveRowState(current) +
+    '"><span class="cf-recv-current-body">' +
+    sbReceiveRowContent(current, frozen) +
+    '</span><span class="cf-recv-picker-action">Alterar parcela · ' +
+    rows.length +
+    " em aberto</span></summary>" +
+    '<div class="cf-recv-options" role="group" aria-label="Parcelas em aberto">' +
     rows
-      .map(row => {
-        const inst = row.inst;
-        return (
-          '<button class="chip cf-recv-installment" data-act="cf-recv-inst" data-v="' +
-          esc(inst.id) +
+      .map(
+        row =>
+          '<button type="button" class="cf-installment-card cf-recv-installment" data-state="' +
+          sbReceiveRowState(row) +
+          '" data-act="cf-recv-inst" data-v="' +
+          esc(row.inst.id) +
           '" aria-pressed="' +
-          (inst.id === selected) +
-          '"><span class="chn">' +
-          (row.agreement ? "Acordo · Parcela " : "Parcela ") +
-          inst.number +
-          " · Venc. " +
-          esc(inst.dueDate ? dayLabel(inst.dueDate) : "—") +
-          " · " +
-          esc(money(row.cap, "BRL")) +
-          (row.offer.active ? (frozen ? " · congelado" : " · condição especial") : "") +
-          "</span></button>"
-        );
-      })
+          (row.inst.id === selected) +
+          '">' +
+          sbReceiveRowContent(row, frozen) +
+          "</button>"
+      )
       .join("") +
-    "</div>"
+    "</div></details>"
   );
 }
 
 function sbReceiveBreakdown(row) {
   if (!row) return "";
   const parts = [
-    "Capital " + money(row.debt.principal, "BRL"),
-    "Juros " + money(row.debt.interest, "BRL"),
-    "Encargos " + money(row.debt.lateFee, "BRL"),
+    ["Capital", row.debt.principal],
+    ["Juros", row.debt.interest],
+    ["Encargos", row.debt.lateFee],
   ];
-  let text = parts.join(" · ");
-  if (row.offer.active)
-    text +=
-      " · Condição especial (" +
+  const note = row.offer.active
+    ? "Condição especial: " +
       (row.offer.type === "INTEREST_RENEWAL" ? "renovação de juros" : "quitação") +
-      ", válida até " +
+      " · válida até " +
       dayLabel(row.offer.validUntil) +
-      "): " +
-      money(row.offer.amount, "BRL");
-  if (row.debt.daysLate > 0)
-    text += " · " + row.debt.daysLate + (row.debt.daysLate === 1 ? " dia de atraso" : " dias de atraso");
-  return '<p class="muted small" id="rc-breakdown" style="margin:8px 0 0">' + esc(text) + "</p>";
+      " · " +
+      money(row.offer.amount, "BRL")
+    : row.debt.daysLate > 0
+      ? row.debt.daysLate + (row.debt.daysLate === 1 ? " dia de atraso" : " dias de atraso")
+      : "";
+  return (
+    '<div id="rc-breakdown"><div class="cf-schedule-metrics cf-recv-breakdown">' +
+    parts
+      .map(
+        ([name, value]) =>
+          "<div><span>" + name + "</span><strong>" + esc(money(Number(value), "BRL")) + "</strong></div>"
+      )
+      .join("") +
+    "</div>" +
+    (note ? '<small class="cf-schedule-note">' + esc(note) + "</small>" : "") +
+    "</div>"
+  );
 }
 
 function sbReceiveDestinationChips(list, selected, required) {
@@ -2493,51 +2536,61 @@ function sbScheduleHtml(l) {
   if (!rows.length) return '<p class="muted small">Cronograma indisponível. Sincronize sua conta.</p>';
   const own = "loan:" + l.id;
   const figure = value => figHTML(money(value, "BRL"), own);
-  const label = { paid: "Quitada", overdue: "Em atraso", partial: "Parcial", pending: "Pendente" };
-  const badgeClass = { paid: "cleared", overdue: "overdue", partial: "partly", pending: "active" };
+  const receiptRows = new Map(sbReceiveRows(cfLoanId).rows.map(row => [row.inst.id, row]));
   // The parity engine already returns chronological rows. Partition only the
   // presentation, preserving that order and the original installment IDs.
-  const displayRows = [...rows.filter(row => row.state !== "paid"), ...rows.filter(row => row.state === "paid")];
-  const body = displayRows
-    .map(row => {
-      const inner =
-        '<span class="mid"><span class="d">' +
-        (row.agreement ? "Acordo · Parcela " : "Parcela ") +
-        esc(String(row.number || "—")) +
-        " de " +
-        summary.count +
-        '</span><span class="s">' +
-        esc(row.dueDate ? dayLabel(row.dueDate) : "—") +
-        ' <span class="st ' +
-        badgeClass[row.state] +
-        '">' +
-        esc(label[row.state]) +
-        '</span></span><span class="s">Valor: ' +
-        figure(row.amount) +
-        " · Recebido: " +
-        figure(row.paid) +
-        '</span></span><span class="a">' +
-        figure(row.remaining) +
-        (row.collectible
-          ? sbIsConnected()
-            ? "<small>Receber</small>"
-            : "<small>Sem conexão</small>"
-          : row.state === "paid"
-            ? "<small>Quitada</small>"
+  const renderRow = row => {
+    const receiptRow = receiptRows.get(row.id);
+    const canReceive = row.collectible && !!receiptRow && sbIsConnected();
+    const inner =
+      '<span class="mid"><span class="d">' +
+      (row.agreement ? "Acordo · Parcela " : "Parcela ") +
+      esc(String(row.number || "—")) +
+      " de " +
+      summary.count +
+      '</span><span class="s">' +
+      esc(row.dueDate ? dayLabel(row.dueDate) : "—") +
+      ' <span class="st ' +
+      SB_INSTALLMENT_BADGE[row.state] +
+      '">' +
+      esc(SB_INSTALLMENT_LABEL[row.state]) +
+      '</span></span><span class="s">Valor: ' +
+      figure(row.amount) +
+      " · Recebido: " +
+      figure(row.paid) +
+      '</span></span><span class="a">' +
+      figure(row.state === "paid" ? row.paid : receiptRow ? receiptRow.cap : row.remaining) +
+      (canReceive
+        ? "<small>Receber</small>"
+        : row.state === "paid"
+          ? "<small>Recebido</small>"
+          : row.collectible && receiptRow
+            ? "<small>Sem conexão</small>"
             : "<small>Sem cobrança</small>") +
-        "</span>";
-      const rowAttrs = ' class="tx" data-state="' + esc(row.state) + '"';
-      return row.collectible && sbIsConnected()
-        ? '<button type="button"' +
-            rowAttrs +
-            ' data-act="cf-recv-open" data-v="' +
-            esc(l.id + "|" + row.id) +
-            '">' +
-            inner +
-            "</button>"
-        : "<div" + rowAttrs + ">" + inner + "</div>";
-    })
-    .join("");
+      "</span>";
+    const rowAttrs = ' class="tx cf-installment-card" data-state="' + esc(row.state) + '"';
+    return canReceive
+      ? '<button type="button"' +
+          rowAttrs +
+          ' data-act="cf-recv-open" data-v="' +
+          esc(l.id + "|" + row.id) +
+          '">' +
+          inner +
+          "</button>"
+      : "<div" + rowAttrs + ">" + inner + "</div>";
+  };
+  const open = rows.filter(row => row.state !== "paid");
+  const paid = rows.filter(row => row.state === "paid");
+  const group = (label, items) =>
+    items.length
+      ? '<div class="cf-schedule-group"><h4>' +
+        label +
+        " (" +
+        items.length +
+        ')</h4><div class="list">' +
+        items.map(renderRow).join("") +
+        "</div></div>"
+      : "";
   return (
     '<div class="sec">' +
     (summary.agreement
@@ -2546,34 +2599,46 @@ function sbScheduleHtml(l) {
         ? "Contrato parcelado · "
         : "Cronograma · ") +
     summary.count +
-    '</div><p class="muted small">Total previsto ' +
-    figure(summary.total) +
-    " · Recebido " +
-    figure(summary.paid) +
-    " · Restante nominal " +
-    figure(summary.left) +
-    (summary.overdue > 0 ? " · Vencido " + figure(summary.overdue) : "") +
-    " · " +
-    summary.closedCount +
-    " quitadas de " +
-    summary.count +
-    '. Encargos de atraso são recalculados no recebimento.</p><div class="cf-schedule-scroll" role="region" aria-label="Parcelas do contrato" tabindex="0"><div class="list">' +
-    body +
-    "</div></div>"
+    '</div><div class="cf-schedule-metrics">' +
+    [
+      ["Total previsto", summary.total],
+      ["Recebido", summary.paid],
+      ["Restante nominal", summary.left],
+      ["Vencido nominal", summary.overdue],
+    ]
+      .map(([name, value]) => "<div><span>" + name + "</span><strong>" + figure(value) + "</strong></div>")
+      .join("") +
+    '</div><small class="cf-schedule-note">Valores a receber incluem encargos de atraso calculados hoje.</small><div class="cf-schedule-scroll" role="region" aria-label="Parcelas do contrato">' +
+    group("Em aberto", open) +
+    group("Quitadas", paid) +
+    "</div>"
   );
 }
 
 function sbOpenReceiveSheet(loanId, preselectInstId) {
   const l = loan(loanId);
   if (!l) return;
-  if (!String(loanId).startsWith("cf-loan-") || !sbIsConnected()) {
+  if (!String(loanId).startsWith("cf-loan-")) {
     loanOpen(loanId);
     return;
   }
+  if (!sbIsConnected()) {
+    snack("Conecte-se ao CapitalFlow para registrar o recebimento.");
+    return;
+  }
   const cfLoanId = String(loanId).slice("cf-loan-".length);
+  if (sbPayAttemptFor("receipt", cfLoanId)?.state === "paid") {
+    snack("Recebimento anterior confirmado. Sincronize o contrato antes de receber novamente.");
+    return;
+  }
   const { contract, agreement, rows } = sbReceiveRows(cfLoanId);
   const info = loanInfo(l);
-  const first = rows.find(row => row.inst.id === preselectInstId) || rows[0] || null;
+  const requested = rows.find(row => row.inst.id === preselectInstId);
+  if (preselectInstId && !requested) {
+    snack("Parcela indisponível para recebimento. Sincronize e revise o contrato.");
+    return;
+  }
+  const first = requested || rows[0] || null;
   const agreementActive = cfAgreementActive(agreement);
   CF_RECV = {
     requestId: sbUuid(),
@@ -2588,10 +2653,14 @@ function sbOpenReceiveSheet(loanId, preselectInstId) {
     date: cfTodayManaus(),
     destAcc: "",
     frozen: !!(info.extraActive && info.extraTerm && info.extraTerm.freeze),
+    method: "PIX",
+    businessAction: "",
+    preview: null,
+    previewSig: "",
   };
   showSheet(
     "#sheet",
-    "sheet",
+    "sheet cf-receive-sheet",
     "sheet-bg",
     "close",
     T("loan.receive") + " · " + CF_RECV.person,
@@ -2612,11 +2681,47 @@ function sbOpenReceiveSheet(loanId, preselectInstId) {
       (agreementActive ? " <span>(obrigatória no acordo)</span>" : " <span>(opcional)</span>") +
       "</div>" +
       sbReceiveDestinationChips(activeAccounts(), CF_RECV.destAcc, agreementActive) +
-      '<div class="gap"></div>' +
+      '<div id="rc-v4-controls"' +
+      (agreementActive || !first || first.offer.active ? " hidden" : "") +
+      ">" +
+      '<label class="field"><span>Meio de pagamento</span><select id="rc-method"><option value="PIX">PIX</option><option value="CASH">Dinheiro</option><option value="BANK_TRANSFER">Transferência</option><option value="CREDIT_CARD">Cartão</option><option value="BOLETO">Boleto</option><option value="OTHER">Outro</option></select></label>' +
+      '<label class="field" id="rc-action-field" hidden><span>Como tratar os juros restantes?</span><select id="rc-action"><option value="">Escolha uma opção</option><option value="CAPITALIZE_REMAINDER">Renovar capitalizando o saldo</option><option value="KEEP_REMAINDER_PENDING">Manter saldo pendente</option><option value="RENEW_WITH_DISCOUNT">Renovar com desconto</option></select></label>' +
+      '</div><div id="rc-preview-host"></div><div class="gap"></div>' +
       '<button class="btn" id="rc-go" data-act="cf-recv-submit"' +
       (rows.length ? "" : " disabled") +
       ">Confirmar recebimento</button>"
   );
+  sbResetReceivePreview();
+  sbRefreshReceiveControls();
+}
+
+/* Invalidate a reviewed quote whenever any input changes. */
+function sbResetReceivePreview() {
+  if (!CF_RECV) return;
+  CF_RECV.preview = null;
+  CF_RECV.previewSig = "";
+  const host = $("#rc-preview-host");
+  if (host) host.innerHTML = "";
+  const btn = $("#rc-go");
+  if (btn && !sbBusy) {
+    const row = CF_RECV.rows.find(x => x.inst.id === CF_RECV.instId);
+    btn.textContent = row && !CF_RECV.agreement && !row.offer.active ? "Revisar recebimento" : "Confirmar recebimento";
+  }
+}
+
+function sbRefreshReceiveControls() {
+  if (!CF_RECV) return;
+  const row = CF_RECV.rows.find(x => x.inst.id === CF_RECV.instId);
+  const controls = $("#rc-v4-controls");
+  if (!controls || !row) return;
+  controls.hidden = !!(CF_RECV.agreement || row.offer.active);
+  const decision = cfReceiptDecision(
+    Number(CF_RECV.amount),
+    controls.hidden ? row.debt : cfInstallmentDebt(CF_RECV.contract, row.inst, CF_RECV.date, null),
+    CF_RECV.contract && CF_RECV.contract.billingCycle
+  );
+  const actionField = $("#rc-action-field");
+  if (actionField) actionField.hidden = controls.hidden || !decision.needsBusinessChoice;
 }
 
 function sbOnRecvChange(id, val) {
@@ -2630,13 +2735,28 @@ function sbOnRecvChange(id, val) {
       const breakdown = $("#rc-breakdown");
       if (breakdown) breakdown.outerHTML = sbReceiveBreakdown(row);
     }
+    CF_RECV.businessAction = "";
+    if ($("#rc-action")) $("#rc-action").value = "";
   } else if (id === "rc-amt") CF_RECV.amount = val;
   else if (id === "rc-date") CF_RECV.date = val;
   else if (id === "rc-dest") CF_RECV.destAcc = val;
+  else if (id === "rc-method") CF_RECV.method = val;
+  else if (id === "rc-action") CF_RECV.businessAction = val;
+  sbResetReceivePreview();
+  sbRefreshReceiveControls();
 }
 
 function sbPickReceiveInstallment(id) {
+  if (!CF_RECV || !CF_RECV.rows.some(row => row.inst.id === id)) return;
   sbOnRecvChange("rc-inst", id);
+  const picker = $(".cf-recv-picker");
+  const row = CF_RECV.rows.find(item => item.inst.id === id);
+  if (picker && row) {
+    const summary = picker.querySelector("summary");
+    summary.setAttribute("data-state", sbReceiveRowState(row));
+    summary.querySelector(".cf-recv-current-body").innerHTML = sbReceiveRowContent(row, CF_RECV.frozen);
+    picker.open = false;
+  }
   document
     .querySelectorAll('[data-act="cf-recv-inst"]')
     .forEach(b => b.setAttribute("aria-pressed", String(b.getAttribute("data-v") === id)));
@@ -2645,6 +2765,7 @@ function sbPickReceiveInstallment(id) {
 function sbPickReceiveDestination(id) {
   if (!CF_RECV) return;
   CF_RECV.destAcc = id || "";
+  sbResetReceivePreview();
   document
     .querySelectorAll('[data-act="cf-recv-dest"]')
     .forEach(b => b.setAttribute("aria-pressed", String(b.getAttribute("data-v") === (id || ""))));
@@ -2676,16 +2797,29 @@ async function sbCaixaLivreId(ownerId, token) {
 async function sbSubmitReceive() {
   if (sbBusy || !CF_RECV) return;
   const r = CF_RECV;
+  if (sbPayAttemptFor("receipt", r.cfLoanId)?.state === "paid") {
+    snack("Recebimento anterior confirmado. Sincronize o contrato antes de receber novamente.");
+    return;
+  }
   const instId = r.instId;
-  const paid = cfRound2(Number(($("#rc-amt") && $("#rc-amt").value) || r.amount || 0));
-  const payDate = cfIsoDate(($("#rc-date") && $("#rc-date").value) || r.date) || cfTodayManaus();
+  const rawAmount = $("#rc-amt") ? Number($("#rc-amt").value) : Number(r.amount);
+  const paid = cfRound2(rawAmount);
+  const payDate = cfIsoDate($("#rc-date") ? $("#rc-date").value : r.date);
   const destAcc = r.destAcc || "";
+  if (!payDate) {
+    snack("Informe uma data de recebimento válida.");
+    return;
+  }
   if (!instId) {
     snack(T("capitalflow.installmentPick"));
     return;
   }
-  if (!(paid > 0)) {
+  if (!(paid > 0) || !Number.isFinite(rawAmount)) {
     snack(T("capitalflow.positiveAmount"));
+    return;
+  }
+  if (Math.abs(rawAmount * 100 - Math.round(rawAmount * 100)) > 0.000001) {
+    snack("Informe um valor com até duas casas decimais.");
     return;
   }
   const row = r.rows.find(x => x.inst.id === instId);
@@ -2727,7 +2861,41 @@ async function sbSubmitReceive() {
     snack("Renovação por juros exige o valor completo da condição.");
     return;
   }
-  const alloc = cfAllocate(paid, row.debt);
+  if (payDate > cfTodayManaus()) {
+    snack("A data do recebimento não pode ser futura.");
+    return;
+  }
+  if (destAcc && !activeAccounts().some(a => a.id === "cf-acc-" + destAcc && a.type !== "card")) {
+    snack("Conta de destino indisponível. Selecione outra conta.");
+    return;
+  }
+  const v4 = !r.agreement && !row.offer.active;
+  const debt = v4 ? cfInstallmentDebt(r.contract, row.inst, payDate, null) : row.debt;
+  const cycle = r.contract && r.contract.billingCycle;
+  const baseDecision = cfReceiptDecision(paid, debt, cycle);
+  const action = baseDecision.needsBusinessChoice ? r.businessAction : "AUTOMATIC";
+  if (
+    v4 &&
+    baseDecision.needsBusinessChoice &&
+    !["CAPITALIZE_REMAINDER", "KEEP_REMAINDER_PENDING", "RENEW_WITH_DISCOUNT"].includes(action)
+  ) {
+    snack("Escolha como tratar os juros restantes antes de continuar.");
+    return;
+  }
+  const decision = cfReceiptDecision(paid, debt, cycle, action);
+  const isRecurring = v4 && ["CAPITALIZE_RENEWAL", "DISCOUNT_RENEWAL"].includes(decision.operationType);
+  const v4Args = {
+    p_loan_id: r.cfLoanId,
+    p_installment_id: instId,
+    ...(isRecurring ? { p_business_action: action } : { p_operation_type: decision.operationType }),
+    p_amount_received: paid,
+    p_payment_method: r.method,
+    p_payment_date: payDate,
+    p_competence_date: payDate,
+    p_forgiveness_mode: "NONE",
+    p_requested_late_fee_forgiven: 0,
+    p_manual_due_date: null,
+  };
   const collectBefore = cfCollectData(r.loanId); // comprovante: quitar some com o empréstimo no pull
   const leftBefore = collectBefore ? collectBefore.info.left : 0;
   const recvSig = [
@@ -2738,21 +2906,91 @@ async function sbSubmitReceive() {
     destAcc,
     r.agreement ? r.agreement.id : "",
     row.offer.active ? row.offer.type + ":" + row.offer.validUntil : "",
+    v4 ? JSON.stringify(v4Args) : "",
   ].join("|");
   if (r.attemptedSig && r.attemptedSig !== recvSig) r.requestId = sbUuid();
   r.attemptedSig = recvSig;
+  const previewing = v4 && (!r.preview || r.previewSig !== recvSig);
+  const reviewedPreview = r.preview;
+  const storageKey = "sc_cf_recv_v4:" + recvSig;
+  if (v4 && !previewing) {
+    try {
+      const prior = sessionStorage.getItem(storageKey);
+      if (prior) r.requestId = prior;
+      else sessionStorage.setItem(storageKey, r.requestId);
+    } catch (e) {
+      snack("Não foi possível preservar a confirmação de recebimento neste dispositivo.");
+      return;
+    }
+  }
 
   sbBusy = true;
   const btn = $("#rc-go");
   if (btn) {
     btn.disabled = true;
-    btn.textContent = "Recebendo...";
+    btn.textContent = previewing ? "Revisando..." : "Recebendo...";
   }
   try {
     const sess = await sbEnsureSession();
     const token = sess.access_token;
     const pid = await sbProfileId(token, sess);
-    const opId = (sess.user && sess.user.id) || pid;
+    if (previewing) {
+      const quote = await sbRpc(
+        isRecurring ? "preview_recurring_receipt_v4" : "preview_financial_operation_v4",
+        v4Args,
+        token
+      );
+      if (!quote || quote.success !== true || cfRound2(Number(quote.amount_received)) !== paid)
+        throw new Error("A prévia do servidor não corresponde ao valor informado. Revise a parcela.");
+      if (
+        CF_RECV !== r ||
+        !$("#rc-preview-host") ||
+        r.attemptedSig !== recvSig ||
+        r.instId !== instId ||
+        r.amount !== String($("#rc-amt") && $("#rc-amt").value) ||
+        cfRound2(Number(r.amount)) !== paid ||
+        r.date !== payDate ||
+        r.destAcc !== destAcc ||
+        r.method !== v4Args.p_payment_method ||
+        (baseDecision.needsBusinessChoice && r.businessAction !== action)
+      ) {
+        throw new Error("Os dados do recebimento foram alterados durante a revisão. Prepare uma nova prévia.");
+      }
+      r.preview = quote;
+      r.previewSig = recvSig;
+      const host = $("#rc-preview-host");
+      if (!host) throw new Error("A janela do recebimento foi fechada. Abra novamente para revisar.");
+      const forgiven =
+        cfNum(quote.principal_forgiven) + cfNum(quote.interest_forgiven) + cfNum(quote.late_fee_forgiven);
+      const lines = [
+        ["Recebimento", quote.amount_received],
+        ["Capital abatido", quote.principal_paid],
+        ["Juros", quote.interest_paid],
+        ["Encargos", quote.late_fee_paid],
+        ["Desconto", forgiven],
+        ["Capitalizado", quote.amount_capitalized],
+        ["Saldo da parcela após recebimento", quote.after && quote.after.total],
+      ];
+      host.innerHTML =
+        '<div id="rc-preview" class="card"><h3>Revise antes de confirmar</h3><div class="cf-schedule-metrics">' +
+        lines
+          .filter(x => Number.isFinite(Number(x[1])) && x[1] !== null && x[1] !== undefined)
+          .map(
+            ([name, value]) =>
+              "<div><span>" + name + "</span><strong>" + esc(money(Number(value), "BRL")) + "</strong></div>"
+          )
+          .join("") +
+        "</div>" +
+        (quote.after && quote.after.due_date
+          ? '<p class="small">Vencimento: ' + esc(dayLabel(quote.after.due_date)) + "</p>"
+          : "") +
+        "</div>";
+      btn.textContent = "Confirmar prévia";
+      btn.disabled = false;
+      sbBusy = false;
+      host.scrollIntoView({ block: "nearest" });
+      return;
+    }
     if (r.agreement) {
       await sbRpc(
         "process_agreement_payment_routed",
@@ -2821,22 +3059,35 @@ async function sbSubmitReceive() {
           token
         );
       }
-      await sbRpc(
-        "process_payment_atomic_v2",
+      const ownerId = (r.contract && (r.contract.profileId || r.contract.ownerId)) || pid;
+      const caixaLivreId = await sbCaixaLivreId(ownerId, token);
+      const response = await sbRpc(
+        isRecurring ? "process_recurring_receipt_v4" : "process_financial_operation_v4",
         {
+          ...v4Args,
           p_idempotency_key: r.requestId,
-          p_installment_id: instId,
-          p_interest_amount: alloc.interest,
-          p_late_fee_amount: alloc.lateFee,
-          p_loan_id: r.cfLoanId,
-          p_operator_id: opId,
-          p_payment_date: payDate,
-          p_principal_amount: alloc.principal,
-          p_profile_id: pid,
+          p_caixa_livre_id: caixaLivreId,
+          p_reason: null,
+          p_expected_preview: reviewedPreview,
         },
         token
       );
+      if (!response || response.success !== true) throw new Error("O servidor não confirmou o recebimento.");
+      try {
+        sessionStorage.removeItem(storageKey);
+      } catch (e) {
+        /* idempotency key remains safe to replay */
+      }
     }
+    sbStorePayAttempt({
+      kind: "receipt",
+      cfId: r.cfLoanId,
+      dueMonth: instId,
+      sig: recvSig,
+      requestId: r.requestId,
+      state: "paid",
+      updatedAt: new Date().toISOString(),
+    });
     CF_RECV = null;
     closeSheet();
     sbBusy = false;
@@ -2858,9 +3109,10 @@ async function sbSubmitReceive() {
     );
   } catch (e) {
     sbBusy = false;
+    sbResetReceivePreview();
     if (btn) {
       btn.disabled = false;
-      btn.textContent = "Confirmar recebimento";
+      /* label was restored by sbResetReceivePreview */
     }
     snack(String((e && e.message) || e || T("capitalflow.receiptError")));
   }

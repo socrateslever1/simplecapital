@@ -14,6 +14,7 @@ const {
   cfInstallmentDebt,
   cfReceiveCap,
   cfAllocate,
+  cfReceiptDecision,
   cfContractSummary,
   cfScheduleRows,
   cfIsUnifiedChild,
@@ -441,5 +442,21 @@ const mainInsts = [
 ];
 eq(cfIsUnifiedChild(mainUnified), false, "main unified contract is not treated as child");
 eq(cfContractSummary(mainUnified, mainInsts, null, TODAY).open, true, "main unified contract stays open");
+
+const recurringDebt = { principal: 1000, interest: 200, lateFee: 50 };
+const decision = (amount, cycle, action) => cfReceiptDecision(amount, recurringDebt, cycle, action);
+eq(decision(1250, "MONTHLY").operationType, "KEEP_PENDING", "full receipt");
+eq(decision(200, "MONTHLY").operationType, "RENEW_KEEP_PENDING", "monthly interest renews with charges pending");
+eq(decision(200, "WEEKLY").operationType, "KEEP_PENDING", "weekly charges remain pending");
+eq(decision(100, "MONTHLY").needsBusinessChoice, true, "insufficient interest requires explicit choice");
+eq(decision(100, "MONTHLY", "CAPITALIZE_REMAINDER").operationType, "CAPITALIZE_RENEWAL", "capitalize");
+eq(decision(100, "MONTHLY", "RENEW_WITH_DISCOUNT").operationType, "DISCOUNT_RENEWAL", "renew with discount");
+eq(decision(100, "MONTHLY", "KEEP_REMAINDER_PENDING").operationType, "KEEP_PENDING", "keep pending");
+eq(decision(100, "INSTALLMENT_FIXED").operationType, "KEEP_PENDING", "fixed installment never renews");
+eq(
+  cfReceiptDecision(100, { principal: 1000, interest: 0, lateFee: 0 }, "MONTHLY").operationType,
+  "PRINCIPAL_REDUCTION",
+  "principal only"
+);
 
 console.log("cf-parity.unit: " + checks + " checks passed");

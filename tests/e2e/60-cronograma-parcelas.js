@@ -87,10 +87,23 @@ const { chromium, appUrl, launchOptions } = require("./harness");
           sbScheduleHtml({ id: "cf-loan-schedule-test" })
         );
       });
+      assert.equal(
+        await page.locator(".cf-schedule-scroll").evaluate(el => getComputedStyle(el).overflowY),
+        "visible",
+        "schedule must use the sheet scroll, not a separate viewport"
+      );
+      assert.equal(await page.locator(".cf-schedule-scroll .cf-installment-card").count(), 5, "individual cards");
+      assert.equal(await page.getByText("Quitadas (2)", { exact: true }).count(), 1, "paid group has its own label");
       const rows = page.locator(".cf-schedule-scroll .tx[data-state]");
       assert.equal(await rows.count(), 5);
       const states = await rows.evaluateAll(elements => elements.map(e => e.getAttribute("data-state")));
       assert.deepEqual(states, ["overdue", "partial", "pending", "paid", "paid"]);
+      const expectedCap = await page.evaluate(() => money(sbReceiveRows("schedule-test").rows[0].cap, "BRL"));
+      assert.ok(
+        (await rows.first().locator(".a").textContent()).includes(expectedCap),
+        "row agrees with the receipt amount including overdue charges"
+      );
+
       const titles = await rows.locator(".d").allTextContents();
       assert.deepEqual(
         titles.map(t => Number(t.match(/Parcela (\d+)/)[1])),
@@ -145,6 +158,14 @@ const { chromium, appUrl, launchOptions } = require("./harness");
         ),
         "no subtitle overlap or horizontal overflow at 130% text size"
       );
+      await page.evaluate(() => {
+        const rows = sbReceiveRows("schedule-test").rows;
+        showSheet("#sheet", "sheet", "sheet-bg", "close", "Receber", sbReceiveInstallmentChips(rows, "p2", false));
+      });
+      const selected = page.locator(".cf-recv-installment[aria-pressed=true]");
+      assert.equal(await selected.locator(".st").textContent(), "Em atraso");
+      assert.equal(await selected.locator(".cf-installment-amount").count(), 1, "amount is a separate field");
+      assert.equal(await page.locator("details.cf-recv-picker").count(), 1, "long choices are collapsed");
       assert.deepEqual(errors, []);
       console.log(
         "PASS: " + theme + " — 5 rows, dates ordered, paid last, independent colors, immutable receipt IDs, 320px"

@@ -7,6 +7,14 @@ SimpleCapital is an independent evolution of the original open-source work by [I
 
 ## [Unreleased]
 
+## [1.5.17] — 2026-12-18
+
+### Fixed
+
+- Ficha de contrato sincronizado com cabeçalho compacto, parcelas em cartões, status por cor, quitadas ao final e rolagem única; o valor a receber inclui os encargos do motor.
+- Recebimento com seletor recolhível, composição do valor e prévia V4 obrigatória para baixas comuns; renovação com escolha explícita do tratamento de juros. Remove baixa local indevida em contratos CapitalFlow.
+- Bloqueia novo recebimento contra dados desatualizados quando a baixa foi confirmada, mas a sincronização seguinte falhou.
+
 ## [1.5.16] — 2026-12-18
 
 ### Fixed

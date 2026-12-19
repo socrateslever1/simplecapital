@@ -386,6 +386,28 @@ function cfAllocate(amount, debt) {
   return { interest, lateFee, principal, excess: cfRound2(Math.max(0, remaining)) };
 }
 
+/* Mirrors CapitalFlow services/payments/receiptDecision.ts: recurring receipts
+   must not silently choose how outstanding interest is handled. */
+function cfReceiptDecision(amount, debt, billingCycle, action = "AUTOMATIC") {
+  const principal = Math.max(0, cfNum(debt.principal));
+  const interest = Math.max(0, cfNum(debt.interest));
+  const lateFee = Math.max(0, cfNum(debt.lateFee));
+  const cycle = cfStatus(billingCycle);
+  const recurring = ["MONTHLY", "BIWEEKLY", "WEEKLY", "GIRO", "REVOLVING"].includes(cycle);
+  const monthly = ["MONTHLY", "GIRO", "REVOLVING"].includes(cycle);
+  const result = (operationType, needsBusinessChoice = false) => ({ operationType, needsBusinessChoice });
+  if (action === "PRINCIPAL_REDUCTION") return result("PRINCIPAL_REDUCTION");
+  if (!recurring || amount >= principal + interest + lateFee - CF_ZERO) return result("KEEP_PENDING");
+  if (interest + lateFee <= CF_ZERO && amount < principal - CF_ZERO) return result("PRINCIPAL_REDUCTION");
+  if (action === "CAPITALIZE_REMAINDER") return result("CAPITALIZE_RENEWAL");
+  if (action === "KEEP_REMAINDER_PENDING") return result("KEEP_PENDING");
+  if (action === "RENEW_WITH_DISCOUNT") return result("DISCOUNT_RENEWAL");
+  if (monthly && interest <= 0) return result("KEEP_PENDING");
+  if (amount < interest - (monthly ? 0.005 : CF_ZERO)) return result("CAPITALIZE_RENEWAL", true);
+  if (!monthly && lateFee > CF_ZERO && amount < interest + lateFee - CF_ZERO) return result("KEEP_PENDING");
+  return result("RENEW_KEEP_PENDING");
+}
+
 const CF_UNIFIED_CHILD_MARKERS = [
   "[UNIFICADO EM",
   "[LEGADO_PARCELAMENTO:",
@@ -948,6 +970,7 @@ if (typeof module !== "undefined" && module.exports) {
     cfInstallmentDebt,
     cfReceiveCap,
     cfAllocate,
+    cfReceiptDecision,
     cfContractSummary,
     cfScheduleRows,
     cfTotals,

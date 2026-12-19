@@ -28,9 +28,11 @@ Este contrato define o padrão mínimo que **toda alteração** no SimpleCapital
   - Pagar dívida pessoal (payable): `personal_wallet_pay_payable(p_payable_id, p_amount,
     p_account_id, p_proof_path, p_request_id, p_payment_date?)` — data só retroativa
     (hoje é omitida, igual ao CapitalFlow); o caminho local nunca paga payable CF.
-  - Recebimento de parcela: `process_payment_atomic_v2` / `process_payment_v3_selective` (baixa comum; migração p/
-    `process_financial_operation_v4` pendente — exige preview/expected-preview,
-    caixa livre e escolha de negócio do recebimento recorrente).
+  - Recebimento de parcela comum: `preview_financial_operation_v4` / `process_financial_operation_v4`;
+    renovação com capitalização ou desconto: `preview_recurring_receipt_v4` /
+    `process_recurring_receipt_v4`. Prévia obrigatória, confirmação explícita,
+    `p_expected_preview`, escolha de negócio, chave estável e Caixa Livre.
+    Não registrar baixa local em contrato sincronizado.
   - Recebimento de acordo: `process_agreement_payment_routed` (destino obrigatório).
   - Condição especial (oferta): `process_installment_payment_offer[_partial]` /
     `process_interest_renewal_payment_offer`.
@@ -46,12 +48,9 @@ Este contrato define o padrão mínimo que **toda alteração** no SimpleCapital
     (`services/adapters/dbAdapters.ts`) nunca o mapeia de `acordo_parcelas`
     e não há coluna `legal_interest_amount` nas migrations/tipos gerados —
     sempre `?? 0`. Não cachear/somar no SimpleCapital até existir coluna real.
-  - Homologação pendente da baixa comum: a definição de
-    `process_payment_atomic_v2` não está no repo do CapitalFlow (só a
-    assinatura em `supabase_types.ts`), então não está provado que ela aceita
-    `p_late_fee_amount`/juros recalculados pelo motor acima do
-    `late_fee_accrued` gravado. Antes do merge/uso real: 1 recebimento cheio
-    + 1 parcial em contrato atrasado real, conferidos no aparelho.
+  - Homologação: assinaturas das quatro RPCs V4 confirmadas no Supabase de produção,
+    com testes locais sintéticos, sem recebimento real. Validar a primeira baixa integral
+    e parcial no aparelho, conferindo carteira, histórico e saldo no CapitalFlow.
   - Prazo extra em contrato: `set_contract_extra_term_v1` / `cancel_contract_extra_term_v1` (com `p_request_id` idempotente; fonte única `contratos.prazo_extra_*`, sem estado local paralelo).
 - **Nunca fazer `UPDATE` direto em saldos** de contas, cartões ou fontes.
 - **Escopo enxuto:** recursos complexos (jurídico, assinaturas, garantias, fotos/PDFs, régua automática de cobrança, tela do portal do cliente) ficam exclusivamente no CapitalFlow; acordo/oferta só são recebidos aqui, não criados/editados. Exceção (14/12/2026, pedido do Sócrates): **cobrança rápida** na ficha do contrato — WhatsApp com mensagem pronta, copiar link do portal já existente e comprovante simples em texto (`js/cf-collect.js`), só leitura do cache/motor, sem movimentar dinheiro, sem gerar token e sem Edge Function nova. Prazo extra vigente suprime a cobrança de atraso (mensagem neutra).

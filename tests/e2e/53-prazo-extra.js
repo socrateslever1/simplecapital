@@ -60,6 +60,8 @@ const ok = (c, m) => {
     page.evaluate(
       ([d, loans, txns]) => {
         localStorage.removeItem("sc_supabase_session");
+        // Each seed starts an unrelated synthetic server scenario.
+        localStorage.removeItem("sc_cf_pay_attempts");
         localStorage.setItem(
           "simplecapital:v1",
           JSON.stringify({
@@ -248,6 +250,47 @@ const ok = (c, m) => {
             message: "Could not find the function public.set_contract_extra_term_v1 in the schema cache",
           }),
         });
+      if (url.includes("preview_financial_operation_v4")) {
+        return route.fulfill({
+          status: 200,
+          contentType: "application/json",
+          body: JSON.stringify({
+            success: true,
+            amount_received: 500,
+            principal_paid: 0,
+            interest_paid: 200,
+            late_fee_paid: 300,
+            principal_forgiven: 0,
+            interest_forgiven: 0,
+            late_fee_forgiven: 0,
+            amount_capitalized: 0,
+            before: { total: 1200 },
+            after: { total: 700 },
+          }),
+        });
+      }
+      if (url.includes("preview_recurring_receipt_v4"))
+        return route.fulfill({
+          status: 200,
+          contentType: "application/json",
+          body: JSON.stringify({
+            success: true,
+            amount_received: 100,
+            principal_paid: 0,
+            interest_paid: 100,
+            late_fee_paid: 0,
+            principal_forgiven: 0,
+            interest_forgiven: 100,
+            late_fee_forgiven: 300,
+            amount_capitalized: 0,
+            before: { total: 1200 },
+            after: { total: 700, due_date: d.p30 },
+          }),
+        });
+      if (url.includes("process_recurring_receipt_v4"))
+        return route.fulfill({ status: 200, contentType: "application/json", body: '{"success":true}' });
+      if (url.includes("process_financial_operation_v4"))
+        return route.fulfill({ status: 200, contentType: "application/json", body: '{"success":true}' });
       return route.fulfill({ status: 200, contentType: "application/json", body: "{}" });
     }
     if (url.includes("/rest/v1/contratos") && url.includes("profile_id"))
@@ -627,13 +670,51 @@ const ok = (c, m) => {
   ok((await page.inputValue("#rc-amt")) === "1200", "expirado: valor padrão volta à dívida do motor (1200)");
   await page.fill("#rc-amt", "500");
   await page.click("#rc-go");
+  await page.waitForSelector("#rc-preview");
+  ok(!rpcCalls.some(c => c.url.includes("process_financial_operation_v4")), "preview does not write");
+  await page.click("#rc-go");
   await page.waitForTimeout(600);
-  const normalCall = rpcCalls.filter(c => c.url.includes("process_payment_atomic_v2")).pop();
+  const normalCall = rpcCalls.filter(c => c.url.includes("process_financial_operation_v4")).pop();
   ok(
-    normalCall && normalCall.body.p_late_fee_amount === 300 && normalCall.body.p_interest_amount === 200,
+    normalCall &&
+      normalCall.body.p_amount_received === 500 &&
+      normalCall.body.p_expected_preview.interest_paid === 200 &&
+      normalCall.body.p_expected_preview.late_fee_paid === 300,
     "expirado: recebimento pelo fluxo normal: " + JSON.stringify(normalCall && normalCall.body)
   );
 
+  // An insufficient recurring receipt is not automatically capitalized:
+  // require a business decision and pass the server preview to the matching RPC.
+  await seed([cfLoan("cf-loan-aaa", "Cliente Exemplo", null)], [draw("a1", "cf-loan-aaa")]);
+  await page.reload();
+  await settle();
+  await armRecv([parcela(null)]);
+  await page.evaluate(() => sbOpenReceiveSheet("cf-loan-aaa"));
+  await page.fill("#rc-amt", "100");
+  ok(await page.locator("#rc-action").isVisible(), "insufficient interest exposes the business choice");
+  const callsBeforeChoice = rpcCalls.filter(c => c.url.includes("preview_recurring_receipt_v4")).length;
+  await page.click("#rc-go");
+  ok(
+    rpcCalls.filter(c => c.url.includes("preview_recurring_receipt_v4")).length === callsBeforeChoice,
+    "no preview without the decision"
+  );
+  await page.selectOption("#rc-action", "RENEW_WITH_DISCOUNT");
+  await page.click("#rc-go");
+  await page.waitForSelector("#rc-preview");
+  const recurringPreview = rpcCalls.filter(c => c.url.includes("preview_recurring_receipt_v4")).pop();
+  ok(
+    recurringPreview && recurringPreview.body.p_business_action === "RENEW_WITH_DISCOUNT",
+    "recurring business choice is sent to preview"
+  );
+  await page.click("#rc-go");
+  await page.waitForTimeout(600);
+  const recurringWrite = rpcCalls.filter(c => c.url.includes("process_recurring_receipt_v4")).pop();
+  ok(
+    recurringWrite &&
+      recurringWrite.body.p_business_action === "RENEW_WITH_DISCOUNT" &&
+      recurringWrite.body.p_expected_preview.interest_forgiven === 100,
+    "recurring write uses reviewed server quote"
+  );
   ok(errors.length === 0, "no page errors " + JSON.stringify(errors));
   await browser.close();
   console.log(fails ? fails + " FAILED" : "ALL PASSED");

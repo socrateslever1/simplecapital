@@ -772,7 +772,8 @@ function loanOpen(id, focusPay) {
     lend = l.kind === "lend",
     pct = i.total ? Math.min(100, Math.round((i.paid / i.total) * 100)) : 0,
     own = "loan:" + id; // its own sheet: its figures show (PEEK, core.js)
-  const cfSchedule = String(id).startsWith("cf-loan-") ? sbScheduleHtml(l) : "";
+  const synced = String(id).startsWith("cf-loan-");
+  const cfSchedule = synced ? sbScheduleHtml(l) : "";
   F = {
     kind: "loan",
     id,
@@ -786,7 +787,9 @@ function loanOpen(id, focusPay) {
         })
       : TH(lend ? "loan.lendingsSince" : "loan.loansSince", { count: i.draws.length, date: dayLabel(l.date) });
   let h =
-    '<div class="hero"><div class="t">' +
+    '<div class="hero' +
+    (synced ? " cf-compact-hero" : "") +
+    '"><div class="t">' +
     heroLine +
     '</div><div class="v">' +
     figHTML(money(i.open || i.st === "writeoff" ? i.left : i.total, i.cur), own) +
@@ -870,6 +873,14 @@ function loanOpen(id, focusPay) {
        sync sobrescrevia e podia duplicar); sem formulário local para ele */
     if (String(l.id).startsWith("cf-pay-")) {
       h += sbPayPayableBlockHtml(l, i);
+    } else if (synced) {
+      h +=
+        '<div class="card out"><button class="btn" data-act="cf-recv-open" data-v="' +
+        esc(l.id) +
+        '">' +
+        ic("check") +
+        TH("loan.receive") +
+        "</button></div>";
     } else
       h +=
         '<div class="card out"><h3>' +
@@ -993,7 +1004,8 @@ function loanOpen(id, focusPay) {
       TH(l.status === "writeoff" ? "loan.reopen" : lend ? "loan.writeOffRest" : "loan.forgive") +
       '</button><div class="gap"></div>';
   h += '<button class="btn danger" data-act="loan-del">' + TH(lend ? "loan.delLend" : "loan.delBorrow") + "</button>";
-  openSheet(loanWho(l), h);
+  if (synced) showSheet("#sheet", "sheet cf-loan-sheet", "sheet-bg", "close", loanWho(l), h);
+  else openSheet(loanWho(l), h);
   loanPreviews();
   if (focusPay)
     setTimeout(() => {
@@ -1384,6 +1396,11 @@ function loanPreview(l, sc, pre, accId, t) {
 function payLoan() {
   const l = loan(F.id);
   if (!l) return;
+  if (String(l.id).startsWith("cf-loan-")) {
+    if (sbIsConnected()) sbOpenReceiveSheet(l.id);
+    else snack("Conecte-se ao CapitalFlow para registrar o recebimento.");
+    return;
+  }
   /* payable CapitalFlow nunca paga pelo caminho local: vai para a RPC oficial */
   if (String(l.id).startsWith("cf-pay-")) {
     sbOpenPayPayableSheet(l.id);

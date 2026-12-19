@@ -1,0 +1,1 @@
+Compact contract and installment cards, a collapsible installment picker, and server-reviewed receipt confirmation.

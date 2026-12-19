@@ -69,6 +69,12 @@ declare function cfIsPaidInstallment(inst: any, contractStatus?: any): boolean;
 declare function cfOffer(inst: any, ref?: string): any;
 declare function cfAgreementDebt(inst: any, ref?: string, contractStatus?: any): any;
 declare function cfInstallmentDebt(contract: any, inst: any, ref?: string, agreement?: any): any;
+declare function cfReceiptDecision(
+  amount: number,
+  debt: { principal: number; interest: number; lateFee: number },
+  billingCycle: string,
+  action?: string
+): { operationType: string; needsBusinessChoice: boolean };
 declare function cfAllocate(amount: number, debt: any): any;
 declare function cfContractSummary(contract: any, installments: any, agreement: any, ref?: string): any;
 declare function cfIsUnifiedChild(contract: any): boolean;

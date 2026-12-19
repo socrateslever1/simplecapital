@@ -490,9 +490,9 @@ const schedule = loanId => [
     "parcelas do acordo listadas uma a uma"
   );
   ok(
-    /Total previsto R\$\s*1\.000,00/.test(card8) &&
-      /Recebido R\$\s*200,00/.test(card8) &&
-      /Restante nominal R\$\s*800,00/.test(card8),
+    /Total previsto\s*R\$\s*1\.000,00/.test(card8) &&
+      /Recebido\s*R\$\s*200,00/.test(card8) &&
+      /Restante nominal\s*R\$\s*800,00/.test(card8),
     "resumo do cronograma: total/recebido/restante do acordo"
   );
 
@@ -542,9 +542,27 @@ const schedule = loanId => [
   await page.route("**hzchchbxkhryextaymkn.supabase.co/**", async route => {
     const url = route.request().url();
     const json = body => route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(body) });
-    if (url.includes("/rest/v1/rpc/process_payment_atomic_v2")) {
+    if (url.includes("/rest/v1/rpc/preview_financial_operation_v4")) {
+      const req = JSON.parse(route.request().postData());
+      return json({
+        success: true,
+        amount_received: req.p_amount_received,
+        principal_paid: req.p_amount_received,
+        interest_paid: 0,
+        late_fee_paid: 0,
+        principal_forgiven: 0,
+        interest_forgiven: 0,
+        late_fee_forgiven: 0,
+        amount_capitalized: 0,
+        before: { total: req.p_amount_received },
+        after: { total: 0 },
+      });
+    }
+    if (url.includes("/rest/v1/rpc/process_financial_operation_v4")) {
+      const req = JSON.parse(route.request().postData());
+      if (!req.p_expected_preview || !req.p_expected_preview.success) throw new Error("missing backend preview");
       paid = true;
-      return json({});
+      return json({ success: true });
     }
     if (url.includes("/rest/v1/rpc/")) return json("owner-1");
     if (url.includes("id=gt.")) return json([]);
@@ -620,6 +638,8 @@ const schedule = loanId => [
   await page.waitForTimeout(200);
   ok((await page.inputValue("#rc-amt")) === "1019.2", "Receber sugere a parcela do motor antes da baixa");
   await page.click("#rc-go");
+  await page.waitForSelector("#rc-preview");
+  await page.click("#rc-go");
   await page.waitForSelector("#cf-receipt-text", { timeout: 5000 });
   const receipt2 = await page.inputValue("#cf-receipt-text");
   ok(receipt2.includes("Valor recebido: R$ 1.019,20"), "comprovante pós-recebimento com o valor pago: " + receipt2);
@@ -636,6 +656,8 @@ const schedule = loanId => [
   await page.evaluate(() => sbOpenReceiveSheet("cf-loan-c1"));
   await page.waitForTimeout(200);
   ok((await page.inputValue("#rc-amt")) === "676", "Receber sugere a 2ª parcela (676) após a 1ª baixa");
+  await page.click("#rc-go");
+  await page.waitForSelector("#rc-preview");
   await page.click("#rc-go");
   await page.waitForFunction(
     () => document.querySelector("#cf-receipt-text")?.value.includes("Valor recebido: R$ 676,00"),
@@ -659,9 +681,16 @@ const schedule = loanId => [
   );
 
   /* ---- quitação some no pull: botão de WhatsApp usa o telefone do snapshot (P2-1) ---- */
+  // Confirmed receipt with failed pull must not offer a fresh receipt against stale data.
+  await page.evaluate(() => sbOpenReceiveSheet("cf-loan-c1"));
+  ok((await page.locator("#rc-go").count()) === 0, "confirmed receipt remains blocked until sync");
+  pullMode = "normal";
+  await page.evaluate(() => sbPullWallet({ silent: true, afterWrite: true }));
   pullMode = "quit";
   await page.evaluate(() => sbOpenReceiveSheet("cf-loan-c1"));
   await page.waitForTimeout(200);
+  await page.click("#rc-go");
+  await page.waitForSelector("#rc-preview");
   await page.click("#rc-go");
   await page.waitForFunction(
     () => document.querySelector("#cf-receipt-text")?.value.includes("(contrato quitado)"),

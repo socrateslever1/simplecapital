@@ -6,6 +6,13 @@
 
 ---
 
+## Continuidade — 18/12/2026 (1.5.17)
+
+- Cronograma e seletor de recebimento usam cartões distintos, com situação, valor a receber e sem scroll interno concorrente. Pagas ficam ao final; valores devem refletir o mesmo cap exibido ao receber.
+- Baixa comum sincronizada migrou do caminho antigo para as RPCs V4 com prévia e confirmação. A escolha de negócio nos recebimentos recorrentes replica `services/payments/receiptDecision.ts` do CapitalFlow. Acordos/ofertas continuam nas RPCs específicas.
+- A criação/edição de condições e acordos, descontos avulsos e quitação em lote não foram portadas nesta entrega. Homologação financeira real no aparelho continua necessária; nenhum recebimento real foi executado para os testes.
+- Versão anterior 1.5.16 já contém a correção da flag Conta/Cartão na tela inicial, validada pelo teste 65.
+
 ## 1. Contexto e Arquitetura
 
 O **SimpleCapital** é um fork/evolução do app open-source **SimpleCapital** (shell Android nativo com `WebView` + interface 100% em HTML, CSS e JavaScript puro em `app/src/main/assets`, sem bundler nem framework).

@@ -5719,3 +5719,188 @@ body {
 #sheet .cf-recv-chips .chip {
   max-width: 100%;
 }
+
+/* Synced contracts have one scroll surface: the sheet itself. */
+.cf-loan-sheet .p,
+.cf-receive-sheet .p {
+  padding-top: 4px;
+}
+.cf-loan-sheet .handle,
+.cf-receive-sheet .handle {
+  margin: 4px auto;
+}
+.cf-loan-sheet .h,
+.cf-receive-sheet .h {
+  margin-bottom: 0;
+}
+.cf-loan-sheet .h h2,
+.cf-receive-sheet .h h2 {
+  font-size: 1.1rem;
+}
+.cf-compact-hero {
+  padding: 0 0 2px;
+}
+.cf-compact-hero .v {
+  font-size: 1.7rem;
+  line-height: 1.15;
+}
+.cf-compact-hero .lparts {
+  margin: 4px 0 0;
+}
+.cf-compact-hero .lpart {
+  min-height: 0;
+  padding: 3px 8px;
+}
+.cf-loan-sheet .bar {
+  height: 5px;
+  margin: 6px 0;
+}
+.cf-schedule-scroll {
+  max-height: none;
+  overflow: visible;
+  overscroll-behavior: auto;
+}
+.cf-schedule-metrics {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+  margin: 6px 0 10px;
+}
+.cf-schedule-metrics > div {
+  display: grid;
+  gap: 2px;
+  padding: 8px;
+  border-radius: 10px;
+  background: var(--surface-container);
+  min-width: 0;
+}
+.cf-schedule-metrics > div > span {
+  color: var(--on-surface-variant);
+  font-size: 0.72rem;
+}
+.cf-schedule-metrics strong {
+  font-size: 0.85rem;
+  overflow-wrap: anywhere;
+}
+.cf-schedule-group h4 {
+  font-size: 0.8rem;
+  margin: 10px 0 6px;
+  color: var(--on-surface-variant);
+}
+.cf-schedule-group .list {
+  display: grid;
+  gap: 7px;
+  background: transparent;
+  overflow: visible;
+}
+.cf-installment-card {
+  --installment-accent: var(--xfer);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  width: 100%;
+  text-align: start;
+  padding: 10px 12px;
+  background: var(--surface-container);
+  border: 1px solid var(--outline-variant);
+  border-inline-start: 3px solid var(--installment-accent);
+  border-radius: 12px;
+}
+.cf-installment-card[data-state="overdue"] {
+  --installment-accent: var(--spent);
+}
+.cf-installment-card[data-state="paid"] {
+  --installment-accent: var(--got);
+}
+.cf-installment-card[data-state="partial"] {
+  --installment-accent: #c28a2c;
+}
+.cf-schedule-scroll .tx.cf-installment-card {
+  padding: 8px 10px;
+  border-radius: 12px;
+}
+.cf-schedule-scroll .tx.cf-installment-card + .tx {
+  border-top: 1px solid var(--outline-variant);
+}
+.cf-schedule-scroll .tx .mid {
+  min-width: 0;
+  margin: 0;
+}
+.cf-schedule-scroll .tx .d {
+  font-weight: 600;
+}
+.cf-schedule-scroll .tx .a {
+  color: var(--installment-accent);
+}
+.cf-recv-picker summary {
+  display: grid;
+  list-style: none;
+  cursor: pointer;
+}
+.cf-recv-picker summary::-webkit-details-marker {
+  display: none;
+}
+.cf-recv-current-body {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-width: 0;
+}
+.cf-installment-main {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+  font-size: 0.82rem;
+}
+.cf-installment-date,
+.cf-installment-main small,
+.cf-recv-picker-action {
+  font-size: 0.72rem;
+  color: var(--on-surface-variant);
+}
+.cf-installment-main .st {
+  justify-self: start;
+}
+.cf-installment-amount {
+  color: var(--installment-accent);
+  font-size: 0.9rem;
+  text-align: end;
+  max-width: 45%;
+  overflow-wrap: anywhere;
+}
+.cf-recv-picker-action {
+  color: var(--primary);
+  padding-top: 4px;
+  border-top: 1px solid var(--outline-variant);
+}
+.cf-recv-options {
+  display: grid;
+  gap: 6px;
+  margin-top: 6px;
+}
+.cf-recv-options button[aria-pressed="true"] {
+  outline: 2px solid var(--primary);
+  outline-offset: -2px;
+}
+.cf-receive-sheet .cf-recv-label:first-of-type {
+  margin-top: 4px;
+}
+.cf-receive-sheet .field select {
+  width: 100%;
+  min-height: 44px;
+  padding: 8px;
+  border: 1px solid var(--outline);
+  border-radius: 10px;
+  background: var(--surface-container);
+  color: var(--on-surface);
+}
+.cf-schedule-note {
+  display: block;
+  color: var(--on-surface-variant);
+  font-size: 0.7rem;
+}
+.cf-schedule-metrics.cf-recv-breakdown {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 5.5rem), 1fr));
+}
