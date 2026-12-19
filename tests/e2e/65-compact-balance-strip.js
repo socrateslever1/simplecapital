@@ -71,7 +71,7 @@ const ok = (condition, message) => {
                 nm.left >= box.left - 1 && nm.right <= box.right + 1 && name.scrollWidth <= name.clientWidth + 1,
               amountInside: rects.every(q => q.left >= box.left - 1 && q.right <= box.right + 1),
               flagInside: flag.left >= box.left - 1 && flag.right <= box.right + 1,
-              label: tag.textContent,
+              label: tag.getAttribute("aria-label") + ":" + JSON.stringify(tag.textContent.trim()),
             };
           })
         );
@@ -82,7 +82,7 @@ const ok = (condition, message) => {
         width + "px at " + scale + "x: name above, figure and type side by side, no clipping " + JSON.stringify(rows)
       );
       ok(
-        rows.map(x => x.id + ":" + x.label).join() === "c6:Cartão,nu:Conta,mp:Cartão,big:Conta",
+        rows.map(x => x.id + ":" + x.label).join() === 'c6:Cartão:"",nu:Conta:"",mp:Cartão:"",big:Conta:""',
         width + "px: correct source types and unchanged descending value order"
       );
       const last = page.locator('.strip .acc[data-v="big"]');

@@ -983,22 +983,33 @@ function sortMixedAccounts(list, b) {
         byNameTie(x, y)
     );
 }
-/* Conta/Cartão label with its icon (Sócrates, 15/12): wallet for an account, card for a card,
-   the translated word beside it — the icon is decoration (aria-hidden), the word is the label
-   a screen reader reads, and data-kind keeps the two tellable apart in tests */
+/* Conta/Cartão: SÓ o ícone (Sócrates, 19/12 — o texto apertava a janela).
+   Desenhos próprios, traço limpo: banco (frontão + colunas) para conta,
+   cartão com tarja e chip para cartão. Sem texto visível; aria-label e
+   title nomeiam o tipo para leitor de tela e toque longo/hover. */
+const KIND_ICONS = {
+  account:
+    '<svg viewBox="0 0 24 24" class="ic" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">' +
+    '<path d="M3.5 9.2 12 3.8l8.5 5.4"/><path d="M5 9.5v7M9.7 9.5v7M14.3 9.5v7M19 9.5v7"/>' +
+    '<path d="M3.5 19.8h17M4.6 16.5h14.8"/></svg>',
+  card:
+    '<svg viewBox="0 0 24 24" class="ic" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">' +
+    '<rect x="2.8" y="5.2" width="18.4" height="13.6" rx="2.6"/><path d="M2.8 9.6h18.4"/>' +
+    '<rect x="5.6" y="12.8" width="4.2" height="3.2" rx="0.9"/><path d="M13.4 15.6h4.9"/></svg>',
+};
 const kindTag = a => {
   const card = a.type === "card";
-  const icon = (window.SIMPLECAPITAL_ICONS || {})[card ? "credit_card" : "account_balance_wallet"];
+  const label = TH(card ? "account.tagCard" : "account.tagAccount");
   return (
     '<span class="st kindtag" data-kind="' +
     (card ? "card" : "account") +
     '" role="img" aria-label="' +
-    TH(card ? "account.tagCard" : "account.tagAccount") +
+    label +
+    '" title="' +
+    label +
     '">' +
-    (icon ? icSym(icon[0]) : "") +
-    "<span>" +
-    TH(card ? "account.tagCard" : "account.tagAccount") +
-    "</span></span>"
+    KIND_ICONS[card ? "card" : "account"] +
+    "</span>"
   );
 };
 function accRow(a, b, tag) {

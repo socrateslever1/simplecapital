@@ -13,6 +13,9 @@ SimpleCapital is an independent evolution of the original open-source work by [I
 
 - Republicação da correção da folha "Conferir saldos" (caso Bradesco) com versionCode novo (10519): a 1.5.18 foi republicada com o mesmo versionCode 10518, então aparelhos com a build anterior da 1.5.18 não recebiam a correção pelo sino e seguiam mostrando Bradesco Cartão R$ 0,00, etiqueta com "(" e zeradas paradas na lista. Com o versionCode maior, a atualização é oferecida e instala por cima, sem perder dados: cartão sem meta sincronizada mostra "— Sincronizando…" (nunca R$ 0,00 fabricado), a folha re-renderiza quando a meta chega com os mesmos valores da faixa do topo, zerada sem movimentação recente sai da lista e a etiqueta Conta/Cartão é pílula simétrica.
 
+- Causa raiz do Bradesco zerado mesmo atualizado: o disponível era soma ingênua de parcelas, contando a fatura fechada por override (jan/2027 R$ 3.740,20) E as compras absorvidas dela — o comprometido passava do limite de R$ 10.000 e o disponível zerava. Agora a posição de crédito é a do CapitalFlow (`getCardCreditPosition`): ciclos efetivos + saldo inicial futuro − compras fora do limite (`affects_limit=false`). Bradesco: usado R$ 7.349,30, disponível R$ 2.650,70, igual nos dois apps.
+- Etiqueta Conta/Cartão vira só ícone (banco × cartão com tarja e chip, desenho próprio), sem texto apertando a janela; `aria-label`/`title` mantêm o nome acessível.
+
 ## [1.5.18] — 2026-12-18
 
 ### Fixed

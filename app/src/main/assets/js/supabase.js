@@ -559,6 +559,70 @@ function sbPickPayableInvoice(card, cycles) {
   };
 }
 
+
+/* Posição de crédito do cartão: porte de getCardCreditPosition (CapitalFlow).
+   comprometido = soma dos ciclos efetivos (override/abertura já resolvidos em
+   sbCardInvoiceCycles) + initial_future_installments_balance − compras marcadas
+   para não consumir limite (affects_limit=false). A soma ingênua de parcelas
+   contava a fatura fechada E as compras absorvidas dela: no Bradesco
+   (limite R$ 10.000, fatura jan/2027 R$ 3.740,20) o comprometido passava do
+   limite e o disponível zerava na folha/topo, mesmo atualizado. */
+function sbCardCreditPosition(card, expenses, installments, cycles) {
+  const limit = rnd(Math.max(0, Number((card && card.credit_limit) || 0)));
+  const list = (cycles || sbCardInvoiceCycles(expenses, installments).get(card.id) || []).filter(
+    c => c.amount > 0
+  );
+  const initialFuture = Math.max(0, Number(card.initial_future_installments_balance || 0));
+  if (!list.length) {
+    const current = rnd(Math.max(0, Number(card.current_bill || 0)));
+    const committed = rnd(Math.max(0, current + initialFuture));
+    return {
+      limit,
+      current,
+      future: rnd(Math.max(0, committed - current)),
+      committed,
+      available: rnd(Math.max(0, limit - committed)),
+    };
+  }
+  const pick = sbPickPayableInvoice(card, list);
+  const active = pick.cycles.find(c => !c.overdue) || pick.cycles[0];
+  const current = active.amount;
+  const expenseById = new Map();
+  (expenses || []).forEach(ex => {
+    if (ex && ex.id && ex.card_id === card.id && ex.status !== "CANCELED") expenseById.set(ex.id, ex);
+  });
+  const closedValueMonths = new Set();
+  expenseById.forEach(ex => {
+    if (ex.entry_type === "INVOICE_OVERRIDE" && !ex.is_opening_summary && ex.invoice_due_month)
+      closedValueMonths.add(String(ex.invoice_due_month).slice(0, 7));
+  });
+  let outsideLimit = 0;
+  (installments || []).forEach(inst => {
+    const ex = expenseById.get(inst.expense_id);
+    if (
+      !ex ||
+      ex.affects_limit !== false ||
+      ex.is_invoice_credit ||
+      (ex.entry_type && ex.entry_type !== "PURCHASE") ||
+      inst.status !== "PENDING" ||
+      inst.opening_invoice_id ||
+      closedValueMonths.has(String(inst.due_month).slice(0, 7))
+    )
+      return;
+    outsideLimit = rnd(outsideLimit + Math.max(0, Number(inst.amount || 0) - Number(inst.paid_amount || 0)));
+  });
+  const committed = rnd(
+    Math.max(0, list.reduce((sum, c) => sum + c.amount, 0) + initialFuture - outsideLimit)
+  );
+  return {
+    limit,
+    current,
+    future: rnd(Math.max(0, committed - current)),
+    committed,
+    available: rnd(Math.max(0, limit - committed)),
+  };
+}
+
 function sbSaveIpHandle(h) {
   try {
     const clean = String(h || "")
@@ -1683,27 +1747,6 @@ async function sbPullWallet(opts) {
       /* Remove stale cf- accounts/cards/txns/loans before upserting current CapitalFlow snapshot */
       S.accounts = S.accounts.filter(a => !String(a.id).startsWith("cf-"));
 
-      /* Compute current open bill AND future installments per card (matches CapitalFlow getCardCreditPosition) */
-      const curMonthCut = today().slice(0, 7) + "-31";
-      const expenseById = new Map();
-      expenses.forEach(ex => {
-        if (ex.id) expenseById.set(ex.id, ex);
-      });
-      const cardDueNowMap = new Map();
-      const cardFutureMap = new Map();
-      installments.forEach(inst => {
-        const ex = expenseById.get(inst.expense_id);
-        if (!ex || !ex.card_id) return;
-        const rem = Math.max(0, Number(inst.amount || 0) - Number(inst.paid_amount || 0));
-        if (!rem) return;
-        const delta = ex.is_invoice_credit ? -rem : rem;
-        const dueM = String(inst.due_month || "");
-        if (dueM && dueM > curMonthCut) {
-          cardFutureMap.set(ex.card_id, rnd((cardFutureMap.get(ex.card_id) || 0) + delta));
-        } else {
-          cardDueNowMap.set(ex.card_id, rnd((cardDueNowMap.get(ex.card_id) || 0) + delta));
-        }
-      });
 
       let firstActiveAccId = "";
       (accounts || []).forEach((a, i) => {
@@ -1731,25 +1774,20 @@ async function sbPullWallet(opts) {
       cards.forEach((c, i) => {
         const id = "cf-card-" + c.id;
         importedAccIds.add(id);
-        const owed = rnd(Math.max(0, cardDueNowMap.has(c.id) ? cardDueNowMap.get(c.id) : Number(c.current_bill || 0)));
-        const initFuture = Math.max(
-          Number(c.initial_future_installments_balance || 0),
-          Number(c.opening_unallocated_amount || 0)
-        );
-        const future = rnd(Math.max(0, (cardFutureMap.get(c.id) || 0) + initFuture));
-        const limit = rnd(Math.max(0, Number(c.credit_limit || 0)));
-        const committed = rnd(Math.max(0, owed + future));
-        const available = rnd(Math.max(0, limit - committed));
         /* ciclos pagáveis (mês + valor + vencimento) p/ personal_wallet_pay_invoice_partial,
          com a regra de ciclo do CF anexada; conta vinculada vira a origem sugerida.
-         Sem ciclo — ou sem as regras de ciclo legíveis — invoice fica null e pagar desabilita. */
+         Sem ciclo — ou sem as regras de ciclo legíveis — invoice fica null e pagar desabilita.
+         A posição (fatura atual/futuro/comprometido/disponível) sai dos mesmos ciclos
+         efetivos, igual ao getCardCreditPosition do CF — nunca soma ingênua de parcelas. */
         sbAttachCardCycleData(c, cardCycleData);
+        const pos = sbCardCreditPosition(c, expenses, installments, invoiceCycles.get(c.id) || []);
+        const owed = pos.current;
         cardMeta[id] = {
-          limit,
-          current: owed,
-          future,
-          committed,
-          available,
+          limit: pos.limit,
+          current: pos.current,
+          future: pos.future,
+          committed: pos.committed,
+          available: pos.available,
           status: String(c.status || ""),
           invoice: cardCycleData.ok ? sbPickPayableInvoice(c, invoiceCycles.get(c.id) || []) : null,
           linkedAccount: c.account_id ? "cf-acc-" + c.account_id : "",

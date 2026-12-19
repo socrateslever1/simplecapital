@@ -87,7 +87,7 @@ const MIXED_FIGURES = ["900.00", "900.00", "500.00", "500.00", "300.00", "300.00
     const chips = await page.evaluate(() =>
       [...document.querySelectorAll(".strip .acc[data-v]")].map(c => ({
         id: c.dataset.v,
-        tag: c.querySelector(".kindtag").dataset.kind + ":" + c.querySelector(".kindtag").textContent,
+        tag: c.querySelector(".kindtag").dataset.kind + ":" + c.querySelector(".kindtag").getAttribute("aria-label"),
         fig: (c.querySelector(".acc-figure").textContent.match(/[\d,]+\.\d{2}|—/) || [""])[0],
       }))
     );
@@ -114,13 +114,13 @@ const MIXED_FIGURES = ["900.00", "900.00", "500.00", "500.00", "300.00", "300.00
       box.innerHTML = checkCard(balances(), "USD");
       return {
         ids: [...box.querySelectorAll(".ckrow")].map(e => e.dataset.v),
-        tags: [...box.querySelectorAll(".ckrow")].map(r => (r.querySelector(".kindtag") || {}).textContent || ""),
+        tags: [...box.querySelectorAll(".ckrow")].map(r => { const t = r.querySelector(".kindtag"); return t ? t.getAttribute("aria-label") + ":" + JSON.stringify(t.textContent.trim()) : ""; }),
         figs: [...box.querySelectorAll(".ckrow .ckv b")].map(e => (e.textContent.match(/[\d,]+\.\d{2}|—/) || [""])[0]),
       };
     });
     ok(
       check.ids.join() === MIXED_ORDER.join() &&
-        check.tags.join() === "Card,Account,Account,Account,Card,Card,Card,Account,Account,Card" &&
+        check.tags.join() === 'Card:"",Account:"",Account:"",Account:"",Card:"",Card:"",Card:"",Account:"",Account:"",Card:""' &&
         check.figs.join() === MIXED_FIGURES.join(),
       "balance-check card: same mixed order, Conta/Cartão tag on every row, available-credit figures: " +
         check.ids.join() +
@@ -175,7 +175,7 @@ const MIXED_FIGURES = ["900.00", "900.00", "500.00", "500.00", "300.00", "300.00
     });
     const arch = await page.evaluate(() => ({
       ids: [...document.querySelectorAll('[data-src="arch"] .tx')].map(e => e.dataset.v),
-      tags: [...document.querySelectorAll('[data-src="arch"] .kindtag')].map(t => t.dataset.kind + ":" + t.textContent),
+      tags: [...document.querySelectorAll('[data-src="arch"] .kindtag')].map(t => t.dataset.kind + ":" + t.getAttribute("aria-label")),
       figs: [...document.querySelectorAll('[data-src="arch"] .tx .a')].map(
         e => (e.textContent.match(/[\d,]+\.\d{2}/) || [""])[0]
       ),
@@ -221,11 +221,15 @@ const MIXED_FIGURES = ["900.00", "900.00", "500.00", "500.00", "300.00", "300.00
   {
     const { ctx, page } = await open({ locale: "pt-BR", uiLang: "pt-BR" });
     const tags = await page.evaluate(() =>
-      [...document.querySelectorAll(".strip .acc[data-v] .kindtag")].map(t => t.textContent)
+      [...document.querySelectorAll(".strip .acc[data-v] .kindtag")].map(
+        t => t.dataset.kind + ":" + t.getAttribute("aria-label") + ":" + JSON.stringify(t.textContent.trim())
+      )
     );
     ok(
-      tags.join() === "Cartão,Conta,Conta,Conta,Cartão,Cartão,Cartão,Conta,Conta,Cartão",
-      "pt-BR strip tags are Conta/Cartão, interleaved with the mixed order: " + tags.join()
+      tags.join() ===
+        'card:Cartão:"",account:Conta:"",account:Conta:"",account:Conta:"",card:Cartão:"",card:Cartão:"",card:Cartão:"",account:Conta:"",account:Conta:"",card:Cartão:""',
+      "pt-BR strip tags are icon-only (no Conta/Cartão text squeezing the chip), aria-label names the kind: " +
+        tags.join()
     );
     /* the label carries its icon (wallet × card) and stays one line inside the top chips */
     const iconTags = await page.evaluate(() =>
@@ -347,6 +351,46 @@ const MIXED_FIGURES = ["900.00", "900.00", "500.00", "500.00", "300.00", "300.00
       !(await page.evaluate(() => maybeOpenBalanceCheck())) &&
         !(await page.evaluate(() => !!document.querySelector("#sheet .ckrow"))),
       "sem nada pra conferir, a folha nem abre"
+    );
+    await ctx.close();
+  }
+
+  /* Bradesco causa raiz (19/12, aparelho atualizado e ainda R$ 0,00): o available era soma
+     ingênua de parcelas — fatura fechada por override (jan/2027 R$ 3.740,20) + compras absorvidas
+     do mesmo mês + futuro R$ 3.609,10 passava do limite de R$ 10.000 e zerava o disponível.
+     A posição tem que ser a do CapitalFlow (getCardCreditPosition): ciclos efetivos +
+     initial_future − compras fora do limite. Usado R$ 7.349,30, disponível R$ 2.650,70. */
+  {
+    const { ctx, page } = await open({ locale: "pt-BR", uiLang: "pt-BR" });
+    const pos = await page.evaluate(() => {
+      const ex = (id, extra) =>
+        Object.assign({ id, card_id: "bradesco", status: "PENDING", entry_type: "PURCHASE" }, extra);
+      const inst = (id, expense_id, amount, due_month, extra) =>
+        Object.assign({ id, expense_id, amount, paid_amount: 0, due_month, status: "PENDING" }, extra);
+      const expenses = [
+        ex("ov-jan", { entry_type: "INVOICE_OVERRIDE", invoice_due_month: "2027-01-01" }),
+        ex("abs1"), ex("abs2"), // compras absorvidas pela fatura fechada de jan
+        ex("fut1"), ex("fut2"),
+        ex("fora", { affects_limit: false }), // não consome limite (regra do CF)
+      ];
+      const installments = [
+        inst("i-ov", "ov-jan", 3740.2, "2027-01-01"),
+        inst("i-a1", "abs1", 2000, "2027-01-01"),
+        inst("i-a2", "abs2", 1740.2, "2027-01-01"),
+        inst("i-f1", "fut1", 2500, "2027-02-01"),
+        inst("i-f2", "fut2", 1109.1, "2027-03-01"),
+        inst("i-fora", "fora", 500, "2027-02-01"),
+      ];
+      return sbCardCreditPosition(
+        { id: "bradesco", credit_limit: 10000, closing_day: 20, due_day: 28, initial_future_installments_balance: 0 },
+        expenses,
+        installments
+      );
+    });
+    ok(
+      pos.current === 3740.2 && pos.committed === 7349.3 && pos.available === 2650.7 && pos.future === 3609.1,
+      "Bradesco posição de crédito = CapitalFlow (fatura 3.740,20, usado 7.349,30, disponível 2.650,70), sem double-count do override: " +
+        JSON.stringify(pos)
     );
     await ctx.close();
   }
