@@ -108,6 +108,7 @@ function sbClearLocalData() {
   cfInvalidateMetaCache();
   CF_DRAFT = null;
   CF_RECV = null;
+  CF_OFFER = null;
   CF_PAY = null;
   CF_UNIFY = null;
   CF_EXTRA = null;
@@ -650,6 +651,9 @@ function sbNormParcela(p) {
     paymentOfferType: String(p.payment_offer_type || ""),
     paymentOfferValidUntil: sbIsoDate(p.payment_offer_valid_until),
     paymentOfferAmount: cfRound2(Number(p.payment_offer_amount || 0)),
+    paymentOfferLateFeeForgiven: cfRound2(Number(p.payment_offer_late_fee_forgiven || 0)),
+    paymentOfferFineForgiven: cfRound2(Number(p.payment_offer_fine_forgiven || 0)),
+    paymentOfferDailyInterestForgiven: cfRound2(Number(p.payment_offer_daily_interest_forgiven || 0)),
   };
 }
 function sbNormAgreement(a, agreementInstallments) {
@@ -2408,6 +2412,16 @@ function sbReceiveRowState(row) {
       : "pending";
 }
 
+/* Partial use of a special offer is forbidden if discount was allocated
+   to overdue charges beyond explicit fine/mora waivers (same database rule). */
+function sbOfferRequiresFull(inst) {
+  return (
+    String(inst.paymentOfferType || "").toUpperCase() === "INTEREST_RENEWAL" ||
+    cfNum(inst.paymentOfferLateFeeForgiven) >
+      cfNum(inst.paymentOfferFineForgiven) + cfNum(inst.paymentOfferDailyInterestForgiven) + 0.005
+  );
+}
+
 function sbReceiveRowContent(row, frozen) {
   const inst = row.inst;
   const state = sbReceiveRowState(row);
@@ -2422,7 +2436,12 @@ function sbReceiveRowContent(row, frozen) {
     '">' +
     SB_INSTALLMENT_LABEL[state] +
     "</span>" +
-    (row.offer.active ? "<small>" + (frozen ? "Valor congelado" : "Condição especial") + "</small>" : "") +
+    (row.offer.active
+      ? "<small>" +
+        (frozen ? "Valor congelado" : "Condição especial") +
+        (sbOfferRequiresFull(inst) ? " · pagamento integral" : "") +
+        "</small>"
+      : "") +
     '</span><strong class="cf-installment-amount">' +
     esc(money(row.cap, "BRL")) +
     "</strong>"
@@ -2457,6 +2476,283 @@ function sbReceiveInstallmentChips(rows, selected, frozen) {
       .join("") +
     "</div></details>"
   );
+}
+
+/* The contract list is a snapshot for today; the receipt is for its selected date. */
+function sbReceiptRowForDate(contract, row, date) {
+  const debt = row.agreement
+    ? cfAgreementDebt(row.inst, date, contract && contract.status)
+    : cfInstallmentDebt(contract, row.inst, date, null);
+  return { ...row, debt, cap: row.offer.active ? row.offer.amount : debt.total };
+}
+
+/* Forgiveness uses the balance components of the same parity engine. The
+   backend still supplies the authoritative preview with the final allocation. */
+function sbReceiptTerms(row, mode, custom, settle) {
+  const debt = row.debt;
+  let late = 0;
+  let interest = 0;
+  let rpcMode = mode || "NONE";
+  if (row.offer.active) return { mode: "NONE", requested: 0, cap: row.cap, debt, settle: false };
+  if (row.agreement) {
+    const forgive = rpcMode === "AGREEMENT";
+    return {
+      mode: forgive ? "AGREEMENT" : "NONE",
+      requested: 0,
+      cap: forgive ? debt.principal : row.cap,
+      debt,
+      settle: false,
+    };
+  }
+  if (rpcMode === "FINE_ONLY" || rpcMode === "MORA_ONLY") {
+    if (debt.lateFee > CF_ZERO && debt.finePart + debt.moraPart < debt.lateFee - CF_ZERO)
+      throw new Error(
+        "O detalhamento dos encargos não está disponível. Escolha o desconto em valor ou o perdão integral."
+      );
+    late = rpcMode === "FINE_ONLY" ? debt.finePart : debt.moraPart;
+  } else if (rpcMode === "FINE_AND_MORA") late = debt.lateFee;
+  else if (rpcMode === "TOTAL_CHARGES") {
+    late = debt.lateFee;
+    interest = debt.interest;
+  } else if (rpcMode === "CUSTOM") {
+    const n = Number(custom);
+    if (!Number.isFinite(n) || n < 0 || n > debt.lateFee + 0.001 || Math.abs(n * 100 - Math.round(n * 100)) > 0.000001)
+      throw new Error("Informe um desconto válido de até duas casas decimais, limitado aos encargos.");
+    late = cfRound2(n);
+    rpcMode = late > 0 ? "FINE_AND_MORA" : "NONE";
+  } else if (rpcMode !== "NONE") throw new Error("Modalidade de desconto inválida.");
+  const cap = cfRound2(Math.max(0, debt.total - late - interest));
+  return {
+    mode: rpcMode,
+    requested: late,
+    cap,
+    debt: { ...debt, interest: cfRound2(debt.interest - interest), lateFee: cfRound2(debt.lateFee - late), total: cap },
+    settle: !!settle,
+  };
+}
+
+/* Settlement offer: mirror CapitalFlow's paymentOffers.service.ts, including
+   the distribution of preserved late fees, then use the checked server RPC. */
+function sbSettlementOfferTerms(contract, row, mode, value, waive) {
+  const inst = row.inst;
+  const base = cfRound2(Math.max(0, cfNum(inst.principalRemaining)) + Math.max(0, cfNum(inst.interestRemaining)));
+  const fineCalculated = cfRound2(Math.max(0, cfNum(row.debt.finePart)));
+  const moraCalculated = cfRound2(Math.max(0, cfNum(row.debt.moraPart)));
+  const calculated = cfRound2(fineCalculated + moraCalculated);
+  const late = cfRound2(Math.max(calculated, Math.max(0, cfNum(inst.lateFeeAccrued))));
+  const fine =
+    calculated > 0
+      ? cfRound2((late * fineCalculated) / calculated)
+      : late > 0 && cfNum(contract.finePercent) > 0
+        ? late
+        : 0;
+  const mora = cfRound2(late - fine);
+  const waiveFine = ["FINE_ONLY", "FINE_AND_MORA"].includes(waive);
+  const waiveMora = ["MORA_ONLY", "FINE_AND_MORA"].includes(waive);
+  const subtotal = cfRound2(base + late - (waiveFine ? fine : 0) - (waiveMora ? mora : 0));
+  const n = Number(value);
+  if (!Number.isFinite(n) || n < 0 || Math.abs(n * 100 - Math.round(n * 100)) > 0.000001)
+    throw new Error("Informe um valor ou percentual válido.");
+  if (!["NONE", "TARGET", "VALUE", "PERCENT"].includes(mode)) throw new Error("Modalidade inválida.");
+  if (mode === "PERCENT" && n > 100) throw new Error("O percentual deve estar entre 0 e 100.");
+  const discount =
+    mode === "TARGET"
+      ? cfRound2(subtotal - n)
+      : mode === "VALUE"
+        ? n
+        : mode === "PERCENT"
+          ? cfRound2((subtotal * n) / 100)
+          : 0;
+  const amount = cfRound2(subtotal - discount);
+  if (discount < 0 || amount <= 0.05) throw new Error("Informe valor maior que R$ 0,05 e até o saldo disponível.");
+  return { subtotal, amount, discount, waiveFine, waiveMora, fine, mora };
+}
+
+let CF_OFFER = null;
+function sbOpenOfferSheet(loanId) {
+  const l = loan(loanId);
+  if (!l || !String(loanId).startsWith("cf-loan-") || !sbIsConnected()) {
+    snack("Conecte sua conta para negociar.");
+    return;
+  }
+  const cfId = String(loanId).slice("cf-loan-".length);
+  if (sbPayAttemptFor("receipt", cfId)) {
+    snack("Conclua a sincronização ou recuperação do recebimento anterior antes de negociar.");
+    return;
+  }
+  const data = sbReceiveRows(cfId);
+  const info = loanInfo(l);
+  if (
+    data.agreement ||
+    !data.rows.length ||
+    !data.contract ||
+    (info.extraActive && info.extraTerm && info.extraTerm.freeze)
+  ) {
+    snack("A negociação por condição exige parcelas abertas sem acordo nem prazo congelado.");
+    return;
+  }
+  CF_OFFER = { loanId, cfId, contract: data.contract, rows: data.rows, instId: data.rows[0].inst.id };
+  const first = data.rows[0];
+  const date = cfTodayManaus();
+  showSheet(
+    "#sheet",
+    "sheet cf-receive-sheet",
+    "sheet-bg",
+    "close",
+    "Condição de recebimento",
+    '<label class="field"><span>Parcela</span><select id="of-inst">' +
+      data.rows
+        .map(
+          row =>
+            '<option value="' +
+            esc(row.inst.id) +
+            '">Parcela ' +
+            esc(String(row.inst.number)) +
+            " · " +
+            esc(dayLabel(row.inst.dueDate)) +
+            " · " +
+            esc(money(row.cap, "BRL")) +
+            "</option>"
+        )
+        .join("") +
+      '</select></label><div class="cfrow2"><label class="field"><span>Data combinada</span><input id="of-date" type="date" value="' +
+      date +
+      '"></label><label class="field"><span>Validade</span><input id="of-until" type="date" value="' +
+      esc(first.offer.active ? first.offer.validUntil : date) +
+      '"></label></div>' +
+      '<label class="field"><span>Dispensar encargos</span><select id="of-waive"><option value="NONE">Não dispensar</option><option value="FINE_ONLY">Multa</option><option value="MORA_ONLY">Mora</option><option value="FINE_AND_MORA">Multa e mora</option></select></label>' +
+      '<label class="field"><span>Condição de quitação</span><select id="of-mode"><option value="NONE">Saldo sem desconto adicional</option><option value="TARGET">Valor combinado</option><option value="VALUE">Desconto em reais</option><option value="PERCENT">Desconto em percentual</option></select></label>' +
+      '<label class="field" id="of-value-field" hidden><span id="of-value-label">Valor</span><input id="of-value" type="number" min="0" step="0.01" value="0"></label>' +
+      '<label class="field"><span>Observação (opcional)</span><textarea id="of-note" maxlength="300" rows="2"></textarea></label>' +
+      '<div id="of-preview"></div><p class="muted small" id="of-error"></p><button class="btn" id="of-go" data-act="cf-offer-submit">Salvar condição</button>' +
+      '<button class="btn tonal" id="of-cancel" data-act="cf-offer-cancel"' +
+      (first.offer.active ? "" : " hidden") +
+      ">Cancelar condição vigente</button>"
+  );
+  sbOfferChange("");
+}
+
+function sbOfferChange(id) {
+  const o = CF_OFFER;
+  if (!o || !$("#of-inst")) return;
+  o.instId = $("#of-inst").value;
+  const row = o.rows.find(x => x.inst.id === o.instId);
+  if (!row) return;
+  if (id === "of-inst") {
+    $("#of-until").value = row.offer.active ? row.offer.validUntil : cfTodayManaus();
+    $("#of-mode").value = "NONE";
+    $("#of-value").value = "0";
+    $("#of-waive").value = "NONE";
+    $("#of-note").value = "";
+  }
+  const mode = $("#of-mode").value;
+  $("#of-value-field").hidden = mode === "NONE";
+  $("#of-value-label").textContent =
+    mode === "TARGET" ? "Valor combinado (R$)" : mode === "PERCENT" ? "Desconto (%)" : "Desconto (R$)";
+  const cancel = $("#of-cancel");
+  cancel.hidden = !row.offer.active;
+  $("#of-go").textContent = row.offer.active ? "Substituir condição vigente" : "Salvar condição";
+  try {
+    const terms = sbSettlementOfferTerms(o.contract, row, mode, $("#of-value").value, $("#of-waive").value);
+    $("#of-error").textContent = "";
+    $("#of-preview").innerHTML =
+      '<div class="cf-schedule-metrics">' +
+      [
+        ["Subtotal", terms.subtotal],
+        ["Desconto", terms.discount],
+        ["Valor combinado", terms.amount],
+      ]
+        .map(
+          ([label, amount]) => "<div><span>" + label + "</span><strong>" + esc(money(amount, "BRL")) + "</strong></div>"
+        )
+        .join("") +
+      "</div>" +
+      (row.offer.active
+        ? '<p class="muted small">A condição vigente de ' +
+          esc(money(row.offer.amount, "BRL")) +
+          " será substituída.</p>"
+        : "");
+    $("#of-go").disabled = false;
+  } catch (e) {
+    $("#of-preview").innerHTML = "";
+    $("#of-error").textContent = String(e.message || e);
+    $("#of-go").disabled = true;
+  }
+}
+
+async function sbSubmitOffer(cancel) {
+  const o = CF_OFFER;
+  if (!o || sbBusy || !$("#of-inst")) return;
+  const row = o.rows.find(x => x.inst.id === $("#of-inst").value);
+  if (!row || sbPayAttemptFor("receipt", o.cfId)) return snack("Sincronize e revise a parcela antes de negociar.");
+  if (cancel && !row.offer.active) return;
+  const agreedDate = cfIsoDate($("#of-date").value);
+  const until = cfIsoDate($("#of-until").value);
+  let args;
+  try {
+    if (cancel) args = { p_loan_id: o.cfId, p_installment_id: row.inst.id, p_reason: "Cancelada pelo operador" };
+    else {
+      if (!agreedDate || !until || agreedDate > until || until < cfTodayManaus())
+        throw new Error("Confira a data combinada e a validade.");
+      const terms = sbSettlementOfferTerms(
+        o.contract,
+        row,
+        $("#of-mode").value,
+        $("#of-value").value,
+        $("#of-waive").value
+      );
+      args = {
+        p_loan_id: o.cfId,
+        p_installment_id: row.inst.id,
+        p_agreed_date: agreedDate,
+        p_valid_until: until,
+        p_discount_value: terms.discount,
+        p_waive_fine: terms.waiveFine,
+        p_waive_daily_interest: terms.waiveMora,
+        p_note: $("#of-note").value.trim() || null,
+        p_expected_subtotal: terms.subtotal,
+        p_expected_amount: terms.amount,
+      };
+    }
+  } catch (e) {
+    $("#of-error").textContent = String(e.message || e);
+    return;
+  }
+  sbBusy = true;
+  const button = $(cancel ? "#of-cancel" : "#of-go");
+  button.disabled = true;
+  try {
+    const sess = await sbEnsureSession();
+    const result = await sbRpc(
+      cancel ? "cancel_installment_payment_offer" : "set_installment_payment_offer_checked",
+      args,
+      sess.access_token
+    );
+    if (!result || result.success !== true)
+      throw new Error("O servidor não confirmou a condição. Sincronize e confira.");
+    if (CF_OFFER === o && $("#of-inst")) {
+      CF_OFFER = null;
+      closeSheet();
+    }
+    const pulled = await sbPullWallet({ silent: true, afterWrite: true });
+    snack(
+      pulled && pulled.ok
+        ? cancel
+          ? "Condição cancelada."
+          : "Condição salva e sincronizada."
+        : "Condição registrada; sincronize antes de editar novamente."
+    );
+  } catch (e) {
+    const msg =
+      e && e.code === "40001"
+        ? "Saldo alterado. Sincronize e reabra para revisar o valor combinado."
+        : "Não foi possível confirmar a condição. Sincronize antes de tentar novamente: " + String(e.message || e);
+    if (CF_OFFER === o && $("#of-error")) $("#of-error").textContent = msg;
+    else snack(msg);
+  } finally {
+    sbBusy = false;
+    button.disabled = false;
+  }
 }
 
 function sbReceiveBreakdown(row) {
@@ -2623,12 +2919,17 @@ function sbOpenReceiveSheet(loanId, preselectInstId) {
     return;
   }
   if (!sbIsConnected()) {
-    snack("Conecte-se ao CapitalFlow para registrar o recebimento.");
+    snack("Conecte sua conta para registrar o recebimento.");
     return;
   }
   const cfLoanId = String(loanId).slice("cf-loan-".length);
-  if (sbPayAttemptFor("receipt", cfLoanId)?.state === "paid") {
-    snack("Recebimento anterior confirmado. Sincronize o contrato antes de receber novamente.");
+  const pending = sbPayAttemptFor("receipt", cfLoanId);
+  if (pending) {
+    if (pending.state === "paid") {
+      snack("Recebimento anterior confirmado. Sincronize o contrato antes de receber novamente.");
+      return;
+    }
+    sbOpenReceiptRecovery(pending, loanWho(l));
     return;
   }
   const { contract, agreement, rows } = sbReceiveRows(cfLoanId);
@@ -2654,6 +2955,11 @@ function sbOpenReceiveSheet(loanId, preselectInstId) {
     destAcc: "",
     frozen: !!(info.extraActive && info.extraTerm && info.extraTerm.freeze),
     method: "PIX",
+    forgiveness: "NONE",
+    customForgiveness: "0",
+    settlement: "normal",
+    renewalDate: "",
+    editVersion: 0,
     businessAction: "",
     preview: null,
     previewSig: "",
@@ -2681,11 +2987,22 @@ function sbOpenReceiveSheet(loanId, preselectInstId) {
       (agreementActive ? " <span>(obrigatória no acordo)</span>" : " <span>(opcional)</span>") +
       "</div>" +
       sbReceiveDestinationChips(activeAccounts(), CF_RECV.destAcc, agreementActive) +
+      '<div id="rc-forgiveness-controls"' +
+      (!first || first.offer.active ? " hidden" : "") +
+      ">" +
+      '<label class="field"><span>Desconto e perdão</span><select id="rc-forgive"><option value="NONE">Nenhum</option>' +
+      (agreementActive
+        ? '<option value="AGREEMENT">Dispensar encargos do acordo</option>'
+        : '<option value="FINE_ONLY">Dispensar multa</option><option value="MORA_ONLY">Dispensar mora</option><option value="FINE_AND_MORA">Dispensar multa e mora</option><option value="TOTAL_CHARGES">Dispensar juros e encargos</option><option value="CUSTOM">Desconto em encargos (R$)</option>') +
+      '</select></label><label class="field" id="rc-discount-field" hidden><span>Desconto nos encargos (R$)</span><input id="rc-discount" type="number" min="0" step="0.01" value="0"></label>' +
+      '<p id="rc-terms-summary" class="muted small"></p></div>' +
       '<div id="rc-v4-controls"' +
       (agreementActive || !first || first.offer.active ? " hidden" : "") +
       ">" +
+      '<label class="field"><span>Tratamento do saldo</span><select id="rc-settle"><option value="normal">Receber normalmente</option><option value="settle">Quitar parcela com desconto</option></select></label>' +
       '<label class="field"><span>Meio de pagamento</span><select id="rc-method"><option value="PIX">PIX</option><option value="CASH">Dinheiro</option><option value="BANK_TRANSFER">Transferência</option><option value="CREDIT_CARD">Cartão</option><option value="BOLETO">Boleto</option><option value="OTHER">Outro</option></select></label>' +
       '<label class="field" id="rc-action-field" hidden><span>Como tratar os juros restantes?</span><select id="rc-action"><option value="">Escolha uma opção</option><option value="CAPITALIZE_REMAINDER">Renovar capitalizando o saldo</option><option value="KEEP_REMAINDER_PENDING">Manter saldo pendente</option><option value="RENEW_WITH_DISCOUNT">Renovar com desconto</option></select></label>' +
+      '<label class="field" id="rc-renew-date-field" hidden><span>Novo vencimento (opcional)</span><input id="rc-renew-date" type="date"></label>' +
       '</div><div id="rc-preview-host"></div><div class="gap"></div>' +
       '<button class="btn" id="rc-go" data-act="cf-recv-submit"' +
       (rows.length ? "" : " disabled") +
@@ -2711,37 +3028,103 @@ function sbResetReceivePreview() {
 
 function sbRefreshReceiveControls() {
   if (!CF_RECV) return;
-  const row = CF_RECV.rows.find(x => x.inst.id === CF_RECV.instId);
+  const r = CF_RECV;
+  const row = r.rows.find(x => x.inst.id === r.instId);
   const controls = $("#rc-v4-controls");
   if (!controls || !row) return;
-  controls.hidden = !!(CF_RECV.agreement || row.offer.active);
+  controls.hidden = !!(r.agreement || row.offer.active);
+  const forgiveness = $("#rc-forgiveness-controls");
+  if (forgiveness) forgiveness.hidden = row.offer.active;
+  const custom = $("#rc-discount-field");
+  if (custom) custom.hidden = row.offer.active || r.forgiveness !== "CUSTOM";
+  const summary = $("#rc-terms-summary");
+  let terms;
+  try {
+    terms = sbReceiptTerms(row, r.forgiveness, r.customForgiveness, r.settlement === "settle");
+    if (summary)
+      summary.textContent =
+        terms.cap === row.cap && !terms.settle
+          ? ""
+          : "Saldo após o desconto: " +
+            money(terms.cap, "BRL") +
+            (terms.settle ? ". O restante será perdoado na quitação; revise a prévia." : "");
+  } catch (e) {
+    terms = sbReceiptTerms(row, "NONE", 0, false);
+    if (summary) summary.textContent = String(e.message || e);
+  }
+  const base = cfReceiptDecision(Number(r.amount), terms.debt, r.contract && r.contract.billingCycle);
   const decision = cfReceiptDecision(
-    Number(CF_RECV.amount),
-    controls.hidden ? row.debt : cfInstallmentDebt(CF_RECV.contract, row.inst, CF_RECV.date, null),
-    CF_RECV.contract && CF_RECV.contract.billingCycle
+    Number(r.amount),
+    terms.debt,
+    r.contract && r.contract.billingCycle,
+    r.businessAction || "AUTOMATIC"
   );
   const actionField = $("#rc-action-field");
-  if (actionField) actionField.hidden = controls.hidden || !decision.needsBusinessChoice;
+  if (actionField) actionField.hidden = controls.hidden || terms.settle || !base.needsBusinessChoice;
+  const renewal = $("#rc-renew-date-field");
+  if (renewal)
+    renewal.hidden =
+      controls.hidden ||
+      terms.settle ||
+      !["RENEW_KEEP_PENDING", "CAPITALIZE_RENEWAL", "DISCOUNT_RENEWAL"].includes(decision.operationType);
 }
 
 function sbOnRecvChange(id, val) {
   if (!CF_RECV) return;
+  const r = CF_RECV;
+  r.editVersion++;
+  const oldRow = r.rows.find(x => x.inst.id === r.instId);
+  let wasSuggested = false;
+  if (oldRow) {
+    try {
+      const oldTerms = sbReceiptTerms(oldRow, r.forgiveness, r.customForgiveness, r.settlement === "settle");
+      wasSuggested = cfRound2(Number(r.amount)) === oldTerms.cap;
+    } catch (e) {}
+  }
   if (id === "rc-inst") {
-    CF_RECV.instId = val;
-    const row = CF_RECV.rows.find(x => x.inst.id === val);
-    if (row) {
-      CF_RECV.amount = String(row.cap);
-      if ($("#rc-amt")) $("#rc-amt").value = CF_RECV.amount;
-      const breakdown = $("#rc-breakdown");
-      if (breakdown) breakdown.outerHTML = sbReceiveBreakdown(row);
+    r.instId = val;
+    r.forgiveness = "NONE";
+    r.customForgiveness = "0";
+    r.settlement = "normal";
+    r.businessAction = "";
+    r.renewalDate = "";
+    [
+      ["#rc-forgive", "NONE"],
+      ["#rc-discount", "0"],
+      ["#rc-settle", "normal"],
+      ["#rc-action", ""],
+      ["#rc-renew-date", ""],
+    ].forEach(([selector, value]) => {
+      const el = $(selector);
+      if (el) el.value = value;
+    });
+    wasSuggested = true;
+  } else if (id === "rc-amt") r.amount = val;
+  else if (id === "rc-date") {
+    r.date = val;
+    if (cfIsoDate(val) && val <= cfTodayManaus()) {
+      r.rows = r.rows.map(row => sbReceiptRowForDate(r.contract, row, val));
+      const picker = $(".cf-recv-picker");
+      if (picker) picker.outerHTML = sbReceiveInstallmentChips(r.rows, r.instId, r.frozen);
     }
-    CF_RECV.businessAction = "";
-    if ($("#rc-action")) $("#rc-action").value = "";
-  } else if (id === "rc-amt") CF_RECV.amount = val;
-  else if (id === "rc-date") CF_RECV.date = val;
-  else if (id === "rc-dest") CF_RECV.destAcc = val;
-  else if (id === "rc-method") CF_RECV.method = val;
-  else if (id === "rc-action") CF_RECV.businessAction = val;
+  } else if (id === "rc-dest") r.destAcc = val;
+  else if (id === "rc-method") r.method = val;
+  else if (id === "rc-action") r.businessAction = val;
+  else if (id === "rc-forgive") r.forgiveness = val;
+  else if (id === "rc-discount") r.customForgiveness = val;
+  else if (id === "rc-settle") r.settlement = val;
+  else if (id === "rc-renew-date") r.renewalDate = val;
+  const row = r.rows.find(x => x.inst.id === r.instId);
+  if (row && ["rc-inst", "rc-date", "rc-forgive", "rc-discount"].includes(id)) {
+    const breakdown = $("#rc-breakdown");
+    if (breakdown) breakdown.outerHTML = sbReceiveBreakdown(row);
+    if (wasSuggested) {
+      try {
+        r.amount = String(sbReceiptTerms(row, r.forgiveness, r.customForgiveness, r.settlement === "settle").cap);
+        if ($("#rc-amt")) $("#rc-amt").value = r.amount;
+      } catch (e) {}
+    }
+  }
   sbResetReceivePreview();
   sbRefreshReceiveControls();
 }
@@ -2765,6 +3148,7 @@ function sbPickReceiveInstallment(id) {
 function sbPickReceiveDestination(id) {
   if (!CF_RECV) return;
   CF_RECV.destAcc = id || "";
+  CF_RECV.editVersion++;
   sbResetReceivePreview();
   document
     .querySelectorAll('[data-act="cf-recv-dest"]')
@@ -2797,8 +3181,11 @@ async function sbCaixaLivreId(ownerId, token) {
 async function sbSubmitReceive() {
   if (sbBusy || !CF_RECV) return;
   const r = CF_RECV;
-  if (sbPayAttemptFor("receipt", r.cfLoanId)?.state === "paid") {
-    snack("Recebimento anterior confirmado. Sincronize o contrato antes de receber novamente.");
+  const pending = sbPayAttemptFor("receipt", r.cfLoanId);
+  if (pending) {
+    if (pending.state === "paid")
+      snack("Recebimento anterior confirmado. Sincronize o contrato antes de receber novamente.");
+    else sbOpenReceiptRecovery(pending, r.person);
     return;
   }
   const instId = r.instId;
@@ -2822,8 +3209,16 @@ async function sbSubmitReceive() {
     snack("Informe um valor com até duas casas decimais.");
     return;
   }
-  const row = r.rows.find(x => x.inst.id === instId);
-  if (!row || paid > row.cap + 0.001) {
+  const cachedRow = r.rows.find(x => x.inst.id === instId);
+  const row = cachedRow ? sbReceiptRowForDate(r.contract, cachedRow, payDate) : null;
+  let terms;
+  try {
+    if (row) terms = sbReceiptTerms(row, r.forgiveness, r.customForgiveness, r.settlement === "settle");
+  } catch (e) {
+    snack(String(e.message || e));
+    return;
+  }
+  if (!row || paid > terms.cap + 0.001) {
     snack(
       row && row.offer.active && r.frozen
         ? "Valor acima do congelado: restam " +
@@ -2857,8 +3252,8 @@ async function sbSubmitReceive() {
     );
     return;
   }
-  if (row.offer.active && row.offer.type === "INTEREST_RENEWAL" && paid < row.cap - CF_ZERO) {
-    snack("Renovação por juros exige o valor completo da condição.");
+  if (row.offer.active && sbOfferRequiresFull(row.inst) && paid < row.cap - CF_ZERO) {
+    snack("Esta condição exige o pagamento integral do valor combinado.");
     return;
   }
   if (payDate > cfTodayManaus()) {
@@ -2870,20 +3265,28 @@ async function sbSubmitReceive() {
     return;
   }
   const v4 = !r.agreement && !row.offer.active;
-  const debt = v4 ? cfInstallmentDebt(r.contract, row.inst, payDate, null) : row.debt;
+  const debt = terms.debt;
   const cycle = r.contract && r.contract.billingCycle;
   const baseDecision = cfReceiptDecision(paid, debt, cycle);
-  const action = baseDecision.needsBusinessChoice ? r.businessAction : "AUTOMATIC";
+  const action = !terms.settle && baseDecision.needsBusinessChoice ? r.businessAction : "AUTOMATIC";
   if (
     v4 &&
+    !terms.settle &&
     baseDecision.needsBusinessChoice &&
     !["CAPITALIZE_REMAINDER", "KEEP_REMAINDER_PENDING", "RENEW_WITH_DISCOUNT"].includes(action)
   ) {
     snack("Escolha como tratar os juros restantes antes de continuar.");
     return;
   }
-  const decision = cfReceiptDecision(paid, debt, cycle, action);
+  const decision = terms.settle ? { operationType: "SETTLE" } : cfReceiptDecision(paid, debt, cycle, action);
   const isRecurring = v4 && ["CAPITALIZE_RENEWAL", "DISCOUNT_RENEWAL"].includes(decision.operationType);
+  const renewalDate = ["RENEW_KEEP_PENDING", "CAPITALIZE_RENEWAL", "DISCOUNT_RENEWAL"].includes(decision.operationType)
+    ? r.renewalDate || null
+    : null;
+  if (renewalDate && (!cfIsoDate(renewalDate) || renewalDate < payDate)) {
+    snack("Informe um novo vencimento igual ou posterior à data do recebimento.");
+    return;
+  }
   const v4Args = {
     p_loan_id: r.cfLoanId,
     p_installment_id: instId,
@@ -2892,9 +3295,9 @@ async function sbSubmitReceive() {
     p_payment_method: r.method,
     p_payment_date: payDate,
     p_competence_date: payDate,
-    p_forgiveness_mode: "NONE",
-    p_requested_late_fee_forgiven: 0,
-    p_manual_due_date: null,
+    p_forgiveness_mode: terms.mode,
+    p_requested_late_fee_forgiven: terms.requested,
+    p_manual_due_date: renewalDate,
   };
   const collectBefore = cfCollectData(r.loanId); // comprovante: quitar some com o empréstimo no pull
   const leftBefore = collectBefore ? collectBefore.info.left : 0;
@@ -2904,7 +3307,7 @@ async function sbSubmitReceive() {
     paid.toFixed(2),
     payDate,
     destAcc,
-    r.agreement ? r.agreement.id : "",
+    r.agreement ? r.agreement.id + ":" + terms.mode : "",
     row.offer.active ? row.offer.type + ":" + row.offer.validUntil : "",
     v4 ? JSON.stringify(v4Args) : "",
   ].join("|");
@@ -2912,17 +3315,7 @@ async function sbSubmitReceive() {
   r.attemptedSig = recvSig;
   const previewing = v4 && (!r.preview || r.previewSig !== recvSig);
   const reviewedPreview = r.preview;
-  const storageKey = "sc_cf_recv_v4:" + recvSig;
-  if (v4 && !previewing) {
-    try {
-      const prior = sessionStorage.getItem(storageKey);
-      if (prior) r.requestId = prior;
-      else sessionStorage.setItem(storageKey, r.requestId);
-    } catch (e) {
-      snack("Não foi possível preservar a confirmação de recebimento neste dispositivo.");
-      return;
-    }
-  }
+  const reviewedVersion = r.editVersion;
 
   sbBusy = true;
   const btn = $("#rc-go");
@@ -2946,13 +3339,14 @@ async function sbSubmitReceive() {
         CF_RECV !== r ||
         !$("#rc-preview-host") ||
         r.attemptedSig !== recvSig ||
+        r.editVersion !== reviewedVersion ||
         r.instId !== instId ||
         r.amount !== String($("#rc-amt") && $("#rc-amt").value) ||
         cfRound2(Number(r.amount)) !== paid ||
         r.date !== payDate ||
         r.destAcc !== destAcc ||
         r.method !== v4Args.p_payment_method ||
-        (baseDecision.needsBusinessChoice && r.businessAction !== action)
+        (!terms.settle && baseDecision.needsBusinessChoice && r.businessAction !== action)
       ) {
         throw new Error("Os dados do recebimento foram alterados durante a revisão. Prepare uma nova prévia.");
       }
@@ -2991,110 +3385,89 @@ async function sbSubmitReceive() {
       host.scrollIntoView({ block: "nearest" });
       return;
     }
-    if (r.agreement) {
-      await sbRpc(
-        "process_agreement_payment_routed",
-        {
-          p_idempotency_key: r.requestId,
-          p_agreement_id: r.agreement.id,
-          p_installment_id: instId,
-          p_amount: paid,
-          p_destination_account_id: destAcc,
-          p_destination_source_id: null,
-          p_forgive_late_fee: false,
-          p_payment_date: payDate,
-        },
-        token
-      );
-    } else if (row.offer.active) {
-      const sourceId = r.contract && r.contract.sourceId;
-      if (!sourceId) throw new Error("Fonte do contrato indisponível. Sincronize e confira.");
-      const ownerId = (r.contract && (r.contract.profileId || r.contract.ownerId)) || pid;
-      const caixaLivreId = await sbCaixaLivreId(ownerId, token);
-      if (destAcc) {
-        await sbRpc(
-          "personal_wallet_set_receipt_destination",
-          {
-            p_idempotency_key: r.requestId,
-            p_loan_id: r.cfLoanId,
-            p_account_id: destAcc,
-            p_destination_source_id: null,
-          },
-          token
-        );
-      }
-      const offerRpc =
-        paid < row.cap - CF_ZERO
-          ? "process_installment_payment_offer_partial"
-          : row.offer.type === "INTEREST_RENEWAL"
-            ? "process_interest_renewal_payment_offer"
-            : "process_installment_payment_offer";
-      await sbRpc(
-        offerRpc,
-        {
-          p_idempotency_key: r.requestId,
-          p_loan_id: r.cfLoanId,
-          p_installment_id: instId,
-          p_profile_id: ownerId,
-          /* operador é o profile id, como no CapitalFlow: o histórico da condição tem FK
-             para perfis; o auth uid quebra quando perfis.id ≠ auth.uid */
-          p_operator_id: pid,
-          p_amount_paid: paid,
-          p_payment_date: payDate,
-          p_source_id: sourceId,
-          p_caixa_livre_id: caixaLivreId,
-        },
-        token
-      );
-    } else {
-      if (destAcc) {
-        await sbRpc(
-          "personal_wallet_set_receipt_destination",
-          {
-            p_idempotency_key: r.requestId,
-            p_loan_id: r.cfLoanId,
-            p_account_id: destAcc,
-            p_destination_source_id: null,
-          },
-          token
-        );
-      }
-      const ownerId = (r.contract && (r.contract.profileId || r.contract.ownerId)) || pid;
-      const caixaLivreId = await sbCaixaLivreId(ownerId, token);
-      const response = await sbRpc(
-        isRecurring ? "process_recurring_receipt_v4" : "process_financial_operation_v4",
-        {
-          ...v4Args,
-          p_idempotency_key: r.requestId,
-          p_caixa_livre_id: caixaLivreId,
-          p_reason: null,
-          p_expected_preview: reviewedPreview,
-        },
-        token
-      );
-      if (!response || response.success !== true) throw new Error("O servidor não confirmou o recebimento.");
-      try {
-        sessionStorage.removeItem(storageKey);
-      } catch (e) {
-        /* idempotency key remains safe to replay */
-      }
-    }
-    sbStorePayAttempt({
+    const attempt = {
       kind: "receipt",
       cfId: r.cfLoanId,
       dueMonth: instId,
       sig: recvSig,
       requestId: r.requestId,
-      state: "paid",
-      updatedAt: new Date().toISOString(),
-    });
-    CF_RECV = null;
-    closeSheet();
+      userId: sess.user && sess.user.id,
+      amount: paid,
+      date: payDate,
+      rpc: "",
+      args: {},
+      route: null,
+    };
+    if (!attempt.userId) throw new Error("Sessão sem identificação. Conecte novamente.");
+    if (r.agreement) {
+      attempt.rpc = "process_agreement_payment_routed";
+      attempt.args = {
+        p_idempotency_key: r.requestId,
+        p_agreement_id: r.agreement.id,
+        p_installment_id: instId,
+        p_amount: paid,
+        p_destination_account_id: destAcc,
+        p_destination_source_id: null,
+        p_forgive_late_fee: terms.mode === "AGREEMENT",
+        p_payment_date: payDate,
+      };
+    } else {
+      if (destAcc) {
+        attempt.route = {
+          p_idempotency_key: r.requestId,
+          p_loan_id: r.cfLoanId,
+          p_account_id: destAcc,
+          p_destination_source_id: null,
+        };
+      }
+      const ownerId = (r.contract && (r.contract.profileId || r.contract.ownerId)) || pid;
+      const caixaLivreId = await sbCaixaLivreId(ownerId, token);
+      if (row.offer.active) {
+        const sourceId = r.contract && r.contract.sourceId;
+        if (!sourceId) throw new Error("Fonte do contrato indisponível. Sincronize e confira.");
+        attempt.rpc =
+          paid < row.cap - CF_ZERO
+            ? "process_installment_payment_offer_partial"
+            : row.offer.type === "INTEREST_RENEWAL"
+              ? "process_interest_renewal_payment_offer"
+              : "process_installment_payment_offer";
+        attempt.args = {
+          p_idempotency_key: r.requestId,
+          p_loan_id: r.cfLoanId,
+          p_installment_id: instId,
+          p_profile_id: ownerId,
+          p_operator_id: pid,
+          p_amount_paid: paid,
+          p_payment_date: payDate,
+          p_source_id: sourceId,
+          p_caixa_livre_id: caixaLivreId,
+        };
+      } else {
+        attempt.rpc = isRecurring ? "process_recurring_receipt_v4" : "process_financial_operation_v4";
+        attempt.args = {
+          ...v4Args,
+          p_idempotency_key: r.requestId,
+          p_caixa_livre_id: caixaLivreId,
+          p_reason: null,
+          p_expected_preview: reviewedPreview,
+        };
+      }
+    }
+    await sbRunReceiptAttempt(attempt, token, false);
+    const isOwnSheet = CF_RECV === r && !!$("#rc-amt");
+    if (isOwnSheet) {
+      CF_RECV = null;
+      closeSheet();
+    }
     sbBusy = false;
     const pulled = await sbPullWallet({ silent: true, afterWrite: true });
     /* comprovante simples pós-recebimento (cf-collect.js): saldo restante do motor após o pull;
        se o pull falhou, estimado (saldo de antes − recebido) e avisado na folha, sem esconder */
     const after = pulled && pulled.ok ? (loan(r.loanId) ? loanInfo(loan(r.loanId)).left : 0) : null;
+    if (!isOwnSheet) {
+      snack(pulled && pulled.ok ? "Recebimento confirmado." : "Recebimento confirmado; sincronize antes de repetir.");
+      return;
+    }
     cfOpenReceiptSheet(
       r.loanId,
       { amount: paid, date: payDate, remaining: after !== null ? after : Math.max(0, cfRound2(leftBefore - paid)) },
@@ -3109,10 +3482,13 @@ async function sbSubmitReceive() {
     );
   } catch (e) {
     sbBusy = false;
-    sbResetReceivePreview();
-    if (btn) {
-      btn.disabled = false;
-      /* label was restored by sbResetReceivePreview */
+    if (CF_RECV === r && $("#rc-amt")) {
+      sbResetReceivePreview();
+      if (btn) btn.disabled = false;
+      const unresolved = sbPayAttemptFor("receipt", r.cfLoanId);
+      if (unresolved && unresolved.state !== "paid") {
+        sbOpenReceiptRecovery(unresolved, r.person);
+      }
     }
     snack(String((e && e.message) || e || T("capitalflow.receiptError")));
   }
@@ -3171,6 +3547,220 @@ function sbStorePayAttempt(attempt) {
   map[sbPayAttemptKey(attempt.kind, attempt.cfId, attempt.dueMonth)] = attempt;
   sbSavePayAttempts(map);
 }
+/* Write-ahead receipt journal: localStorage survives a WebView/process restart.
+   Refuse a write if the confirmed request cannot be persisted. */
+function sbReadReceiptJournal() {
+  try {
+    const raw = localStorage.getItem(SB_PAY_ATTEMPTS_LS);
+    const map = raw ? JSON.parse(raw) : {};
+    if (!map || typeof map !== "object" || Array.isArray(map)) throw new Error("invalid");
+    return map;
+  } catch (e) {
+    throw new Error("Registro local de recebimentos corrompido ou inacessível. Nenhuma nova baixa foi enviada.");
+  }
+}
+
+function sbPersistReceiptAttempt(attempt, state) {
+  const key = sbPayAttemptKey("receipt", attempt.cfId, attempt.dueMonth);
+  const map = sbReadReceiptJournal();
+  const record = { ...attempt, state, updatedAt: new Date().toISOString() };
+  map[key] = record;
+  try {
+    localStorage.setItem(SB_PAY_ATTEMPTS_LS, JSON.stringify(map));
+    const stored = sbPayAttemptFor("receipt", attempt.cfId, attempt.dueMonth);
+    if (!stored || stored.requestId !== attempt.requestId || stored.state !== state) throw new Error("storage");
+  } catch (e) {
+    throw new Error("Não foi possível preservar o recebimento neste dispositivo. Nenhuma nova baixa deve ser enviada.");
+  }
+}
+
+/* Only a first request with an explicit PostgreSQL/PostgREST rejection can
+   be discarded: a recovery has an older, possibly committed request. */
+function sbDiscardRejectedReceipt(attempt) {
+  const map = sbReadReceiptJournal();
+  const key = sbPayAttemptKey("receipt", attempt.cfId, attempt.dueMonth);
+  if (!map[key] || map[key].requestId !== attempt.requestId) return;
+  delete map[key];
+  localStorage.setItem(SB_PAY_ATTEMPTS_LS, JSON.stringify(map));
+  if (sbPayAttemptFor("receipt", attempt.cfId, attempt.dueMonth))
+    throw new Error("Falha ao liberar a tentativa rejeitada.");
+}
+
+/* Positive proof only: the exact operation key and target must match. These
+   tables are readable through the authenticated user's existing RLS policies.
+   A missing row alone is not proof of failure (the original may be in flight). */
+async function sbReceiptProof(attempt, token) {
+  const eq = v => encodeURIComponent(String(v));
+  const key = eq(attempt.requestId);
+  const target = eq(attempt.dueMonth);
+  if (attempt.rpc === "process_agreement_payment_routed") {
+    const group = attempt.args.p_agreement_id;
+    const rows = await sbRest(
+      "acordo_pagamentos",
+      "select=idempotency_key,acordo_id,parcela_id&" +
+        "idempotency_key=eq." +
+        key +
+        "&acordo_id=eq." +
+        eq(group) +
+        "&parcela_id=eq." +
+        target,
+      token
+    );
+    if (!Array.isArray(rows)) throw new Error("Resposta de reconciliação inválida.");
+    return rows.some(
+      x => x.idempotency_key === attempt.requestId && x.acordo_id === group && x.parcela_id === attempt.dueMonth
+    );
+  }
+  if (
+    attempt.rpc.startsWith("process_installment_payment_offer") ||
+    attempt.rpc === "process_interest_renewal_payment_offer"
+  ) {
+    const rows = await sbRest(
+      "installment_payment_offer_history",
+      "select=payment_id,loan_id,installment_id,action&payment_id=eq." +
+        key +
+        "&loan_id=eq." +
+        eq(attempt.cfId) +
+        "&installment_id=eq." +
+        target +
+        "&action=in.(PARTIAL,USED)",
+      token
+    );
+    if (!Array.isArray(rows)) throw new Error("Resposta de reconciliação inválida.");
+    return rows.some(
+      x =>
+        x.payment_id === attempt.requestId &&
+        x.loan_id === attempt.cfId &&
+        x.installment_id === attempt.dueMonth &&
+        ["PARTIAL", "USED"].includes(x.action)
+    );
+  }
+  const rows = await sbRest(
+    "payment_transactions",
+    "select=idempotency_key,contract_id,installment_id,amount,status&idempotency_key=eq." +
+      key +
+      "&contract_id=eq." +
+      eq(attempt.cfId) +
+      "&installment_id=eq." +
+      target,
+    token
+  );
+  if (!Array.isArray(rows)) throw new Error("Resposta de reconciliação inválida.");
+  return rows.some(
+    x =>
+      x.idempotency_key === attempt.requestId &&
+      x.contract_id === attempt.cfId &&
+      x.installment_id === attempt.dueMonth &&
+      cfRound2(Number(x.amount)) === attempt.amount &&
+      x.status === "PAID"
+  );
+}
+
+async function sbRunReceiptAttempt(attempt, token, recovery) {
+  const prior = sbPayAttemptFor("receipt", attempt.cfId);
+  if (recovery) {
+    if (!prior || prior.requestId !== attempt.requestId || prior.state === "paid")
+      throw new Error("Tentativa não disponível para recuperação.");
+    attempt = prior; // replay only the original, fully confirmed payload
+  } else if (prior) throw new Error("Existe um recebimento anterior aguardando sincronização ou reconciliação.");
+  if (
+    !attempt.userId ||
+    ![
+      "process_financial_operation_v4",
+      "process_recurring_receipt_v4",
+      "process_agreement_payment_routed",
+      "process_installment_payment_offer",
+      "process_installment_payment_offer_partial",
+      "process_interest_renewal_payment_offer",
+    ].includes(attempt.rpc) ||
+    attempt.args.p_idempotency_key !== attempt.requestId
+  ) {
+    throw new Error("Tentativa de recebimento inválida.");
+  }
+  sbPersistReceiptAttempt(attempt, "sending");
+  try {
+    if (!recovery || !(await sbReceiptProof(attempt, token))) {
+      if (attempt.route) {
+        const routed = await sbRpc("personal_wallet_set_receipt_destination", attempt.route, token);
+        if (routed !== true) throw new Error("O servidor não confirmou o destino do recebimento.");
+      }
+      const result = await sbRpc(attempt.rpc, attempt.args, token);
+      const ok =
+        result && (attempt.rpc === "process_agreement_payment_routed" ? result.ok === true : result.success === true);
+      if (!ok) throw new Error("O servidor não confirmou o recebimento.");
+    }
+    sbPersistReceiptAttempt(attempt, "paid");
+  } catch (e) {
+    // The recurring RPC can reject a replay if its quote is now stale; check
+    // positive server evidence again before reporting an unresolved operation.
+    if (recovery) {
+      try {
+        if (await sbReceiptProof(attempt, token)) {
+          sbPersistReceiptAttempt(attempt, "paid");
+          return;
+        }
+      } catch (_) {}
+    }
+    if (
+      !recovery &&
+      e &&
+      e.status >= 400 &&
+      e.status < 500 &&
+      /^(P0001|22[A-Z0-9]{3}|23[A-Z0-9]{3}|42501|PGRST[0-9]{3})$/.test(String(e.code || ""))
+    ) {
+      sbDiscardRejectedReceipt(attempt);
+    } else sbPersistReceiptAttempt(attempt, "unknown");
+    throw e;
+  }
+}
+
+function sbOpenReceiptRecovery(attempt, person) {
+  CF_RECV = null;
+  showSheet(
+    "#sheet",
+    "sheet cf-receive-sheet",
+    "sheet-bg",
+    "close",
+    "Recebimento pendente",
+    '<div class="card out"><h3>' +
+      esc(person || "Contrato") +
+      "</h3><p>" +
+      esc(money(attempt.amount, "BRL")) +
+      " · " +
+      esc(dayLabel(attempt.date)) +
+      '</p><p class="muted small">A resposta anterior não foi confirmada. Verifique o servidor e, se necessário, repita a mesma operação com a chave original. Não registre outro valor antes disso.</p></div>' +
+      '<button class="btn" id="rc-recover" data-act="cf-recv-recover" data-v="' +
+      esc(attempt.cfId) +
+      '">Verificar e recuperar</button>'
+  );
+}
+
+async function sbRecoverReceipt(cfId) {
+  if (sbBusy) return;
+  const attempt = sbPayAttemptFor("receipt", cfId);
+  if (!attempt || attempt.state === "paid") return;
+  sbBusy = true;
+  const btn = $("#rc-recover");
+  if (btn) btn.disabled = true;
+  try {
+    const sess = await sbEnsureSession();
+    if (!sess.user || sess.user.id !== attempt.userId) throw new Error("A tentativa pertence a outra sessão.");
+    await sbRunReceiptAttempt(attempt, sess.access_token, true);
+    if ($("#rc-recover") === btn) closeSheet();
+    const pulled = await sbPullWallet({ silent: true, afterWrite: true });
+    snack(
+      pulled && pulled.ok
+        ? "Recebimento confirmado e sincronizado."
+        : "Recebimento confirmado; sincronize antes de repetir."
+    );
+  } catch (e) {
+    snack("Recebimento ainda não reconciliado: " + String((e && e.message) || e));
+  } finally {
+    sbBusy = false;
+    if (btn) btn.disabled = false;
+  }
+}
+
 /* pull OK = snapshot do servidor: tentativas já pagas saem do bloqueio */
 function sbClearConfirmedPayAttempts() {
   const map = sbLoadPayAttempts();

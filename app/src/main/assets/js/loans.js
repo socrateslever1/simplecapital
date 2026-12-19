@@ -880,7 +880,17 @@ function loanOpen(id, focusPay) {
         '">' +
         ic("check") +
         TH("loan.receive") +
-        "</button></div>";
+        "</button>" +
+        (sbIsConnected() &&
+        !cfAgreementActive(sbLoadAgreement(String(id).slice("cf-loan-".length))) &&
+        !(i.extraActive && i.extraTerm && i.extraTerm.freeze)
+          ? '<button class="btn tonal" data-act="cf-offer-open" data-v="' +
+            esc(id) +
+            '">' +
+            ic("calendar") +
+            "Negociar</button>"
+          : "") +
+        "</div>";
     } else
       h +=
         '<div class="card out"><h3>' +
@@ -1398,7 +1408,7 @@ function payLoan() {
   if (!l) return;
   if (String(l.id).startsWith("cf-loan-")) {
     if (sbIsConnected()) sbOpenReceiveSheet(l.id);
-    else snack("Conecte-se ao CapitalFlow para registrar o recebimento.");
+    else snack("Conecte sua conta para registrar o recebimento.");
     return;
   }
   /* payable CapitalFlow nunca paga pelo caminho local: vai para a RPC oficial */

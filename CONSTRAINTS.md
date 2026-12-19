@@ -3,6 +3,7 @@
 Este contrato define o padrão mínimo que **toda alteração** no SimpleCapital deve respeitar antes de ser considerada concluída.
 
 ## 1. Gates Técnicos Obrigatórios
+- **O workflow de build e release depende do job completo de lint/testes aprovado.**
 - **`npm run lint` deve sair com código 0** (`node lint.js`, `node dead-code.js`, `tsc -p .`, `prettier --check`).
 - **Nunca silenciar regras** com `eslint-disable`, `@ts-ignore` ou remoção de checagens para ficar verde.
 - **Compatibilidade Android System WebView 87+:** não usar seletores/APIs CSS ou JS incompatíveis (ex.: `:has()`).
@@ -32,10 +33,20 @@ Este contrato define o padrão mínimo que **toda alteração** no SimpleCapital
     renovação com capitalização ou desconto: `preview_recurring_receipt_v4` /
     `process_recurring_receipt_v4`. Prévia obrigatória, confirmação explícita,
     `p_expected_preview`, escolha de negócio, chave estável e Caixa Livre.
-    Não registrar baixa local em contrato sincronizado.
+    Não registrar baixa local em contrato sincronizado. Antes de qualquer RPC de
+    escrita, persistir os parâmetros confirmados em `sc_cf_pay_attempts`; se
+    a resposta se perder, bloquear novos recebimentos desse contrato, consultar
+    evidência do servidor por chave e alvo com RLS, e repetir somente o payload
+    original. Não inventar sucesso se o servidor não confirmar. Falha no
+    armazenamento deve impedir a escrita. Perdão e quitação com desconto
+    exigem prévia do motor V4; recalcular a dívida na data escolhida.
   - Recebimento de acordo: `process_agreement_payment_routed` (destino obrigatório).
   - Condição especial (oferta): `process_installment_payment_offer[_partial]` /
-    `process_interest_renewal_payment_offer`.
+    `process_interest_renewal_payment_offer`; criar/substituir condição de quitação somente
+    por `set_installment_payment_offer_checked` com subtotal e valor esperados,
+    cancelar via `cancel_installment_payment_offer`. Respeitar trava de prazo
+    congelado, validade e exigência de pagamento integral quando houver desconto
+    sobre encargos além das dispensas de multa/mora.
   - Valores/status de contrato sincronizado vêm do motor de paridade
     (`js/cf-engine.js`, porte do CapitalFlow), nunca de soma local de saldos gravados.
   - Oferta × data: recebimento por condição especial só com
@@ -53,7 +64,7 @@ Este contrato define o padrão mínimo que **toda alteração** no SimpleCapital
     e parcial no aparelho, conferindo carteira, histórico e saldo no CapitalFlow.
   - Prazo extra em contrato: `set_contract_extra_term_v1` / `cancel_contract_extra_term_v1` (com `p_request_id` idempotente; fonte única `contratos.prazo_extra_*`, sem estado local paralelo).
 - **Nunca fazer `UPDATE` direto em saldos** de contas, cartões ou fontes.
-- **Escopo enxuto:** recursos complexos (jurídico, assinaturas, garantias, fotos/PDFs, régua automática de cobrança, tela do portal do cliente) ficam exclusivamente no CapitalFlow; acordo/oferta só são recebidos aqui, não criados/editados. Exceção (14/12/2026, pedido do Sócrates): **cobrança rápida** na ficha do contrato — WhatsApp com mensagem pronta, copiar link do portal já existente e comprovante simples em texto (`js/cf-collect.js`), só leitura do cache/motor, sem movimentar dinheiro, sem gerar token e sem Edge Function nova. Prazo extra vigente suprime a cobrança de atraso (mensagem neutra).
+- **Escopo enxuto:** recursos complexos (jurídico, assinaturas, garantias, fotos/PDFs, régua automática de cobrança, tela do portal do cliente) ficam exclusivamente no CapitalFlow; acordos avançados só são recebidos aqui; condições de quitação podem ser criadas e canceladas com a RPC verificada. Não usar a RPC legada de criação de acordo como substituta do fluxo moderno: ela não congela as parcelas anteriores nem preserva as rubricas de origem. Quitação em lote exige transação atômica oficial. Exceção (14/12/2026, pedido do Sócrates): **cobrança rápida** na ficha do contrato — WhatsApp com mensagem pronta, copiar link do portal já existente e comprovante simples em texto (`js/cf-collect.js`), só leitura do cache/motor, sem movimentar dinheiro, sem gerar token e sem Edge Function nova. Prazo extra vigente suprime a cobrança de atraso (mensagem neutra).
 
 ## 3. UI & Regressão Visual
 - **Desktop (`>= 840px`):** barra de navegação no topo (`z-index: 5`, sempre abaixo de modais `.sheet`/`.pop`), página sem rolagem externa (`100dvh`) e scroll interno por coluna/tela.

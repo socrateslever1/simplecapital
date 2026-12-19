@@ -6,6 +6,14 @@
 
 ---
 
+## Continuidade — 18/12/2026 (1.5.18)
+
+- Recebimento: journal durável antes da primeira escrita, recuperação explícita por chave + prova nas tabelas autorizadas (payment_transactions, acordo_pagamentos, installment_payment_offer_history), sem repetir baixa confirmada; rejeição definitiva na primeira tentativa libera a edição.
+- Data de recebimento recalcula dívida e altera sugestão se o valor ainda era o padrão. Perdão de multa/mora, personalizado de encargos, quitação com desconto e vencimento opcional são enviados à prévia V4.
+- Negociação de condição de quitação com valor combinado, desconto em reais ou percentual e dispensa de encargos: RPC checked compara subtotal e valor esperado atomicamente; cancelamento pela RPC específica. Ofertas cujo desconto incide além das dispensas nos encargos exigem quitação integral.
+- Duas regressões do CI 1.5.17: o teste 56 esperava um campo de baixa local deliberadamente removido; agora percorre o recebimento oficial e verifica a guarda. O teste 64 reprovava um rótulo de conexão, corrigido. Workflow não inicia build/release antes de lint e todos os testes aprovados.
+- Não foi usada a RPC legada create_acordo_inadimplencia_atomic: não consolida rubricas de capital/juros/encargos nem desativa parcelas originais, arredonda todas as parcelas igualmente e não cobre a renegociação moderna. Ainda faltam criação avançada de acordos, quitação em lote atômica e condição de renovação por juros. Homologação em aparelho e cenário financeiro de teste permanece necessária. Nenhuma alteração de dados reais foi executada.
+
 ## Continuidade — 18/12/2026 (1.5.17)
 
 - Cronograma e seletor de recebimento usam cartões distintos, com situação, valor a receber e sem scroll interno concorrente. Pagas ficam ao final; valores devem refletir o mesmo cap exibido ao receber.

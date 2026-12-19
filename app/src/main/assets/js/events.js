@@ -355,6 +355,24 @@ document.addEventListener(
       case "cf-recv-submit":
         sbSubmitReceive();
         break;
+      case "cf-recv-recover":
+        sbRecoverReceipt(v);
+        break;
+      case "cf-offer-open":
+        guardNavigate(() => sbOpenOfferSheet(v));
+        break;
+      case "cf-offer-submit":
+        sbSubmitOffer(false);
+        break;
+      case "cf-offer-cancel":
+        askDialog(
+          "Cancelar condição?",
+          "A cobrança volta às condições normais do contrato.",
+          "Cancelar condição",
+          () => sbSubmitOffer(true),
+          { danger: true, cancel: T("common.back") }
+        );
+        break;
       case "cf-unify-open":
         guardNavigate(() => sbOpenUnifySheet(v));
         break;
@@ -1112,6 +1130,7 @@ document.addEventListener(
       renderLoansPane();
     } else if (id === "dn-val") sbUpdateDonateSum();
     else if (id && id.startsWith("rc-")) sbOnRecvChange(id, ev.target.value);
+    else if (id && id.startsWith("of-")) sbOfferChange(id);
     else if (id && id.startsWith("pg-")) sbOnPayChange(id, ev.target.value);
     else if (id && id.startsWith("px-")) sbOnExtraChange(id, ev.target.value);
     else if (id && id.startsWith("cf-")) sbOnContractInput(id, ev.target.value);
@@ -1136,6 +1155,7 @@ document.addEventListener(
     const id = ev.target.id;
     if (id === "restore-file") restoreFile(ev.target);
     else if (ev.target.tagName === "SELECT" && id && id.startsWith("rc-")) sbOnRecvChange(id, ev.target.value);
+    else if (ev.target.tagName === "SELECT" && id && id.startsWith("of-")) sbOfferChange(id);
     else if (ev.target.tagName === "SELECT" && id && id.startsWith("cf-")) sbOnContractInput(id, ev.target.value);
   }
 );

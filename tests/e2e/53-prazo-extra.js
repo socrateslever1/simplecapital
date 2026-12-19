@@ -250,6 +250,12 @@ const ok = (c, m) => {
             message: "Could not find the function public.set_contract_extra_term_v1 in the schema cache",
           }),
         });
+      if (url.includes("set_installment_payment_offer_checked"))
+        return route.fulfill({
+          status: 200,
+          contentType: "application/json",
+          body: '{"success":true,"offered_amount":1000}',
+        });
       if (url.includes("preview_financial_operation_v4")) {
         return route.fulfill({
           status: 200,
@@ -289,8 +295,14 @@ const ok = (c, m) => {
         });
       if (url.includes("process_recurring_receipt_v4"))
         return route.fulfill({ status: 200, contentType: "application/json", body: '{"success":true}' });
-      if (url.includes("process_financial_operation_v4"))
+      if (
+        url.includes("process_financial_operation_v4") ||
+        url.includes("process_installment_payment_offer") ||
+        url.includes("process_interest_renewal_payment_offer")
+      )
         return route.fulfill({ status: 200, contentType: "application/json", body: '{"success":true}' });
+      if (url.includes("personal_wallet_set_receipt_destination"))
+        return route.fulfill({ status: 200, contentType: "application/json", body: "true" });
       return route.fulfill({ status: 200, contentType: "application/json", body: "{}" });
     }
     if (url.includes("/rest/v1/contratos") && url.includes("profile_id"))
@@ -714,6 +726,24 @@ const ok = (c, m) => {
       recurringWrite.body.p_business_action === "RENEW_WITH_DISCOUNT" &&
       recurringWrite.body.p_expected_preview.interest_forgiven === 100,
     "recurring write uses reviewed server quote"
+  );
+  // Checked negotiated amount must be the exact value sent to Supabase.
+  await seed([cfLoan("cf-loan-aaa", "Cliente Exemplo", null)], [draw("a1", "cf-loan-aaa")]);
+  await page.reload();
+  await settle();
+  await armRecv([parcela(null)]);
+  await page.evaluate(() => sbOpenOfferSheet("cf-loan-aaa"));
+  await page.selectOption("#of-mode", "TARGET");
+  await page.fill("#of-value", "1000");
+  await page.click("#of-go");
+  await page.waitForTimeout(600);
+  const offerCall = rpcCalls.filter(c => c.url.includes("set_installment_payment_offer_checked")).pop();
+  ok(
+    offerCall &&
+      offerCall.body.p_expected_subtotal === 1200 &&
+      offerCall.body.p_expected_amount === 1000 &&
+      offerCall.body.p_discount_value === 200,
+    "condition sends checked subtotal, target and discount: " + JSON.stringify(offerCall && offerCall.body)
   );
   ok(errors.length === 0, "no page errors " + JSON.stringify(errors));
   await browser.close();

@@ -1,0 +1,1 @@
+Durable receipt recovery, discounts and settlement offers with checked balances. Releases require all tests to pass.

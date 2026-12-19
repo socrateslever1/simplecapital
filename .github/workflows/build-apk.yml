@@ -56,6 +56,7 @@ jobs:
 
   build:
     name: Debug APK
+    needs: check
     runs-on: ubuntu-latest
     # one publish at a time, so pushing to the builds branch never races
     concurrency:
@@ -187,7 +188,7 @@ jobs:
   # allowed, a lower one isn't), and the release then updates over it as it does for everyone.
   release:
     name: Signed release
-    needs: build
+    needs: [check, build]
     runs-on: ubuntu-latest
     # one at a time per branch, so two pushes never race over the same release or preview
     concurrency:

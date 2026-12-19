@@ -168,7 +168,7 @@ const { chromium, appUrl, launchOptions } = require("./harness");
       assert.equal(await page.locator("details.cf-recv-picker").count(), 1, "long choices are collapsed");
       assert.deepEqual(errors, []);
       console.log(
-        "PASS: " + theme + " — 5 rows, dates ordered, paid last, independent colors, immutable receipt IDs, 320px"
+        "PASS " + theme + " — 5 rows, dates ordered, paid last, independent colors, immutable receipt IDs, 320px"
       );
       await context.close();
     }

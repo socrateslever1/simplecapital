@@ -763,7 +763,21 @@ function sheetSnapshot(root) {
     );
   if (root.querySelector("#cf-name") && CF_DRAFT) parts.push("cf=" + JSON.stringify(CF_DRAFT));
   if (root.querySelector("#rc-amt") && CF_RECV)
-    parts.push("rc=" + JSON.stringify(CF_RECV, (k, v) => (k === "plist" ? undefined : v)));
+    parts.push(
+      "rc=" +
+        [
+          CF_RECV.instId,
+          CF_RECV.amount,
+          CF_RECV.date,
+          CF_RECV.destAcc,
+          CF_RECV.method,
+          CF_RECV.businessAction,
+          CF_RECV.forgiveness,
+          CF_RECV.customForgiveness,
+          CF_RECV.settlement,
+          CF_RECV.renewalDate,
+        ].join("|")
+    );
   if (root.querySelector("#pg-amt") && CF_PAY)
     parts.push(
       "pg=" + [CF_PAY.kind, CF_PAY.targetId, CF_PAY.amount, CF_PAY.account, CF_PAY.date, CF_PAY.dueMonth].join("|")
@@ -776,7 +790,7 @@ function sheetGuarded(layer) {
   if (layer === "#sheet2") return !!(F && F.editTxn && root.querySelector("#ed-amt"));
   return !!(
     (F && GUARDED_KINDS[F.kind]) ||
-    root.querySelector("#cf-name, #rc-amt, #cp-title, #px-until, #ai-name, #pg-amt, #pd-name")
+    root.querySelector("#cf-name, #rc-amt, #of-inst, #cp-title, #px-until, #ai-name, #pg-amt, #pd-name")
   );
 }
 const sheetDirty = layer =>
@@ -803,6 +817,10 @@ function requestClose(layer) {
      tardio sem sheet e convidava a repagar; espera a RPC responder */
   if (layer === "#sheet" && typeof CF_PAY !== "undefined" && CF_PAY && CF_PAY.sending && $("#pg-amt")) {
     snack(T("capitalflow.paying"));
+    return;
+  }
+  if (layer === "#sheet" && sbBusy && ($("#rc-amt") || $("#rc-recover") || $("#of-inst"))) {
+    snack("Aguarde a confirmação do servidor.");
     return;
   }
   if (!sheetDirty(layer)) return force();

@@ -1,0 +1,1 @@
+Recebimento recuperável, descontos, negociação com saldo conferido e publicação somente após testes aprovados.

@@ -7,6 +7,19 @@ SimpleCapital is an independent evolution of the original open-source work by [I
 
 ## [Unreleased]
 
+## [1.5.18] — 2026-12-18
+
+### Fixed
+
+- Registro durável da tentativa de recebimento antes da escrita; recuperação da mesma operação após falha/reinício, consulta de confirmação pelo identificador oficial e bloqueio de nova baixa ambígua.
+- Valores do recebimento recalculados pela data escolhida; condições que exigem pagamento integral não aceitam parcial indevido.
+- Corrige regressões de navegação/guarda de alterações e rótulos de conexão; builds e releases só após a aprovação dos testes.
+
+### Added
+
+- Perdão de multa, mora, todos os encargos ou desconto em valor; quitação da parcela com desconto e vencimento de renovação opcional na prévia V4.
+- Negociação de condição de quitação, desconto em reais/percentual ou valor combinado, dispensa de encargos e cancelamento pela RPC oficial com verificação do saldo esperado.
+
 ## [1.5.17] — 2026-12-18
 
 ### Fixed

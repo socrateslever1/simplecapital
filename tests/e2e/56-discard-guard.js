@@ -343,6 +343,12 @@ const ok = (c, m) => {
     "clean receive sheet (installment/amount/date prefilled) closes straight away"
   );
   await page.evaluate(() => sbOpenReceiveSheet("cf-loan-uuid1"));
+  const originalReceiptAmount = await page.inputValue("#rc-amt");
+  await page.fill("#rc-amt", "60");
+  await page.fill("#rc-amt", originalReceiptAmount);
+  await x(page);
+  ok(!(await sheet(page)) && !(await dlg(page)), "restoring receipt amount clears the dirty state");
+  await page.evaluate(() => sbOpenReceiveSheet("cf-loan-uuid1"));
   await page.fill("#rc-amt", "60");
   await x(page);
   ok((await dlg(page)) === "Discard changes?", "changed receive amount asks first");
@@ -421,15 +427,21 @@ const ok = (c, m) => {
     render();
   });
 
+  // Contrato sincronizado não possui formulário local: o recebimento abre
+  // a janela oficial, que continua protegendo os valores digitados.
   await page.evaluate(() => loanOpen("cf-loan-uuid1"));
-  await page.fill("#f-amt", "80");
-  await tap(page, '#sheet [data-act="cf-extra-open"]');
-  ok((await dlg(page)) === "Discard changes?" && (await sheet(page)), "extra term from a typed payment asks first");
+  ok(!(await page.$("#f-amt")), "synced loan has no local receipt field");
+  await tap(page, '#sheet .card.out [data-act="cf-recv-open"]');
+  await page.fill("#rc-amt", "80");
+  await x(page);
+  ok((await dlg(page)) === "Discard changes?", "official receipt from the loan detail is guarded");
   await keep(page);
-  ok((await val(page, "#f-amt")) === "80", "Keep editing stays on the loan sheet with the payment typed");
-  await tap(page, '#sheet [data-act="cf-extra-open"]');
+  ok((await val(page, "#rc-amt")) === "80", "Keep editing preserves the official receipt amount");
+  await x(page);
   await discard(page);
-  ok(!!(await page.$("#px-until")), "Discard navigates to the extra-term sheet");
+  await page.evaluate(() => loanOpen("cf-loan-uuid1"));
+  await tap(page, '#sheet [data-act="cf-extra-open"]');
+  ok(!!(await page.$("#px-until")) && !(await dlg(page)), "clean detail navigates directly to extra term");
   await x(page);
   ok(!(await sheet(page)) && !(await dlg(page)), "untouched extra-term sheet closes straight away");
 
