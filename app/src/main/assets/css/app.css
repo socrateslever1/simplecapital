@@ -630,6 +630,13 @@ html[dir="rtl"] .strip.fade {
     left 0.22s cubic-bezier(0.2, 0, 0, 1),
     top 0.22s cubic-bezier(0.2, 0, 0, 1);
 }
+/* alvo de toque: a rosca encolhe na inicial fixa e o tile pode ficar <48px; o ::after
+   expande a área tocável sem desenhar maior (mesmo padrão de .hfc/.spchip) */
+.rt::after {
+  content: "";
+  position: absolute;
+  inset: -6px;
+}
 .rt .ci {
   width: var(--d);
   height: var(--d);

@@ -363,7 +363,7 @@ const ok = (c, m) => {
           const b = { width: e.offsetWidth, height: e.offsetHeight };
           /* a compact chip's touch target is its ::after, reaching past the drawn chip (History's Filters sheet, the
              names offered under a field) */
-          if (["hfc", "nchip-pick", "nchip-x", "recvbtn", "spchip", "spendgoal"].some(c => e.classList.contains(c))) {
+          if (["hfc", "nchip-pick", "nchip-x", "recvbtn", "spchip", "spendgoal", "cat"].some(c => e.classList.contains(c))) {
             const q = getComputedStyle(e, "::after");
             if (q.content !== "none" && q.position === "absolute" && q.display !== "none") {
               b.width = Math.max(b.width, parseFloat(q.width) || 0);
