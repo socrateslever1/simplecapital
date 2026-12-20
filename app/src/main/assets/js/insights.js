@@ -147,21 +147,24 @@ function spendBarHtml(accountId) {
         esc(w.label) +
         "</button>"
     ).join("");
+  /* linha fina integrada ao resumo, sem cartão próprio: a inicial continua
+     sendo a de sempre (faixa, rosca, resumo, botões) */
   return (
     '<div class="spendbar" data-spendbar="' +
     esc(accountId || "all") +
-    '"><div class="spendtop"><span class="spendlbl">Gasto</span>' +
+    '" aria-label="Gasto por período"><span class="spendlbl">Gasto</span>' +
     '<span class="spendtot">' +
     figHTML(money(total, cur)) +
+    "</span>" +
+    '<span class="spendchips" role="group" aria-label="Período do gasto">' +
+    chips +
     "</span>" +
     (accountId
       ? ""
       : '<button class="spendgoal" data-act="goals-open" aria-label="Cofrinho: metas de poupança" title="Cofrinho">' +
         emblem({ i: "savings", c: "#15a06f" }, "sm") +
         "</button>") +
-    '</div><div class="spendchips" role="group" aria-label="Período do gasto">' +
-    chips +
-    "</div></div>"
+    "</div>"
   );
 }
 

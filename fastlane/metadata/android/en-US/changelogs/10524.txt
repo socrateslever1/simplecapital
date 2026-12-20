@@ -1,0 +1,1 @@
+Spending by window is now a slim line integrated into the existing Home summary, without its own large card: Home looks like it always did, with small Today | 7 | 15 | 30 day chips next to the total. Same calculation, also inside each account and card.

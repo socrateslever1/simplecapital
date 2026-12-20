@@ -7,6 +7,12 @@ SimpleCapital is an independent evolution of the original open-source work by [I
 
 ## [Unreleased]
 
+## [1.5.24] — 2026-12-20
+
+### Changed
+
+- Gasto por janela virou linha fina integrada ao resumo existente da inicial, sem cartão próprio grande na frente: a tela inicial volta a ser a de sempre (faixa de contas, rosca, resumo de lançamentos/saldo e botões), com chips pequenos Hoje | 7 | 15 | 30 dias ao lado do total e o atalho do Cofrinho no fim da linha. Mesma regra de cálculo, também dentro de cada conta e cartão.
+
 ## [1.5.23] — 2026-12-20
 
 ### Added

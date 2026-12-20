@@ -86,6 +86,8 @@ const ok = (condition, message) => {
   const spendTotal = scope => page.textContent((scope === "sheet" ? "#sheet " : "#app ") + ".spendbar .spendtot");
 
   ok(await page.locator("#app .spendbar").count(), "filtro de gasto aparece na inicial");
+  const barBox = await page.locator("#app .spendbar").boundingBox();
+  ok(barBox && barBox.height <= 36, "gasto é linha fina integrada, sem cartão grande: " + (barBox && barBox.height));
   ok(
     (await spendTotal()).includes("70"),
     "semana (padrão) soma conta+cartão, sem fatura/transferência: " + (await spendTotal())
