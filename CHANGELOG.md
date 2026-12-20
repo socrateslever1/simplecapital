@@ -7,6 +7,12 @@ SimpleCapital is an independent evolution of the original open-source work by [I
 
 ## [Unreleased]
 
+## [1.5.22] — 2026-12-20
+
+### Changed
+
+- Ícones de categoria redesenhados como sistema próprio em silhueta cheia com detalhe recortado, legíveis no círculo pequeno da rosca — mercado, alimentação, transporte, moradia, contas, compras, educação, saúde, diversão, família, outros, receita e presente, mesmo desenho do CapitalFlow. Família agora são duas pessoas adultas com uma criança à frente, sem parecer polvo. Cores das categorias e layout inalterados.
+
 ## [1.5.21] — 2026-12-19
 
 ### Fixed
