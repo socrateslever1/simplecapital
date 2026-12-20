@@ -7,6 +7,12 @@ SimpleCapital is an independent evolution of the original open-source work by [I
 
 ## [Unreleased]
 
+## [1.5.20] — 2026-12-19
+
+### Changed
+
+- Ícones de conta e cartão redesenhados em traço próprio (caderneta com lombada e moeda; cartão com tarja, chip e aproximação), o mesmo desenho do CapitalFlow — sem o templo genérico de banco. Cores e layout inalterados.
+
 ## [1.5.19] — 2026-12-19
 
 ### Fixed

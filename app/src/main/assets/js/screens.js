@@ -988,14 +988,10 @@ function sortMixedAccounts(list, b) {
    cartão com tarja e chip para cartão. Sem texto visível; aria-label e
    title nomeiam o tipo para leitor de tela e toque longo/hover. */
 const KIND_ICONS = {
+  // Etiqueta conta/cartão: silhueta cheia com recorte — legível a 16px, sem templo nem retângulo vazio.
   account:
-    '<svg viewBox="0 0 24 24" class="ic" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">' +
-    '<path d="M3.5 9.2 12 3.8l8.5 5.4"/><path d="M5 9.5v7M9.7 9.5v7M14.3 9.5v7M19 9.5v7"/>' +
-    '<path d="M3.5 19.8h17M4.6 16.5h14.8"/></svg>',
-  card:
-    '<svg viewBox="0 0 24 24" class="ic" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">' +
-    '<rect x="2.8" y="5.2" width="18.4" height="13.6" rx="2.6"/><path d="M2.8 9.6h18.4"/>' +
-    '<rect x="5.6" y="12.8" width="4.2" height="3.2" rx="0.9"/><path d="M13.4 15.6h4.9"/></svg>',
+    '<svg viewBox="0 0 24 24" class="ic" aria-hidden="true"><path fill="currentColor" fill-rule="evenodd" d="M6 3h12a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2zm6 4.2a2.8 2.8 0 1 0 0 5.6 2.8 2.8 0 0 0 0-5.6zM8 15.4h8v1.8H8z"/></svg>',
+  card: '<svg viewBox="0 0 24 24" class="ic" aria-hidden="true"><path fill="currentColor" fill-rule="evenodd" d="M3 5.5h18a1.5 1.5 0 0 1 1.5 1.5v10A1.5 1.5 0 0 1 21 18.5H3A1.5 1.5 0 0 1 1.5 17V7A1.5 1.5 0 0 1 3 5.5zm-1.5 3h21v2.6h-21zM5 13.8h4.4v2.6H5z"/></svg>',
 };
 const kindTag = a => {
   const card = a.type === "card";

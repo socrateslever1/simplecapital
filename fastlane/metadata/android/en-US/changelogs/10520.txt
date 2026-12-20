@@ -1,0 +1,1 @@
+Account and card icons redrawn as an own stroke set (passbook with coin; card with chip and contactless), matching CapitalFlow. Colours and layout unchanged.

@@ -418,7 +418,7 @@ html[dir="rtl"] .strip.fade {
   align-items: center;
   justify-content: center;
   gap: 0;
-  padding: 3px 6px;
+  padding: 4px 7px;
   /* a symmetric pill: the old flag shape (thick curved left edge) read as a "(" before the tag */
   border-radius: 999px;
   font-size: 0.65rem;
@@ -429,8 +429,8 @@ html[dir="rtl"] .strip.fade {
   flex: none;
 }
 .kindtag .ic {
-  width: 16px;
-  height: 16px;
+  width: 18px;
+  height: 18px;
   flex: none;
   display: block;
 }
