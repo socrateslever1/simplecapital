@@ -32,6 +32,11 @@ const panes = (left, right, cls) =>
       "</div>";
 /* the ring's width: its pane on a wide screen (measured on an empty pane pair), else the column */
 let RINGW = 0;
+/* a altura cheia da janela, sem teclado: abrir uma categoria da rosca abre a folha e o teclado encolhe a
+   janela; um redesenho nesse meio (uma sincronização chegando) não pode encolher a rosca atrás da folha,
+   senão ela fica pequena com um vazio enorme quando a folha fecha (19/12/2026). Atualizada no resize só
+   com nenhuma folha aberta (events.js) e ao fechar a folha se a altura mudou de verdade (layers.js) */
+let HOME_FULL_H = innerHeight;
 /* the screen, drawn anew; the control that had the focus gets it back (keepFocus), and the same screen keeps the row
    that was in view where it was (rowAnchor) */
 let drawnScreen = "";
@@ -160,6 +165,9 @@ function drawThrough(root, id) {
    de confirmar continua visível. */
 function fitHomeRing(app) {
   if (!document.body.classList.contains("homefix") || !HOME_RING) return;
+  /* com uma folha aberta a janela pode estar encolhida pelo teclado: a inicial atrás dela fica como
+     estava em altura cheia, sem encolher a rosca nem compactar (ver HOME_FULL_H) */
+  if ($("#sheet").innerHTML || $("#sheet2").innerHTML) return;
   /* piso da rosca sem os tiles se encostarem: tile mínimo de 34px ao redor do círculo (ringLayout);
      com muitas categorias o piso sobe e quem compacta é o resto da tela (body.homecompact) */
   const n = HOME_RING[0].length,
@@ -221,7 +229,7 @@ function drawScreen() {
        (in JS, not a CSS max-width the absolutely-placed tiles would overflow); on the fixed Home it may
        go below 240px, and fitHomeRing then takes off exactly what the rest of the screen grew by
        (the balance-check card instead of the chips, the back-to-today row, a taller total bar) */
-    RINGW = Math.max(homeFix ? 160 : 240, Math.min(app.clientWidth - 24, innerHeight - 385));
+    RINGW = Math.max(homeFix ? 160 : 240, Math.min(app.clientWidth - 24, HOME_FULL_H - 385));
   }
   if (V.screen === "history") {
     app.innerHTML = historyView();

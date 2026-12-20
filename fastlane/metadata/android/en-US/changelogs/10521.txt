@@ -1,0 +1,1 @@
+Fixed Home breaking after opening a category from the ring: the donut shrank to keyboard height behind the entry sheet and stayed small with a huge empty gap. Home now keeps its full-height layout behind sheets.

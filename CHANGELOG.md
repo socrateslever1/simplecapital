@@ -7,6 +7,12 @@ SimpleCapital is an independent evolution of the original open-source work by [I
 
 ## [Unreleased]
 
+## [1.5.21] — 2026-12-19
+
+### Fixed
+
+- Abrir uma categoria da rosca deixava a inicial quebrada: a folha de gasto abre, o teclado encolhe a janela e um redesenho nesse meio (uma sincronização chegando) encolhia a rosca atrás da folha para a altura do teclado, ligando o modo compacto. O teclado fechava com a folha aberta e fechar a folha não redesenhava — rosca pequena e um vazio enorme no meio. A inicial atrás da folha agora fica desenhada para a altura cheia da janela, e fechar a folha com a altura mudada de verdade redesenha.
+
 ## [1.5.20] — 2026-12-19
 
 ### Changed

@@ -1,0 +1,1 @@
+Corrigida a inicial quebrando depois de abrir uma categoria da rosca: ela encolhia para a altura do teclado atrás da folha de gasto e ficava pequena, com um vazio enorme no meio. A inicial agora mantém o tamanho cheio atrás das folhas.

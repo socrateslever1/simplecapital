@@ -652,6 +652,13 @@ function closeSheet() {
     dayPending = false; // the day changed under the sheet: Home catches up now
     setTimeout(render, 0);
   }
+  /* a janela mudou de altura de verdade com a folha aberta (tela dividida, girar): a inicial foi desenhada
+     para a altura cheia antiga (HOME_FULL_H) e redesenha para a de agora; só teclado não chega aqui, porque
+     ele fecha antes ou depois e o resize redesenha (events.js) */
+  if (V.screen === "home" && innerWidth < 600 && innerHeight !== HOME_FULL_H && !$("#sheet2").innerHTML) {
+    HOME_FULL_H = innerHeight;
+    setTimeout(render, 0);
+  }
   /* came from another sheet (the entries list, a loan): go back to it (after a save/delete has been applied), not to
      Home */
   if (BACKTO) {

@@ -1284,6 +1284,8 @@ addEventListener("resize", () => {
   lastW = innerWidth;
   lastH = innerHeight;
   lastC = c;
+  /* altura cheia só sem folha aberta: com folha, a mudança pode ser só o teclado (HOME_FULL_H, screens.js) */
+  if (!$("#sheet").innerHTML && !$("#sheet2").innerHTML) HOME_FULL_H = innerHeight;
   if (LP) return;
   if (crossed || (w && (V.screen === "home" || V.screen === "settings"))) render();
   else if (hh && V.screen === "home" && (c === 3 || innerWidth < 600) && !$("#sheet").innerHTML) render();

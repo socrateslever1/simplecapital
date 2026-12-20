@@ -89,7 +89,7 @@ function ringHTML(cats, o) {
       Math.min(
         RINGW || $("#app").clientWidth - 24,
         /* the height cap is the fixed upright Home's; sideways/tablet RINGW already fits its pane */
-        home && document.body.classList.contains("homefix") ? Math.max(floor, innerHeight - 385) : Infinity
+        home && document.body.classList.contains("homefix") ? Math.max(floor, HOME_FULL_H - 385) : Infinity
       )
     ),
     L = ringLayout(Math.max(cats.length, 1), W);
