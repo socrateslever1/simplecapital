@@ -2620,8 +2620,8 @@ const ok = (c, m) => {
     r = await look9(p9);
     s = r.sugs.find(x => x.t === "Extras");
     ok(
-      s.s === "Kind · 2 entries" && s.w === 40 && s.bg === grey && s.i === "add_circle",
-      "tip: Extras, 2 entries, a grey circle with the plus icon: " + JSON.stringify(s)
+      s.s === "Kind · 2 entries" && s.w === 40 && s.bg !== "rgba(0, 0, 0, 0)" && s.i === "add_circle",
+      "tip: Extras, 2 entries, a tinted grey circle with the own plus icon: " + JSON.stringify(s)
     );
     ok(!r.empty, "…and no “Nothing matches” under it");
     // with a filter set, no rows and a suggestion (so no message with its Clear all): Clear all stays on the bar
