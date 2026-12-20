@@ -57,3 +57,12 @@ definitiva sobre a PR #14. Atualizar SHA/situação a cada publicação.
 Lacunas que seguem abertas (não esconder): criação avançada de acordos, quitação em lote
 atômica, condição de renovação por juros (CONTINUACAO 18/12), homologação em aparelho da
 atualização automática completa e do recebimento real. Compilação verde ≠ homologado.
+
+## 19/12/2026 noite — Bradesco causa raiz, 1.5.19 e cofrinho
+
+| # | Pedido | Origem | Arquivos principais | Situação | Teste funcional | Homologação | Produção |
+|---|---|---|---|---|---|---|---|
+| 28 | Bradesco ainda R$ 0,00 após atualizar: causa raiz era o sync somando parcelas ingenuamente (fatura fechada por override jan/2027 R$ 3.740,20 + compras absorvidas), comprometido passava do limite R$ 10.000 e o disponível zerava. Posição agora é a do CapitalFlow (`getCardCreditPosition`): ciclos efetivos + saldo inicial futuro − `affects_limit=false`. Não é erro do Supabase: banco guarda `used_limit`/`available_limit` recalculados pela função privada e o CF lê R$ 2.650,70 da mesma origem; o SC ignorava a coluna e recalculava errado | 19/12 18:58–19:11 (prints + "Viu se n é erro do supa?") | `supabase.js` (`sbCardCreditPosition`) | implementado | e2e 60-ordenar bloco Bradesco posição (usado 7.349,30/disponível 2.650,70) | aparelho pendente | v1.5.19 (10519) |
+| 29 | Etiqueta Conta/Cartão só com ícone, sem texto apertando a janela; ícones melhores (banco × cartão com tarja/chip, desenho próprio — Gemini/Nano Banana não acessível nesta sessão) | 19/12 19:03 | `screens.js` (`KIND_ICONS`), `app.css` | implementado | e2e 60/65 (texto vazio, aria-label) + snapshot 90 | aparelho pendente | v1.5.19 |
+| 30 | Cofrinho com metas e poupança | 19/12 19:45 (fila de ideias) | — | **não existe** em nenhum dos dois: SC só tem ícone `savings` no catálogo e exemplo "Poupança" como nome de conta; CF só ícone de categoria reserva/poupança. Lacuna registrada, não implementar sem pedido | verificação por busca no código 19/12 | — | — |
+| 31 | "Tem algo escondido que não está ativado?" | 19/12 19:46 | — | auditado: nenhuma feature flag desligada, nenhum TODO/FIXME, dead-code do lint verde (nada morto). Escondido atrás de permissão/configuração, mas ativável: leitura de notificações de banco (prévia, pede acesso a notificações), widget, QuickAdd, bloqueio biométrico, ocultar saldos. Roadmap 1.6.0 "Plan" ainda não implementado (docs/roadmap.md) | busca flags/TODO/manifest 19/12 | — | — |
