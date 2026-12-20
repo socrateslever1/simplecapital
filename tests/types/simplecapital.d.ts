@@ -57,6 +57,18 @@ declare function capitalConfirmDue(planId: string): void;
 declare function capitalPendingCount(): number;
 declare function capitalView(): string;
 
+/* js/insights.js is a module for its unit tests, so its page globals are declared here */
+declare function spendWindowOf(key: string): { key: string; days: number; label: string };
+declare function spendBarHtml(accountId: string): string;
+declare function goalsSectionHtml(): string;
+declare function reservedOn(accountId: string): number;
+declare function openGoalsSheet(): void;
+declare function goalForm(id: string): void;
+declare function goalSave(): void;
+declare function goalDelete(id: string): void;
+declare function goalMoveForm(id: string, dir: number): void;
+declare function goalMoveSave(): void;
+
 /* js/cf-engine.js is a module for its unit tests, so its page globals are declared here */
 declare const CF_ZERO: number;
 declare const CF_META_KEYS: { meta: string; contracts: string; installments: string; agreements: string };

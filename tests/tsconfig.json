@@ -26,6 +26,7 @@
     "../app/src/main/assets/js/currencies.js",
     "../app/src/main/assets/js/state.js",
     "../app/src/main/assets/js/capital.js",
+    "../app/src/main/assets/js/insights.js",
     "../app/src/main/assets/js/cf-engine.js",
     "../app/src/main/assets/js/fixes.js",
     "../app/src/main/assets/js/theme.js",

@@ -129,6 +129,42 @@ document.addEventListener(
           S.plans = S.plans.filter(p => p.id !== v);
         });
         break;
+      case "spend-win":
+        S.settings.spendWin = spendWindowOf(v).key;
+        save();
+        /* na folha da conta, só a barra troca (o resto da folha fica); na inicial, redesenha */
+        if (el.closest("#sheet")) {
+          const bar = /** @type {HTMLElement} */ (el.closest(".spendbar"));
+          if (bar) {
+            bar.outerHTML = spendBarHtml(bar.dataset.spendbar === "all" ? "" : bar.dataset.spendbar);
+            fitFigures($("#sheet"));
+          }
+        } else render();
+        break;
+      case "goals-open":
+        openGoalsSheet();
+        break;
+      case "goal-new":
+        goalForm("");
+        break;
+      case "goal-edit":
+        goalForm(v);
+        break;
+      case "goal-save":
+        goalSave();
+        break;
+      case "goal-del":
+        goalDelete(v);
+        break;
+      case "goal-add":
+        goalMoveForm(v, 1);
+        break;
+      case "goal-take":
+        goalMoveForm(v, -1);
+        break;
+      case "goal-move-save":
+        goalMoveSave();
+        break;
       case "loan-flt":
         V.loanFlt = v;
         render();

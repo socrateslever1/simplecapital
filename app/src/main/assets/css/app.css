@@ -2093,8 +2093,8 @@ input {
 }
 .tx .em,
 .sug .em {
-  width: 40px;
-  height: 40px;
+  width: 32px;
+  height: 32px;
   border-radius: 50%;
   display: grid;
   place-items: center;
@@ -3023,8 +3023,8 @@ body.calcopen .sheet .p .btn[data-act="fix-save"] {
   place-items: center;
   border-radius: 50%;
   flex: none;
-  width: 40px;
-  height: 40px;
+  width: 32px;
+  height: 32px;
   overflow: hidden;
 }
 .emb svg {
@@ -3330,6 +3330,74 @@ body.homefix.homecompact .loanbtns .fbtn {
   }
   body.homefix .loanbtns .fbtn {
     min-height: 52px;
+  }
+  body.homefix .spendbar {
+    margin-top: 4px;
+    padding: 2px 10px;
+  }
+  body.homefix .spchip {
+    min-height: 24px;
+    font-size: 0.8rem;
+  }
+  body.homefix .spendgoal {
+    width: 24px;
+    height: 24px;
+  }
+  body.homefix .spendtot {
+    font-size: 1rem;
+  }
+  /* com a barra de gasto, a tela curta aperta o resto para Dívida/Emprestar não entrar na navegação */
+  body.homefix .balbar {
+    padding: 6px 12px;
+    min-height: 44px;
+  }
+  body.homefix .balbar .l {
+    font-size: 0.82rem;
+  }
+  body.homefix .balbar b {
+    font-size: 1rem;
+  }
+  body.homefix.homecompact .fab {
+    width: 52px;
+    height: 44px;
+  }
+  body.homefix.homecompact .loanbtns .fbtn {
+    min-height: 40px;
+  }
+  body.homefix.homecompact .acc {
+    padding-top: 4px;
+    padding-bottom: 4px;
+  }
+  body.homefix .appbar {
+    height: 40px;
+  }
+  body.homefix .balbar {
+    flex-wrap: nowrap;
+  }
+  body.homefix .balbar .l {
+    min-width: 0;
+  }
+  body.homefix .balbar .ln small {
+    display: none;
+  }
+  body.homefix .balbar .bt {
+    padding-inline-start: 8px;
+  }
+  body.homefix .balbar .bcap {
+    font-size: 0.72rem;
+  }
+  body.homefix .spendtop {
+    height: 24px;
+  }
+  body.homefix .spendgoal .emb {
+    transform: scale(0.75);
+  }
+  body.homefix.homecompact .appbar {
+    height: 40px;
+  }
+  body.homefix .spchip {
+    padding: 2px;
+    line-height: 1.1;
   }
 }
 body.hasnav .snack {
@@ -4743,8 +4811,8 @@ body.rail.hasnav .snack {
   gap: 12px;
 }
 .aboutlogo {
-  width: 40px;
-  height: 40px;
+  width: 32px;
+  height: 32px;
   border-radius: 10px;
   flex: 0 0 auto;
 }
@@ -5647,6 +5715,140 @@ body.land .hmon .hcol {
   margin-left: auto;
 }
 .cap-acts .btn.text {
+  width: auto;
+  min-height: 40px;
+  padding: 6px 10px;
+}
+
+/* Gasto por janela (insights.js): total + chips Hoje|Semana|15 dias|30 dias,
+   na inicial (tudo) e dentro de cada conta/cartão; atalho do Cofrinho ao lado */
+.spendbar {
+  margin-top: 8px;
+  background: var(--surface-container, var(--secondary-container));
+  border: 1px solid var(--outline-variant);
+  border-radius: 20px;
+  padding: 6px 12px;
+}
+.spendtop {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.spendlbl {
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+.spendtot {
+  margin-inline-start: auto;
+  font-size: 1.1rem;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.spendgoal {
+  flex: none;
+  width: 32px;
+  height: 32px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 12px;
+}
+.spendchips {
+  display: flex;
+  gap: 6px;
+  margin-top: 4px;
+}
+.spchip {
+  flex: 1 1 0;
+  min-height: 32px;
+  padding: 4px;
+  border-radius: 999px;
+  border: 1px solid var(--outline-variant);
+  font-size: 0.85rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.spchip[aria-pressed="true"] {
+  background: var(--primary);
+  color: var(--on-primary);
+  border-color: var(--primary);
+}
+body.homefix .spendbar {
+  margin-top: 6px;
+  padding: 4px 12px;
+}
+body.homefix .spchip {
+  min-height: 28px;
+}
+body.homefix .spendgoal {
+  width: 28px;
+  height: 28px;
+}
+body.homefix.homecompact .spchip {
+  min-height: 28px;
+}
+/* Cofrinho (insights.js): meta, progresso e guardar/retirar */
+.goalitem {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px 14px;
+  border-bottom: 1px solid var(--outline-variant);
+}
+.goalitem:last-child {
+  border-bottom: 0;
+}
+.goaltop {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.goaltop .mid {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+.goaltop .d {
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.goaltop .s {
+  font-size: 0.82rem;
+  color: var(--on-surface-variant);
+  margin-top: 2px;
+}
+.goaltop .a {
+  font-weight: 600;
+  white-space: nowrap;
+  text-align: end;
+}
+.goaltop .a small {
+  font-weight: 500;
+  color: var(--on-surface-variant);
+}
+.goalbar {
+  height: 8px;
+  border-radius: 999px;
+  background: var(--outline-variant);
+  overflow: hidden;
+}
+.goalbar span {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+  background: #15a06f;
+}
+.goalwarn {
+  margin: 0;
+}
+.goalacts {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+.goalacts .btn.text {
   width: auto;
   min-height: 40px;
   padding: 6px 10px;

@@ -163,6 +163,9 @@ function drawThrough(root, id) {
    fitFigures), que também come altura. Se mesmo assim passar (card de conferir saldo com muitas
    contas numa tela curta), é o card que cede: as linhas dele rolam por dentro (.ckrows) e o botão
    de confirmar continua visível. */
+/* largura da rosca depois do ajuste da Home fixa: redesenho atrás de folha aberta (teclado/sync)
+   reusa esse tamanho, senão a fórmula devolve a rosca maior que a tela comporta com a barra de gasto */
+let HOME_FIT_W = 0;
 function fitHomeRing(app) {
   if (!document.body.classList.contains("homefix") || !HOME_RING) return;
   /* com uma folha aberta a janela pode estar encolhida pelo teclado: a inicial atrás dela fica como
@@ -188,6 +191,7 @@ function fitHomeRing(app) {
     fitFigures(app);
   }
   shrink(160); // último recurso: melhor a rosca menor que botão escondido atrás da navegação
+  HOME_FIT_W = RINGW;
 }
 function drawScreen() {
   const app = $("#app");
@@ -230,6 +234,7 @@ function drawScreen() {
        go below 240px, and fitHomeRing then takes off exactly what the rest of the screen grew by
        (the balance-check card instead of the chips, the back-to-today row, a taller total bar) */
     RINGW = Math.max(homeFix ? 160 : 240, Math.min(app.clientWidth - 24, HOME_FULL_H - 385));
+    if (homeFix && HOME_FIT_W && $("#sheet").innerHTML) RINGW = Math.min(RINGW, HOME_FIT_W);
   }
   if (V.screen === "history") {
     app.innerHTML = historyView();
@@ -492,6 +497,7 @@ function homeView() {
 
   const n = histRows(periodTxns()).length; // a fee is part of its entry
   h += balBar(b, n);
+  h += spendBarHtml(""); // gasto de tudo: Hoje | Semana | 15 dias | 30 dias (insights.js)
   h +=
     '<div class="fabs"><button class="fab minus" data-act="add-out" aria-label="' +
     TH("home.addOut") +
@@ -1391,7 +1397,8 @@ function liabsView() {
     '<button class="btn text" data-act="acc-form" style="margin-top:4px">' +
     ic("add") +
     TH("account.add") +
-    "</button>";
+    "</button>" +
+    goalsSectionHtml();
   if (arch.length)
     left +=
       '<button class="btn text" data-act="toggle-arch">' +

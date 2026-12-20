@@ -4,7 +4,7 @@
   "description": "Checks for the SimpleCapital web app: end-to-end tests in headless Chromium, lint, type checking and formatting",
   "scripts": {
     "test": "npm run unit && node e2e/run.js",
-    "unit": "node cf-parity.unit.js && node cf-schedule.unit.js && node loan-grouping.unit.js && node capital-plans.unit.js && node cf-payables.unit.js && node cf-receipt-journal.unit.js",
+    "unit": "node cf-parity.unit.js && node cf-schedule.unit.js && node loan-grouping.unit.js && node capital-plans.unit.js && node cf-payables.unit.js && node cf-receipt-journal.unit.js && node spend-goals.unit.js",
     "media": "node media.js",
     "lint": "node lint.js && node dead-code.js && tsc -p . && prettier --check --ignore-path ../.prettierignore ../app/src/main/assets .",
     "format": "prettier --write --ignore-path ../.prettierignore ../app/src/main/assets .",

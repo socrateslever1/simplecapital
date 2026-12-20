@@ -967,6 +967,17 @@ function accOpen(id) {
       ? '<div class="t">' + TH("account.startedWith", { amount: money(start, a.currency) }) + "</div>"
       : "") +
     "</div>";
+  /* gasto desta conta/cartão na janela escolhida (insights.js) */
+  h += spendBarHtml(a.id) + '<div class="gap"></div>';
+  const reserved = reservedOn(a.id);
+  if (reserved > 0)
+    h +=
+      '<p class="hint" style="margin:0 4px">Cofrinho: ' +
+      esc(money(reserved, a.currency)) +
+      " reservados em metas nesta conta (saldo livre: " +
+      esc(money(Math.max(0, bal - reserved), a.currency)) +
+      ").</p>" +
+      '<div class="gap"></div>';
   /* cartão CapitalFlow: pagar a fatura pela RPC oficial (supabase.js) */
   if (String(a.id).startsWith("cf-card-")) h += sbPayInvoiceBlockHtml(a) + '<div class="gap"></div>';
   h +=

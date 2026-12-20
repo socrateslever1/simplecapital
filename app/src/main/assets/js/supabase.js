@@ -1861,6 +1861,9 @@ async function sbPullWallet(opts) {
             date,
             note,
             ts,
+            /* PAYMENT é pagamento de fatura: a compra já contou como gasto no cartão,
+               então não entra de novo em nenhum total de gasto (insights.js) */
+            ...(opType === "PAYMENT" ? { noSpend: true } : {}),
           });
           importedTxns++;
         }

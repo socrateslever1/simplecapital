@@ -1,0 +1,1 @@
+Spending by window on Home and inside each account and card: Today | Week | 15 days | 30 days filter with the total spent. Own-account transfers and card invoice payments no longer count as new spending. New Cofrinho savings goals: name, target, saved amount and progress, with save/withdraw reserving part of an existing account balance without changing it.

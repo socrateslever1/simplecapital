@@ -36,6 +36,7 @@ function blank() {
       backup: { on: false, time: "23:00" },
       hiddenPeople: [], // folded names taken out of the people suggestions (Lend, Borrow)
       hiddenPayees: [], // … and out of the payee suggestions (Spent, Money in)
+      spendWin: "week", // janela do filtro de gasto (insights.js): day | week | d15 | d30
     },
     accounts: [],
     types: [],
@@ -44,6 +45,7 @@ function blank() {
     loans: [],
     plans: [],
     assets: [],
+    goals: [], // Cofrinho (insights.js): metas reservadas sobre contas, sem saldo próprio
   };
 }
 /* a note SimpleCapital wrote itself on a balance fix or a fee (1.4.1 and earlier wrote "Balance fix", "Transfer fee", "Payment
@@ -128,7 +130,7 @@ function migrate(o) {
   /* only the settings SimpleCapital knows, each checked below */
   Object.keys(s.settings)
     .concat(["backupAsk", "customCols", "dragTip", "hiddenCols", "hiddenTypes", "lastAcc", "lastAccIn"])
-    .concat(["chipOrder", "lastCheck", "savedBackup", "searchArch", "checkReview"])
+    .concat(["chipOrder", "lastCheck", "savedBackup", "searchArch", "checkReview", "spendWin"])
     .forEach(k => {
       if (own(os, k)) s.settings[k] = os[k];
     });
@@ -171,6 +173,7 @@ function migrate(o) {
   s.settings.haptics = s.settings.haptics !== false;
   s.settings.hapticLevel = Math.min(5, Math.max(1, Math.round(num(s.settings.hapticLevel)) || 3));
   if (!DONUT_MODES.includes(s.settings.donut)) s.settings.donut = "both";
+  if (!["day", "week", "d15", "d30"].includes(s.settings.spendWin)) s.settings.spendWin = "week";
   ["lastAcc", "lastAccIn"].forEach(k => {
     if (s.settings[k] != null) s.settings[k] = sid(s.settings[k]);
   });
@@ -326,6 +329,8 @@ function migrate(o) {
           if (t0.type === "income" && c === "family") c = "gift";
           if (t0.type === "income" && c === "other") c = "otherin";
           t.cat = c;
+          /* pagamento de fatura sincronizado: sai da conta, mas não é gasto novo (insights.js) */
+          if (t0.noSpend === true) t.noSpend = true;
           if (t0.feeOf) t.feeOf = sid(t0.feeOf);
           if (t0.type === "expense" && t0.feeId) t.feeId = sid(t0.feeId); // a purchase's charge
           const p = str(t0.payee); // who was paid, or who paid: kept as written, only when there is one (not an add-on)
@@ -475,6 +480,18 @@ function migrate(o) {
       const draw = s.txns.find(t => t.type === "loan" && t.principal && !t.feeOf && t.loan === sid(ol.id));
       if (draw && !draw.due) draw.due = day(ol.due);
     });
+  /* Cofrinho: meta é reserva sobre conta existente (insights.js); conta sumida mantém a meta
+     visível para o usuário reatribuir, nunca inventa saldo */
+  s.goals = (Array.isArray(o.goals) ? o.goals : [])
+    .filter(g => g && g.id && str(g.name) && okNum(g.target) && +g.target > 0)
+    .map(g => ({
+      id: sid(g.id),
+      name: str(g.name).slice(0, 40),
+      target: rnd(+g.target),
+      saved: okNum(g.saved) ? Math.max(0, rnd(+g.saved)) : 0,
+      account: str(g.account) ? sid(g.account) : "",
+    }));
+  uniq(s.goals);
   s.assets = (Array.isArray(o.assets) ? o.assets : [])
     .filter(x => x && x.id)
     .map(x => ({
@@ -583,7 +600,13 @@ function save() {
   /* while the saved data can't be read, the blank stand-in isn't stored over it: the text found stays as it was, so
      the next start asks again (Undo of a restore leads back here too), until something is added: a new notebook */
   const standIn =
-    unreadable && !S.accounts.length && !S.txns.length && !S.loans.length && !S.plans.length && !S.assets.length;
+    unreadable &&
+    !S.accounts.length &&
+    !S.txns.length &&
+    !S.loans.length &&
+    !S.plans.length &&
+    !S.assets.length &&
+    !(S.goals || []).length;
   savedJson = standIn ? unreadable : JSON.stringify(S);
   saveSeq++;
   const shell = !!(window.Android && Android.keepState);
@@ -650,7 +673,8 @@ function homeAccounts() {
 const CHARGES = "_charges";
 /* the grey of the Charges part (Home's slice and its label's dot, Summary's): never a text colour, it passes 3:1 only */
 const CHARGES_C = "#7a8190";
-const isSpend = t => t.type === "expense";
+/* noSpend: pagamento de fatura sincronizado — a compra já contou no cartão (insights.js) */
+const isSpend = t => t.type === "expense" && !t.noSpend;
 /* the part expense t counts in: a category, or CHARGES */
 function spendCat(t) {
   if (!t.feeOf) return t.cat;
@@ -916,6 +940,7 @@ function withUndo(msg, change, fx, after) {
       txns: copy(S.txns),
       loans: copy(S.loans),
       plans: copy(S.plans),
+      goals: copy(S.goals || []),
       accounts: copy(S.accounts),
       assets: copy(S.assets),
     },
