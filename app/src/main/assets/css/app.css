@@ -599,7 +599,8 @@ html[dir="rtl"] .strip.fade {
 }
 .dwrap {
   position: absolute;
-  z-index: 1;
+  /* acima dos tiles: o alvo de 48px do curbtn não pode ficar sob o ::after expandido deles */
+  z-index: 2;
   display: block;
   padding: 0;
   border-radius: 50%;
