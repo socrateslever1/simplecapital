@@ -11,7 +11,7 @@ SimpleCapital is an independent evolution of the original open-source work by [I
 
 ### Added
 
-- Gasto por janela na inicial e dentro de cada conta e cartão: filtro Hoje | Semana | 15 dias | 30 dias (dias corridos terminando hoje em America/Manaus) com o total gasto de tudo ou só daquela conta/cartão. Gasto é despesa efetivada: transferência entre contas próprias não conta e pagamento de fatura também não é gasto novo (a compra já contou no cartão) — a operação de fatura sincronizada do CapitalFlow agora fica fora de todos os totais de gasto, inclusive da rosca.
+- Gasto por janela na inicial e dentro de cada conta e cartão: filtro Hoje | 7 dias (semana) | 15 dias | 30 dias (dias corridos terminando hoje em America/Manaus) com o total gasto de tudo ou só daquela conta/cartão. Gasto é despesa efetivada: transferência entre contas próprias não conta e pagamento de fatura também não é gasto novo (a compra já contou no cartão) — a operação de fatura sincronizada do CapitalFlow agora fica fora de todos os totais de gasto, inclusive da rosca.
 - Cofrinho com metas de poupança: meta com nome, alvo, guardado e progresso, guardar e retirar, atalho na inicial e seção na Carteira. Guardar reserva parte do saldo de uma conta existente (não é gasto, não muda o saldo, não inventa saldo) e retirar libera a reserva (não é receita). As metas ficam no caderno local e no backup, ligadas à conta — inclusive conta sincronizada.
 
 ## [1.5.22] — 2026-12-20

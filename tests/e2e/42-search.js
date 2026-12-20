@@ -2612,15 +2612,15 @@ const ok = (c, m) => {
       "fee: Charges, 2 entries (not the archived one)"
     );
     ok(
-      s.w === 40 && s.h === 40 && s.bg === grey && s.i === "request_quote",
-      "Charges' emblem: a 40 px grey circle with the receipt icon, not a bare dot: " + JSON.stringify(s)
+      s.w === 32 && s.h === 32 && s.bg === grey && s.i === "request_quote",
+      "Charges' emblem: a 32 px grey circle with the receipt icon, not a bare dot: " + JSON.stringify(s)
     );
     ok(!r.empty && r.rows === 0, "no entry has the word, a suggestion does: no “Nothing matches”: " + J9(r));
     await type9(p9, "tip");
     r = await look9(p9);
     s = r.sugs.find(x => x.t === "Extras");
     ok(
-      s.s === "Kind · 2 entries" && s.w === 40 && s.bg !== "rgba(0, 0, 0, 0)" && s.i === "add_circle",
+      s.s === "Kind · 2 entries" && s.w === 32 && s.bg !== "rgba(0, 0, 0, 0)" && s.i === "add_circle",
       "tip: Extras, 2 entries, a tinted grey circle with the own plus icon: " + JSON.stringify(s)
     );
     ok(!r.empty, "…and no “Nothing matches” under it");

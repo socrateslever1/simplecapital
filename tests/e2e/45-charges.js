@@ -24,11 +24,18 @@ const canon = v =>
       : JSON.stringify(v);
 const same = (a, b) => canon(a) === canon(b);
 /* a save as SimpleCapital reads it back: exactly as saved, plus what was added since these saves were written, at its
-   default (1.5.3: Hide balances, off; capital plans, none; balance-check review, none yet) */
+   default (1.5.3: Hide balances, off; capital plans, none; balance-check review, none yet; 1.5.23: spend window,
+   the week; Cofrinho goals, none) */
 const asRead = o => ({
   ...o,
-  settings: { ...o.settings, hide: false, checkReview: o.settings.checkReview ?? { day: "", marker: "" } },
+  settings: {
+    ...o.settings,
+    hide: false,
+    checkReview: o.settings.checkReview ?? { day: "", marker: "" },
+    spendWin: o.settings.spendWin ?? "week",
+  },
   plans: o.plans ?? [],
+  goals: o.goals ?? [],
 });
 const copy = o => JSON.parse(JSON.stringify(o));
 const J = JSON.stringify;

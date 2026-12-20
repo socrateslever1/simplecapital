@@ -6,7 +6,7 @@ const ok = (condition, message) => {
   if (!condition) fails++;
 };
 
-/* Gasto por janela (Hoje|Semana|15 dias|30 dias) na inicial e dentro de cada
+/* Gasto por janela (Hoje|7 dias|15 dias|30 dias) na inicial e dentro de cada
    conta/cartão + Cofrinho com metas: guardar/retirar é reserva sobre a conta,
    sem lançamento novo e sem mudar saldo. Pagamento de fatura (noSpend) e
    transferência entre contas próprias não contam como gasto. */

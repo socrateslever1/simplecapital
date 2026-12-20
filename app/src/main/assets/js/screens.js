@@ -235,6 +235,9 @@ function drawScreen() {
        (the balance-check card instead of the chips, the back-to-today row, a taller total bar) */
     RINGW = Math.max(homeFix ? 160 : 240, Math.min(app.clientWidth - 24, HOME_FULL_H - 385));
     if (homeFix && HOME_FIT_W && $("#sheet").innerHTML) RINGW = Math.min(RINGW, HOME_FIT_W);
+  } else if (V.screen === "settings" && HOME_FIT_W && innerWidth < 600) {
+    /* a prévia das categorias em Configurações é a rosca da inicial, no tamanho ajustado dela */
+    RINGW = Math.min(app.clientWidth - 24, HOME_FIT_W);
   }
   if (V.screen === "history") {
     app.innerHTML = historyView();
@@ -1397,8 +1400,7 @@ function liabsView() {
     '<button class="btn text" data-act="acc-form" style="margin-top:4px">' +
     ic("add") +
     TH("account.add") +
-    "</button>" +
-    goalsSectionHtml();
+    "</button>";
   if (arch.length)
     left +=
       '<button class="btn text" data-act="toggle-arch">' +

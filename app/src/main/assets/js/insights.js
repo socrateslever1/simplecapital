@@ -26,7 +26,7 @@
 
 const SPEND_WINDOWS = [
   { key: "day", days: 1, label: "Hoje" },
-  { key: "week", days: 7, label: "Semana" },
+  { key: "week", days: 7, label: "7 dias" },
   { key: "d15", days: 15, label: "15 dias" },
   { key: "d30", days: 30, label: "30 dias" },
 ];
@@ -122,7 +122,7 @@ function spendExtraParts() {
 }
 
 /*
- * Filtro de gasto: chips Hoje|Semana|15 dias|30 dias e o total da janela.
+ * Filtro de gasto: chips Hoje|7 dias|15 dias|30 dias e o total da janela.
  * Sem accountId abrange tudo (na moeda em vista); com accountId, só aquela
  * conta ou cartão. Na inicial leva também o atalho do Cofrinho.
  */

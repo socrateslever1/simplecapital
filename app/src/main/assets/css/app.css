@@ -385,7 +385,7 @@ html[dir="rtl"] .strip.fade {
 }
 .acc .n {
   display: contents;
-  font-size: 0.78rem;
+  font-size: 0.7rem;
   color: var(--on-surface-variant);
 }
 .acc .n > .emb {
@@ -1241,7 +1241,7 @@ body.rail:not(.land) .balance-flip .balbar {
   padding: 8px 0;
 }
 .smy .smcol .v {
-  font-size: 0.78rem;
+  font-size: 0.7rem;
 }
 .smy .smcol .x {
   font-size: 0.82rem;
@@ -3337,7 +3337,7 @@ body.homefix.homecompact .loanbtns .fbtn {
   }
   body.homefix .spchip {
     min-height: 24px;
-    font-size: 0.8rem;
+    font-size: 0.7rem;
   }
   body.homefix .spendgoal {
     width: 24px;
@@ -3359,10 +3359,10 @@ body.homefix.homecompact .loanbtns .fbtn {
   }
   body.homefix.homecompact .fab {
     width: 52px;
-    height: 44px;
+    height: 40px;
   }
   body.homefix.homecompact .loanbtns .fbtn {
-    min-height: 40px;
+    min-height: 36px;
   }
   body.homefix.homecompact .acc {
     padding-top: 4px;
@@ -3371,17 +3371,19 @@ body.homefix.homecompact .loanbtns .fbtn {
   body.homefix .appbar {
     height: 40px;
   }
-  body.homefix .balbar {
-    flex-wrap: nowrap;
-  }
-  body.homefix .balbar .l {
-    min-width: 0;
-  }
-  body.homefix .balbar .ln small {
-    display: none;
-  }
   body.homefix .balbar .bt {
     padding-inline-start: 8px;
+  }
+  body.homefix.homecompact .strip .acc {
+    padding-top: 2px;
+    padding-bottom: 2px;
+  }
+  body.homefix .spendbar {
+    padding-top: 0;
+    padding-bottom: 0;
+  }
+  body.homefix .spendchips {
+    margin-top: 2px;
   }
   body.homefix .balbar .bcap {
     font-size: 0.72rem;
@@ -4685,7 +4687,7 @@ body.rail.hasnav .snack {
 }
 .sheet.cf-contract .field label {
   display: block;
-  font-size: 0.78rem;
+  font-size: 0.7rem;
   font-weight: 600;
   line-height: 1.2;
   color: var(--on-surface-variant);
@@ -5747,6 +5749,7 @@ body.land .hmon .hcol {
   font-variant-numeric: tabular-nums;
 }
 .spendgoal {
+  position: relative;
   flex: none;
   width: 32px;
   height: 32px;
@@ -5761,14 +5764,27 @@ body.land .hmon .hcol {
   margin-top: 4px;
 }
 .spchip {
+  position: relative;
   flex: 1 1 0;
   min-height: 32px;
   padding: 4px;
   border-radius: 999px;
   border: 1px solid var(--outline-variant);
-  font-size: 0.85rem;
+  font-size: 0.7rem;
   font-weight: 600;
   white-space: nowrap;
+}
+/* alvo de toque de 48px sem desenhar maior (mesmo padrão do .hfc): só na vertical nos chips,
+   para não invadir o chip vizinho; o atalho do Cofrinho expande dos quatro lados */
+.spchip::after {
+  content: "";
+  position: absolute;
+  inset: -11px 0;
+}
+.spendgoal::after {
+  content: "";
+  position: absolute;
+  inset: -10px;
 }
 .spchip[aria-pressed="true"] {
   background: var(--primary);
