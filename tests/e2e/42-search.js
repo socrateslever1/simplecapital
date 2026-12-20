@@ -2568,8 +2568,14 @@ const ok = (c, m) => {
             w: Math.round(r.width),
             h: Math.round(r.height),
             bg: getComputedStyle(em).backgroundColor,
-            /* which icon: its path is the one in ICONS */
-            i: Object.keys(ICONS).find(k => em.querySelector('svg path[d="' + ICONS[k][0] + '"]')) || "",
+            /* which icon: its path is the one in ICONS, or the own silhouette in DUO_SVGS */
+            i:
+              Object.keys(ICONS).find(k => em.querySelector('svg path[d="' + ICONS[k][0] + '"]')) ||
+              Object.keys(DUO_SVGS).find(k => {
+                const d = (DUO_SVGS[k].match(/ d="([^"]+)"/) || [])[1];
+                return d && em.querySelector('svg path[d="' + d + '"]');
+              }) ||
+              "",
           };
         }),
         empty: (document.querySelector("#hbody .empty") || {}).textContent || "",
