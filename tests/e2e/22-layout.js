@@ -494,8 +494,8 @@ function inspect() {
   for (let i = 0; i < rects.length; i++) {
     const [a, ra, ca] = rects[i];
     if (ra.width < 32 || ra.height < 32) {
-      if (!a.matches("input[type=search], .x, .chip, .spchip, .spendgoal, a"))
-        // spchip/spendgoal: alvo de 48px via ::after
+      if (!a.matches("input[type=search], .x, .chip, .spchip, .spendgoal, .spendnote, a"))
+        // spchip/spendgoal/spendnote: alvo de 48px via ::after
         out.push("small target " + name(a) + " " + Math.round(ra.width) + "x" + Math.round(ra.height));
     }
     for (let j = i + 1; j < rects.length; j++) {

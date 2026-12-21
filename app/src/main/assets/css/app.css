@@ -5943,7 +5943,7 @@ body.land .hmon .hcol {
 .spendnote::after {
   content: "";
   position: absolute;
-  inset: -17px -17px;
+  inset: -17px -19px;
 }
 .spendtot {
   font-size: 0.95rem;

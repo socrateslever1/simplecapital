@@ -364,7 +364,9 @@ const ok = (c, m) => {
           /* a compact chip's touch target is its ::after, reaching past the drawn chip (History's Filters sheet, the
              names offered under a field) */
           if (
-            ["hfc", "nchip-pick", "nchip-x", "recvbtn", "spchip", "spendgoal", "cat"].some(c => e.classList.contains(c))
+            ["hfc", "nchip-pick", "nchip-x", "recvbtn", "spchip", "spendgoal", "spendnote", "cat"].some(c =>
+              e.classList.contains(c)
+            )
           ) {
             const q = getComputedStyle(e, "::after");
             if (q.content !== "none" && q.position === "absolute" && q.display !== "none") {
