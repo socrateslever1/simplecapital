@@ -6,46 +6,177 @@ import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertNull;
 
 public class BankNotificationParserTest {
+    private static BankNotificationParser.Parsed parse(String pkg, String raw) {
+        return BankNotificationParser.parse(pkg, raw, 1_000L, 2_000L);
+    }
+
     @Test
     public void parsesSupportedBankPurchaseAndBrazilianAmount() {
-        BankNotificationParser.Parsed parsed = BankNotificationParser.parse(
+        BankNotificationParser.Parsed parsed = parse(
                 "com.nu.production",
-                "Compra aprovada R$ 1.234,56 no cartão",
-                1_000L,
-                2_000L
+                "Compra aprovada R$ 1.234,56 no cartão"
         );
 
         assertEquals("nubank", parsed.bank);
         assertEquals("Compra", parsed.kind);
         assertEquals(123456L, parsed.cents);
+        assertEquals("", parsed.merchant);
+        assertEquals("", parsed.cardLast4);
+    }
+
+    @Test
+    public void parsesCurrentNubankCreditPurchaseWithMerchantAndCard() {
+        // Real notification (20/12/2026): title + text, as BankNotificationPreview joins them.
+        BankNotificationParser.Parsed parsed = parse(
+                "com.nu.production",
+                "Compra no crédito aprovada Compra de R$ 35,00 APROVADA em VIVO LITE*VIVO EASY"
+                        + " para o cartão com final 1073."
+        );
+
+        assertEquals("nubank", parsed.bank);
+        assertEquals("Compra", parsed.kind);
+        assertEquals(3500L, parsed.cents);
+        assertEquals("VIVO LITE*VIVO EASY", parsed.merchant);
+        assertEquals("1073", parsed.cardLast4);
+    }
+
+    @Test
+    public void parsesPurchaseVariantsAcrossSupportedBanks() {
+        BankNotificationParser.Parsed inter = parse(
+                "br.com.intermedium",
+                "Compra realizada com seu cartão final 4321 no valor de R$ 89,90 em MERCADO LIVRE"
+        );
+        assertEquals("inter", inter.bank);
+        assertEquals("Compra", inter.kind);
+        assertEquals(8990L, inter.cents);
+        assertEquals("MERCADO LIVRE", inter.merchant);
+        assertEquals("4321", inter.cardLast4);
+
+        BankNotificationParser.Parsed c6 = parse(
+                "com.c6bank.app",
+                "Compra no crédito aprovada: R$ 120,00 em POSTO SHELL - cartão final 9876"
+        );
+        assertEquals("Compra", c6.kind);
+        assertEquals(12000L, c6.cents);
+        assertEquals("POSTO SHELL", c6.merchant);
+        assertEquals("9876", c6.cardLast4);
+
+        BankNotificationParser.Parsed bradesco = parse(
+                "br.com.bradesco.cartoes",
+                "Compra aprovada no cartão final 5555: R$ 200,00 em AMAZON BR"
+        );
+        assertEquals("bradesco", bradesco.bank);
+        assertEquals("AMAZON BR", bradesco.merchant);
+        assertEquals("5555", bradesco.cardLast4);
+
+        BankNotificationParser.Parsed debito = parse(
+                "com.nu.production",
+                "Compra no débito aprovada Compra de R$ 42,50 aprovada em PADARIA CENTRAL"
+                        + " para o cartão com final 1073."
+        );
+        assertEquals("Compra", debito.kind);
+        assertEquals("PADARIA CENTRAL", debito.merchant);
+        assertEquals("1073", debito.cardLast4);
+    }
+
+    @Test
+    public void parsesPaymentAndPixVariantsWithCounterparty() {
+        BankNotificationParser.Parsed mercadoPago = parse(
+                "com.mercadopago.wallet",
+                "Pagamento aprovado: você pagou R$ 59,99 para Netflix"
+        );
+        assertEquals("Pagamento", mercadoPago.kind);
+        assertEquals(5999L, mercadoPago.cents);
+        assertEquals("Netflix", mercadoPago.merchant);
+
+        BankNotificationParser.Parsed recargaPay = parse(
+                "com.recarga.recarga",
+                "Pagamento realizado com sucesso: R$ 30,00 para Vivo Recarga"
+        );
+        assertEquals("Pagamento", recargaPay.kind);
+        assertEquals(3000L, recargaPay.cents);
+        assertEquals("Vivo Recarga", recargaPay.merchant);
+
+        BankNotificationParser.Parsed pixEnviado = parse(
+                "com.picpay",
+                "Pix enviado de R$ 150,00 para João Pedro"
+        );
+        assertEquals("Pix enviado", pixEnviado.kind);
+        assertEquals("João Pedro", pixEnviado.merchant);
+
+        BankNotificationParser.Parsed pixRecebido = parse(
+                "com.picpay",
+                "Você recebeu um Pix de R$ 25,00 de Maria Silva"
+        );
+        assertEquals("Pix recebido", pixRecebido.kind);
+        assertEquals(2500L, pixRecebido.cents);
+        assertEquals("Maria Silva", pixRecebido.merchant);
     }
 
     @Test
     public void acceptsReceivedPixAndRejectsUnknownBank() {
-        BankNotificationParser.Parsed parsed = BankNotificationParser.parse(
+        BankNotificationParser.Parsed parsed = parse(
                 "com.picpay",
-                "Você recebeu um Pix de R$ 25,00",
-                1_000L,
-                2_000L
+                "Você recebeu um Pix de R$ 25,00"
         );
         assertEquals("Pix recebido", parsed.kind);
         assertEquals(2500L, parsed.cents);
+        assertEquals("", parsed.merchant);
 
-        assertNull(BankNotificationParser.parse(
+        assertNull(parse(
                 "com.example.bank",
-                "Compra aprovada R$ 25,00",
-                1_000L,
-                2_000L
+                "Compra aprovada R$ 25,00"
+        ));
+    }
+
+    @Test
+    public void ignoresOtpReversalBalanceAndBillNotices() {
+        // OTP / security code, even when it mentions the purchase it would confirm
+        assertNull(parse(
+                "com.nu.production",
+                "Seu código de verificação é 123456 para confirmar a compra de R$ 35,00 aprovada em LOJA"
+        ));
+        // Reversal of an approved purchase is not a new purchase
+        assertNull(parse(
+                "com.nu.production",
+                "Estorno realizado: compra aprovada de R$ 35,00 em VIVO LITE foi estornada"
+                        + " para o cartão com final 1073."
+        ));
+        // Balance and bill information on their own
+        assertNull(parse(
+                "br.com.intermedium",
+                "Seu saldo atual é de R$ 1.000,00"
+        ));
+        assertNull(parse(
+                "com.bradesco",
+                "Sua fatura fechada é de R$ 3.740,20, com vencimento em 10/01"
+        ));
+        assertNull(parse(
+                "com.c6bank.app",
+                "Fatura disponível: pagamento de R$ 500,00"
+        ));
+        // Approved limit/credit is not a purchase
+        assertNull(parse(
+                "com.mercadopago.wallet",
+                "Limite aprovado de R$ 5.000,00 para você"
+        ));
+        // Declined in the new word order, and a scheduled payment
+        assertNull(parse(
+                "com.nu.production",
+                "Compra no crédito não aprovada Compra de R$ 35,00 não aprovada em VIVO LITE"
+                        + " para o cartão com final 1073."
+        ));
+        assertNull(parse(
+                "com.picpay",
+                "Pagamento agendado de R$ 80,00 para amanhã"
         ));
     }
 
     @Test
     public void ignoresDeclinedAndNonRecentNotifications() {
-        assertNull(BankNotificationParser.parse(
+        assertNull(parse(
                 "com.c6bank.app",
-                "Compra recusada R$ 50,00",
-                1_000L,
-                2_000L
+                "Compra recusada R$ 50,00"
         ));
         assertNull(BankNotificationParser.parse(
                 "com.c6bank.app",

@@ -17,8 +17,10 @@ import java.util.Set;
 
 /**
  * On-demand, local-only bank notification review. No background capture, raw text,
- * database mutation, or persistent queue. Only notifications still present in Android
- * are examined after the user opens the balance review and requests a preview.
+ * database mutation, or persistent queue: only the parsed bank/kind/amount and, when the
+ * notification names them, the merchant and card last digits cross to the balance review.
+ * Only notifications still present in Android are examined after the user opens the
+ * balance review and requests a preview.
  */
 public final class BankNotificationPreview extends NotificationListenerService {
     private static volatile BankNotificationPreview connected;
@@ -78,7 +80,8 @@ public final class BankNotificationPreview extends NotificationListenerService {
                         sbn.getPackageName(), raw, sbn.getPostTime(), now);
                 if (parsed == null) continue;
                 items.put(new JSONObject().put("bank", parsed.bank).put("kind", parsed.kind)
-                        .put("cents", parsed.cents).put("at", sbn.getPostTime()));
+                        .put("cents", parsed.cents).put("merchant", parsed.merchant)
+                        .put("cardLast4", parsed.cardLast4).put("at", sbn.getPostTime()));
             }
         } catch (Exception ignored) {
             // Never log bank content. A failed read does not create a transaction.

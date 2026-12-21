@@ -7,6 +7,12 @@ SimpleCapital is an independent evolution of the original open-source work by [I
 
 ## [Unreleased]
 
+## [1.5.25] — 2026-12-20
+
+### Fixed
+
+- Consulta de notificações bancárias na conferência de saldos reconhece o formato atual do Nubank ("Compra no crédito aprovada" / "Compra de R$ 35,00 APROVADA em … para o cartão com final 1073"), que antes escapava do parser, e variantes razoáveis de compra, pagamento e Pix dos bancos suportados (Nubank, C6, Inter, PicPay, Mercado Pago, RecargaPay e Bradesco) — sem afrouxar os bloqueios de código de verificação, compra negada/não aprovada, estorno, agendamento, limite e aviso de fatura/saldo. A prévia agora mostra também o estabelecimento (ou quem enviou/recebeu o Pix) e o final do cartão quando a notificação os traz. Continua sendo só consulta manual e local: nada é lançado automaticamente.
+
 ## [1.5.24] — 2026-12-20
 
 ### Changed

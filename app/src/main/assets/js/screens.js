@@ -653,13 +653,16 @@ function reviewBankNotifications() {
               const brand = bankLogo("bank:" + item.bank);
               const amount = Number(item.cents) / 100;
               if (!brand || !Number.isFinite(amount) || amount <= 0) return "";
+              const merchant = typeof item.merchant === "string" ? item.merchant.trim().slice(0, 64) : "";
+              const card = /^\d{4}$/.test(String(item.cardLast4 || "")) ? "cartão final " + item.cardLast4 : "";
+              const detail = [String(item.kind || ""), merchant, card].filter(Boolean).join(" · ");
               return (
                 '<div class="tx stk">' +
                 emblem({ i: "bank:" + brand.id, c: brand.col }, "sm") +
                 '<span class="mid"><span class="d">' +
                 esc(brand.name) +
                 '</span><span class="s">' +
-                esc(String(item.kind)) +
+                esc(detail) +
                 '</span></span><span class="a">' +
                 esc(hideFig(money(amount, "BRL"))) +
                 "</span></div>"
