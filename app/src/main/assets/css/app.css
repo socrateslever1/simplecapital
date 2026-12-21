@@ -5933,6 +5933,7 @@ body.land .hmon .hcol {
 .spendnote {
   position: relative;
   flex: none;
+  overflow: visible; /* o ::after do alvo de 48px não pode ser cortado pelo overflow:hidden do button */
   padding: 2px;
   font-size: 0.85rem;
   font-weight: 700;
