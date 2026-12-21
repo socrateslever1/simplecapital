@@ -1,0 +1,1 @@
+The bottom navigation bar is shorter (76 to 60px), giving the fixed home ring more room; touch targets stay above 48px and no icon or label is cut.

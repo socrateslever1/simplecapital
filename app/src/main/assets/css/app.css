@@ -3341,14 +3341,16 @@ body.calcopen .sheet .p .btn[data-act="fix-save"] {
   margin: 0 auto;
   display: grid;
   grid-template-columns: repeat(3, 1fr);
-  height: 76px;
+  /* 76→60px (21/12/2026, print do Sócrates: barra ainda muito alta): o botão inteiro segue
+     sendo o alvo (60px ≥ 48px) e os 16px voltam pra rosca da inicial fixa */
+  height: 60px;
 }
 .nav button {
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 4px;
+  gap: 2px;
   font-size: 0.75rem;
   font-weight: 500;
   color: var(--on-surface-variant);
@@ -3358,9 +3360,9 @@ body.calcopen .sheet .p .btn[data-act="fix-save"] {
   display: none;
 }
 .nav .ind {
-  width: 60px;
-  height: 32px;
-  border-radius: 16px;
+  width: 56px;
+  height: 28px;
+  border-radius: 14px;
   display: grid;
   place-items: center;
   transition: background 0.2s;
@@ -3374,7 +3376,7 @@ body.calcopen .sheet .p .btn[data-act="fix-save"] {
   color: var(--on-secondary-container);
 }
 body.hasnav main {
-  padding-bottom: calc(100px + env(safe-area-inset-bottom, 0px));
+  padding-bottom: calc(84px + env(safe-area-inset-bottom, 0px));
 }
 /* Home fixa no celular em pé (body.homefix, screens.js): a página não rola — main ocupa exatamente a
    altura entre o topo e a navegação, em coluna; a rosca (margens auto) absorve a sobra e encolhe
@@ -3385,7 +3387,7 @@ body.homefix {
   overscroll-behavior: none;
 }
 body.homefix.hasnav main {
-  height: calc(100% - 76px);
+  height: calc(100% - 60px);
   padding-bottom: 12px;
   display: flex;
   flex-direction: column;

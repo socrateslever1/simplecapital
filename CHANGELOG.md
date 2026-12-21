@@ -7,6 +7,12 @@ SimpleCapital is an independent evolution of the original open-source work by [I
 
 ## [Unreleased]
 
+## [1.5.30] — 2026-12-21
+
+### Changed
+
+- A barra de navegação inferior (Início/Empréstimos/Carteira) fica mais baixa: 76→60px, com o indicador do item atual um pouco menor e menos respiro entre ícone e rótulo. O botão inteiro continua sendo o alvo de toque (60px, acima dos 48px mínimos) e nenhum ícone ou rótulo é cortado, nem em tela estreita. Os 16px devolvidos vão para a inicial fixa, que ganha altura para a rosca de categorias; nenhuma regra de cálculo muda.
+
 ## [1.5.29] — 2026-12-21
 
 ### Added

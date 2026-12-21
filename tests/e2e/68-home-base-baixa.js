@@ -103,6 +103,8 @@ const ok = (condition, message) => {
           fbtn: box(".loanbtns .fbtn"),
           loanbtns: box(".loanbtns"),
           nav: box(".nav"),
+          navBtnHs: [...document.querySelectorAll(".nav button")].map(e => e.getBoundingClientRect().height),
+          navLabels: [...document.querySelectorAll(".nav button")].map(e => e.textContent.trim()),
         };
       });
       const label = width + "x" + height;
@@ -142,6 +144,17 @@ const ok = (condition, message) => {
       ok(!/spchip|spendgoal/.test(m.balEdge), label + ": borda da faixa de saldo não é do chip (" + m.balEdge + ")");
       ok(!/spchip|spendgoal/.test(m.fabEdge), label + ": borda do + não é do chip (" + m.fabEdge + ")");
       ok(m.loanbtns.bottom <= m.nav.top + 1, label + ": Dívida/Emprestar acima da navegação");
+      /* barra inferior mais baixa (21/12/2026, print do Sócrates): 76→60px, botão inteiro
+         segue alvo ≥48px e os rótulos continuam inteiros */
+      ok(m.nav.h <= 62, label + ": navegação ≤62px (" + Math.round(m.nav.h) + ")");
+      ok(
+        m.navBtnHs.length === 3 && m.navBtnHs.every(h => h >= 48),
+        label + ": alvo da navegação ≥48px (" + m.navBtnHs.map(Math.round).join("/") + ")"
+      );
+      ok(
+        m.navLabels.every(t => t.length > 2),
+        label + ": rótulos da navegação inteiros (" + m.navLabels.join("/") + ")"
+      );
       if (height <= 680) {
         /* tela curta + muitas categorias (homecompact): desenho 40/36px, alvo segue 48px pela
            borda transparente com margem negativa */
