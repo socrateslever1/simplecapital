@@ -1,0 +1,1 @@
+The category circle on Home now fills its space: the donut grows from about 48% to 59% of the ring's width, reaching the category icons without crowding icons, names or percentages.

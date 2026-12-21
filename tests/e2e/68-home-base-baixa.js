@@ -89,6 +89,14 @@ const ok = (condition, message) => {
           acc: box(".strip .acc"),
           ring: box("#ring"),
           donut: box(".dwrap"),
+          /* ícones e % das categorias: inteiros na tela e sem encostar no donut maior (21/12/2026) */
+          iconL: Math.min(...[...document.querySelectorAll("#ring .rt .ci")].map(e => e.getBoundingClientRect().left)),
+          iconR: Math.max(...[...document.querySelectorAll("#ring .rt .ci")].map(e => e.getBoundingClientRect().right)),
+          pctB: Math.max(
+            ...[...document.querySelectorAll("#ring .rt .cp")]
+              .filter(e => e.textContent.trim())
+              .map(e => e.getBoundingClientRect().bottom)
+          ),
           balbar: box(".balbar"),
           spendbar: box(".spendbar"),
           fab: box(".fab"),
@@ -114,9 +122,13 @@ const ok = (condition, message) => {
         Math.abs(m.ring.left - (m.vw - m.ring.right)) <= 1,
         label + ": rosca centrada (" + Math.round(m.ring.left) + "/" + Math.round(m.vw - m.ring.right) + "px)"
       );
-      ok(m.donut.w >= m.ring.w * 0.45, label + ": donut em destaque (" + Math.round(m.donut.w) + "px)");
-      /* ganho absoluto medido contra a 1.5.25 (187/177/119px no mesmo cenário): a rosca não só manteve a proporção */
-      const donutMin = { "412x915": 190, "393x852": 180, "360x800": 145 }[label];
+      /* o círculo ocupa a caixa da rosca (21/12/2026, print do Sócrates): ~59% da largura, não os
+         48% de antes, com ícones e % inteiros e sem encostar nele */
+      ok(m.donut.w >= m.ring.w * 0.56, label + ": donut ocupa a rosca (" + Math.round(m.donut.w) + "px)");
+      ok(m.iconL >= 0 && m.iconR <= m.vw, label + ": ícones das categorias inteiros na tela");
+      ok(m.pctB <= m.balbar.top + 1, label + ": % das categorias sem invadir a faixa de saldo");
+      /* ganho absoluto medido contra a 1.5.27 (194/184/149px no mesmo cenário) */
+      const donutMin = { "412x915": 230, "393x852": 220, "360x800": 175 }[label];
       if (donutMin) ok(m.donut.w >= donutMin, label + ": donut ≥" + donutMin + "px (" + Math.round(m.donut.w) + ")");
       ok(
         m.fabHs.length === 3 && m.fabHs.every(h => h >= 44 && h <= 52),
