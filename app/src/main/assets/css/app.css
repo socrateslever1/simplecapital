@@ -3278,14 +3278,95 @@ body.homefix.hasnav main {
 body.homefix main > * {
   flex: none;
 }
-/* a sobra de altura fica acima dos botões −/transferência/+: topo, chips, rosca e total nas posições
-   de sempre, e o grupo de botões + Dívida/Emprestar grudado acima da navegação */
+/* a sobra de altura se divide entre acima da rosca (margin-top:auto no ringHTML) e acima dos botões
+   −/transferência/+: topo e chips no topo, rosca centrada no seu espaço, e o grupo de botões +
+   Dívida/Emprestar grudado acima da navegação */
 body.homefix.hasnav .fabs {
   margin-top: auto;
-  padding-top: 10px;
+  padding-top: 8px;
+  position: relative; /* acima do ::after dos chips Hoje/7/15/30: a borda do −/transferência/+ é deles */
+  z-index: 1;
 }
 body.homefix .strip {
   overscroll-behavior-x: contain;
+}
+/* Base mais baixa para a rosca de categorias ganhar ênfase (20/12/2026, pedido do Sócrates com print
+   da inicial: "na base tá muito alto, os botões dívida e emprestar pode ser diminuído em altura...
+   veja o que pode diminuir para dar ênfase ao círculo de categorias"). Só a inicial fixa em pé:
+   topo 52→48, chips de conta −12, faixa de lançamentos/saldo −8, gasto por janela −2,
+   −/transferência/+ 62→52 de altura e Dívida/Emprestar 64→52 — ~52px devolvidos à rosca, que também
+   alarga até 4px da borda (screens.js/ring.js). Alvos de toque seguem ≥44px (chips do seletor e
+   Cofrinho pelo ::after, aparado para não roubar a borda da faixa de saldo nem dos botões); cores intactas. Seletores com .hasnav para vencer as
+   regras gerais de celular mais abaixo; homecompact/tela curta abaixo apertam ainda mais. */
+body.homefix.hasnav .appbar {
+  height: 48px;
+}
+/* a rosca é mais larga que a coluna (até 4px da borda): centrada no flex, senão encosta à esquerda
+   e vaza pela direita */
+body.homefix.hasnav #ring {
+  align-self: center;
+}
+body.homefix.hasnav .strip {
+  padding-top: 2px;
+  padding-bottom: 4px;
+}
+body.homefix.hasnav .strip .acc {
+  padding-top: 7px;
+  padding-bottom: 7px;
+}
+/* acima do ::after dos chips Hoje/7/15/30: a borda da faixa de saldo é dela (no embrulho, para o
+   botão de próximo painel continuar por cima da faixa) */
+body.homefix.hasnav .balance-flip {
+  z-index: 1;
+}
+body.homefix.hasnav .balbar {
+  margin-top: 6px;
+  padding-top: 7px;
+  padding-bottom: 7px;
+  min-height: 50px;
+}
+body.homefix.hasnav main .spendbar {
+  margin-top: 4px;
+  min-height: 26px;
+}
+body.homefix.hasnav main .spchip {
+  min-height: 22px;
+}
+body.homefix.hasnav main .spchip::after {
+  inset: -11px 0; /* alvo de 44px sem invadir tanto a faixa de saldo acima */
+}
+body.homefix.hasnav main .spendgoal {
+  width: 26px;
+  height: 26px;
+}
+body.homefix.hasnav main .spendgoal::after {
+  inset: -9px; /* alvo de 44px */
+}
+body.homefix.hasnav .fab {
+  width: 66px;
+  height: 52px;
+  border-radius: 20px;
+}
+body.homefix.hasnav .fab .ic {
+  width: 28px;
+  height: 28px;
+}
+body.homefix.hasnav .fab.xfer .ic {
+  width: 24px;
+  height: 24px;
+}
+body.homefix.hasnav .loanbtns {
+  margin-top: 8px;
+}
+body.homefix.hasnav .loanbtns .fbtn {
+  min-height: 52px;
+  border-radius: 20px;
+  gap: 8px;
+  font-size: 1rem;
+}
+body.homefix.hasnav .loanbtns .fbtn .emb {
+  width: 28px;
+  height: 28px;
 }
 /* muitas categorias numa tela curta: a rosca não pode encolher sem os tiles se encostarem, então o
    resto compacta (fitHomeRing liga body.homecompact só quando precisa) */
@@ -3299,27 +3380,27 @@ body.homefix.homecompact .strip {
   padding-top: 2px;
   padding-bottom: 4px;
 }
-body.homefix.homecompact .acc {
-  padding-top: 6px;
-  padding-bottom: 6px;
+body.homefix.homecompact.hasnav .acc {
+  padding-top: 5px;
+  padding-bottom: 5px;
 }
-body.homefix.homecompact .balbar {
+body.homefix.homecompact.hasnav .balbar {
   margin-top: 6px;
   padding-top: 6px;
   padding-bottom: 6px;
   min-height: 44px;
 }
-body.homefix.homecompact .fabs {
-  padding-top: 6px;
+body.homefix.homecompact.hasnav .fabs {
+  padding-top: 4px;
 }
-body.homefix.homecompact .fab {
-  width: 60px;
-  height: 52px;
+body.homefix.homecompact.hasnav .fab {
+  width: 56px;
+  height: 48px;
 }
-body.homefix.homecompact .loanbtns {
+body.homefix.homecompact.hasnav .loanbtns {
   margin-top: 6px;
 }
-body.homefix.homecompact .loanbtns .fbtn {
+body.homefix.homecompact.hasnav .loanbtns .fbtn {
   min-height: 44px;
 }
 /* tela curta (ou card de saldo + rosca no mínimo): os respiros e o Dívida/Emprestar compactam um
@@ -3328,26 +3409,21 @@ body.homefix.homecompact .loanbtns .fbtn {
   body.homefix.hasnav main {
     padding-bottom: 8px;
   }
-  body.homefix .balbar {
-    margin-top: 8px;
-    padding-top: 8px;
-    padding-bottom: 8px;
+  body.homefix.hasnav .loanbtns {
+    margin-top: 6px;
   }
-  body.homefix .loanbtns {
-    margin-top: 10px;
+  body.homefix.hasnav .loanbtns .fbtn {
+    min-height: 48px;
   }
-  body.homefix .loanbtns .fbtn {
-    min-height: 52px;
-  }
-  body.homefix .spendbar {
-    margin-top: 4px;
+  body.homefix.hasnav main .spendbar {
+    margin-top: 2px;
     padding: 2px 10px;
   }
-  body.homefix .spchip {
-    min-height: 24px;
+  body.homefix.hasnav main .spchip {
+    min-height: 22px;
     font-size: 0.7rem;
   }
-  body.homefix .spendgoal {
+  body.homefix.hasnav main .spendgoal {
     width: 24px;
     height: 24px;
   }
@@ -3355,8 +3431,10 @@ body.homefix.homecompact .loanbtns .fbtn {
     font-size: 1rem;
   }
   /* com a barra de gasto, a tela curta aperta o resto para Dívida/Emprestar não entrar na navegação */
-  body.homefix .balbar {
-    padding: 6px 12px;
+  body.homefix.hasnav .balbar {
+    /* sem padding-inline-end: o fim continua reservado ao botão de próximo painel */
+    padding-block: 6px;
+    padding-inline-start: 12px;
     min-height: 44px;
   }
   body.homefix .balbar .l {
@@ -3365,28 +3443,41 @@ body.homefix.homecompact .loanbtns .fbtn {
   body.homefix .balbar b {
     font-size: 1rem;
   }
-  body.homefix.homecompact .fab {
+  body.homefix.homecompact.hasnav .fab {
+    position: relative;
     width: 52px;
     height: 40px;
   }
-  body.homefix.homecompact .loanbtns .fbtn {
+  /* desenho menor, alvo de 44px: o ::after ocupa o respiro acima/abaixo sem roubar o vizinho */
+  body.homefix.homecompact.hasnav .fab::after {
+    content: "";
+    position: absolute;
+    inset: -2px 0;
+  }
+  body.homefix.homecompact.hasnav .loanbtns .fbtn {
+    position: relative;
     min-height: 36px;
   }
-  body.homefix.homecompact .acc {
+  body.homefix.homecompact.hasnav .loanbtns .fbtn::after {
+    content: "";
+    position: absolute;
+    inset: -4px 0;
+  }
+  body.homefix.homecompact.hasnav .acc {
     padding-top: 4px;
     padding-bottom: 4px;
   }
-  body.homefix .appbar {
+  body.homefix.hasnav .appbar {
     height: 40px;
   }
   body.homefix .balbar .bt {
     padding-inline-start: 8px;
   }
-  body.homefix.homecompact .strip .acc {
+  body.homefix.homecompact.hasnav .strip .acc {
     padding-top: 2px;
     padding-bottom: 2px;
   }
-  body.homefix .spendbar {
+  body.homefix.hasnav main .spendbar {
     padding-top: 0;
     padding-bottom: 0;
   }
@@ -3402,7 +3493,7 @@ body.homefix.homecompact .loanbtns .fbtn {
   body.homefix.homecompact .appbar {
     height: 40px;
   }
-  body.homefix .spchip {
+  body.homefix.hasnav main .spchip {
     padding: 2px;
     line-height: 1.1;
   }

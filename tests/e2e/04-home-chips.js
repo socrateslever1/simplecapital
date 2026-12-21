@@ -67,7 +67,7 @@ const ok = (c, m) => {
     const c = await cols();
     const all = [c.loan, c.lend, c.minus, c.plus, c.bal];
     ok(
-      new Set(all).size === 5 && c.svg && c.h === 64,
+      new Set(all).size === 5 && c.svg && c.h === 52,
       th + ": Loan/Lend have their own fills + emblems " + JSON.stringify(c)
     );
   }
@@ -393,9 +393,10 @@ const ok = (c, m) => {
   });
   ok((await bar()).cap === "Account balance", "opening Home again starts at Accounts");
 
-  /* ---- the Charges label (docs/specs/charges.md, Home): in the ring's top right corner, 6px under the account chips,
-     outside the donut, clear of every tile; where a tile reaches into the corner (a few big tiles, large text), on a
-     line of its own above the ring, still 6px under the chips, and the ring moves down by it */
+  /* ---- the Charges label (docs/specs/charges.md, Home): in the ring's top right corner, at least 6px under the
+     account chips (the fixed Home's spare height sits above the ring), outside the donut, clear of every tile;
+     where a tile reaches into the corner (a few big tiles, large text), on a line of its own above the ring,
+     still clear of the chips */
   const corner = (n, scale) =>
     page.evaluate(
       ([n, scale]) => {
@@ -482,8 +483,8 @@ const ok = (c, m) => {
   await page.setViewportSize({ width: 393, height: 852 });
   const free = await corner(11, 1);
   ok(
-    !free.up && free.underChips === 6 && free.right === 2 && free.fromRingTop === 2 && free.ringTop === 4,
-    "a ring of 11: the label in its top right corner, 6px under the chips, the ring where it was " +
+    !free.up && free.underChips >= 6 && free.right === 2 && free.fromRingTop === 2 && free.ringTop >= 4,
+    "a ring of 11: the label in its top right corner, clear under the chips, the ring centred in its room " +
       JSON.stringify(free)
   );
   ok(!free.over.length && free.outsideDonut && free.inView, "… outside the donut, clear of every tile");
@@ -491,14 +492,9 @@ const ok = (c, m) => {
   for (const n of [4, 5]) {
     const b = await corner(n, 1.3);
     ok(
-      b.up &&
-        b.underChips === 6 &&
-        b.right === 2 &&
-        b.aboveRing >= 2 &&
-        b.aboveRing < 3 &&
-        b.ringTop === 4 + Math.ceil(b.h) + 4,
+      b.up && b.underChips >= 6 && b.underChips <= b.h + 12 && b.right === 2 && b.aboveRing >= 2 && b.aboveRing < 3,
       n +
-        " tiles at 360px, text 1.3×: the label on its own line above the ring, 6px under the chips, the ring moved down by it " +
+        " tiles at 360px, text 1.3×: the label on its own line above the ring, clear under the chips " +
         JSON.stringify(b)
     );
     ok(!b.over.length && b.outsideDonut && b.inView, "… clear of every tile " + JSON.stringify(b.over));

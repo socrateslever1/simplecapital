@@ -233,11 +233,17 @@ function drawScreen() {
        (in JS, not a CSS max-width the absolutely-placed tiles would overflow); on the fixed Home it may
        go below 240px, and fitHomeRing then takes off exactly what the rest of the screen grew by
        (the balance-check card instead of the chips, the back-to-today row, a taller total bar) */
-    RINGW = Math.max(homeFix ? 160 : 240, Math.min(app.clientWidth - 24, HOME_FULL_H - 385));
+    /* inicial fixa: base ~52px mais baixa (app.css) e rosca até 4px da borda — o círculo de
+       categorias é o destaque; a reserva de altura cai de 385 para 333 na mesma medida */
+    RINGW = Math.max(
+      homeFix ? 160 : 240,
+      Math.min(app.clientWidth - (homeFix ? 8 : 24), HOME_FULL_H - (homeFix ? 333 : 385))
+    );
     if (homeFix && HOME_FIT_W && $("#sheet").innerHTML) RINGW = Math.min(RINGW, HOME_FIT_W);
   } else if (V.screen === "settings" && HOME_FIT_W && innerWidth < 600) {
-    /* a prévia das categorias em Configurações é a rosca da inicial, no tamanho ajustado dela */
-    RINGW = Math.min(app.clientWidth - 24, HOME_FIT_W);
+    /* a prévia das categorias em Configurações é a rosca da inicial, no tamanho ajustado dela
+       (até 4px da borda, como na inicial) */
+    RINGW = Math.min(app.clientWidth - 8, HOME_FIT_W);
   }
   if (V.screen === "history") {
     app.innerHTML = historyView();

@@ -625,7 +625,7 @@ function inspect() {
         );
     }
   // 12. Home's Charges label: wholly in view, outside the donut, clear of every tile's icon, name and %; in the ring's
-  //     top right corner, or, where a tile reaches into it, on a line of its own above the ring; 6px under the chips
+  //     top right corner, or, where a tile reaches into it, on a line of its own above the ring; ≥6px under the chips
   const chl = layer.id === "app" && document.querySelector("#ring .rchg"),
     ring0 = document.getElementById("ring");
   if (chl && vis(chl)) {
@@ -652,7 +652,8 @@ function inspect() {
       out.push("Charges label not at the ring's right " + (rg.right - L.right));
     if (chl.classList.contains("up") ? L.bottom > rg.top + 0.5 : Math.abs(L.top - rg.top - 2) > 0.6)
       out.push("Charges label out of its place " + Math.round(L.top - rg.top));
-    if (st && Math.abs(L.top - st.getBoundingClientRect().bottom - 6) > 0.6)
+    /* at least 6px under the chips: on the fixed Home the spare height sits above the ring, so more is fine */
+    if (st && L.top - st.getBoundingClientRect().bottom < 5.4)
       out.push("Charges label not 6px under the chips " + (L.top - st.getBoundingClientRect().bottom));
   }
   if (chl && !vis(chl)) out.push("Charges label left out"); // the grey slice is never shown by its colour alone

@@ -89,7 +89,7 @@ function ringHTML(cats, o) {
       Math.min(
         RINGW || $("#app").clientWidth - 24,
         /* the height cap is the fixed upright Home's; sideways/tablet RINGW already fits its pane */
-        home && document.body.classList.contains("homefix") ? Math.max(floor, HOME_FULL_H - 385) : Infinity
+        home && document.body.classList.contains("homefix") ? Math.max(floor, HOME_FULL_H - 333) : Infinity
       )
     ),
     L = ringLayout(Math.max(cats.length, 1), W);
@@ -384,14 +384,23 @@ function ringHTML(cats, o) {
     (home ? ' id="ring" role="group" aria-label="' + TH("ring.tapCat") + '"' : "") +
     ' style="' +
     // centred in its pane (sideways phone: vertically too, the pane being the window's height; on the
-    // fixed Home it stays right under the chips and the spare height goes above the −/＋ buttons)
+    // fixed Home the spare height splits between above the ring and above the −/＋ buttons — both
+    // margin-top:auto — so the ring sits centred in its room instead of a void opening over the base)
     (home && RINGW
       ? "width:" +
         W.toFixed(1) +
         "px;margin:" +
-        (document.body.classList.contains("land") ? "0 auto" : "4px auto 0") +
+        (document.body.classList.contains("land")
+          ? "0 auto"
+          : document.body.classList.contains("homefix")
+            ? "auto 0 0" /* lados sem auto: quem centra é o align-self (app.css), a rosca é mais larga que a coluna */
+            : "4px auto 0") +
         ";"
-      : "") +
+      : !home && RINGW
+        ? /* prévia em Configurações: caixa do tamanho da rosca da inicial, centrada mesmo mais
+             larga que a coluna (margens negativas iguais dos dois lados) */
+          "width:" + W.toFixed(1) + "px;margin:0 calc(50% - " + (W / 2).toFixed(1) + "px);"
+        : "") +
     "height:" +
     H.toFixed(1) +
     'px">' +
@@ -454,7 +463,15 @@ function fitChargeLabel(root) {
       Math.min(b.bottom, L.bottom + 2) > Math.max(b.top, L.top - 2)
     );
   });
-  if (!taken) return;
+  if (!taken) {
+    /* sem sobra, o margin-top:auto da inicial fixa resolve para 0 e o rótulo encostaria na faixa de
+       contas (2px): piso de 4px, e o fitHomeRing tira o excesso da rosca depois */
+    if (ring.style.marginTop === "auto" && parseFloat(getComputedStyle(ring).marginTop) < 4) {
+      if (ring.dataset.mt == null) ring.dataset.mt = "auto";
+      ring.style.marginTop = "4px";
+    }
+    return;
+  }
   const h = Math.ceil(L.height);
   if (document.body.classList.contains("land")) {
     const pane = ring.parentNode,
@@ -469,6 +486,12 @@ function fitChargeLabel(root) {
       fitFigures(pane);
       return;
     }
+  } else if (ring.style.marginTop === "auto") {
+    /* inicial fixa: a sobra acima da rosca (margin-top:auto) já é o espaço do rótulo; só fixa a
+       margem quando a sobra é menor que o rótulo + 6px sob os chips — somar h à margem resolvida
+       empurraria a rosca duas vezes */
+    if (ring.dataset.mt == null) ring.dataset.mt = "auto";
+    if (parseFloat(getComputedStyle(ring).marginTop) < h + 8) ring.style.marginTop = h + 8 + "px";
   } else {
     if (ring.dataset.mt == null) ring.dataset.mt = ring.style.marginTop;
     ring.style.marginTop = parseFloat(getComputedStyle(ring).marginTop) + h + 4 + "px";
