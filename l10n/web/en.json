@@ -1136,7 +1136,19 @@
     "payAttemptPending": "Earlier attempt unconfirmed: retrying with the same details reuses the same key and does not pay twice.",
     "collectReceiptAccumNote": "Total paid on this installment up to the date shown (it may add up several payments), as of the last sync.",
     "collectReceiptAgreementNote": "Active agreement: the receipt for the latest agreement payment is in the client portal.",
-    "section": "Account and sync"
+    "section": "Account and sync",
+    "stmtTitle": "Statement",
+    "stmtClosed": "Closed",
+    "stmtCurrent": "Current (open)",
+    "stmtOfMonth": "Statement for {{month}}",
+    "stmtClosesOn": "closes on {{date}}",
+    "stmtOverdue": "overdue",
+    "stmtCats": "Categories",
+    "stmtEmptyClosed": "No closed statement waiting for payment.",
+    "stmtEmptyCurrent": "No entries on the current statement yet.",
+    "stmtAdjustment": "Closed statement adjustment",
+    "stmtConsolidated": "Consolidated statement amount",
+    "stmtFutureNote": "Installments from future cycles are not part of this view."
   },
   "ai": {
     "title": "AI connections",
@@ -1229,5 +1241,13 @@
     "signature": "This update is signed with a different key and can't be installed over your data without erasing it, so it was blocked. Nothing was downloaded or installed.",
     "unavailable": "No update has been published on this channel yet.",
     "error": "Couldn't check for updates right now. Try again later."
+  },
+  "bankNotif": {
+    "hint": "Suggestions from the notices: tap Add to review before saving. Nothing is added automatically.",
+    "launch": "Add",
+    "launchAgain": "Add again",
+    "ignore": "Ignore",
+    "handled": "Already handled",
+    "cardFinal": "card ending {{last4}}"
   }
 }

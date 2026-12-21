@@ -1,0 +1,1 @@
+Card detail now shows a Closed × Current (open) statement selector with each total, switching categories and entries; bank notifications (now including 99Pay and InfinitePay) can open a pre-filled entry suggestion to review — nothing is added automatically.

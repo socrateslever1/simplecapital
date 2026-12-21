@@ -1120,7 +1120,19 @@
     "payAttemptPending": "Percobaan sebelumnya belum terkonfirmasi: mengulang dengan data yang sama memakai kunci yang sama dan tidak membayar dua kali.",
     "collectReceiptAccumNote": "Total yang dibayar pada cicilan ini hingga tanggal yang tertera (dapat menjumlahkan beberapa pembayaran), menurut sinkronisasi terakhir.",
     "collectReceiptAgreementNote": "Perjanjian aktif: bukti pembayaran perjanjian terakhir ada di portal klien.",
-    "section": "Akun dan sinkronisasi"
+    "section": "Akun dan sinkronisasi",
+    "stmtTitle": "Tagihan",
+    "stmtClosed": "Ditutup",
+    "stmtCurrent": "Berjalan (terbuka)",
+    "stmtOfMonth": "Tagihan {{month}}",
+    "stmtClosesOn": "ditutup pada {{date}}",
+    "stmtOverdue": "terlambat",
+    "stmtCats": "Kategori",
+    "stmtEmptyClosed": "Tidak ada tagihan tertutup yang menunggu pembayaran.",
+    "stmtEmptyCurrent": "Belum ada transaksi pada tagihan berjalan.",
+    "stmtAdjustment": "Penyesuaian tagihan tertutup",
+    "stmtConsolidated": "Jumlah tagihan terkonsolidasi",
+    "stmtFutureNote": "Cicilan siklus mendatang tidak termasuk dalam tampilan ini."
   },
   "ai": {
     "title": "Koneksi AI",
@@ -1209,5 +1221,13 @@
     "signature": "Pembaruan ini ditandatangani dengan kunci lain dan tidak dapat dipasang menimpa tanpa menghapus data Anda, jadi pembaruan ini diblokir. Tidak ada yang diunduh atau dipasang.",
     "unavailable": "Belum ada pembaruan yang diterbitkan di saluran ini.",
     "error": "Tidak dapat mencari pembaruan sekarang. Coba lagi nanti."
+  },
+  "bankNotif": {
+    "hint": "Saran dari pemberitahuan: ketuk Catat untuk memeriksa sebelum menyimpan. Tidak ada yang dicatat secara otomatis.",
+    "launch": "Catat",
+    "launchAgain": "Catat lagi",
+    "ignore": "Abaikan",
+    "handled": "Sudah ditangani",
+    "cardFinal": "kartu berakhiran {{last4}}"
   }
 }

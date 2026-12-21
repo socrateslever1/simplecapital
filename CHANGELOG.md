@@ -7,6 +7,13 @@ SimpleCapital is an independent evolution of the original open-source work by [I
 
 ## [Unreleased]
 
+## [1.5.29] — 2026-12-21
+
+### Added
+
+- Seletor de fatura visível na ficha do cartão CapitalFlow: "Fechada" × "Atual (aberta)" lado a lado, cada uma com seu total, e tocar troca as categorias e os lançamentos exibidos — a fechada é a que já passou do fechamento e aguarda pagamento (ou está vencida; se houver mais de uma, soma todas), a atual é a que ainda está acumulando, com a data em que fecha. Parcelas de ciclos futuros ficam fora das duas. Os lançamentos vêm do mesmo cálculo de ciclos efetivos do CapitalFlow já usado para pagar (override fechado mostra as compras que o compõem e a diferença de fechamento como linha de ajuste, somando o total). O botão Pagar fatura continua pagando a fechada pelo caminho de sempre, e cartão sem fatura conhecida (local ou sem sincronização) não mostra seletor vazio.
+- Notificações bancárias viram sugestão de lançamento para confirmar: a consulta na conferência de saldos agora reconhece também 99Pay (app oficial `com.pay99.wallet`; o app principal da 99 fica fora, porque os avisos dele são de corrida/comida) e InfinitePay (`io.cloudwalk.infinitepaydash`, incluindo venda no cartão como entrada), além dos bancos já suportados. Cada aviso reconhecido ganha "Lançar", que abre a despesa/receita nova pré-preenchida (valor, estabelecimento, data do aviso e conta/cartão casado pelo banco e pelo final do cartão quando dá) para revisar, escolher a categoria e salvar — nada é lançado automaticamente. Aviso já lançado ou ignorado fica marcado neste aparelho como "Já tratado" e não volta como sugestão nova.
+
 ## [1.5.28] — 2026-12-21
 
 ### Changed

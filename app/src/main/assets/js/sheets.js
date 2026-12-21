@@ -313,9 +313,10 @@ function txSheet(id, type, catId, draft) {
     id,
     type,
     cat: d ? d.cat : t ? t.cat : catId || null, // a new entry, spent or received, starts with its categories to pick from
-    account: d ? d.account : t ? t.account : def,
+    account: (d && d.account) || (t ? t.account : def),
   };
   if (d && d.fixOpt) F.fixOpt = d.fixOpt;
+  if (d && d.notifKey) F.notifKey = d.notifKey; // sugestão de notificação: salvar marca o aviso como tratado
   const k = F.cat ? cat(F.cat) : null,
     a = acc(F.account),
     fee = inc ? null : addOnOf(t);
@@ -543,6 +544,7 @@ function txDraft() {
     date: dt ? dt.dataset.v : "",
     now: !!(dt && dt.dataset.now),
     fixOpt: F.fixOpt, // the fix option's switch, as flipped
+    notifKey: F.notifKey,
     base: SHEET_BASE["#sheet"], // anti-fechar: a base do "sujo" sobrevive à ida e volta
     back: BACKTO,
   };
@@ -978,8 +980,9 @@ function accOpen(id) {
       esc(money(Math.max(0, bal - reserved), a.currency)) +
       ").</p>" +
       '<div class="gap"></div>';
-  /* cartão CapitalFlow: pagar a fatura pela RPC oficial (supabase.js) */
-  if (String(a.id).startsWith("cf-card-")) h += sbPayInvoiceBlockHtml(a) + '<div class="gap"></div>';
+  /* cartão CapitalFlow: seletor Fechada × Atual + pagar a fatura pela RPC oficial (supabase.js) */
+  if (String(a.id).startsWith("cf-card-"))
+    h += sbInvoiceStatementHtml(a) + sbPayInvoiceBlockHtml(a) + '<div class="gap"></div>';
   h +=
     '<div class="card"><h3>' +
     TH("account.mismatch") +
@@ -1353,10 +1356,12 @@ function saveTx() {
           " · " +
           catName(cat(t.cat))
   );
+  const notifKey = F.notifKey;
   guardOverdraw(m, t.date, () => {
     // the account to offer next time, once saved (not when Go back answers a question)
     if (t.type === "income") S.settings.lastAccIn = t.account;
     else S.settings.lastAcc = t.account;
+    if (notifKey && typeof markBankNotifHandled === "function") markBankNotifHandled(notifKey);
     closeSheet();
     buzz("confirm");
     withUndo(said, m, { row: id || nid, cat: t.cat });

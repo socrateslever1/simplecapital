@@ -2978,6 +2978,23 @@ body.light .loanbtns .emb.emb-duo {
   font-size: 1rem;
   font-weight: 600;
 }
+/* ações da sugestão de notificação bancária (screens.js): Lançar/Ignorar sob o aviso */
+.bank-notif-acts {
+  padding: 0 14px 12px;
+}
+/* seletor de fatura Fechada × Atual (supabase.js): duas metades lado a lado,
+   cada uma com o total; o alvo segue com pelo menos 48px */
+.stmtchips {
+  flex-wrap: nowrap;
+}
+.stmtchips > .stmtchip {
+  flex: 1 1 0;
+  min-width: 0;
+  justify-content: center;
+  flex-wrap: wrap;
+  row-gap: 0;
+  text-align: center;
+}
 
 /* sheet, dialog layer, snackbar */
 /* a folha é suspensa sobre a tela (overlay fixo): arrastar o fundo escurecido nunca rola a página

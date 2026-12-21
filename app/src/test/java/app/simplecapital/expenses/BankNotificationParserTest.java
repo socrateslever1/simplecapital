@@ -114,6 +114,48 @@ public class BankNotificationParserTest {
     }
 
     @Test
+    public void parses99PayAndInfinitePayNotices() {
+        BankNotificationParser.Parsed pix99 = parse(
+                "com.pay99.wallet",
+                "Pix enviado de R$ 42,50 para Padaria Central"
+        );
+        assertEquals("99pay", pix99.bank);
+        assertEquals("Pix enviado", pix99.kind);
+        assertEquals(4250L, pix99.cents);
+        assertEquals("Padaria Central", pix99.merchant);
+
+        BankNotificationParser.Parsed compra99 = parse(
+                "com.pay99.wallet",
+                "Compra aprovada de R$ 18,90 em MERCADO LIVRE para o cartão com final 2468."
+        );
+        assertEquals("99pay", compra99.bank);
+        assertEquals("Compra", compra99.kind);
+        assertEquals("MERCADO LIVRE", compra99.merchant);
+        assertEquals("2468", compra99.cardLast4);
+
+        BankNotificationParser.Parsed venda = parse(
+                "io.cloudwalk.infinitepaydash",
+                "Venda aprovada de R$ 350,00 no cartão de crédito"
+        );
+        assertEquals("infinitepay", venda.bank);
+        assertEquals("Venda recebida", venda.kind);
+        assertEquals(35000L, venda.cents);
+
+        BankNotificationParser.Parsed pixInfinite = parse(
+                "io.cloudwalk.infinitepaydash",
+                "Você recebeu um Pix de R$ 120,00 de Cliente Exemplo"
+        );
+        assertEquals("infinitepay", pixInfinite.bank);
+        assertEquals("Pix recebido", pixInfinite.kind);
+        assertEquals("Cliente Exemplo", pixInfinite.merchant);
+
+        // Plausible package variants keep working; the main 99 app stays out (rides/food noise).
+        assertEquals("99pay", BankNotificationParser.bankForPackage("com.pay99.wallet.beta"));
+        assertEquals("infinitepay", BankNotificationParser.bankForPackage("io.cloudwalk.infinitepaydash2"));
+        assertEquals("", BankNotificationParser.bankForPackage("com.taxis99"));
+    }
+
+    @Test
     public void acceptsReceivedPixAndRejectsUnknownBank() {
         BankNotificationParser.Parsed parsed = parse(
                 "com.picpay",

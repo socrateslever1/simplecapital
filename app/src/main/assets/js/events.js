@@ -380,6 +380,9 @@ document.addEventListener(
       case "cf-pay-invoice-open":
         guardNavigate(() => sbOpenPayInvoiceSheet(v)); // saldo real digitado na ficha não se perde sem perguntar
         break;
+      case "cf-stmt-tab":
+        sbStmtPick(v);
+        break;
       case "cf-pay-payable-open":
         guardNavigate(() => sbOpenPayPayableSheet(v)); // idem: digitado na ficha não se perde sem perguntar
         break;
@@ -570,6 +573,12 @@ document.addEventListener(
         break;
       case "bank-notif-permission":
         if (window.Android && Android.openSetting) Android.openSetting("bank-notif");
+        break;
+      case "bank-notif-launch":
+        bankNotifLaunch(Number(v));
+        break;
+      case "bank-notif-ignore":
+        bankNotifIgnore(Number(v));
         break;
       case "check-close":
         closeBalanceCheck(false);

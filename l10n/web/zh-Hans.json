@@ -1120,7 +1120,19 @@
     "payAttemptPending": "之前的尝试未确认：用相同信息重试会复用同一密钥，不会重复付款。",
     "collectReceiptAccumNote": "截至所示日期该期已付总额（可能包含多笔付款），以最近一次同步为准。",
     "collectReceiptAgreementNote": "协议生效中：协议最近一笔付款的凭证在客户门户中。",
-    "section": "账户与同步"
+    "section": "账户与同步",
+    "stmtTitle": "账单",
+    "stmtClosed": "已出账",
+    "stmtCurrent": "当前（未出账）",
+    "stmtOfMonth": "{{month}} 账单",
+    "stmtClosesOn": "{{date}} 出账",
+    "stmtOverdue": "已逾期",
+    "stmtCats": "类别",
+    "stmtEmptyClosed": "没有等待付款的已出账账单。",
+    "stmtEmptyCurrent": "当前账单尚无交易。",
+    "stmtAdjustment": "已出账账单调整",
+    "stmtConsolidated": "账单汇总金额",
+    "stmtFutureNote": "未来周期的分期不包含在此视图中。"
   },
   "ai": {
     "title": "AI 连接",
@@ -1209,5 +1221,13 @@
     "signature": "此更新使用其他密钥签名，无法在不删除您数据的情况下覆盖安装，因此已被阻止。没有下载或安装任何内容。",
     "unavailable": "此渠道尚未发布任何更新。",
     "error": "现在无法检查更新。请稍后再试。"
+  },
+  "bankNotif": {
+    "hint": "来自通知的建议：点按“记一笔”可在保存前检查。不会自动记账。",
+    "launch": "记一笔",
+    "launchAgain": "再次记一笔",
+    "ignore": "忽略",
+    "handled": "已处理",
+    "cardFinal": "尾号 {{last4}} 的卡"
   }
 }

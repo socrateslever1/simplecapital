@@ -1160,7 +1160,19 @@
     "payAttemptPending": "Intento anterior sin confirmar: repetir con los mismos datos reutiliza la misma clave y no paga dos veces.",
     "collectReceiptAccumNote": "Total pagado en esta cuota hasta la fecha indicada (puede sumar varios pagos), según la última sincronización.",
     "collectReceiptAgreementNote": "Acuerdo activo: el comprobante del último pago del acuerdo está en el portal del cliente.",
-    "section": "Cuenta y sincronización"
+    "section": "Cuenta y sincronización",
+    "stmtTitle": "Factura",
+    "stmtClosed": "Cerrada",
+    "stmtCurrent": "Actual (abierta)",
+    "stmtOfMonth": "Factura de {{month}}",
+    "stmtClosesOn": "cierra el {{date}}",
+    "stmtOverdue": "vencida",
+    "stmtCats": "Categorías",
+    "stmtEmptyClosed": "Ninguna factura cerrada esperando pago.",
+    "stmtEmptyCurrent": "Aún no hay movimientos en la factura actual.",
+    "stmtAdjustment": "Ajuste de la factura cerrada",
+    "stmtConsolidated": "Valor consolidado de la factura",
+    "stmtFutureNote": "Las cuotas de ciclos futuros no entran en esta vista."
   },
   "ai": {
     "title": "Conexiones con IA",
@@ -1249,5 +1261,13 @@
     "signature": "Esta actualización está firmada con otra clave y no puede instalarse encima sin borrar tus datos, así que fue bloqueada. No se descargó ni instaló nada.",
     "unavailable": "Aún no se ha publicado ninguna actualización en este canal.",
     "error": "No se pudo buscar actualizaciones ahora. Inténtalo más tarde."
+  },
+  "bankNotif": {
+    "hint": "Sugerencias de los avisos: toca Registrar para revisar antes de guardar. Nada se registra automáticamente.",
+    "launch": "Registrar",
+    "launchAgain": "Registrar de nuevo",
+    "ignore": "Ignorar",
+    "handled": "Ya tratado",
+    "cardFinal": "tarjeta terminada en {{last4}}"
   }
 }

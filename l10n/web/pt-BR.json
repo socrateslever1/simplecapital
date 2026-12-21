@@ -1156,7 +1156,19 @@
     "payAttemptPending": "Tentativa anterior sem confirmação: repetir com os mesmos dados reusa a mesma chave e não paga duas vezes.",
     "collectReceiptAccumNote": "Valor acumulado pago nesta parcela até a data indicada (pode somar mais de um pagamento), conforme a última sincronização.",
     "collectReceiptAgreementNote": "Acordo ativo: o comprovante do último recebimento do acordo fica no portal do cliente.",
-    "section": "Conta e sincronização"
+    "section": "Conta e sincronização",
+    "stmtTitle": "Fatura",
+    "stmtClosed": "Fechada",
+    "stmtCurrent": "Atual (aberta)",
+    "stmtOfMonth": "Fatura de {{month}}",
+    "stmtClosesOn": "fecha em {{date}}",
+    "stmtOverdue": "vencida",
+    "stmtCats": "Categorias",
+    "stmtEmptyClosed": "Nenhuma fatura fechada aguardando pagamento.",
+    "stmtEmptyCurrent": "Nenhum lançamento na fatura atual ainda.",
+    "stmtAdjustment": "Ajuste da fatura fechada",
+    "stmtConsolidated": "Valor consolidado da fatura",
+    "stmtFutureNote": "Parcelas de ciclos futuros não entram nesta visão."
   },
   "ai": {
     "title": "Conexões com IA",
@@ -1249,5 +1261,13 @@
     "signature": "Esta atualização foi assinada com outra chave e não pode ser instalada por cima sem apagar seus dados, então ela foi bloqueada. Nada foi baixado nem instalado.",
     "unavailable": "Nenhuma atualização foi publicada neste canal ainda.",
     "error": "Não foi possível verificar atualizações agora. Tente de novo mais tarde."
+  },
+  "bankNotif": {
+    "hint": "Sugestões dos avisos: toque em Lançar para revisar antes de salvar. Nada é lançado automaticamente.",
+    "launch": "Lançar",
+    "launchAgain": "Lançar de novo",
+    "ignore": "Ignorar",
+    "handled": "Já tratado",
+    "cardFinal": "cartão final {{last4}}"
   }
 }

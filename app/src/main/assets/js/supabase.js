@@ -374,17 +374,29 @@ function sbCardInvoiceCycles(expenses, installments) {
     const rem = Math.max(0, rnd(Number(inst.amount || 0) - Number(inst.paid_amount || 0)));
     if (!byCard.has(ex.card_id)) byCard.set(ex.card_id, new Map());
     const cycles = byCard.get(ex.card_id);
-    if (!cycles.has(dueMonth)) cycles.set(dueMonth, { dueMonth, ordinary: 0, override: null });
+    if (!cycles.has(dueMonth))
+      cycles.set(dueMonth, { dueMonth, ordinary: 0, override: null, overrideDesc: "", items: [] });
     const cycle = cycles.get(dueMonth);
     if (ex.entry_type === "INVOICE_OVERRIDE") {
       cycle.override = rem;
-    } else if (
-      inst.status === "PENDING" &&
-      !closedOverrideMonths.has(ex.card_id + "|" + dueMonth) &&
-      (!openingOverrideOf.has(ex.card_id + "|" + dueMonth) ||
-        inst.opening_invoice_id !== openingOverrideOf.get(ex.card_id + "|" + dueMonth))
-    ) {
-      cycle.ordinary = rnd(cycle.ordinary + (ex.is_invoice_credit ? -rem : rem));
+      cycle.overrideDesc = String(ex.description || "").trim();
+    } else if (inst.status === "PENDING" && rem > 0) {
+      const absorbedByOpening =
+        openingOverrideOf.has(ex.card_id + "|" + dueMonth) &&
+        inst.opening_invoice_id === openingOverrideOf.get(ex.card_id + "|" + dueMonth);
+      if (!absorbedByOpening) {
+        /* lançamentos do extrato do ciclo (seletor Fechada × Atual): as compras
+           absorvidas por um override fechado compõem aquela fatura, então entram
+           na lista dela mesmo fora da soma (o total é o override) */
+        cycle.items.push({
+          desc: String(ex.description || "").trim(),
+          cat: String(ex.category || "").trim(),
+          date: String(ex.expense_date || ex.created_at || "").slice(0, 10),
+          amount: ex.is_invoice_credit ? -rem : rem,
+        });
+        if (!closedOverrideMonths.has(ex.card_id + "|" + dueMonth))
+          cycle.ordinary = rnd(cycle.ordinary + (ex.is_invoice_credit ? -rem : rem));
+      }
     }
   });
   const out = new Map();
@@ -395,7 +407,21 @@ function sbCardInvoiceCycles(expenses, installments) {
         .map(c => {
           const opening = openingOverrideOf.has(cardId + "|" + c.dueMonth);
           const amount = c.override !== null ? c.override + (opening ? c.ordinary : 0) : c.ordinary;
-          return { dueMonth: c.dueMonth, amount: rnd(Math.max(0, amount)) };
+          const total = rnd(Math.max(0, amount));
+          const items = [...c.items].sort(
+            (x, y) => String(x.date).localeCompare(String(y.date)) || x.desc.localeCompare(y.desc)
+          );
+          if (c.override !== null && opening)
+            items.unshift({ desc: c.overrideDesc, cat: "", date: "", amount: c.override, consolidated: true });
+          else if (c.override !== null && !items.length && total > 0)
+            items.push({ desc: c.overrideDesc, cat: "", date: "", amount: total, consolidated: true });
+          else if (c.override !== null && items.length) {
+            /* a lista soma o total fechado: a diferença (encargos/ajuste do
+               fechamento) vira uma linha própria, nunca some nem inventa compra */
+            const diff = rnd(total - items.reduce((sum, item) => sum + item.amount, 0));
+            if (diff) items.push({ desc: "", cat: "", date: "", amount: diff, adjustment: true });
+          }
+          return { dueMonth: c.dueMonth, amount: total, items };
         })
         .sort((a, b) => a.dueMonth.localeCompare(b.dueMonth))
     );
@@ -525,6 +551,19 @@ function sbInvoiceDueDate(card, dueMonth) {
   }
   return sbInvoiceCycleDates(card, dueMonth).dueDate;
 }
+/* fechamento exibido/classificador Fechada × Atual: mesma cautela do
+   vencimento — sem closing_day nem data informada, não inventa dia */
+function sbInvoiceClosingDate(card, dueMonth) {
+  const monthKey = String(dueMonth).slice(0, 7) + "-01";
+  const exact = card && card.invoice_closing_dates && card.invoice_closing_dates[monthKey];
+  if (!(card && card.closing_day) && !exact) {
+    const setting = [...((card && card.cycle_settings) || [])]
+      .filter(item => String(item.effective_month).slice(0, 10) <= monthKey)
+      .sort((a, b) => String(b.effective_month).localeCompare(String(a.effective_month)))[0];
+    if (!(setting && (setting.closing_day || setting.closing_days_before_due))) return "";
+  }
+  return sbInvoiceCycleDates(card, dueMonth).closingDate;
+}
 /* notYetDue do getCardCreditPosition: regra incompleta nunca vence */
 function sbCycleNotYetDue(card, dueMonth, todayRef) {
   if (
@@ -538,13 +577,29 @@ function sbPickPayableInvoice(card, cycles) {
   const todayRef = todayManaus();
   const list = (cycles || [])
     .filter(c => c.amount > 0)
-    .map(c => ({
-      dueMonth: c.dueMonth,
-      amount: c.amount,
-      dueDate: sbInvoiceDueDate(card, c.dueMonth),
-      overdue: !sbCycleNotYetDue(card, c.dueMonth, todayRef),
-    }));
+    .map(c => {
+      const closingDate = sbInvoiceClosingDate(card, c.dueMonth);
+      const overdue = !sbCycleNotYetDue(card, c.dueMonth, todayRef);
+      return {
+        dueMonth: c.dueMonth,
+        amount: c.amount,
+        dueDate: sbInvoiceDueDate(card, c.dueMonth),
+        closingDate,
+        overdue,
+        /* fechada = fechamento já passou (aguardando pagamento ou vencida);
+           sem data de fechamento conhecida, só a vencida conta como fechada */
+        closed: closingDate ? closingDate < todayRef : overdue,
+        items: Array.isArray(c.items) ? c.items : [],
+      };
+    });
   if (!list.length) return null;
+  /* extrato guardado só dos ciclos que o seletor mostra (fechadas + atual);
+     ciclos futuros guardam só mês/valor p/ o formulário de pagamento */
+  const currentIdx = list.findIndex(c => !c.closed);
+  list.forEach((c, i) => {
+    if (!c.closed && i !== currentIdx) c.items = [];
+    else if (c.items.length > 300) c.items = c.items.slice(0, 300);
+  });
   let activeIdx = list.findIndex(c => !c.overdue);
   if (activeIdx < 0) activeIdx = 0;
   /* padrão de pagamento: a vencida mais antiga primeiro (antes ela era
@@ -1783,6 +1838,13 @@ async function sbPullWallet(opts) {
           committed: pos.committed,
           available: pos.available,
           status: String(c.status || ""),
+          /* final do cartão p/ casar a sugestão de notificação bancária, quando o
+             CapitalFlow o guarda (campo ou apelido "… final 1234") */
+          last4: (() => {
+            const raw = String(c.last_digits || c.last4 || c.card_last_digits || c.final || "");
+            const m = raw.match(/(\d{4})$/) || String(c.nickname || "").match(/final\s*:?\s*(\d{4})\b/i);
+            return m ? m[1] : "";
+          })(),
           invoice: cardCycleData.ok ? sbPickPayableInvoice(c, invoiceCycles.get(c.id) || []) : null,
           linkedAccount: c.account_id ? "cf-acc-" + c.account_id : "",
         };
@@ -3876,6 +3938,155 @@ function sbPayInvoiceBlockHtml(a) {
     TH("capitalflow.payInvoice") +
     "</button></div>"
   );
+}
+/* Seletor de fatura na ficha do cartão CF: "Fechada" (fechamento já passou,
+   aguardando pagamento ou vencida — soma todas as fechadas em aberto) ×
+   "Atual (aberta)" (primeiro ciclo ainda acumulando), lado a lado com o total
+   de cada uma; tocar troca categorias e lançamentos exibidos. Ciclos futuros
+   (parcelas) ficam fora. Sem fatura conhecida, nada é mostrado. */
+function sbStatementGroups(a) {
+  const meta = sbLoadCardMeta()[a.id] || {};
+  const cycles = meta.invoice && Array.isArray(meta.invoice.cycles) ? meta.invoice.cycles : [];
+  /* meta de antes desta versão não tem classificação/extrato: sem seletor
+     enganoso até a próxima sincronização preencher */
+  if (!cycles.length || !cycles.some(c => typeof c.closed === "boolean")) return null;
+  const closedCycles = cycles.filter(c => c.closed);
+  const current = cycles.find(c => !c.closed) || null;
+  const group = list => ({
+    cycles: list,
+    total: rnd(list.reduce((sum, c) => sum + (Number(c.amount) || 0), 0)),
+    items: list.flatMap(c => (Array.isArray(c.items) ? c.items.map(item => ({ ...item, dueMonth: c.dueMonth })) : [])),
+  });
+  return {
+    closed: group(closedCycles),
+    current: group(current ? [current] : []),
+    future: cycles.filter(c => !c.closed && c !== current).length,
+  };
+}
+function sbStmtBodyHtml(a, tab, groups) {
+  const g = tab === "closed" ? groups.closed : groups.current;
+  const cycle = g.cycles[0] || null;
+  const head = [];
+  if (cycle) head.push(T("capitalflow.stmtOfMonth", { month: sbMonthLabel(cycle.dueMonth) }));
+  if (tab === "closed" && cycle && cycle.dueDate)
+    head.push(T("capitalflow.payDueOn", { date: dayLabel(cycle.dueDate) }));
+  if (tab === "closed" && g.cycles.some(c => c.overdue)) head.push(T("capitalflow.stmtOverdue"));
+  if (tab === "current" && cycle && cycle.closingDate)
+    head.push(T("capitalflow.stmtClosesOn", { date: dayLabel(cycle.closingDate) }));
+  if (tab === "current" && cycle && cycle.dueDate)
+    head.push(T("capitalflow.payDueOn", { date: dayLabel(cycle.dueDate) }));
+  let h = head.length ? '<p class="muted small" style="margin:8px 0 0">' + esc(head.join(" · ")) + "</p>" : "";
+  if (!g.items.length) {
+    h +=
+      '<p class="muted small" style="margin:8px 0 0">' +
+      TH(tab === "closed" ? "capitalflow.stmtEmptyClosed" : "capitalflow.stmtEmptyCurrent") +
+      "</p>";
+  } else {
+    /* categorias do ciclo escolhido, maior primeiro */
+    const byCat = new Map();
+    g.items.forEach(item => {
+      const id = item.adjustment || item.consolidated ? "" : sbMapCat(item.cat);
+      byCat.set(id, rnd((byCat.get(id) || 0) + (Number(item.amount) || 0)));
+    });
+    const catRows = [...byCat.entries()]
+      .filter(([, total]) => total !== 0)
+      .sort((x, y) => y[1] - x[1])
+      .map(([id, total]) => {
+        const c = id ? cat(id) : null;
+        return (
+          '<div class="tx stk">' +
+          (c ? emblem(c, "em") : emblem({ i: "receipt_long", c: "#5f7389" }, "em")) +
+          '<span class="mid"><span class="d">' +
+          esc(c ? catName(c) : T("capitalflow.stmtAdjustment")) +
+          '</span></span><span class="a">' +
+          esc(money(total, "BRL")) +
+          "</span></div>"
+        );
+      })
+      .join("");
+    if (catRows)
+      h +=
+        '<div class="lbl" style="margin-top:10px">' +
+        TH("capitalflow.stmtCats") +
+        '</div><div class="list">' +
+        catRows +
+        "</div>";
+    const multiMonth = g.cycles.length > 1;
+    h +=
+      '<div class="list" style="margin-top:8px">' +
+      g.items
+        .map(item => {
+          const c = item.adjustment || item.consolidated ? null : cat(sbMapCat(item.cat));
+          const desc = item.desc || T(item.adjustment ? "capitalflow.stmtAdjustment" : "capitalflow.stmtConsolidated");
+          const sub = [
+            item.date ? dayLabel(item.date) : "",
+            c ? catName(c) : "",
+            multiMonth ? sbMonthLabel(item.dueMonth) : "",
+          ]
+            .filter(Boolean)
+            .join(" · ");
+          return (
+            '<div class="tx stk">' +
+            (c ? emblem(c, "em") : emblem({ i: "receipt_long", c: "#5f7389" }, "em")) +
+            '<span class="mid"><span class="d">' +
+            esc(desc) +
+            "</span>" +
+            (sub ? '<span class="s">' + esc(sub) + "</span>" : "") +
+            '</span><span class="a">' +
+            esc(money(Number(item.amount) || 0, "BRL")) +
+            "</span></div>"
+          );
+        })
+        .join("") +
+      "</div>";
+  }
+  if (groups.future > 0)
+    h += '<p class="muted small" style="margin:8px 0 0">' + TH("capitalflow.stmtFutureNote") + "</p>";
+  return h;
+}
+function sbInvoiceStatementHtml(a) {
+  const groups = sbStatementGroups(a);
+  if (!groups) return "";
+  const tab =
+    F && F.kind === "acc" && F.id === a.id && (F.stmt === "closed" || F.stmt === "current")
+      ? F.stmt
+      : groups.closed.total > 0
+        ? "closed"
+        : "current";
+  if (F && F.kind === "acc" && F.id === a.id) F.stmt = tab;
+  const btn = (key, labelKey, total) =>
+    '<button class="chip lead stmtchip" data-act="cf-stmt-tab" data-v="' +
+    key +
+    '" aria-pressed="' +
+    (tab === key) +
+    '"><span class="chn">' +
+    TH(labelKey) +
+    '</span><span class="muted small">' +
+    esc(money(total, "BRL")) +
+    "</span></button>";
+  return (
+    '<div class="card" id="cf-stmt"><div class="chips stmtchips" role="group" aria-label="' +
+    esc(T("capitalflow.stmtTitle")) +
+    '">' +
+    btn("closed", "capitalflow.stmtClosed", groups.closed.total) +
+    btn("current", "capitalflow.stmtCurrent", groups.current.total) +
+    '</div><div id="cf-stmt-body">' +
+    sbStmtBodyHtml(a, tab, groups) +
+    "</div></div>"
+  );
+}
+function sbStmtPick(tab) {
+  if (!F || F.kind !== "acc" || (tab !== "closed" && tab !== "current")) return;
+  const a = acc(F.id);
+  const groups = a && sbStatementGroups(a);
+  const body = $("#cf-stmt-body");
+  if (!a || !groups || !body) return;
+  F.stmt = tab;
+  document
+    .querySelectorAll('[data-act="cf-stmt-tab"]')
+    .forEach(b => b.setAttribute("aria-pressed", String(b.getAttribute("data-v") === tab)));
+  body.innerHTML = sbStmtBodyHtml(a, tab, groups);
+  fitFigures(body);
 }
 /* bloco oficial na ficha da dívida payable CF (loans.js loanOpen): substitui o
    formulário local, que era sobrescrito no sync e podia duplicar o pagamento */

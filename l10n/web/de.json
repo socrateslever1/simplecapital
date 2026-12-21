@@ -1140,7 +1140,19 @@
     "payAttemptPending": "Früherer Versuch unbestätigt: Ein erneuter Versuch mit denselben Daten verwendet denselben Schlüssel und zahlt nicht doppelt.",
     "collectReceiptAccumNote": "Bis zum angegebenen Datum auf diese Rate gezahlter Gesamtbetrag (kann mehrere Zahlungen umfassen), Stand der letzten Synchronisierung.",
     "collectReceiptAgreementNote": "Aktive Vereinbarung: Der Beleg für die letzte Zahlung aus der Vereinbarung liegt im Kundenportal.",
-    "section": "Konto und Synchronisierung"
+    "section": "Konto und Synchronisierung",
+    "stmtTitle": "Abrechnung",
+    "stmtClosed": "Geschlossen",
+    "stmtCurrent": "Aktuell (offen)",
+    "stmtOfMonth": "Abrechnung für {{month}}",
+    "stmtClosesOn": "schließt am {{date}}",
+    "stmtOverdue": "überfällig",
+    "stmtCats": "Kategorien",
+    "stmtEmptyClosed": "Keine geschlossene Abrechnung wartet auf Zahlung.",
+    "stmtEmptyCurrent": "Noch keine Einträge in der aktuellen Abrechnung.",
+    "stmtAdjustment": "Anpassung der geschlossenen Abrechnung",
+    "stmtConsolidated": "Konsolidierter Abrechnungsbetrag",
+    "stmtFutureNote": "Raten künftiger Zyklen gehören nicht zu dieser Ansicht."
   },
   "ai": {
     "title": "KI-Verbindungen",
@@ -1229,5 +1241,13 @@
     "signature": "Diese Aktualisierung ist mit einem anderen Schlüssel signiert und kann nicht über Ihre Daten installiert werden, ohne sie zu löschen; sie wurde daher blockiert. Nichts wurde heruntergeladen oder installiert.",
     "unavailable": "Auf diesem Kanal wurde noch keine Aktualisierung veröffentlicht.",
     "error": "Die Suche nach Aktualisierungen ist gerade nicht möglich. Versuchen Sie es später erneut."
+  },
+  "bankNotif": {
+    "hint": "Vorschläge aus den Mitteilungen: Tippen Sie auf Hinzufügen, um vor dem Speichern zu prüfen. Nichts wird automatisch hinzugefügt.",
+    "launch": "Hinzufügen",
+    "launchAgain": "Erneut hinzufügen",
+    "ignore": "Ignorieren",
+    "handled": "Bereits behandelt",
+    "cardFinal": "Karte mit Endziffern {{last4}}"
   }
 }

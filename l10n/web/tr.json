@@ -1140,7 +1140,19 @@
     "payAttemptPending": "Önceki deneme onaylanmadı: aynı bilgilerle tekrar denemek aynı anahtarı kullanır ve iki kez ödemez.",
     "collectReceiptAccumNote": "Belirtilen tarihe kadar bu taksite ödenen toplam tutar (birden çok ödemeyi içerebilir), son senkronizasyona göre.",
     "collectReceiptAgreementNote": "Aktif anlaşma: anlaşmanın son ödemesinin makbuzu müşteri portalında.",
-    "section": "Hesap ve eşitleme"
+    "section": "Hesap ve eşitleme",
+    "stmtTitle": "Ekstre",
+    "stmtClosed": "Kapanmış",
+    "stmtCurrent": "Güncel (açık)",
+    "stmtOfMonth": "{{month}} ekstresi",
+    "stmtClosesOn": "{{date}} tarihinde kapanır",
+    "stmtOverdue": "vadesi geçmiş",
+    "stmtCats": "Kategoriler",
+    "stmtEmptyClosed": "Ödeme bekleyen kapanmış ekstre yok.",
+    "stmtEmptyCurrent": "Güncel ekstrede henüz işlem yok.",
+    "stmtAdjustment": "Kapanmış ekstre düzeltmesi",
+    "stmtConsolidated": "Birleştirilmiş ekstre tutarı",
+    "stmtFutureNote": "Gelecek döngülerin taksitleri bu görünüme dahil değildir."
   },
   "ai": {
     "title": "Yapay zekâ bağlantıları",
@@ -1229,5 +1241,13 @@
     "signature": "Bu güncelleme başka bir anahtarla imzalanmış ve verilerinizi silmeden üzerine kurulamaz; bu yüzden engellendi. Hiçbir şey indirilmedi veya kurulmadı.",
     "unavailable": "Bu kanalda henüz güncelleme yayımlanmadı.",
     "error": "Şu anda güncelleme aranamadı. Daha sonra yeniden deneyin."
+  },
+  "bankNotif": {
+    "hint": "Bildirimlerden öneriler: kaydetmeden önce gözden geçirmek için Ekle'ye dokunun. Hiçbir şey otomatik eklenmez.",
+    "launch": "Ekle",
+    "launchAgain": "Tekrar ekle",
+    "ignore": "Yoksay",
+    "handled": "Zaten işlendi",
+    "cardFinal": "{{last4}} ile biten kart"
   }
 }

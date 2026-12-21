@@ -1160,7 +1160,19 @@
     "payAttemptPending": "Tentative précédente non confirmée : réessayer avec les mêmes données réutilise la même clé et ne paie pas deux fois.",
     "collectReceiptAccumNote": "Total payé sur cette échéance jusqu'à la date indiquée (peut cumuler plusieurs paiements), selon la dernière synchronisation.",
     "collectReceiptAgreementNote": "Accord actif : le reçu du dernier paiement de l'accord se trouve sur le portail client.",
-    "section": "Compte et synchronisation"
+    "section": "Compte et synchronisation",
+    "stmtTitle": "Relevé",
+    "stmtClosed": "Clôturé",
+    "stmtCurrent": "En cours (ouvert)",
+    "stmtOfMonth": "Relevé de {{month}}",
+    "stmtClosesOn": "clôture le {{date}}",
+    "stmtOverdue": "en retard",
+    "stmtCats": "Catégories",
+    "stmtEmptyClosed": "Aucun relevé clôturé en attente de paiement.",
+    "stmtEmptyCurrent": "Aucune écriture sur le relevé en cours pour l'instant.",
+    "stmtAdjustment": "Ajustement du relevé clôturé",
+    "stmtConsolidated": "Montant consolidé du relevé",
+    "stmtFutureNote": "Les échéances des cycles futurs ne font pas partie de cette vue."
   },
   "ai": {
     "title": "Connexions IA",
@@ -1249,5 +1261,13 @@
     "signature": "Cette mise à jour est signée avec une autre clé et ne peut pas s'installer par-dessus sans effacer vos données ; elle a donc été bloquée. Rien n'a été téléchargé ni installé.",
     "unavailable": "Aucune mise à jour n'a encore été publiée sur ce canal.",
     "error": "Impossible de chercher des mises à jour pour le moment. Réessayez plus tard."
+  },
+  "bankNotif": {
+    "hint": "Suggestions issues des notifications : touchez Ajouter pour vérifier avant d'enregistrer. Rien n'est ajouté automatiquement.",
+    "launch": "Ajouter",
+    "launchAgain": "Ajouter à nouveau",
+    "ignore": "Ignorer",
+    "handled": "Déjà traité",
+    "cardFinal": "carte se terminant par {{last4}}"
   }
 }

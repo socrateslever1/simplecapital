@@ -592,12 +592,18 @@ async function mockSupabase(page) {
     ).get("c1");
   });
   ok(
-    JSON.stringify(cycles) ===
+    JSON.stringify(cycles.map(c => ({ dueMonth: c.dueMonth, amount: c.amount }))) ===
       JSON.stringify([
         { dueMonth: "2026-06-01", amount: 250 },
         { dueMonth: "2026-07-01", amount: 700 },
         { dueMonth: "2026-08-01", amount: 430 },
-      ]),
+      ]) &&
+      /* extrato do seletor Fechada × Atual: itens de cada ciclo somam o total
+         (absorvida pelo override aparece + linha de ajuste; abertura consolidada) */
+      cycles.every(c => Math.round(c.items.reduce((s, i) => s + i.amount, 0) * 100) === Math.round(c.amount * 100)) &&
+      cycles[1].items.some(i => i.amount === 999) &&
+      cycles[1].items.some(i => i.adjustment && i.amount === -299) &&
+      cycles[2].items.some(i => i.consolidated && i.amount === 400),
     "ciclos: crédito abate, override fechado manda, abertura soma compra nova: " + JSON.stringify(cycles)
   );
   // P2-1: override fechado QUITADO (parcela PAID fora do pull) suprime as absorvidas

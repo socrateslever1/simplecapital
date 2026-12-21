@@ -96,7 +96,19 @@ final class BankNotificationParser {
             case "com.recarga.recarga": return "recargapay";
             case "com.bradesco":
             case "br.com.bradesco.cartoes": return "bradesco";
-            default: return "";
+            // 99Pay standalone app (Google Play: com.pay99.wallet, 99 Tecnologia).
+            // The main 99 app (com.taxis99) also hosts a 99Pay tab, but its notices are
+            // mostly rides/food, so it stays out on purpose.
+            case "com.pay99.wallet": return "99pay";
+            // InfinitePay (Google Play: io.cloudwalk.infinitepaydash, CloudWalk).
+            case "io.cloudwalk.infinitepaydash": return "infinitepay";
+            default:
+                // Plausible variants of the two above (a renamed/flavoured build keeps the
+                // brand in the package); anything else stays unknown.
+                String pkg = packageName == null ? "" : packageName.toLowerCase(Locale.ROOT);
+                if (pkg.contains("pay99") || pkg.contains("99pay")) return "99pay";
+                if (pkg.contains("infinitepay")) return "infinitepay";
+                return "";
         }
     }
 
@@ -110,6 +122,9 @@ final class BankNotificationParser {
                 + "|recebeu r\\$ [0-9.,]+ via pix).*")) return "Pix recebido";
         if (text.matches("(?s).*(transferencia recebida).*")) return "Transferência recebida";
         if (text.matches("(?s).*(pagamento recebido|recebeu um pagamento).*")) return "Pagamento recebido";
+        // InfinitePay card sales: money in, like a received payment.
+        if (text.matches("(?s).*(\\bvenda\\b[^.]{0,40}?\\b(aprovada|realizada|confirmada|efetuada)\\b"
+                + "|voce vendeu).*")) return "Venda recebida";
         if (text.matches("(?s).*(pix enviado|pix realizado|pix realizada|enviou (um )?pix|pix de r\\$ [0-9.,]+ enviado"
                 + "|enviou r\\$ [0-9.,]+ via pix).*")) return "Pix enviado";
         if (text.matches("(?s).*(transferencia (enviada|realizada)).*")) return "Transferência enviada";

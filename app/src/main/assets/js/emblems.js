@@ -150,6 +150,14 @@ const BANK_LOGOS = [
   { id: "sicoob", name: "Sicoob", col: "#003641", bg: "#ffffff", tile: false, aliases: ["sicoob"] },
   { id: "stone", name: "Stone", col: "#00a868", bg: "#00a868", tile: true, aliases: ["stone", "stone pagamentos"] },
   {
+    id: "99pay",
+    name: "99Pay",
+    col: "#f5c400",
+    bg: "#ffcc00",
+    tile: true,
+    aliases: ["99pay", "99 pay", "pay99"],
+  },
+  {
     id: "infinitepay",
     name: "InfinitePay",
     col: "#171527",

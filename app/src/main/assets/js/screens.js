@@ -630,6 +630,91 @@ function closeBalanceCheck(accepted) {
   commit();
   if (accepted) snack(T("home.checked"));
 }
+/* Sugestão de lançamento a partir do aviso bancário: nada é gravado sozinho —
+   "Lançar" abre a despesa/receita nova pré-preenchida para revisar e salvar.
+   Aviso já lançado ou ignorado fica marcado localmente (impressão do aviso)
+   para a mesma sugestão não voltar como se fosse nova. */
+const BANK_NOTIF_HANDLED_LS = "sc_bank_notif_handled";
+let BANK_NOTIF_ITEMS = [];
+const bankNotifKey = item =>
+  [item.bank, item.kind, item.cents, item.merchant || "", item.cardLast4 || "", item.at || ""].join("|");
+function bankNotifHandled() {
+  try {
+    const raw = localStorage.getItem(BANK_NOTIF_HANDLED_LS);
+    const map = raw ? JSON.parse(raw) : {};
+    return map && typeof map === "object" ? map : {};
+  } catch (e) {
+    return {};
+  }
+}
+function markBankNotifHandled(key) {
+  if (!key) return;
+  try {
+    const map = bankNotifHandled();
+    map[key] = Date.now();
+    const keys = Object.keys(map).sort((x, y) => map[y] - map[x]);
+    keys.slice(200).forEach(k => delete map[k]); // só os 200 mais recentes
+    localStorage.setItem(BANK_NOTIF_HANDLED_LS, JSON.stringify(map));
+  } catch (e) {
+    /* ignore storage errors */
+  }
+}
+function bankNotifAccount(item) {
+  const candidates = activeAccounts().filter(a => {
+    const brand = bankLogo(accEmb(a).i);
+    return brand && brand.id === item.bank;
+  });
+  if (!candidates.length) return "";
+  const last4 = /^\d{4}$/.test(String(item.cardLast4 || "")) ? String(item.cardLast4) : "";
+  if (last4) {
+    const meta = typeof sbLoadCardMeta === "function" ? sbLoadCardMeta() : {};
+    const byFinal = candidates.find(
+      a =>
+        (meta[a.id] && meta[a.id].last4 === last4) ||
+        new RegExp("final\\s*:?\\s*" + last4 + "\\b", "i").test(a.name || "")
+    );
+    if (byFinal) return byFinal.id;
+  }
+  if (candidates.length === 1) return candidates[0].id;
+  const wantCard = String(item.kind || "") === "Compra";
+  const preferred = candidates.find(a => (a.type === "card") === wantCard);
+  return (preferred || candidates[0]).id;
+}
+function bankNotifLaunch(index) {
+  const item = BANK_NOTIF_ITEMS[index];
+  if (!item) return;
+  const brand = bankLogo("bank:" + item.bank);
+  const amount = Number(item.cents) / 100;
+  if (!brand || !(amount > 0)) return;
+  const income = /recebid/i.test(String(item.kind || ""));
+  const at = Number(item.at) || Date.now();
+  let date = new Intl.DateTimeFormat("en-CA", { timeZone: "America/Manaus" }).format(new Date(at));
+  if (date > today()) date = today();
+  const account = bankNotifAccount(item);
+  CHECK_SHEET = false; // a folha vira o lançamento; voltar reabre a conferência
+  BACKTO = {
+    screen: V.screen,
+    open: () => {
+      if (openBalanceCheck()) reviewBankNotifications();
+    },
+  };
+  txSheet(null, income ? "income" : "expense", null, {
+    amt: amtPre(amount, "BRL"),
+    note: brand.name + " · " + String(item.kind || ""),
+    payee: typeof item.merchant === "string" ? item.merchant.trim().slice(0, 40) : "",
+    account: account || undefined,
+    cat: null,
+    date,
+    now: date === today(),
+    notifKey: bankNotifKey(item),
+  });
+}
+function bankNotifIgnore(index) {
+  const item = BANK_NOTIF_ITEMS[index];
+  if (!item) return;
+  markBankNotifHandled(bankNotifKey(item));
+  reviewBankNotifications();
+}
 function reviewBankNotifications() {
   const host = $("#sheet .bank-review");
   if (!host || !window.Android || !Android.bankNotificationPreview) return;
@@ -651,17 +736,28 @@ function reviewBankNotifications() {
       host.innerHTML =
         '<p class="muted small">Serviço indisponível. Confira a autorização no Android e consulte novamente.</p>';
     } else {
-      const rows = Array.isArray(result.items) ? result.items : [];
+      const rows = (Array.isArray(result.items) ? result.items : []).filter(item => {
+        const amount = Number(item.cents) / 100;
+        return bankLogo("bank:" + item.bank) && Number.isFinite(amount) && amount > 0;
+      });
+      BANK_NOTIF_ITEMS = rows;
+      const handled = bankNotifHandled();
       host.innerHTML = rows.length
-        ? '<p class="muted small">Confira os avisos com seu extrato antes de ajustar o saldo.</p><div class="list">' +
+        ? '<p class="muted small">' +
+          TH("bankNotif.hint") +
+          '</p><div class="list">' +
           rows
-            .map(item => {
+            .map((item, index) => {
               const brand = bankLogo("bank:" + item.bank);
               const amount = Number(item.cents) / 100;
-              if (!brand || !Number.isFinite(amount) || amount <= 0) return "";
               const merchant = typeof item.merchant === "string" ? item.merchant.trim().slice(0, 64) : "";
-              const card = /^\d{4}$/.test(String(item.cardLast4 || "")) ? "cartão final " + item.cardLast4 : "";
-              const detail = [String(item.kind || ""), merchant, card].filter(Boolean).join(" · ");
+              const card = /^\d{4}$/.test(String(item.cardLast4 || ""))
+                ? T("bankNotif.cardFinal", { last4: item.cardLast4 })
+                : "";
+              const done = !!handled[bankNotifKey(item)];
+              const detail = [String(item.kind || ""), merchant, card, done ? T("bankNotif.handled") : ""]
+                .filter(Boolean)
+                .join(" · ");
               return (
                 '<div class="tx stk">' +
                 emblem({ i: "bank:" + brand.id, c: brand.col }, "sm") +
@@ -671,7 +767,20 @@ function reviewBankNotifications() {
                 esc(detail) +
                 '</span></span><span class="a">' +
                 esc(hideFig(money(amount, "BRL"))) +
-                "</span></div>"
+                '</span></div><div class="row bank-notif-acts">' +
+                '<button class="btn tonal" data-act="bank-notif-launch" data-v="' +
+                index +
+                '">' +
+                TH(done ? "bankNotif.launchAgain" : "bankNotif.launch") +
+                "</button>" +
+                (done
+                  ? ""
+                  : '<button class="btn text" data-act="bank-notif-ignore" data-v="' +
+                    index +
+                    '">' +
+                    TH("bankNotif.ignore") +
+                    "</button>") +
+                "</div>"
               );
             })
             .join("") +
