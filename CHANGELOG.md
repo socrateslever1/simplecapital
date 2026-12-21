@@ -11,7 +11,7 @@ SimpleCapital is an independent evolution of the original open-source work by [I
 
 ### Changed
 
-- O círculo de categorias da inicial ocupa o espaço dele (pedido do Sócrates com print da home: "o círculo não está ocupando o espaço como deve"): a caixa da rosca já ia até 4px da borda, mas o donut no meio usava só 48% da largura dela, com um vazio grande entre o círculo e os ícones das categorias. O donut cresce para cerca de 59% da caixa (194→238px numa tela de 412px), encostando nos ícones sem invadir ícone, nome nem percentual, em qualquer número de categorias e tamanho de tela. Inicial continua fixa sem rolagem, folha de categoria e teclado como estavam, nenhuma regra de cálculo muda.
+- O círculo de categorias da inicial ocupa o espaço dele (pedido do Sócrates com print da home: "o círculo não está ocupando o espaço como deve"): a caixa da rosca já ia até 4px da borda, mas o donut no meio usava só 48% da largura dela, com um vazio grande entre o círculo e os ícones das categorias. O donut cresce para cerca de 52% da caixa (194→216px numa tela de 412px), encostando nos ícones sem invadir ícone, nome nem percentual — e a área de toque do donut vira o círculo mesmo, sem os cantos da caixa roubarem o toque dos ícones ao redor, em qualquer número de categorias e tamanho de tela. Inicial continua fixa sem rolagem, folha de categoria e teclado como estavam, nenhuma regra de cálculo muda.
 
 ## [1.5.27] — 2026-12-21
 

@@ -8,11 +8,11 @@
 /* Where n tiles go around the donut: evenly spaced on a circle that hugs the donut.
    More categories → smaller tiles, so the circle stays round and there is never an empty slot.
    Slots come back clockwise, starting just left of 12 o'clock. */
-/* distance from a tile centre to the donut edge, in tile sizes (smaller = bigger donut). 0.40: the donut
-   fills the ring box (about 59% of its width, up from 48% at 0.64 — Sócrates, 21/12/2026, "o círculo não
-   está ocupando o espaço como deve") while the icon and the name/% under it still clear the donut's edge
-   by roughly a tenth of a tile, at every n and width */
-const DONUT_GAP = 0.4;
+/* distance from a tile centre to the donut edge, in tile sizes (smaller = bigger donut). 0.52: the donut
+   fills more of the ring box (about 52% of its width, up from 48% at 0.64 — Sócrates, 21/12/2026, "o círculo
+   não está ocupando o espaço como deve"). The icon sits above its tile's centre, toward the donut, so the
+   gap cannot go below ~0.5 tile or the icon itself lands on the donut (suite 01 geometry sweep) */
+const DONUT_GAP = 0.52;
 const TAU = 2 * Math.PI;
 function ringLayout(n, W) {
   /* biggest tile (92px down to 34px) whose n copies fit around a circle through their centres, 4% apart */

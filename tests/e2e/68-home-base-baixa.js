@@ -122,13 +122,13 @@ const ok = (condition, message) => {
         Math.abs(m.ring.left - (m.vw - m.ring.right)) <= 1,
         label + ": rosca centrada (" + Math.round(m.ring.left) + "/" + Math.round(m.vw - m.ring.right) + "px)"
       );
-      /* o círculo ocupa a caixa da rosca (21/12/2026, print do Sócrates): ~59% da largura, não os
+      /* o círculo ocupa a caixa da rosca (21/12/2026, print do Sócrates): ~52% da largura, não os
          48% de antes, com ícones e % inteiros e sem encostar nele */
-      ok(m.donut.w >= m.ring.w * 0.56, label + ": donut ocupa a rosca (" + Math.round(m.donut.w) + "px)");
+      ok(m.donut.w >= m.ring.w * 0.5, label + ": donut ocupa a rosca (" + Math.round(m.donut.w) + "px)");
       ok(m.iconL >= 0 && m.iconR <= m.vw, label + ": ícones das categorias inteiros na tela");
       ok(m.pctB <= m.balbar.top + 1, label + ": % das categorias sem invadir a faixa de saldo");
       /* ganho absoluto medido contra a 1.5.27 (194/184/149px no mesmo cenário) */
-      const donutMin = { "412x915": 230, "393x852": 220, "360x800": 175 }[label];
+      const donutMin = { "412x915": 210, "393x852": 200, "360x800": 160 }[label];
       if (donutMin) ok(m.donut.w >= donutMin, label + ": donut ≥" + donutMin + "px (" + Math.round(m.donut.w) + ")");
       ok(
         m.fabHs.length === 3 && m.fabHs.every(h => h >= 44 && h <= 52),
