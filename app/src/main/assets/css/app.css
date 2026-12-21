@@ -607,9 +607,20 @@ html[dir="rtl"] .strip.fade {
   /* The currency control owns a 48px hit area, including the portion
      beyond the circular summary button. Do not clip that target. */
   overflow: visible;
-  /* hit area is the circle itself: the square box's corners must not steal
-     taps from the category tiles around the donut (bigger donut, 1.5.28) */
-  clip-path: circle(50% at 50% 50%);
+  /* the square box must not steal taps from the category tiles around the
+     donut (bigger donut, 1.5.28): only the painted ring and the centre
+     take taps, the corners pass through to the tiles */
+  pointer-events: none;
+}
+.dwrap .donut {
+  pointer-events: none;
+}
+.dwrap .donut circle,
+.dwrap .dcenter > * {
+  pointer-events: visiblePainted;
+}
+.dwrap .dcenter > * {
+  pointer-events: auto;
 }
 .dwrap::before {
   display: none;
