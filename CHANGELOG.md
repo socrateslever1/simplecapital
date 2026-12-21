@@ -7,6 +7,12 @@ SimpleCapital is an independent evolution of the original open-source work by [I
 
 ## [Unreleased]
 
+## [1.5.27] — 2026-12-21
+
+### Added
+
+- Reflexão de gastos dentro da folha Gastos (nada novo na inicial): veredito determinístico de uma frase, sem IA — quanto o gasto subiu ou caiu em R$ e % contra o período anterior equivalente e qual categoria puxou a mudança — mais as 3 categorias que mais subiram em R$ (não só em %), com o valor no período e o de antes. Períodos da reflexão: Hoje (x ontem), 7 dias e 30 dias (x os 7/30 anteriores) e Mês (mês até hoje x o mesmo trecho do mês passado); os 15 dias seguem só no total da inicial. Sem gasto no período anterior, a frase diz que não há base de comparação em vez de inventar percentual. A janela comparada vai escrita com datas na folha, e a barra de gasto da inicial agora avisa na própria linha ("≠" ao lado do total, com o detalhe no rótulo acessível) quando o total dos chips Hoje/7/15/30 dias e as categorias da rosca estão em janelas diferentes — antes as duas janelas conviviam sem aviso. Mesma regra de gasto de sempre: despesa efetivada por categoria + encargos, transferência entre contas próprias e pagamento de fatura fora. Sem separação cortável x fixo: o app não guarda essa classificação, então a reflexão mostra onde subiu e o corte continua decisão do dono.
+
 ## [1.5.26] — 2026-12-20
 
 ### Changed

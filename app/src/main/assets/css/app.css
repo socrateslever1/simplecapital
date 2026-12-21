@@ -1329,6 +1329,91 @@ body.rail:not(.land) .balance-flip .balbar {
   font-weight: 700;
   letter-spacing: -0.01em;
 }
+/* Reflexão de gastos (summary.js): veredito de uma frase e quem mais subiu,
+   dentro da folha Gastos — nada novo na inicial. Chips no mesmo desenho dos
+   da barra de gasto; alta em --spent, queda na cor de texto comum (nunca só
+   a cor diz a direção: o sinal +/− vai junto). */
+.smref {
+  margin: 8px 4px 14px;
+  padding: 12px 14px 8px;
+  border: 1px solid var(--outline-variant);
+  border-radius: 16px;
+}
+.smref-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.smref-title {
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+.smref-head .spendchips {
+  margin-inline-start: auto;
+}
+.smref-verdict {
+  margin: 10px 0 4px;
+  font-size: 1.02rem;
+  line-height: 1.45;
+  text-wrap: pretty;
+}
+.smref-range {
+  margin: 0 0 6px;
+}
+.smref-cap {
+  margin: 8px 0 2px;
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--on-surface-variant);
+}
+.smref-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 7px 0;
+  border-top: 1px solid var(--outline-variant);
+}
+.smref-row .smi {
+  display: grid;
+  place-items: center;
+  min-width: 40px;
+  min-height: 40px;
+}
+.smref-row .smi .chdot {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+}
+.smref-row .mid {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+.smref-row .d {
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.smref-row .s {
+  font-size: 0.82rem;
+  color: var(--on-surface-variant);
+}
+.smref-row .a {
+  font-weight: 700;
+  white-space: nowrap;
+  text-align: end;
+  font-variant-numeric: tabular-nums;
+}
+.smref-row .a.up {
+  color: var(--spent);
+}
+.smref-row .a small {
+  display: block;
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--on-surface-variant);
+}
 .smtop > .tx {
   padding: 10px 14px;
 }
@@ -5841,6 +5926,24 @@ body.land .hmon .hcol {
   font-size: 0.8rem;
   font-weight: 600;
   color: var(--on-surface-variant);
+}
+/* "≠": o total dos chips está em outra janela que as categorias da rosca
+   (período do topo) — aviso na mesma linha fina, sem altura nova; tocar
+   explica as duas janelas. Alvo de 48px pelo ::after, como os chips. */
+.spendnote {
+  position: relative;
+  flex: none;
+  padding: 2px;
+  font-size: 0.85rem;
+  font-weight: 700;
+  line-height: 1;
+  white-space: nowrap;
+  color: var(--on-surface-variant);
+}
+.spendnote::after {
+  content: "";
+  position: absolute;
+  inset: -17px -17px;
 }
 .spendtot {
   font-size: 0.95rem;

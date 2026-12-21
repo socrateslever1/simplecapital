@@ -28,7 +28,15 @@ function summarySheet() {
   const [, e] = range(),
     t = today();
   /* open: the part whose row shows its entries (smToggle), one at a time; span: the days on screen (drawSm) */
-  SM = { mode: { month: "m", year: "y" }[V.period] || "d", end: e > t ? t : e, sel: null, cur: viewCur(), open: null };
+  SM = {
+    mode: { month: "m", year: "y" }[V.period] || "d",
+    end: e > t ? t : e,
+    sel: null,
+    cur: viewCur(),
+    open: null,
+    /* reflexão: abre na janela dos chips da inicial; 15 dias não tem reflexão, abre no mês */
+    reflect: ["day", "week", "d30"].includes(spendWinKey()) ? spendWinKey() : "month",
+  };
   openSheet(
     T("summary.title") + (currencies().length > 1 ? " · " + SM.cur : ""),
     '<div class="seg">' +
@@ -295,6 +303,67 @@ function smPie(split, total) {
     });
   return '<div class="smpie"><svg viewBox="0 0 100 100" aria-hidden="true">' + segs + "</svg></div>";
 }
+/*
+ * Reflexão de gastos (insights.js): veredito de uma frase + as 3 categorias
+ * que mais subiram em R$ contra o período anterior equivalente, nos períodos
+ * Hoje | 7 dias | 30 dias | Mês (15 dias fica só no total da inicial). A
+ * janela comparada vai escrita com datas, porque ela é própria da reflexão
+ * e pode diferir da aba Dias/Semanas/Meses/Ano das categorias acima — nunca
+ * duas janelas diferentes sem aviso. Mesma regra de gasto da folha
+ * (spendItems: despesa efetivada por categoria + encargos; transferência e
+ * pagamento de fatura fora), ancorada em hoje em America/Manaus, como os
+ * chips da inicial.
+ */
+function smReflectHtml() {
+  const r = spendReflection(spendItems(SM.cur), SM.reflect, cfTodayManaus()),
+    fmt = v => money(v, SM.cur),
+    chips = REFLECT_PERIODS.map(
+      p =>
+        '<button class="spchip" data-act="sm-reflect" data-v="' +
+        p.key +
+        '" aria-pressed="' +
+        (p.key === r.key) +
+        '">' +
+        esc(p.label) +
+        "</button>"
+    ).join(""),
+    row = (c, up) =>
+      '<div class="smref-row"><span class="smi">' +
+      (c.cat === CHARGES ? '<i class="chdot" style="background:' + CHARGES_C + '"></i>' : emblem(cat(c.cat), "em")) +
+      '</span><span class="mid"><span class="d" dir="auto">' +
+      esc(partName(c.cat)) +
+      '</span><span class="s">' +
+      esc(fmt(c.cur) + " no período" + (c.prev ? " · era " + fmt(c.prev) : " · novo no período")) +
+      '</span></span><span class="a ' +
+      (up ? "up" : "down") +
+      '">' +
+      esc((up ? "+" : "−") + fmt(Math.abs(c.delta))) +
+      (c.pct == null ? "" : "<small>" + esc((up ? "+" : "−") + reflectPct(c.pct)) + "</small>") +
+      "</span></div>",
+    movers = r.risers.length
+      ? '<div class="smref-cap">Quem mais subiu</div>' + r.risers.map(c => row(c, true)).join("")
+      : r.fallers.length
+        ? '<div class="smref-cap">Nenhuma categoria subiu · maiores quedas</div>' +
+          r.fallers.map(c => row(c, false)).join("")
+        : "";
+  return (
+    '<section class="smref" aria-label="Reflexão de gastos"><div class="smref-head"><span class="smref-title">Reflexão</span>' +
+    '<span class="spendchips" role="group" aria-label="Período da reflexão">' +
+    chips +
+    '</span></div><p class="smref-verdict">' +
+    esc(reflectionVerdict(r, fmt, partName)) +
+    '</p><p class="smref-range muted small">Comparando ' +
+    esc(rangeLabel(r.curRange[0], r.curRange[1])) +
+    " com " +
+    esc(rangeLabel(r.prevRange[0], r.prevRange[1])) +
+    " · total " +
+    esc(fmt(r.total)) +
+    (r.hasBase ? " contra " + esc(fmt(r.prevTotal)) : "") +
+    ".</p>" +
+    movers +
+    "</section>"
+  );
+}
 function smRender() {
   keepFocus($("#sm"), drawSm);
 }
@@ -392,7 +461,8 @@ function drawSm() {
       .filter(Boolean)
       .map(x => '<div class="muted small">' + esc(x) + "</div>")
       .join("") +
-    "</div>";
+    "</div>" +
+    smReflectHtml();
   if (top.length) h += '<div class="list smtop">' + top.map(x => smRow(x, b.v, ONE)).join("") + "</div>";
   else
     h +=
@@ -511,7 +581,8 @@ function drawSmYear(el) {
     esc(money(tot, cur)) +
     "</div>" +
     (cmp ? '<div class="muted small">' + esc(cmp) + "</div>" : "") +
-    "</div>";
+    "</div>" +
+    smReflectHtml();
   const split = catSplit(list);
   h += split.length
     ? '<div class="list smtop">' + split.map(x => smRow(x, tot, true)).join("") + "</div>"

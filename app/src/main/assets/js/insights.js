@@ -69,6 +69,173 @@ function spendTotal(txns, extra, opts) {
   return Math.round(total * 100) / 100;
 }
 
+/*
+ * Reflexão de gastos (folha Gastos, summary.js): veredito determinístico de
+ * uma frase + as 3 categorias que mais subiram em R$ (não só em %), sempre
+ * comparando o período atual com o anterior equivalente — Hoje x ontem,
+ * últimos 7/30 dias x os 7/30 anteriores, mês até hoje x o mesmo trecho do
+ * mês passado (mesmos dias decorridos). Os 15 dias ficam só no total da
+ * barra (spendBarHtml), sem reflexão. Sem LLM: a frase sai só dos números.
+ * Não há separação cortável/variável x fixo/recorrente: nem categoria nem
+ * lançamento guardam essa classificação no app, e inventá-la pelo nome da
+ * categoria seria chute — a reflexão mostra onde subiu, quem decide o corte
+ * é o dono do dinheiro.
+ */
+const REFLECT_PERIODS = [
+  { key: "day", label: "Hoje" },
+  { key: "week", label: "7 dias" },
+  { key: "d30", label: "30 dias" },
+  { key: "month", label: "Mês" },
+];
+const reflectPeriodOf = key => REFLECT_PERIODS.find(p => p.key === key) || REFLECT_PERIODS[3];
+
+const shiftDayKey = (key, days) => {
+  const d = new Date(String(key).slice(0, 10) + "T12:00:00Z");
+  if (isNaN(d.getTime())) return String(key).slice(0, 10);
+  d.setUTCDate(d.getUTCDate() + days);
+  return d.toISOString().slice(0, 10);
+};
+const monthEndKey = m => {
+  const d = new Date(m + "-01T12:00:00Z");
+  d.setUTCMonth(d.getUTCMonth() + 1, 0);
+  return d.toISOString().slice(0, 10);
+};
+
+/* janelas [atual, anterior equivalente] da reflexão, ancoradas em todayKey */
+function reflectRanges(key, todayKey) {
+  const anchor = String(todayKey || "").slice(0, 10),
+    k = reflectPeriodOf(key).key;
+  if (k === "month") {
+    const m = anchor.slice(0, 7),
+      elapsed = Number(anchor.slice(8, 10)) || 1,
+      prevStart = shiftDayKey(m + "-01", -1).slice(0, 7) + "-01",
+      prevEnd = shiftDayKey(prevStart, elapsed - 1),
+      prevCap = monthEndKey(prevStart.slice(0, 7));
+    return { cur: [m + "-01", anchor], prev: [prevStart, prevEnd > prevCap ? prevCap : prevEnd] };
+  }
+  const days = k === "day" ? 1 : k === "week" ? 7 : 30,
+    cur = spendWindowRange(days, anchor);
+  return { cur, prev: [shiftDayKey(cur[0], -days), shiftDayKey(cur[0], -1)] };
+}
+
+const round2 = v => Math.round(v * 100) / 100;
+
+/*
+ * A reflexão sobre items {date, amount, cat} (a mesma regra de gasto da folha:
+ * spendItems, state.js — despesa efetivada por categoria + encargos, sem
+ * transferência nem pagamento de fatura). Devolve totais, variação, as 3
+ * maiores altas e as 3 maiores quedas em R$ (pct null = categoria nova no
+ * período, sem base) e hasBase (houve gasto no período anterior).
+ */
+function spendReflection(items, key, todayKey) {
+  const k = reflectPeriodOf(key).key,
+    { cur, prev } = reflectRanges(k, todayKey),
+    byCat = new Map();
+  let total = 0,
+    prevTotal = 0;
+  (items || []).forEach(x => {
+    if (!x || !x.cat) return;
+    const v = Number(x.amount);
+    if (!Number.isFinite(v) || v <= 0) return;
+    const inNow = x.date >= cur[0] && x.date <= cur[1],
+      inPrev = x.date >= prev[0] && x.date <= prev[1];
+    if (!inNow && !inPrev) return;
+    const c = byCat.get(x.cat) || { cat: x.cat, cur: 0, prev: 0 };
+    if (inNow) {
+      c.cur += v;
+      total += v;
+    } else {
+      c.prev += v;
+      prevTotal += v;
+    }
+    byCat.set(x.cat, c);
+  });
+  const cats = [...byCat.values()].map(c => ({
+    cat: c.cat,
+    cur: round2(c.cur),
+    prev: round2(c.prev),
+    delta: round2(c.cur - c.prev),
+    pct: c.prev > 0 ? ((c.cur - c.prev) / c.prev) * 100 : null,
+  }));
+  total = round2(total);
+  prevTotal = round2(prevTotal);
+  const byDelta = (a, b) => b.delta - a.delta || b.cur - a.cur || (a.cat < b.cat ? -1 : 1);
+  return {
+    key: k,
+    curRange: cur,
+    prevRange: prev,
+    total,
+    prevTotal,
+    delta: round2(total - prevTotal),
+    pct: prevTotal > 0 ? ((total - prevTotal) / prevTotal) * 100 : null,
+    hasBase: prevTotal > 0,
+    risers: cats
+      .filter(c => c.delta > 0)
+      .sort(byDelta)
+      .slice(0, 3),
+    fallers: cats
+      .filter(c => c.delta < 0)
+      .sort((a, b) => byDelta(b, a))
+      .slice(0, 3),
+  };
+}
+
+/* percentual em pt-BR sem fingir precisão: 0,4% / 12% / 340% */
+const reflectPct = pct => {
+  const a = Math.abs(pct);
+  if (a > 0 && a < 0.05) return "<0,1%"; // nunca "+0%" ao lado de uma variação em R$
+  const s = a < 10 ? String(Math.round(a * 10) / 10).replace(".", ",") : String(Math.round(a));
+  return s.replace(/,0$/, "") + "%";
+};
+
+/*
+ * O veredito: uma frase só, determinística. fmt(valor) formata o dinheiro na
+ * moeda em vista e nameOf(cat) dá o nome da categoria — a frase nunca inventa
+ * causa nem conselho, só diz quanto mudou e quem puxou a mudança.
+ */
+function reflectionVerdict(r, fmt, nameOf) {
+  const head = {
+    day: ["Hoje você gastou", "que ontem"],
+    week: ["Nos últimos 7 dias você gastou", "que nos 7 dias anteriores"],
+    d30: ["Nos últimos 30 dias você gastou", "que nos 30 dias anteriores"],
+    month: ["Neste mês, até hoje, você gastou", "que no mesmo trecho do mês passado"],
+  }[r.key] || ["Neste período você gastou", "que no período anterior"];
+  if (!r.total && !r.prevTotal) return "Sem gasto neste período nem no anterior — nada para comparar ainda.";
+  if (!r.hasBase) {
+    const top = r.risers[0];
+    return (
+      "Sem base de comparação: não houve gasto no período anterior; neste, foram " +
+      fmt(r.total) +
+      (top ? ", com " + nameOf(top.cat) + " respondendo por " + fmt(top.cur) : "") +
+      "."
+    );
+  }
+  if (!r.delta) return "O gasto ficou igual ao período anterior: " + fmt(r.total) + " nos dois trechos comparados.";
+  const up = r.delta > 0,
+    mover = up ? r.risers[0] : r.fallers[0];
+  return (
+    head[0] +
+    " " +
+    fmt(Math.abs(r.delta)) +
+    (up ? " a mais " : " a menos ") +
+    head[1] +
+    " (" +
+    (up ? "+" : "−") +
+    reflectPct(r.pct) +
+    ")" +
+    (mover
+      ? ", " +
+        (up ? "puxado por " : "com a maior queda em ") +
+        nameOf(mover.cat) +
+        " (" +
+        (up ? "+" : "−") +
+        fmt(Math.abs(mover.delta)) +
+        ")"
+      : "") +
+    "."
+  );
+}
+
 /* progresso da meta: 0–100, mesmo guardando além do alvo */
 function goalProgress(goal) {
   const target = Number(goal && goal.target) || 0,
@@ -102,6 +269,12 @@ if (typeof module !== "undefined" && module.exports) {
     spendWindowRange,
     isSpendEntry,
     spendTotal,
+    REFLECT_PERIODS,
+    reflectPeriodOf,
+    reflectRanges,
+    spendReflection,
+    reflectPct,
+    reflectionVerdict,
     goalProgress,
     goalApply,
   };
@@ -147,15 +320,39 @@ function spendBarHtml(accountId) {
         esc(w.label) +
         "</button>"
     ).join("");
+  /* Na inicial o total segue os chips (Hoje/7/15/30 dias) e a rosca de
+     categorias segue o período do topo — janelas diferentes de propósito,
+     mas nunca sem aviso: quando elas não coincidem, o rótulo acessível e o
+     title dizem qual janela é de quem, sem acrescentar linha à home fixa. */
+  let note = "Gasto por período: total de " + win.label.toLowerCase(),
+    differs = false;
+  if (!accountId) {
+    /* sem limitar o período do topo a hoje: a rosca conta o período inteiro,
+       inclusive lançamento futuro dentro dele — se as janelas não são a
+       mesma, o aviso aparece */
+    const chip = spendWindowRange(win.days, cfTodayManaus()),
+      [hs, he] = range();
+    differs = chip[0] !== hs || chip[1] !== he;
+    if (differs) note += "; as categorias da rosca seguem o período do topo (" + periodLabel() + ")";
+  }
   /* linha fina integrada ao resumo, sem cartão próprio: a inicial continua
      sendo a de sempre (faixa, rosca, resumo, botões) */
   return (
     '<div class="spendbar" data-spendbar="' +
     esc(accountId || "all") +
-    '" aria-label="Gasto por período"><span class="spendlbl">Gasto</span>' +
+    '" role="group" aria-label="Gasto por período"><span class="spendlbl">Gasto</span>' +
     '<span class="spendtot">' +
     figHTML(money(total, cur)) +
     "</span>" +
+    /* aviso visual curto, na mesma linha fina: este total não é o da rosca;
+       tocar no ≠ explica as duas janelas (snack), sem altura nova na home */
+    (differs
+      ? '<button class="spendnote" data-act="spend-note" aria-label="' +
+        esc(note) +
+        '" title="' +
+        esc(note) +
+        '">≠</button>'
+      : "") +
     '<span class="spendchips" role="group" aria-label="Período do gasto">' +
     chips +
     "</span>" +

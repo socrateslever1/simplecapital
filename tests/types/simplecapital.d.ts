@@ -59,7 +59,32 @@ declare function capitalView(): string;
 
 /* js/insights.js is a module for its unit tests, so its page globals are declared here */
 declare function spendWindowOf(key: string): { key: string; days: number; label: string };
+declare function spendWinKey(): string;
 declare function spendBarHtml(accountId: string): string;
+declare const REFLECT_PERIODS: { key: string; label: string }[];
+declare function reflectPeriodOf(key: string): { key: string; label: string };
+declare function spendReflection(
+  items: { date: string; amount: number; cat: string }[],
+  key: string,
+  todayKey: string
+): {
+  key: string;
+  curRange: [string, string];
+  prevRange: [string, string];
+  total: number;
+  prevTotal: number;
+  delta: number;
+  pct: number | null;
+  hasBase: boolean;
+  risers: { cat: string; cur: number; prev: number; delta: number; pct: number | null }[];
+  fallers: { cat: string; cur: number; prev: number; delta: number; pct: number | null }[];
+};
+declare function reflectPct(pct: number): string;
+declare function reflectionVerdict(
+  r: ReturnType<typeof spendReflection>,
+  fmt: (v: number) => string,
+  nameOf: (cat: string) => string
+): string;
 declare function goalsSectionHtml(): string;
 declare function reservedOn(accountId: string): number;
 declare function openGoalsSheet(): void;

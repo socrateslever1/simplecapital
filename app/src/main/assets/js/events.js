@@ -141,6 +141,10 @@ document.addEventListener(
           }
         } else render();
         break;
+      case "spend-note":
+        /* o ≠ da barra de gasto: explica total dos chips x categorias da rosca */
+        snack(el.getAttribute("aria-label") || "");
+        break;
       case "goals-open":
         openGoalsSheet();
         break;
@@ -589,6 +593,15 @@ document.addEventListener(
         setPressed("sm-mode", v);
         smRender();
         break;
+      case "sm-reflect": {
+        /* trocar o período da reflexão sem perder o lugar na folha */
+        const sc = el.closest(".p"),
+          y = sc ? sc.scrollTop : 0;
+        SM.reflect = reflectPeriodOf(v).key;
+        smRender();
+        if (sc) sc.scrollTop = y;
+        break;
+      }
       case "sm-nav":
         smNav(+v);
         break;
