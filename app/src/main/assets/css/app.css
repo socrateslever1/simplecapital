@@ -3295,7 +3295,7 @@ body.homefix .strip {
    veja o que pode diminuir para dar ênfase ao círculo de categorias"). Só a inicial fixa em pé:
    topo 52→48, chips de conta −12, faixa de lançamentos/saldo −8, gasto por janela −2,
    −/transferência/+ 62→52 de altura e Dívida/Emprestar 64→52 — ~52px devolvidos à rosca, que também
-   alarga até 4px da borda (screens.js/ring.js). Alvos de toque seguem ≥44px (chips do seletor e
+   alarga até 4px da borda (screens.js/ring.js). Alvos de toque seguem ≥48px (chips do seletor e
    Cofrinho pelo ::after, aparado para não roubar a borda da faixa de saldo nem dos botões); cores intactas. Seletores com .hasnav para vencer as
    regras gerais de celular mais abaixo; homecompact/tela curta abaixo apertam ainda mais. */
 body.homefix.hasnav .appbar {
@@ -3333,14 +3333,14 @@ body.homefix.hasnav main .spchip {
   min-height: 22px;
 }
 body.homefix.hasnav main .spchip::after {
-  inset: -11px 0; /* alvo de 44px sem invadir tanto a faixa de saldo acima */
+  inset: -13px 0; /* alvo de 48px (padrão da casa); a borda da faixa de saldo continua dela (z-index) */
 }
 body.homefix.hasnav main .spendgoal {
   width: 26px;
   height: 26px;
 }
 body.homefix.hasnav main .spendgoal::after {
-  inset: -9px; /* alvo de 44px */
+  inset: -11px; /* alvo de 48px */
 }
 body.homefix.hasnav .fab {
   width: 66px;
@@ -3400,6 +3400,12 @@ body.homefix.homecompact.hasnav .fab {
 body.homefix.homecompact.hasnav .loanbtns {
   margin-top: 6px;
 }
+@media (max-height: 680px) {
+  /* respiro para as bordas de toque de 48px do −/transferência/+ e Dívida/Emprestar não se encostarem */
+  body.homefix.homecompact.hasnav .loanbtns {
+    margin-top: 10px;
+  }
+}
 body.homefix.homecompact.hasnav .loanbtns .fbtn {
   min-height: 44px;
 }
@@ -3443,25 +3449,27 @@ body.homefix.homecompact.hasnav .loanbtns .fbtn {
   body.homefix .balbar b {
     font-size: 1rem;
   }
+  /* desenho menor (40/36px), alvo de 48px: borda transparente acima/abaixo com margem negativa
+     igual — a altura de layout não muda, o fundo fica no desenho e o toque pega a borda (::after
+     contaria como texto cortado no inspetor de layout) */
   body.homefix.homecompact.hasnav .fab {
-    position: relative;
     width: 52px;
-    height: 40px;
-  }
-  /* desenho menor, alvo de 44px: o ::after ocupa o respiro acima/abaixo sem roubar o vizinho */
-  body.homefix.homecompact.hasnav .fab::after {
-    content: "";
-    position: absolute;
-    inset: -2px 0;
+    height: 48px;
+    border-top: 4px solid transparent;
+    border-bottom: 4px solid transparent;
+    margin-top: -4px;
+    margin-bottom: -4px;
+    background-clip: padding-box;
+    box-shadow: none;
   }
   body.homefix.homecompact.hasnav .loanbtns .fbtn {
-    position: relative;
-    min-height: 36px;
-  }
-  body.homefix.homecompact.hasnav .loanbtns .fbtn::after {
-    content: "";
-    position: absolute;
-    inset: -4px 0;
+    min-height: 48px;
+    border-top: 6px solid transparent;
+    border-bottom: 6px solid transparent;
+    margin-top: -6px;
+    margin-bottom: -6px;
+    background-clip: padding-box;
+    box-shadow: none;
   }
   body.homefix.homecompact.hasnav .acc {
     padding-top: 4px;

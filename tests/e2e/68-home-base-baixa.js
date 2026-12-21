@@ -1,7 +1,7 @@
 // Base da inicial mais baixa, rosca em destaque (20/12/2026, pedido do Sócrates com print da home):
 // Dívida/Emprestar e −/transferência/+ descem de 64/62px para 52px, topo/chips/faixa de saldo/gasto
 // por janela apertam junto (~52px no total) e a rosca alarga até 4px da borda. A inicial continua
-// fixa sem rolagem, com alvos de toque ≥44px e Dívida/Emprestar acima da navegação.
+// fixa sem rolagem, com alvos de toque ≥48px e Dívida/Emprestar acima da navegação.
 const { chromium, appUrl, launchOptions } = require("./harness");
 let failures = 0;
 const ok = (condition, message) => {
@@ -126,23 +126,20 @@ const ok = (condition, message) => {
         m.fbtnHs.length === 2 && m.fbtnHs.every(h => h >= 44 && h <= 52),
         label + ": Dívida e Emprestar 44–52px (" + m.fbtnHs.map(Math.round).join("/") + ")"
       );
-      ok(m.chipTarget >= 44, label + ": alvo do chip Hoje/7/15/30 ≥44px (" + Math.round(m.chipTarget) + ")");
+      ok(m.chipTarget >= 48, label + ": alvo do chip Hoje/7/15/30 ≥48px (" + Math.round(m.chipTarget) + ")");
       ok(!/spchip|spendgoal/.test(m.balEdge), label + ": borda da faixa de saldo não é do chip (" + m.balEdge + ")");
       ok(!/spchip|spendgoal/.test(m.fabEdge), label + ": borda do + não é do chip (" + m.fabEdge + ")");
       ok(m.loanbtns.bottom <= m.nav.top + 1, label + ": Dívida/Emprestar acima da navegação");
       if (height <= 680) {
-        /* tela curta + muitas categorias (homecompact): desenho 40/36px, alvo segue ≥44px pelo ::after */
+        /* tela curta + muitas categorias (homecompact): desenho 40/36px, alvo segue 48px pela
+           borda transparente com margem negativa */
         const c = await page.evaluate(() => {
           document.body.classList.add("homecompact");
-          const target = sel => {
-            const e = document.querySelector(sel),
-              a = getComputedStyle(e, "::after");
-            return e.getBoundingClientRect().height - parseFloat(a.top) - parseFloat(a.bottom);
-          };
+          const target = sel => document.querySelector(sel).getBoundingClientRect().height;
           return { fab: target(".fab"), fbtn: target(".loanbtns .fbtn") };
         });
-        ok(c.fab >= 44, label + " compacta: alvo do −/transferência/+ ≥44px (" + Math.round(c.fab) + ")");
-        ok(c.fbtn >= 44, label + " compacta: alvo Dívida/Emprestar ≥44px (" + Math.round(c.fbtn) + ")");
+        ok(c.fab >= 48, label + " compacta: alvo do −/transferência/+ ≥48px (" + Math.round(c.fab) + ")");
+        ok(c.fbtn >= 48, label + " compacta: alvo Dívida/Emprestar ≥48px (" + Math.round(c.fbtn) + ")");
       }
       await ctx.close();
     }

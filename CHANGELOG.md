@@ -11,7 +11,7 @@ SimpleCapital is an independent evolution of the original open-source work by [I
 
 ### Changed
 
-- Inicial fixa com a base mais baixa e o círculo de categorias em destaque (pedido do Sócrates com print da home): Dívida/Emprestar e os botões −/transferência/+ descem de 64/62px para 52px de altura, e topo, chips de conta, faixa de lançamentos/saldo e seletor Hoje/7/15/30 dias apertam junto — cerca de 52px devolvidos à rosca, que também alarga até 4px da borda da tela e fica centrada no espaço dela. Alvos de toque seguem com pelo menos 44px e as cores intactas, tela inicial continua fixa sem rolagem e nenhuma regra de cálculo muda.
+- Inicial fixa com a base mais baixa e o círculo de categorias em destaque (pedido do Sócrates com print da home): Dívida/Emprestar e os botões −/transferência/+ descem de 64/62px para 52px de altura, e topo, chips de conta, faixa de lançamentos/saldo e seletor Hoje/7/15/30 dias apertam junto — cerca de 52px devolvidos à rosca, que também alarga até 4px da borda da tela e fica centrada no espaço dela. Alvos de toque seguem com pelo menos 48px e as cores intactas, tela inicial continua fixa sem rolagem e nenhuma regra de cálculo muda.
 
 ## [1.5.25] — 2026-12-20
 
