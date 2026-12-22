@@ -1,0 +1,1 @@
+Home presentations: besides the category circle, Home can now show the same period as horizontal bars, a heat map, a day-by-day timeline or a text summary — same totals, same box. In Settings → Home presentation, fix one style or turn on automatic rotation every 1, 5, 15 or 30 minutes; it only changes while Home is on screen with nothing open, and touching Home restarts the wait.

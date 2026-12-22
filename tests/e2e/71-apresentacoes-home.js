@@ -1,0 +1,254 @@
+// Apresentações da inicial (22/12/2026, pedido do Sócrates): círculo, barras, mapa de calor,
+// linha do tempo e resumo em texto veem o mesmo período com os mesmos totais, na mesma caixa
+// da rosca; a escolha e a rotação automática (1/5/15/30 min, ou desligada) moram em
+// Configurações e persistem; a rotação só troca com a inicial visível, nenhuma folha aberta
+// e sem toque recente.
+const { chromium, appUrl, launchOptions } = require("./harness");
+let fails = 0;
+const ok = (c, m) => {
+  console.log((c ? "PASS " : "FAIL ") + m);
+  if (!c) fails++;
+};
+const VIEWS = ["ring", "bars", "heat", "timeline", "text"];
+
+async function seed(page) {
+  await page.evaluate(() => {
+    S = blank();
+    S.settings.cur = "BRL";
+    S.settings.lastCheck = today();
+    S.settings.theme = "dark";
+    S.settings.home = "month";
+    S.accounts = [
+      { id: "nu", name: "Nubank", type: "bank", currency: "BRL", opening: 4820.55, archived: false },
+      { id: "c6", name: "C6 Bank", type: "card", currency: "BRL", opening: -1240.1, archived: false },
+    ];
+    const plan = [
+      ["housing", 1280, 5],
+      ["groceries", 842.3, 3],
+      ["groceries", 386.5, 12],
+      ["food", 412.8, 7],
+      ["food", 298.07, 18],
+      ["transport", 386.5, 9],
+      ["bills", 312, 10],
+      ["shopping", 298.07, 15],
+      ["health", 186.4, 11],
+      ["fun", 240, 20],
+    ];
+    plan.forEach(([cat, amount, day], i) => {
+      const d = today().slice(0, 8) + String(Math.min(day, +today().slice(8))).padStart(2, "0");
+      S.txns.push({ id: "e" + i, ts: i + 1, date: d, type: "expense", amount, account: "nu", cat, note: "" });
+    });
+    S.txns.push({
+      id: "inc",
+      ts: 99,
+      date: today().slice(0, 8) + "01",
+      type: "income",
+      amount: 6500,
+      account: "nu",
+      cat: "income",
+      note: "",
+    });
+    save();
+    V.screen = "home";
+    V.period = "month";
+    V.anchor = today();
+    render();
+  });
+  await page.evaluate(() => document.fonts.ready);
+  await page.waitForTimeout(250);
+}
+const viewOf = page =>
+  page.evaluate(() => {
+    const r = document.querySelector("#ring");
+    return r ? r.dataset.view || "ring" : "";
+  });
+
+(async () => {
+  const browser = await chromium.launch(launchOptions);
+  const errors = [];
+  try {
+    /* alturas: cada modalidade ocupa a caixa da rosca, sem rolagem, em 412/393/360 */
+    for (const [width, height] of [
+      [412, 915],
+      [393, 852],
+      [360, 800],
+    ]) {
+      const ctx = await browser.newContext({
+        viewport: { width, height },
+        locale: "pt-BR",
+        uiLang: "pt-BR",
+        colorScheme: "dark",
+        reducedMotion: "reduce",
+      });
+      await ctx.addInitScript(() => {
+        window.Android = { getColors: () => null, setBars() {} };
+      });
+      const page = await ctx.newPage();
+      page.on("pageerror", e => errors.push(e.message));
+      await page.goto(appUrl);
+      await seed(page);
+      let ringH = 0;
+      for (const view of VIEWS) {
+        const m = await page.evaluate(v => {
+          S.settings.homeView = v;
+          save();
+          render();
+          const r = document.querySelector("#ring").getBoundingClientRect(),
+            rows = [...document.querySelectorAll("#ring .hv-row")].map(e => e.getBoundingClientRect().height);
+          return {
+            view: document.querySelector("#ring").dataset.view || "ring",
+            h: Math.round(r.height),
+            over: document.querySelector("#app").scrollHeight - document.querySelector("#app").clientHeight,
+            docOver: document.documentElement.scrollHeight - innerHeight,
+            txt: document.querySelector("#ring").innerText,
+            rows,
+            loanBottom: document.querySelector(".loanbtns").getBoundingClientRect().bottom,
+            navTop: document.querySelector(".nav").getBoundingClientRect().top,
+          };
+        }, view);
+        if (view === "ring") ringH = m.h;
+        ok(m.view === view, width + "px: modalidade " + view + " na tela");
+        ok(m.h === ringH, width + "px: " + view + " na caixa da rosca (" + m.h + "px)");
+        ok(m.over <= 1 && m.docOver <= 1, width + "px: " + view + " sem rolagem");
+        ok(m.loanBottom <= m.navTop + 1, width + "px: " + view + " Dívida/Emprestar acima da navegação");
+        ok(/4.643/.test(m.txt), width + "px: " + view + " com o mesmo total do período");
+        if (m.rows.length)
+          ok(
+            m.rows.every(h => h >= 48),
+            width + "px: " + view + " linhas tocáveis ≥48px (" + m.rows.map(Math.round).join("/") + ")"
+          );
+      }
+      await ctx.close();
+    }
+
+    /* troca manual nas Configurações, toque em categoria, rotação e pausa */
+    const ctx = await browser.newContext({
+      viewport: { width: 412, height: 915 },
+      locale: "pt-BR",
+      uiLang: "pt-BR",
+      colorScheme: "dark",
+      reducedMotion: "reduce",
+    });
+    await ctx.addInitScript(() => {
+      window.Android = { getColors: () => null, setBars() {} };
+    });
+    const page = await ctx.newPage();
+    page.on("pageerror", e => errors.push(e.message));
+    await page.goto(appUrl);
+    await seed(page);
+
+    await page.evaluate(() => {
+      V.screen = "settings";
+      render();
+    });
+    await page.waitForTimeout(300);
+    const pick = page.locator('[data-act="pres-view"][data-v="bars"]');
+    await pick.scrollIntoViewIfNeeded();
+    await pick.click();
+    const rot = page.locator('[data-act="pres-rotate"][data-v="5"]');
+    await rot.scrollIntoViewIfNeeded();
+    await rot.click();
+    await page.waitForTimeout(200);
+    const saved = await page.evaluate(() => {
+      const s = JSON.parse(localStorage.getItem("simplecapital:v1"));
+      return { view: s.settings.homeView, rotate: s.settings.homeRotate };
+    });
+    ok(
+      saved.view === "bars" && saved.rotate === 5,
+      "configurações: barras + rotação de 5 min salvas " + JSON.stringify(saved)
+    );
+    ok(
+      (await page.locator('[data-act="pres-view"][data-v="bars"]').getAttribute("aria-pressed")) === "true",
+      "configurações: barras marcadas como escolhidas"
+    );
+
+    await page.evaluate(() => {
+      V.screen = "home";
+      render();
+    });
+    await page.waitForTimeout(300);
+    ok((await viewOf(page)) === "bars", "inicial abre em barras depois da escolha");
+
+    /* toque numa categoria das barras abre o lançamento nela, como o tile da rosca */
+    await page.locator("#ring .hv-row").first().click();
+    await page.waitForTimeout(450);
+    ok(await page.evaluate(() => !!document.querySelector("#sheet").innerHTML), "barras: categoria abre a folha");
+    await page.locator("#sheet [data-act='close']").first().click();
+    await page.waitForTimeout(450);
+
+    /* rotação com o relógio acelerado: intervalo de 1 min, último toque há 59s */
+    await page.evaluate(() => {
+      S.settings.homeRotate = 1;
+      save();
+      PRES_TOUCH_AT = Date.now() - 59000;
+      presSchedule();
+    });
+    await page.waitForTimeout(2200);
+    ok((await viewOf(page)) === "heat", "rotação: barras → mapa de calor sozinha");
+
+    /* pausa com folha aberta: nem o relógio vencido troca atrás da folha */
+    await page.locator("#ring .hv-head").click();
+    await page.waitForTimeout(450);
+    ok(await page.evaluate(() => !!document.querySelector("#sheet").innerHTML), "folha Gastos aberta pelo cabeçalho");
+    await page.evaluate(() => {
+      PRES_TOUCH_AT = Date.now() - 61000;
+      presRotate();
+    });
+    await page.waitForTimeout(400);
+    ok((await viewOf(page)) === "heat", "rotação pausada com a folha aberta");
+    await page.locator("#sheet [data-act='close']").first().click();
+    await page.waitForTimeout(450);
+
+    /* toque recente adia: o relógio quase vencido recomeça ao tocar */
+    await page.evaluate(() => {
+      PRES_TOUCH_AT = Date.now() - 59000;
+      presSchedule();
+      document.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true }));
+    });
+    await page.waitForTimeout(1800);
+    ok((await viewOf(page)) === "heat", "rotação adiada pelo toque recente");
+
+    /* preferência persiste ao reabrir */
+    await page.evaluate(() => {
+      S.settings.homeView = "timeline";
+      S.settings.homeRotate = 15;
+      save();
+    });
+    await page.reload();
+    await page.waitForTimeout(600);
+    ok((await viewOf(page)) === "timeline", "preferência persiste ao reabrir (linha do tempo)");
+    const persisted = await page.evaluate(() => ({
+      view: S.settings.homeView,
+      rotate: S.settings.homeRotate,
+      bad: migrate({ settings: { homeView: "banana", homeRotate: 7 } }).settings,
+    }));
+    ok(persisted.rotate === 15, "intervalo de 15 min persiste");
+    ok(
+      persisted.bad.homeView === "ring" && persisted.bad.homeRotate === 0,
+      "backup com valores inválidos volta ao círculo sem rotação"
+    );
+
+    /* desligar a rotação nas Configurações */
+    await page.evaluate(() => {
+      V.screen = "settings";
+      render();
+    });
+    await page.waitForTimeout(300);
+    const off = page.locator('[data-act="pres-rotate"][data-v="0"]');
+    await off.scrollIntoViewIfNeeded();
+    await off.click();
+    await page.waitForTimeout(200);
+    ok(
+      (await page.evaluate(() => JSON.parse(localStorage.getItem("simplecapital:v1")).settings.homeRotate)) === 0,
+      "rotação desligada nas Configurações"
+    );
+    await ctx.close();
+  } finally {
+    await browser.close();
+  }
+  ok(!errors.length, "sem erros de página " + errors.join("; "));
+  if (fails) process.exitCode = 1;
+})().catch(e => {
+  console.error(e);
+  process.exitCode = 1;
+});

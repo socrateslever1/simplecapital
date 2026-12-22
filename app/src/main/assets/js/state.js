@@ -37,6 +37,8 @@ function blank() {
       hiddenPeople: [], // folded names taken out of the people suggestions (Lend, Borrow)
       hiddenPayees: [], // … and out of the payee suggestions (Spent, Money in)
       spendWin: "week", // janela do filtro de gasto (insights.js): day | week | d15 | d30
+      homeView: "ring", // apresentação da inicial (present.js): ring | bars | heat | timeline | text
+      homeRotate: 0, // rotação automática das apresentações, em minutos (0 = desligada)
     },
     accounts: [],
     types: [],
@@ -174,6 +176,8 @@ function migrate(o) {
   s.settings.hapticLevel = Math.min(5, Math.max(1, Math.round(num(s.settings.hapticLevel)) || 3));
   if (!DONUT_MODES.includes(s.settings.donut)) s.settings.donut = "both";
   if (!["day", "week", "d15", "d30"].includes(s.settings.spendWin)) s.settings.spendWin = "week";
+  if (!PRES_VIEWS.includes(s.settings.homeView)) s.settings.homeView = "ring";
+  if (!PRES_ROTATE.includes(s.settings.homeRotate)) s.settings.homeRotate = 0;
   ["lastAcc", "lastAccIn"].forEach(k => {
     if (s.settings[k] != null) s.settings[k] = sid(s.settings[k]);
   });

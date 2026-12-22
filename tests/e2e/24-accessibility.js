@@ -1534,6 +1534,7 @@ const ok = (c, m) => {
             "Privacy",
             "Reminders",
             "History",
+            "Home presentation",
             "Spending categories",
             "Received categories",
             "Your data",

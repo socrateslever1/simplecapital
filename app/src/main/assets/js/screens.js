@@ -181,7 +181,7 @@ function fitHomeRing(app) {
           over = app.scrollHeight - app.clientHeight;
         if (!ring || over <= 0 || RINGW <= floor) break;
         RINGW = Math.max(floor, RINGW - over);
-        ring.outerHTML = ringHTML(HOME_RING[0], HOME_RING[1]);
+        ring.outerHTML = presHTML(HOME_RING[0], HOME_RING[1]);
         fitFigures(app);
       }
     };
@@ -295,6 +295,7 @@ function drawScreen() {
       "</div>"
     : "";
   FLIP = null;
+  presSchedule(); // rotação das apresentações: só conta com a inicial visível (present.js)
 }
 function subBar(title) {
   return (
@@ -494,15 +495,17 @@ function homeView() {
   /* the period's spending by part (a category, or CHARGES) and what was received, by the counting rule */
   const [ps, pe] = range();
   let spent = 0;
-  const by = {};
+  const by = {},
+    items = [];
   spendItems(cur).forEach(x => {
     if (x.date < ps || x.date > pe) return;
     spent += x.amount;
     by[x.cat] = (by[x.cat] || 0) + x.amount;
+    items.push(x); // as apresentações (present.js) leem o mesmo período, item a item
   });
   spent = rnd(spent);
   const got = gotIn(cur, ps, pe);
-  const ring = ringHTML(outCats(), { mode: "home", by, spent, got, cur });
+  const ring = presHTML(outCats(), { mode: "home", by, spent, got, cur, items, ps, pe });
 
   const n = histRows(periodTxns()).length; // a fee is part of its entry
   h += balBar(b, n);
@@ -2459,6 +2462,7 @@ function settingsView() {
   h +=
     sec(TH("common.history")) +
     swRow("search-arch", "settings.searchArch", "settings.searchArchHint", S.settings.searchArch === true);
+  h += sec(TH("pres.section")) + presSettingsHtml(seg);
   h +=
     sec(TH("settings.outCats")) +
     '<p class="hint" style="margin:0 4px 8px">' +

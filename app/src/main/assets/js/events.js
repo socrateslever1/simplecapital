@@ -468,6 +468,18 @@ document.addEventListener(
       case "donut-mode":
         cycleDonut();
         break;
+      case "pres-view":
+        S.settings.homeView = v;
+        PRES_TOUCH_AT = Date.now();
+        save();
+        render();
+        break;
+      case "pres-rotate":
+        S.settings.homeRotate = +v;
+        PRES_TOUCH_AT = Date.now();
+        save();
+        render();
+        break;
       case "period-open":
         periodDialog(V);
         break;

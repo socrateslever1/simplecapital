@@ -7,6 +7,12 @@ SimpleCapital is an independent evolution of the original open-source work by [I
 
 ## [Unreleased]
 
+## [1.5.33] — 2026-12-22
+
+### Added
+
+- Apresentações da inicial dinamizadas (pedido do Sócrates em 22/12/2026): além do círculo de categorias, a inicial mostra o mesmo período — mesma regra de gasto e mesmos totais — em barras horizontais (ranking de categorias com valor e %), mapa de calor (intensidade por dia do período; no ano, mês a mês), linha do tempo dia a dia (com pico marcado, média diária e dias com gasto) e resumo em texto (total, categoria que concentra, dia mais caro e média). Em Configurações → Apresentação da inicial dá para fixar uma modalidade ou ligar a rotação automática a cada 1, 5, 15 ou 30 minutos (desligada por padrão): a troca é um fade na mesma caixa da rosca, só acontece com a inicial visível, nenhuma folha/teclado aberto e sem toque recente — interagir recomeça a espera. Tocar numa categoria continua abrindo o lançamento nela nas barras e no resumo; o cabeçalho de cada apresentação abre a folha Gastos, como o centro da rosca. Inicial fixa sem rolagem, barra inferior de 60px e pisca-pisca sazonal preservados; nenhuma regra de cálculo muda.
+
 ## [1.5.32] — 2026-12-22
 
 ### Changed
