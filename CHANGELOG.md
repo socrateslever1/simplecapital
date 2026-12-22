@@ -7,6 +7,13 @@ SimpleCapital is an independent evolution of the original open-source work by [I
 
 ## [Unreleased]
 
+## [1.5.31] — 2026-12-22
+
+### Added
+
+- Ícones sazonais automáticos: gorro de Natal sobre os emblemas de categoria/conta e os ícones da navegação de 01/12 até 26/12 às 12h, e estrela dourada de Ano Novo de 28/12 até 02/01 às 12h, sempre no fuso America/Manaus, voltando ao normal sozinhos fora dessas janelas (todo ano, inclusive com o app aberto na virada). O glifo e a cor de cada categoria não mudam e logotipo de banco fica sem selo; nenhuma regra de cálculo muda.
+
+
 ## [1.5.30] — 2026-12-21
 
 ### Changed

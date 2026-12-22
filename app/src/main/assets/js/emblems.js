@@ -4,6 +4,64 @@
  */
 "use strict";
 
+/* Ícones sazonais (pedido de 22/12/2026): gorro de Natal sobre os emblemas de categoria/conta e da
+   navegação de 01/12 até 26/12 às 12h, estrela de Ano Novo de 28/12 até 02/01 às 12h, sempre no
+   fuso America/Manaus, voltando ao normal sozinho fora dessas janelas (todo ano). Desenho vetorial
+   próprio sobre o ícone de sempre — o glifo e a cor da categoria não mudam, e logotipo de banco
+   fica sem selo. Um relógio de 1 min redesenha a tela quando a janela vira com o app aberto. */
+const SEASONAL_BADGES = {
+  natal:
+    '<path d="M13.2 8.6Q13.4 3.4 18.2 1.6Q22.4 0.2 23.4 3.2Q24 5.6 21.6 6.8L20.2 7.6Q16.6 7 13.2 8.6Z" fill="#dc2626"/>' +
+    '<path d="M12.6 8.2Q17.8 6.2 22.8 7.2Q23.8 8.4 22.6 9.6Q17.6 8.8 13.8 10.4Q12.4 9.6 12.6 8.2Z" fill="#ffffff" stroke="#cbd5e1" stroke-width="0.4"/>' +
+    '<circle cx="23.2" cy="3.4" r="1.9" fill="#ffffff"/>',
+  "ano-novo":
+    '<path d="M19 0.4 20.2 3.3 23.1 4.5 20.2 5.7 19 8.6 17.8 5.7 14.9 4.5 17.8 3.3Z" fill="#fbbf24" stroke="#ffffff" stroke-width="0.7"/>' +
+    '<circle cx="14.6" cy="8.6" r="1.05" fill="#22d3ee"/><circle cx="22.6" cy="9.4" r="0.95" fill="#f472b6"/>' +
+    '<circle cx="16.2" cy="1.8" r="0.8" fill="#a78bfa"/>',
+};
+function seasonalThemeAt(now) {
+  const parts = new Intl.DateTimeFormat("en-CA", {
+    timeZone: "America/Manaus",
+    month: "numeric",
+    day: "numeric",
+    hour: "numeric",
+    hourCycle: "h23",
+  }).formatToParts(now || new Date());
+  const v = {};
+  parts.forEach(part => (v[part.type] = Number(part.value)));
+  if (v.month === 12 && v.day >= 1 && (v.day < 26 || (v.day === 26 && v.hour < 12))) return "natal";
+  if ((v.month === 12 && v.day >= 28) || (v.month === 1 && (v.day < 2 || (v.day === 2 && v.hour < 12))))
+    return "ano-novo";
+  return null;
+}
+const seasonalPaths = () => {
+  const t = seasonalThemeAt(new Date());
+  return t ? SEASONAL_BADGES[t] : "";
+};
+/* the badge box crops to the drawing (hat/star live in the icon grid's top-right corner) */
+const SEASONAL_VIEWBOX = { natal: "11.5 -0.5 13.5 12", "ano-novo": "13 -0.5 11.5 11" };
+const seasonalBadge = () => {
+  const t = seasonalThemeAt(new Date());
+  return t
+    ? '<svg class="seasonal-badge" viewBox="' +
+        SEASONAL_VIEWBOX[t] +
+        '" aria-hidden="true" data-seasonal="' +
+        t +
+        '">' +
+        SEASONAL_BADGES[t] +
+        "</svg>"
+    : "";
+};
+let seasonalCurrent = seasonalThemeAt(new Date());
+if (typeof window !== "undefined")
+  setInterval(() => {
+    const t = seasonalThemeAt(new Date());
+    if (t !== seasonalCurrent) {
+      seasonalCurrent = t;
+      if (typeof render === "function") render();
+    }
+  }, 60000);
+
 /* the palette and each colour's name for screen readers (a whole text of its own, color.*). Defaults in ring order,
    validated with a colour-blind-safe check (OKLab ΔE) on the light and dark surfaces; the last six are extra choices
    for the user. */
@@ -86,7 +144,12 @@ const DUO_SVGS = {
     '<path fill="currentColor" fill-rule="evenodd" d="M12 2.5a9.5 9.5 0 1 1 0 19 9.5 9.5 0 0 1 0-19Zm-1.4 5.4v2.9H7.7v2.8h2.9v2.9h2.8v-2.9h2.9v-2.8h-2.9V7.9Z"/>',
 };
 const duoSvg = (name, cls) =>
-  '<svg class="' + (cls || "ic") + '" viewBox="0 0 24 24" aria-hidden="true">' + (DUO_SVGS[name] || "") + "</svg>";
+  '<svg class="' +
+  (cls || "ic") +
+  '" viewBox="0 0 24 24" aria-hidden="true">' +
+  (DUO_SVGS[name] || "") +
+  (cls && cls.includes("nav-duo") ? seasonalPaths() : "") +
+  "</svg>";
 /* white or near-black glyph, whichever reads better on the circle (lumOf: theme.js) */
 const glyphOn = bg => {
   const L = lumOf(bg);
@@ -228,21 +291,28 @@ function emblem(o, cls, extra) {
     fg = glyphOn(c),
     p = o && o.i && ICONS[o.i];
   if (o && o.i && DUO_SVGS[o.i]) {
+    const badge = seasonalBadge();
     return (
       '<span class="' +
       (cls ? cls + " " : "") +
-      'emb emb-duo" style="--ec:' +
+      "emb emb-duo" +
+      (badge ? " seasonal" : "") +
+      '" style="--ec:' +
       c +
       '">' +
       duoSvg(o.i, "duo-svg") +
+      badge +
       (extra || "") +
       "</span>"
     );
   }
+  const badge = seasonalBadge();
   return (
     '<span class="' +
     (cls ? cls + " " : "") +
-    'emb" style="background:' +
+    "emb" +
+    (badge ? " seasonal" : "") +
+    '" style="background:' +
     c +
     ";--ec:" +
     c +
@@ -252,6 +322,7 @@ function emblem(o, cls, extra) {
     (p
       ? '<svg viewBox="0 -960 960 960" aria-hidden="true"><path fill="currentColor" d="' + p[0] + '"/></svg>'
       : '<span class="emo">' + esc((o && o.e) || "•") + "</span>") +
+    badge +
     (extra || "") +
     "</span>"
   );
