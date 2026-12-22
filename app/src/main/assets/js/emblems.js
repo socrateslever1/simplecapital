@@ -4,21 +4,12 @@
  */
 "use strict";
 
-/* Ícones sazonais (pedido de 22/12/2026): gorro de Natal sobre os emblemas de categoria/conta e da
-   navegação de 01/12 até 26/12 às 12h, estrela de Ano Novo de 28/12 até 02/01 às 12h, sempre no
-   fuso America/Manaus, voltando ao normal sozinho fora dessas janelas (todo ano). Desenho vetorial
-   próprio sobre o ícone de sempre — o glifo e a cor da categoria não mudam, e logotipo de banco
-   fica sem selo. Um relógio de 1 min redesenha a tela quando a janela vira com o app aberto. */
-const SEASONAL_BADGES = {
-  natal:
-    '<path d="M13.2 8.6Q13.4 3.4 18.2 1.6Q22.4 0.2 23.4 3.2Q24 5.6 21.6 6.8L20.2 7.6Q16.6 7 13.2 8.6Z" fill="#dc2626"/>' +
-    '<path d="M12.6 8.2Q17.8 6.2 22.8 7.2Q23.8 8.4 22.6 9.6Q17.6 8.8 13.8 10.4Q12.4 9.6 12.6 8.2Z" fill="#ffffff" stroke="#cbd5e1" stroke-width="0.4"/>' +
-    '<circle cx="23.2" cy="3.4" r="1.9" fill="#ffffff"/>',
-  "ano-novo":
-    '<path d="M19 0.4 20.2 3.3 23.1 4.5 20.2 5.7 19 8.6 17.8 5.7 14.9 4.5 17.8 3.3Z" fill="#fbbf24" stroke="#ffffff" stroke-width="0.7"/>' +
-    '<circle cx="14.6" cy="8.6" r="1.05" fill="#22d3ee"/><circle cx="22.6" cy="9.4" r="0.95" fill="#f472b6"/>' +
-    '<circle cx="16.2" cy="1.8" r="0.8" fill="#a78bfa"/>',
-};
+/* Tema sazonal (correção de 22/12/2026): a estação mora no ícone de lançamento do Android
+   (gorro de Natal / estrela de Ano Novo, SeasonalIcon.java) — nenhum ícone interno ganha gorro
+   ou estrela. Dentro do app, só um pisca-pisca simples pendurado na borda superior, em faixa
+   própria que não cobre nada: colorido no Natal (01/12 até 26/12 às 12h) e dourado no Ano Novo
+   (28/12 até 02/01 às 12h), sempre no fuso America/Manaus, voltando ao normal sozinho fora
+   dessas janelas (todo ano, inclusive com o app aberto na virada: relógio de 1 min). */
 function seasonalThemeAt(now) {
   const parts = new Intl.DateTimeFormat("en-CA", {
     timeZone: "America/Manaus",
@@ -34,33 +25,104 @@ function seasonalThemeAt(now) {
     return "ano-novo";
   return null;
 }
-const seasonalPaths = () => {
-  const t = seasonalThemeAt(new Date());
-  return t ? SEASONAL_BADGES[t] : "";
+const SEASONAL_LIGHT_COLORS = {
+  natal: ["#ef4444", "#f59e0b", "#22c55e", "#38bdf8", "#f472b6", "#facc15"],
+  "ano-novo": ["#f59e0b", "#fde68a", "#fbbf24", "#ffffff"],
 };
-/* the badge box crops to the drawing (hat/star live in the icon grid's top-right corner) */
-const SEASONAL_VIEWBOX = { natal: "11.5 -0.5 13.5 12", "ano-novo": "13 -0.5 11.5 11" };
-const seasonalBadge = () => {
-  const t = seasonalThemeAt(new Date());
-  return t
-    ? '<svg class="seasonal-badge" viewBox="' +
-        SEASONAL_VIEWBOX[t] +
-        '" aria-hidden="true" data-seasonal="' +
-        t +
-        '">' +
-        SEASONAL_BADGES[t] +
-        "</svg>"
-    : "";
-};
-let seasonalCurrent = seasonalThemeAt(new Date());
-if (typeof window !== "undefined")
-  setInterval(() => {
-    const t = seasonalThemeAt(new Date());
-    if (t !== seasonalCurrent) {
-      seasonalCurrent = t;
-      if (typeof render === "function") render();
+/* the garland: wire swags across the top edge, one small bulb hanging from each point of the wire */
+function seasonalLightsSvg(theme) {
+  const W = Math.max(320, document.documentElement.clientWidth || 390),
+    swags = Math.max(2, Math.round(W / 130)),
+    colors = SEASONAL_LIGHT_COLORS[theme];
+  let wire = "",
+    bulbs = "",
+    n = 0;
+  for (let s = 0; s < swags; s++) {
+    const x0 = (s * W) / swags,
+      x1 = ((s + 1) * W) / swags,
+      xm = (x0 + x1) / 2;
+    wire += "M" + x0.toFixed(1) + ",1 Q" + xm.toFixed(1) + ",27 " + x1.toFixed(1) + ",1 ";
+    for (let i = 1; i < 6; i++, n++) {
+      const t = i / 6,
+        x = (1 - t) * (1 - t) * x0 + 2 * (1 - t) * t * xm + t * t * x1,
+        y = (1 - t) * (1 - t) + 2 * (1 - t) * t * 27 + t * t,
+        c = colors[n % colors.length];
+      bulbs +=
+        '<line x1="' +
+        x.toFixed(1) +
+        '" y1="' +
+        y.toFixed(1) +
+        '" x2="' +
+        x.toFixed(1) +
+        '" y2="' +
+        (y + 5).toFixed(1) +
+        '" stroke="currentColor" stroke-width="1.6" opacity="0.55"/>' +
+        '<circle class="bulb-glow ' +
+        (n % 2 ? "b2" : "b1") +
+        '" cx="' +
+        x.toFixed(1) +
+        '" cy="' +
+        (y + 9.5).toFixed(1) +
+        '" r="9" fill="' +
+        c +
+        '"/>' +
+        '<circle class="bulb ' +
+        (n % 2 ? "b2" : "b1") +
+        '" cx="' +
+        x.toFixed(1) +
+        '" cy="' +
+        (y + 9.5).toFixed(1) +
+        '" r="4.6" fill="' +
+        c +
+        '"/>';
     }
+  }
+  return (
+    '<svg width="' +
+    W +
+    '" height="32" viewBox="0 0 ' +
+    W +
+    ' 32" aria-hidden="true">' +
+    '<path d="' +
+    wire +
+    '" fill="none" stroke="currentColor" stroke-width="1.6" opacity="0.55"/>' +
+    bulbs +
+    "</svg>"
+  );
+}
+let seasonalCurrent = null;
+function applySeasonalLights() {
+  const t = seasonalThemeAt(new Date());
+  seasonalCurrent = t;
+  let el = document.getElementById("seasonal-lights");
+  if (!t) {
+    if (el) el.remove();
+    document.body.classList.remove("seasonal-lights-on");
+    return;
+  }
+  if (!el) {
+    el = document.createElement("div");
+    el.id = "seasonal-lights";
+    el.setAttribute("aria-hidden", "true");
+    document.body.appendChild(el);
+  }
+  el.innerHTML = seasonalLightsSvg(t);
+  document.body.classList.add("seasonal-lights-on");
+}
+if (typeof window !== "undefined" && typeof document !== "undefined") {
+  if (document.body) applySeasonalLights();
+  else document.addEventListener("DOMContentLoaded", applySeasonalLights);
+  setInterval(() => {
+    if (seasonalThemeAt(new Date()) !== seasonalCurrent) applySeasonalLights();
   }, 60000);
+  let seasonalResize;
+  window.addEventListener("resize", () => {
+    clearTimeout(seasonalResize);
+    seasonalResize = setTimeout(() => {
+      if (seasonalCurrent) applySeasonalLights();
+    }, 200);
+  });
+}
 
 /* the palette and each colour's name for screen readers (a whole text of its own, color.*). Defaults in ring order,
    validated with a colour-blind-safe check (OKLab ΔE) on the light and dark surfaces; the last six are extra choices
@@ -144,12 +206,7 @@ const DUO_SVGS = {
     '<path fill="currentColor" fill-rule="evenodd" d="M12 2.5a9.5 9.5 0 1 1 0 19 9.5 9.5 0 0 1 0-19Zm-1.4 5.4v2.9H7.7v2.8h2.9v2.9h2.8v-2.9h2.9v-2.8h-2.9V7.9Z"/>',
 };
 const duoSvg = (name, cls) =>
-  '<svg class="' +
-  (cls || "ic") +
-  '" viewBox="0 0 24 24" aria-hidden="true">' +
-  (DUO_SVGS[name] || "") +
-  (cls && cls.includes("nav-duo") ? seasonalPaths() : "") +
-  "</svg>";
+  '<svg class="' + (cls || "ic") + '" viewBox="0 0 24 24" aria-hidden="true">' + (DUO_SVGS[name] || "") + "</svg>";
 /* white or near-black glyph, whichever reads better on the circle (lumOf: theme.js) */
 const glyphOn = bg => {
   const L = lumOf(bg);
@@ -291,28 +348,21 @@ function emblem(o, cls, extra) {
     fg = glyphOn(c),
     p = o && o.i && ICONS[o.i];
   if (o && o.i && DUO_SVGS[o.i]) {
-    const badge = seasonalBadge();
     return (
       '<span class="' +
       (cls ? cls + " " : "") +
-      "emb emb-duo" +
-      (badge ? " seasonal" : "") +
-      '" style="--ec:' +
+      'emb emb-duo" style="--ec:' +
       c +
       '">' +
       duoSvg(o.i, "duo-svg") +
-      badge +
       (extra || "") +
       "</span>"
     );
   }
-  const badge = seasonalBadge();
   return (
     '<span class="' +
     (cls ? cls + " " : "") +
-    "emb" +
-    (badge ? " seasonal" : "") +
-    '" style="background:' +
+    'emb" style="background:' +
     c +
     ";--ec:" +
     c +
@@ -322,7 +372,6 @@ function emblem(o, cls, extra) {
     (p
       ? '<svg viewBox="0 -960 960 960" aria-hidden="true"><path fill="currentColor" d="' + p[0] + '"/></svg>'
       : '<span class="emo">' + esc((o && o.e) || "•") + "</span>") +
-    badge +
     (extra || "") +
     "</span>"
   );

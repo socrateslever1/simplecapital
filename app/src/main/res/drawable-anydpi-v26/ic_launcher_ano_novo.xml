@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- New Year launcher icon (activity-alias LauncherAnoNovo, SeasonalIcon): brand background, SC + gold star/confetti foreground -->
+<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
+    <background android:drawable="@color/brand" />
+    <foreground android:drawable="@drawable/ic_launcher_fg_ano_novo" />
+    <monochrome android:drawable="@drawable/ic_launcher_mono_ano_novo" />
+</adaptive-icon>

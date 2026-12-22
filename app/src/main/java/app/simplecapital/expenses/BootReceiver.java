@@ -22,6 +22,9 @@ public class BootReceiver extends BroadcastReceiver {
                 || "com.htc.intent.action.QUICKBOOT_POWERON".equals(a)) {
             ReminderReceiver.schedule(ctx);
             BackupReceiver.schedule(ctx);
+            SeasonalIcon.sync(ctx); // the launcher icon's season (also after an update: no need to open the app)
+        } else if (SeasonalIcon.ACTION.equals(a)) {
+            SeasonalIcon.sync(ctx); // a seasonal boundary turned: switch the launcher icon, arm the next one
         } else if (Intent.ACTION_LOCALE_CHANGED.equals(a)) {
             Lang.syncIfChanged(ctx); // the phone's language: notification channels, notices and widget follow
         }

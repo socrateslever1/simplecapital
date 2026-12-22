@@ -3156,20 +3156,59 @@ body.calcopen .sheet .p .btn[data-act="fix-save"] {
   height: 58%;
   display: block;
 }
-/* seasonal badge (Christmas hat / New Year star, emblems.js): sits on the emblem's top-right edge,
-   outside the circle, without moving layout; bank logos never get one */
-.emb.seasonal {
-  position: relative;
-  overflow: visible;
+/* pisca-pisca sazonal (emblems.js): faixa própria de 32px na borda superior, reservada com
+   padding para não cobrir a barra do topo nem roubar toque; o tema mora no ícone de lançamento */
+body.seasonal-lights-on {
+  padding-top: calc(env(safe-area-inset-top, 0px) + 32px);
 }
-.emb .seasonal-badge {
-  position: absolute;
-  top: -20%;
-  right: -20%;
-  width: 56%;
-  height: 56%;
+#seasonal-lights {
+  position: fixed;
+  top: env(safe-area-inset-top, 0px);
+  left: 0;
+  right: 0;
+  height: 32px;
+  z-index: 14;
   pointer-events: none;
-  filter: drop-shadow(0 1px 1px rgba(0, 0, 0, 0.35));
+  color: var(--on-surface-variant);
+  overflow: hidden;
+}
+#seasonal-lights svg {
+  display: block;
+}
+#seasonal-lights .bulb {
+  animation: seasonal-twinkle 1.6s ease-in-out infinite alternate;
+}
+#seasonal-lights .bulb.b2 {
+  animation-delay: 0.8s;
+}
+#seasonal-lights .bulb-glow {
+  opacity: 0.18;
+  animation: seasonal-glow 1.6s ease-in-out infinite alternate;
+}
+#seasonal-lights .bulb-glow.b2 {
+  animation-delay: 0.8s;
+}
+@keyframes seasonal-glow {
+  from {
+    opacity: 0.07;
+  }
+  to {
+    opacity: 0.24;
+  }
+}
+@keyframes seasonal-twinkle {
+  from {
+    opacity: 0.45;
+  }
+  to {
+    opacity: 1;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  #seasonal-lights .bulb,
+  #seasonal-lights .bulb-glow {
+    animation: none;
+  }
 }
 .emb .emo {
   line-height: 1;

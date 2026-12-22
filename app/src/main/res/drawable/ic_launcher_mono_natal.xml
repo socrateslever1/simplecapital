@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Android 13+ themed icon, Christmas: SC silhouette with the Santa hat silhouette -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp" android:height="108dp"
+    android:viewportWidth="512" android:viewportHeight="512">
+    <group android:scaleX="0.66" android:scaleY="0.66" android:pivotX="256" android:pivotY="256">
+        <path android:fillColor="#FFFFFF" android:pathData="M168,124C116,124 80,156 80,198C80,242 114,264 166,276C202,284 214,294 214,314C214,334 196,346 164,346C136,346 114,336 96,322L78,364C100,382 132,394 168,394C226,394 264,360 264,312C264,264 228,242 174,230C140,222 128,214 128,196C128,178 144,168 172,168C194,168 214,175 230,186L248,144C226,131 198,124 168,124Z"/>
+        <path android:fillColor="#FFFFFF" android:pathData="M432,152C408,133 380,124 348,124C276,124 226,182 226,259C226,336 276,394 348,394C380,394 408,384 432,365L412,324C394,338 374,346 350,346C305,346 276,310 276,259C276,208 305,172 350,172C374,172 394,180 412,194Z"/>
+    </group>
+    <group android:rotation="-6" android:pivotX="300" android:pivotY="180">
+        <path android:fillColor="#FFFFFF" android:pathData="M228,188C232,136 262,107 306,101C348,95 386,113 398,141C404,157 400,173 388,181C378,161 362,149 342,146C318,142 296,151 284,169C276,181 272,189 271,196Z"/>
+        <path android:fillColor="#FFFFFF" android:pathData="M210,174C266,156 332,156 384,170C398,175 400,196 384,203C326,217 260,217 216,205C201,201 197,179 210,174Z"/>
+        <path android:fillColor="#FFFFFF" android:pathData="M334,146a26,26 0 1,0 52,0a26,26 0 1,0 -52,0Z"/>
+    </group>
+</vector>

@@ -288,6 +288,7 @@ public class MainActivity extends Activity {
     @Override
     protected void onResume() {
         super.onResume();
+        SeasonalIcon.sync(this); // the launcher icon's season, checked on every opening
         UpdateJob.schedule(this);
         UpdateJob.checkSoon(this, false);
         paused = false;

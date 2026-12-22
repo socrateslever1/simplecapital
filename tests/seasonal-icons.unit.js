@@ -1,8 +1,10 @@
 "use strict";
 
 /*
- * Ícones sazonais (app/src/main/assets/js/emblems.js): Natal de 01/12 até 26/12 às 12h e Ano Novo
- * de 28/12 até 02/01 às 12h, no fuso America/Manaus (UTC-4), voltando ao normal fora das janelas.
+ * Tema sazonal (correção de 22/12/2026): Natal de 01/12 até 26/12 às 12h e Ano Novo de 28/12 até
+ * 02/01 às 12h, no fuso America/Manaus (UTC-4), voltando ao normal fora das janelas. A estação mora
+ * no ícone de lançamento (SeasonalIcon.java, testado em SeasonalIconTest); dentro do app, só o
+ * pisca-pisca na borda superior — nenhum ícone interno ganha gorro/estrela.
  */
 
 const assert = require("assert");
@@ -30,5 +32,10 @@ eq(seasonalThemeAt(new Date("2027-01-01T16:00:00Z")), "ano-novo", "01/01 é Ano 
 eq(seasonalThemeAt(new Date("2027-01-02T15:59:00Z")), "ano-novo", "02/01 11h59 Manaus ainda é Ano Novo");
 eq(seasonalThemeAt(new Date("2027-01-02T16:00:00Z")), null, "02/01 12h Manaus volta ao normal");
 eq(seasonalThemeAt(new Date("2027-06-15T16:00:00Z")), null, "junho é normal");
+
+// nenhum selo nos ícones internos: o pisca-pisca é o único enfeite dentro do app
+const emblems = fs.readFileSync(__dirname + "/../app/src/main/assets/js/emblems.js", "utf8");
+eq(emblems.includes("seasonal-badge"), false, "sem gorro/estrela nos emblemas internos");
+eq(emblems.includes("seasonal-lights"), true, "pisca-pisca na borda superior presente");
 
 console.log("seasonal-icons: " + checks + " checks ok");

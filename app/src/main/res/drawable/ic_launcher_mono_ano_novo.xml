@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Android 13+ themed icon, New Year: SC silhouette with star silhouettes -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp" android:height="108dp"
+    android:viewportWidth="512" android:viewportHeight="512">
+    <group android:scaleX="0.66" android:scaleY="0.66" android:pivotX="256" android:pivotY="256">
+        <path android:fillColor="#FFFFFF" android:pathData="M168,124C116,124 80,156 80,198C80,242 114,264 166,276C202,284 214,294 214,314C214,334 196,346 164,346C136,346 114,336 96,322L78,364C100,382 132,394 168,394C226,394 264,360 264,312C264,264 228,242 174,230C140,222 128,214 128,196C128,178 144,168 172,168C194,168 214,175 230,186L248,144C226,131 198,124 168,124Z"/>
+        <path android:fillColor="#FFFFFF" android:pathData="M432,152C408,133 380,124 348,124C276,124 226,182 226,259C226,336 276,394 348,394C380,394 408,384 432,365L412,324C394,338 374,346 350,346C305,346 276,310 276,259C276,208 305,172 350,172C374,172 394,180 412,194Z"/>
+    </group>
+        <path android:fillColor="#FFFFFF" android:pathData="M348.0,110.0L360.2,139.3L391.7,141.8L367.7,162.4L375.0,193.2L348.0,176.7L321.0,193.2L328.3,162.4L304.3,141.8L335.8,139.3Z"/>
+        <path android:fillColor="#FFFFFF" android:pathData="M202.0,102.0L207.8,116.0L222.9,117.2L211.4,127.1L214.9,141.8L202.0,133.9L189.1,141.8L192.6,127.1L181.1,117.2L196.2,116.0Z"/>
+        <path android:fillColor="#FFFFFF" android:pathData="M278.0,91.0L282.0,100.5L292.3,101.4L284.4,108.1L286.8,118.1L278.0,112.8L269.2,118.1L271.6,108.1L263.7,101.4L274.0,100.5Z"/>
+        <path android:fillColor="#FFFFFF" android:pathData="M147,176a9,9 0 1,0 18,0a9,9 0 1,0 -18,0Z"/>
+        <path android:fillColor="#FFFFFF" android:pathData="M396,232a8,8 0 1,0 16,0a8,8 0 1,0 -16,0Z"/>
+</vector>

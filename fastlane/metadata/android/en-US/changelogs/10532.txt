@@ -1,0 +1,1 @@
+Seasonal fix: the season now lives on the launcher icon — the SC wears a Santa hat until Dec 26 at noon and a gold star from Dec 28 to Jan 2 at noon (Manaus time), back to normal automatically. No hat on internal icons anymore; inside the app just a simple string of lights along the top edge.

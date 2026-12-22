@@ -7,6 +7,12 @@ SimpleCapital is an independent evolution of the original open-source work by [I
 
 ## [Unreleased]
 
+## [1.5.32] — 2026-12-22
+
+### Changed
+
+- Correção do tema sazonal: a estação mora no ícone de lançamento, não nos ícones internos. O ícone do SimpleCapital na tela inicial do Android ganha um gorro de Papai Noel bem assentado sobre o SC de 01/12 até 26/12 às 12h e estrela dourada com confetes de 28/12 até 02/01 às 12h (America/Manaus, todo ano), voltando ao ícone normal sozinho fora dessas janelas — a troca é conferida ao abrir o app, após atualizar/reiniciar e num alarme na virada, sem fechar o app nem quebrar atalhos (o alias padrão continua sendo o ícone normal). Os gorros/estrelas que a 1.5.31 pôs nos emblemas de categoria/conta e na navegação saem: nenhum ícone interno muda. Dentro do app fica só um pisca-pisca simples pendurado na borda superior, em faixa própria que não cobre nada (colorido no Natal, dourado no Ano Novo). Nenhuma regra de cálculo muda.
+
 ## [1.5.31] — 2026-12-22
 
 ### Added
