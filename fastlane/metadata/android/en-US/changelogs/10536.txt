@@ -1,0 +1,1 @@
+The account picker in the entry form now shows every active account, biggest balance first, with the balance on each chip. And an income suggestion from a notification now starts on that bank's account (a Nubank receipt no longer lands on another account); with no account at that bank, it starts on the biggest balance. It is still only a pre-fill to review and save.

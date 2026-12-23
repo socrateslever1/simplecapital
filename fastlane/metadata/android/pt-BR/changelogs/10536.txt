@@ -1,0 +1,1 @@
+O seletor de conta do lançamento agora mostra todas as contas ativas, da maior para a menor pelo saldo, com o saldo em cada uma. E a sugestão de recebimento vinda de notificação já vem na conta do banco que avisou (recebimento do Nubank não cai mais em outra conta); sem conta daquele banco, vem na de maior saldo. Continua sendo só pré-preenchimento para revisar e salvar.

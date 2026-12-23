@@ -7,6 +7,12 @@ SimpleCapital is an independent evolution of the original open-source work by [I
 
 ## [Unreleased]
 
+## [1.5.36] — 2026-12-23
+
+### Fixed
+
+- Seletor de conta com todas as opções de recebimento (pedido do Sócrates em 23/12/2026, a partir do print do CapitalFlow em que um recebimento do Nubank caía na 99Pay: "tem q colocar aí todas as opções de recebimento para escolher"): os chips de conta do lançamento (receita, despesa, transferência e empréstimo) agora mostram todas as contas ativas ordenadas da maior para a menor pelo saldo — cartão pelo limite disponível, arquivada por último quando é a conta atual de uma edição — com o saldo visível em cada chip, respeitando o olho de privacidade. A sugestão vinda de notificação pré-seleciona a conta do banco do aviso (entre contas do mesmo banco, a de maior saldo; final do cartão continua desempatando) e, quando não há conta daquele banco — ou a fonte não é um banco, como Uber/99/Samsung Pay sem final —, pré-seleciona a ativa de maior saldo, em vez da primeira cadastrada ou da última usada. Nada muda no que é gravado: continua sendo só pré-preenchimento para revisar e salvar.
+
 ## [1.5.35] — 2026-12-23
 
 ### Added

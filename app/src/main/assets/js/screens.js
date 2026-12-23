@@ -896,11 +896,19 @@ function bankNotifEntryLabel(t) {
   return [name, money(t.amount, "BRL"), t.date, a ? a.name : ""].filter(Boolean).join(" · ");
 }
 function bankNotifAccount(item) {
-  /* Samsung Pay paga com um cartão de outro banco: casa pelo final, entre todos
-     os cartões; Uber/99 não dizem a forma de pagamento (conta padrão do form) */
+  /* Pré-seleção da sugestão (Sócrates, 23/12/2026): a conta do banco do aviso
+     (recebimento do Nubank nunca cai na 99Pay); sem conta daquele banco, a
+     ativa de maior saldo — nunca a primeira cadastrada nem a última usada.
+     Samsung Pay paga com um cartão de outro banco: casa pelo final. */
   const last4 = /^\d{4}$/.test(String(item.cardLast4 || "")) ? String(item.cardLast4) : "";
+  const income = bankNotifIncome(item);
+  const byBalance = sortMixedAccounts(activeAccounts(), balances());
+  const fallback = () => {
+    const pool = income ? byBalance.filter(a => a.type !== "card") : byBalance;
+    return (pool[0] || byBalance[0] || {}).id || "";
+  };
   if (item.bank === "samsungpay") {
-    if (!last4) return "";
+    if (!last4) return fallback();
     const meta = typeof sbLoadCardMeta === "function" ? sbLoadCardMeta() : {};
     const byFinal = activeAccounts().find(
       a =>
@@ -908,14 +916,14 @@ function bankNotifAccount(item) {
         ((meta[a.id] && meta[a.id].last4 === last4) ||
           new RegExp("final\\s*:?\\s*" + last4 + "\\b", "i").test(a.name || ""))
     );
-    return byFinal ? byFinal.id : "";
+    return byFinal ? byFinal.id : fallback();
   }
-  if (BANK_NOTIF_EXTRA_BRANDS[item.bank]) return "";
-  const candidates = activeAccounts().filter(a => {
+  if (BANK_NOTIF_EXTRA_BRANDS[item.bank]) return fallback();
+  const candidates = byBalance.filter(a => {
     const brand = bankLogo(accEmb(a).i);
     return brand && brand.id === item.bank;
   });
-  if (!candidates.length) return "";
+  if (!candidates.length) return fallback();
   if (last4) {
     const meta = typeof sbLoadCardMeta === "function" ? sbLoadCardMeta() : {};
     const byFinal = candidates.find(

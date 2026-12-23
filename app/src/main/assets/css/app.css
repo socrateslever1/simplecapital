@@ -1501,6 +1501,15 @@ body.rail:not(.land) .balance-flip .balbar {
 .chips.accstrip > .chip {
   flex: 0 0 auto;
 }
+/* balance on an account chip (accChips): quiet, tabular, never wraps the name away */
+.chip .chbal {
+  font-size: 11px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: var(--on-surface-variant, inherit);
+  opacity: 0.75;
+  white-space: nowrap;
+}
 #f-person-sug {
   margin-top: 8px;
 }

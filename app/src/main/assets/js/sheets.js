@@ -99,9 +99,13 @@ function deleteAsset() {
     S.assets = S.assets.filter(x => x.id !== id);
   });
 }
-/* account chips; the picked one is tinted in its account's colour (.acchip); addAct: a dashed "Add account" chip at the end */
+/* account chips; the picked one is tinted in its account's colour (.acchip); addAct: a dashed "Add account" chip at the end.
+   Every option shows, biggest balance first with the balance on the chip (Sócrates, 23/12/2026:
+   "tem q colocar aí todas as opções de recebimento para escolher") — same order as the home lists
+   (sortMixedAccounts: account balance / card available, archived last), privacy dots included. */
 const accChips = (act, sel, disabled, list, addAct) => {
-  const accounts = list || activeAccounts();
+  const b = balances();
+  const accounts = sortMixedAccounts(list || activeAccounts(), b);
   /* a selector mixing accounts and cards tags every chip Conta/Cartão, like every mixed list */
   const mixed = accounts.some(a => a.type === "card") && accounts.some(a => a.type !== "card");
   return (
@@ -122,6 +126,9 @@ const accChips = (act, sel, disabled, list, addAct) => {
           chipEmb(accEmb(a)) +
           '<span class="chn" dir="auto">' +
           esc(a.name) +
+          "</span>" +
+          '<span class="chbal">' +
+          figHTML(mixedFigureOf(a, b)) +
           "</span>" +
           (mixed ? kindTag(a) : "") +
           "</button>"
