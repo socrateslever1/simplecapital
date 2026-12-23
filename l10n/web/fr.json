@@ -327,7 +327,7 @@
     "none": "Aucun chiffre"
   },
   "pres": {
-    "section": "Présentation de l'accueil",
+    "section": "Accueil et catégories",
     "preview": "Aperçu de {{view}} avec des valeurs d'exemple",
     "previewTag": "Exemple",
     "hint": "Comment l'accueil affiche les dépenses de la période. Touchez une catégorie dans chaque présentation pour y ajouter une dépense.",
@@ -347,7 +347,6 @@
     "peak": "Pic",
     "peakDay": "Pic : {{day}} · {{amount}}",
     "peakDayLabel": "Jour le plus cher",
-    "avgDay": "Moyenne quotidienne",
     "daysWithSpend": "Jours avec dépenses",
     "heatSay": "Carte de chaleur des dépenses : {{spent}} sur la période, pic de {{peak}} le {{day}}",
     "timelineSay": "Chronologie des dépenses : {{spent}} sur la période, pic de {{peak}} le {{day}}",
@@ -355,7 +354,14 @@
     "saySpent": "Vous avez dépensé {{amount}} sur cette période.",
     "sayTop": "La plus grande part est allée à {{cat}}, {{share}} du total.",
     "sayPeak": "Le jour le plus cher a été le {{day}}, avec {{amount}}, soit {{avg}} par jour en moyenne.",
-    "sayGot": "Vous avez aussi reçu {{amount}}."
+    "organize": "Organiser les catégories de dépenses",
+    "ringLive": "Ce cercle est à la fois l'aperçu et l'organisateur : touchez une catégorie pour la modifier, maintenez et glissez pour la déplacer, touchez le centre pour basculer dépenses et revenus.",
+    "top3": "Top 3",
+    "cats": "Catégories",
+    "trend": "Tendance",
+    "weekdayPeak": "Jour de semaine",
+    "sayTop3": "Les trois plus grandes catégories représentent {{share}} du total.",
+    "sayBalance": "Solde de la période : {{amount}}."
   },
   "xcharge": {
     "label": "Frais de virement",
@@ -662,7 +668,6 @@
     "reminders": "Rappels",
     "searchArch": "Opérations archivées dans la recherche",
     "searchArchHint": "La recherche trouve aussi les opérations que vous avez archivées.",
-    "outCats": "Catégories de dépenses",
     "outCatsHint": "Disposées comme sur votre écran d’accueil. Touchez pour modifier, maintenez et faites glisser pour déplacer.",
     "addOutCat": "Ajouter une catégorie de dépenses",
     "inCats": "Catégories de revenus",

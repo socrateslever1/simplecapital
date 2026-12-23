@@ -2,7 +2,10 @@
 // linha do tempo e resumo em texto veem o mesmo período com os mesmos totais, na mesma caixa
 // da rosca; a escolha e a rotação automática (1/5/15/30 min, ou desligada) moram em
 // Configurações e persistem; a rotação só troca com a inicial visível, nenhuma folha aberta
-// e sem toque recente.
+// e sem toque recente. 23/12/2026: Configurações unifica apresentação + categorias numa
+// seção só — no círculo o organizador interativo é a prévia (sem segundo círculo), nas
+// outras a prévia viva vem antes do organizador; conteúdo enriquecido nas quatro
+// modalidades novas (top 3/contagem, dia da semana, tendência, saldo do período).
 const { chromium, appUrl, launchOptions } = require("./harness");
 let fails = 0;
 const ok = (c, m) => {
@@ -112,6 +115,23 @@ const viewOf = page =>
         ok(m.over <= 1 && m.docOver <= 1, width + "px: " + view + " sem rolagem");
         ok(m.loanBottom <= m.navTop + 1, width + "px: " + view + " Dívida/Emprestar acima da navegação");
         ok(/4.643/.test(m.txt), width + "px: " + view + " com o mesmo total do período");
+        if (view === "bars")
+          ok(
+            /top 3/i.test(m.txt) && /69%/.test(m.txt) && /×2/.test(m.txt) && /lançamentos/i.test(m.txt),
+            width + "px: barras com top 3, contagem por categoria e lançamentos"
+          );
+        if (view === "heat")
+          ok(
+            /dia da semana/i.test(m.txt) && /dias c\/ gasto/i.test(m.txt),
+            width + "px: mapa com dias com gasto e padrão de dia da semana"
+          );
+        if (view === "timeline")
+          ok(/tendência/i.test(m.txt) && /[▲▼]/.test(m.txt), width + "px: linha do tempo com tendência");
+        if (view === "text")
+          ok(
+            /Saldo do período/.test(m.txt) && /1\.857/.test(m.txt) && /três maiores/.test(m.txt),
+            width + "px: texto com saldo do período e concentração top 3 " + JSON.stringify(m.txt)
+          );
         if (m.rows.length)
           ok(
             m.rows.every(h => h >= 48),
@@ -162,8 +182,9 @@ const viewOf = page =>
       "configurações: barras marcadas como escolhidas"
     );
 
-    /* pré-visualização viva (23/12/2026): tocar numa modalidade mostra ela renderizada
-       de verdade, legível e sem corte, em 412/393/360px; só leitura (inert) */
+    /* seção unificada (23/12/2026): uma seção só; no círculo o organizador interativo
+       é a prévia (nenhum segundo círculo), nas outras a prévia viva (330px, inert,
+       etiqueta Exemplo) vem antes do organizador, em 412/393/360px */
     for (const width of [412, 393, 360]) {
       await page.setViewportSize({ width, height: 915 });
       for (const view of VIEWS) {
@@ -176,25 +197,91 @@ const viewOf = page =>
         await page.waitForTimeout(150);
         const m = await page.evaluate(() => {
           const p = document.querySelector(".hv-prev"),
-            r = p.getBoundingClientRect();
+            ring = document.querySelector(".ring.edit"),
+            secs = [...document.querySelectorAll("#app .sec")].map(e => e.textContent.trim());
           return {
-            view: p.dataset.view,
-            h: Math.round(r.height),
-            overX: p.scrollWidth - p.clientWidth,
-            overY: p.scrollHeight - p.clientHeight,
-            inert: !!p.querySelector("[inert]"),
-            tag: p.innerText.toLowerCase().includes("exemplo"),
+            secs,
+            prev: p ? p.dataset.view : "",
+            prevH: p ? Math.round(p.getBoundingClientRect().height) : 0,
+            overX: p ? p.scrollWidth - p.clientWidth : 0,
+            overY: p ? p.scrollHeight - p.clientHeight : 0,
+            inert: !!(p && p.querySelector("[inert]")),
+            tag: !!(p && p.innerText.toLowerCase().includes("exemplo")),
+            prevTxt: p ? p.innerText : "",
+            rings: document.querySelectorAll(".ring.edit").length,
+            prevBeforeRing: !!(p && ring && p.compareDocumentPosition(ring) & Node.DOCUMENT_POSITION_FOLLOWING),
+            organize: document.body.innerText.includes("Organizar categorias de gasto"),
+            income: document.body.innerText.includes("Categorias de receita"),
+            add: !!document.querySelector('[data-act="cat-new"][data-v="out"]'),
             pickH: Math.min(
               ...[...document.querySelectorAll('[data-act="pres-view"]')].map(e => e.getBoundingClientRect().height)
             ),
           };
         });
         ok(
-          m.view === view && m.h >= 300 && m.overX <= 1 && m.overY <= 1 && m.inert && m.tag && m.pickH >= 48,
-          width + "px: prévia viva de " + view + " sem corte " + JSON.stringify(m)
+          m.secs.filter(x => x === "Apresentação e categorias").length === 1 &&
+            !m.secs.includes("Categorias de gasto") &&
+            !m.secs.includes("Categorias de receita") &&
+            m.rings === 1 &&
+            m.organize &&
+            m.income &&
+            m.add &&
+            m.pickH >= 48,
+          width + "px: seção única apresentação+categorias em " + view + " " + JSON.stringify(m.secs)
         );
+        if (view === "ring") ok(m.prev === "", width + "px: círculo sem prévia duplicada — o organizador é a prévia");
+        else
+          ok(
+            m.prev === view && m.prevH >= 300 && m.overX <= 1 && m.overY <= 1 && m.inert && m.tag && m.prevBeforeRing,
+            width + "px: prévia viva de " + view + " sem corte, organizador logo abaixo " + JSON.stringify(m)
+          );
+        if (view === "bars")
+          ok(/top 3/i.test(m.prevTxt) && /72%/.test(m.prevTxt), width + "px: prévia das barras com top 3 de exemplo");
+        if (view === "text") ok(/Saldo do período/.test(m.prevTxt), width + "px: prévia do texto com saldo do período");
       }
     }
+    /* dinâmica do círculo intacta na seção unificada: tocar edita, centro troca
+       gastos/receitas, segurar/arrastar move, botão adiciona categoria */
+    await page.setViewportSize({ width: 412, height: 915 });
+    await page.evaluate(() => {
+      S.settings.homeView = "ring";
+      save();
+      render();
+      document.querySelector(".ring.edit").scrollIntoView({ block: "center" });
+    });
+    await page.waitForTimeout(250);
+    const donutBefore = await page.evaluate(() => S.settings.donut);
+    await page.locator('.ring.edit [data-act="donut-mode"]').click();
+    await page.waitForTimeout(250);
+    ok(
+      (await page.evaluate(() => S.settings.donut)) !== donutBefore,
+      "círculo unificado: centro troca gastos/receitas"
+    );
+    await page.evaluate(() => document.querySelector(".ring.edit").scrollIntoView({ block: "center" }));
+    await page.locator('.ring.edit .tile[data-v="groceries"]').click();
+    await page.waitForTimeout(450);
+    ok(await page.evaluate(() => !!document.querySelector("#sheet").innerHTML), "círculo unificado: tocar edita");
+    await page.locator("#sheet [data-act='close']").first().click();
+    await page.waitForTimeout(450);
+    const orderBefore = await page.evaluate(() => outCats().map(c => c.id));
+    await page.evaluate(() => document.querySelector(".ring.edit").scrollIntoView({ block: "center" }));
+    await page.waitForTimeout(200);
+    const t1 = await (await page.$(`.ring.edit [data-v="${orderBefore[0]}"]`)).boundingBox();
+    const t4 = await (await page.$(`.ring.edit [data-v="${orderBefore[3]}"]`)).boundingBox();
+    await page.mouse.move(t1.x + t1.width / 2, t1.y + t1.height / 2);
+    await page.mouse.down();
+    await page.waitForTimeout(500);
+    await page.mouse.move(t1.x + 30, t1.y + 30, { steps: 3 });
+    await page.mouse.move(t4.x + t4.width / 2, t4.y + t4.height / 2, { steps: 8 });
+    await page.waitForTimeout(250);
+    await page.mouse.up();
+    await page.waitForTimeout(400);
+    const orderAfter = await page.evaluate(() => outCats().map(c => c.id));
+    ok(
+      orderAfter[3] === orderBefore[0] && orderAfter[0] === orderBefore[1],
+      "círculo unificado: segurar/arrastar move " + orderAfter.slice(0, 4)
+    );
+    ok(!(await page.evaluate(() => !!document.querySelector("#sheet").innerHTML)), "arrastar não abriu a edição");
     await page.setViewportSize({ width: 412, height: 915 });
     await page.evaluate(() => {
       S.settings.homeView = "bars";

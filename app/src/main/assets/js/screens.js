@@ -2868,37 +2868,38 @@ function settingsView() {
   h +=
     sec(TH("common.history")) +
     swRow("search-arch", "settings.searchArch", "settings.searchArchHint", S.settings.searchArch === true);
-  h += sec(TH("pres.section")) + presSettingsHtml(seg);
-  h +=
-    sec(TH("settings.outCats")) +
-    '<p class="hint" style="margin:0 4px 8px">' +
-    TH("settings.outCatsHint") +
-    "</p>" +
-    ringHTML(outCats(), { mode: "edit" }) +
-    '<div class="gap"></div><button class="btn tonal" data-act="cat-new" data-v="out">' +
-    ic("add") +
-    TH("settings.addOutCat") +
-    "</button>";
-  h += sec(TH("settings.inCats")) + catGrid("in");
+  /* apresentação + categorias numa seção só (present.js): no círculo o organizador
+     interativo é a prévia; nas outras modalidades a prévia viva vem antes dele */
   const hid = S.cats.filter(c => c.hidden);
-  if (hid.length)
-    h +=
-      '<p class="hint" style="margin:14px 4px 8px">' +
-      TH("settings.removedCats") +
-      '</p><div class="chips">' +
-      hid
-        .map(
-          c =>
-            '<button class="chip" data-act="cat-back" data-v="' +
-            esc(c.id) +
-            '">' +
-            emblem(c, "sm") +
-            '<span class="chn" dir="auto">' +
-            esc(catName(c)) +
-            "</span></button>"
-        )
-        .join("") +
-      "</div>";
+  h +=
+    sec(TH("pres.section")) +
+    presSettingsHtml(
+      seg,
+      ringHTML(outCats(), { mode: "edit" }) +
+        '<div class="gap"></div><button class="btn tonal" data-act="cat-new" data-v="out">' +
+        ic("add") +
+        TH("settings.addOutCat") +
+        "</button>",
+      catGrid("in") +
+        (hid.length
+          ? '<p class="hint" style="margin:14px 4px 8px">' +
+            TH("settings.removedCats") +
+            '</p><div class="chips">' +
+            hid
+              .map(
+                c =>
+                  '<button class="chip" data-act="cat-back" data-v="' +
+                  esc(c.id) +
+                  '">' +
+                  emblem(c, "sm") +
+                  '<span class="chn" dir="auto">' +
+                  esc(catName(c)) +
+                  "</span></button>"
+              )
+              .join("") +
+            "</div>"
+          : "")
+    );
   const noData =
     !S.accounts.length && !S.txns.length && !S.loans.length && !(S.plans && S.plans.length) && !S.assets.length;
   /* with auto backup on, Back up now replaces Save backup */

@@ -1269,9 +1269,11 @@ const seed = () => ({
     const at = n => s0.secs.indexOf(n);
     ok(
       at("History") === at("Reminders") + 1 &&
-        at("Home presentation") === at("History") + 1 &&
-        at("Spending categories") === at("Home presentation") + 1,
-      "Settings has a section “History” after Reminders, before Home presentation and Spending categories " + J(s0.secs)
+        at("Home presentation and categories") === at("History") + 1 &&
+        at("Spending categories") === -1 &&
+        at("Received categories") === -1,
+      "Settings has a section “History” after Reminders, before the unified presentation/categories section " +
+        J(s0.secs)
     );
     ok(
       s0.role === "switch" &&

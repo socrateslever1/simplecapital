@@ -1535,9 +1535,7 @@ const ok = (c, m) => {
             "Privacy",
             "Reminders",
             "History",
-            "Home presentation",
-            "Spending categories",
-            "Received categories",
+            "Home presentation and categories",
             "Your data",
             "About",
           ]) &&

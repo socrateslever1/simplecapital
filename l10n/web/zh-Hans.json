@@ -325,7 +325,7 @@
     "none": "不显示统计"
   },
   "pres": {
-    "section": "主页呈现方式",
+    "section": "主页与分类",
     "preview": "{{view}} 预览（示例数值）",
     "previewTag": "示例",
     "hint": "主页如何显示本期支出。在任何呈现方式中点按类别，即可在该类别记一笔支出。",
@@ -345,7 +345,6 @@
     "peak": "峰值",
     "peakDay": "峰值：{{day}} · {{amount}}",
     "peakDayLabel": "支出最高日",
-    "avgDay": "日均",
     "daysWithSpend": "有支出的天数",
     "heatSay": "支出热力图：本期 {{spent}}，{{day}} 达到峰值 {{peak}}",
     "timelineSay": "支出时间线：本期 {{spent}}，{{day}} 达到峰值 {{peak}}",
@@ -353,7 +352,14 @@
     "saySpent": "本期您支出了 {{amount}}。",
     "sayTop": "其中最多的是{{cat}}，占总支出的 {{share}}。",
     "sayPeak": "支出最高的是{{day}}，为 {{amount}}——日均 {{avg}}。",
-    "sayGot": "您还收到了 {{amount}}。"
+    "organize": "整理支出分类",
+    "ringLive": "这个圆圈既是预览也是整理工具：点按分类可编辑，长按拖动可移动，点按中心可切换支出与收入。",
+    "top3": "前三",
+    "cats": "分类",
+    "trend": "趋势",
+    "weekdayPeak": "星期",
+    "sayTop3": "最大的三个分类占总额的 {{share}}。",
+    "sayBalance": "本期结余：{{amount}}。"
   },
   "xcharge": {
     "label": "转账费用",
@@ -648,7 +654,6 @@
     "reminders": "提醒",
     "searchArch": "搜索包括已归档的记录",
     "searchArchHint": "搜索时也会找到你归档的记录。",
-    "outCats": "支出分类",
     "outCatsHint": "排列方式和首页完全一样。点按可编辑，长按拖动可移动。",
     "addOutCat": "添加支出分类",
     "inCats": "收入分类",

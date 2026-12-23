@@ -326,7 +326,7 @@
     "none": "Keine Zahlen"
   },
   "pres": {
-    "section": "Darstellung auf der Startseite",
+    "section": "Startseite und Kategorien",
     "preview": "Vorschau von {{view}} mit Beispielwerten",
     "previewTag": "Beispiel",
     "hint": "Wie die Startseite die Ausgaben des Zeitraums zeigt. Tippe in jeder Darstellung auf eine Kategorie, um darin eine Ausgabe zu erfassen.",
@@ -346,7 +346,6 @@
     "peak": "Spitze",
     "peakDay": "Spitze: {{day}} · {{amount}}",
     "peakDayLabel": "Teuerster Tag",
-    "avgDay": "Tagesdurchschnitt",
     "daysWithSpend": "Tage mit Ausgaben",
     "heatSay": "Heatmap der Ausgaben: {{spent}} im Zeitraum, Spitze {{peak}} am {{day}}",
     "timelineSay": "Verlauf der Ausgaben: {{spent}} im Zeitraum, Spitze {{peak}} am {{day}}",
@@ -354,7 +353,14 @@
     "saySpent": "Du hast in diesem Zeitraum {{amount}} ausgegeben.",
     "sayTop": "Der größte Teil ging an {{cat}}, {{share}} der Summe.",
     "sayPeak": "Der teuerste Tag war der {{day}} mit {{amount}} — im Schnitt {{avg}} pro Tag.",
-    "sayGot": "Du hast außerdem {{amount}} erhalten."
+    "organize": "Ausgabenkategorien ordnen",
+    "ringLive": "Dieser Kreis ist Vorschau und Ordnung zugleich: Kategorie antippen zum Bearbeiten, halten und ziehen zum Verschieben, Mitte antippen, um zwischen Ausgaben und Einnahmen zu wechseln.",
+    "top3": "Top 3",
+    "cats": "Kategorien",
+    "trend": "Trend",
+    "weekdayPeak": "Wochentag",
+    "sayTop3": "Die drei größten Kategorien machen {{share}} der Summe aus.",
+    "sayBalance": "Saldo des Zeitraums: {{amount}}."
   },
   "xcharge": {
     "label": "Überweisungsgebühr",
@@ -655,7 +661,6 @@
     "reminders": "Erinnerungen",
     "searchArch": "Archivierte Einträge in der Suche",
     "searchArchHint": "Die Suche findet auch Einträge, die du archiviert hast.",
-    "outCats": "Ausgabenkategorien",
     "outCatsHint": "Genau wie auf deiner Startseite angeordnet. Tippen zum Bearbeiten, halten und ziehen zum Verschieben.",
     "addOutCat": "Ausgabenkategorie hinzufügen",
     "inCats": "Einnahmekategorien",

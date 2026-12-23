@@ -44,6 +44,30 @@ function presDays(o) {
   return days;
 }
 const presShare = (v, spent) => (spent > 0 && v > 0 ? percent(Math.max(1, Math.round((v / spent) * 100))) : "");
+/* concentração: quanto as n maiores partes somam do total (barras e texto) */
+const presTopShare = (parts, spent) =>
+  presShare(
+    parts.slice(0, 3).reduce((q, x) => q + x.v, 0),
+    spent
+  );
+/* lançamentos por parte (o item já traz a categoria; Taxas também) */
+function presCounts(o) {
+  const by = {};
+  (o.items || []).forEach(x => x.cat && (by[x.cat] = (by[x.cat] || 0) + 1));
+  return by;
+}
+/* a faixa de números no pé da apresentação: rótulo pequeno + valor, sempre 3 células */
+const presStats = cells =>
+  '<div class="hv-stats">' +
+  cells.map(([k, v]) => "<span><small>" + k + "</small><b>" + v + "</b></span>").join("") +
+  "</div>";
+/* o dia da semana que mais gastou no período (padrão semanal do mapa de calor) */
+function presWeekdayPeak(days) {
+  const by = [0, 0, 0, 0, 0, 0, 0];
+  days.forEach(x => (by[parseISO(x.d).getDay()] += x.v));
+  const d = by.indexOf(Math.max(...by));
+  return by[d] > 0 ? capFirst(weekdayName(d, "short")).replace(/\.$/, "") : "—";
+}
 const presDayLabel = d =>
   parseISO(d).toLocaleDateString(DATE_LOC, { day: "numeric", month: "short" }).replace(/\.$/, "");
 
@@ -90,7 +114,9 @@ function presRow(p, o, inner) {
 function presBars(cats, o, W) {
   const parts = presParts(cats, o),
     /* quantas linhas cabem na caixa sem apertar o alvo de 48px; o resto vira "Outros" */
-    room = Math.max(3, Math.min(7, Math.floor((W - 58) / 48))),
+    counts = presCounts(o),
+    /* a faixa de números no pé (top 3/categorias/lançamentos) toma o lugar de ~1 linha */
+    room = Math.max(3, Math.min(6, Math.floor((W - 124) / 48))),
     top = parts.length > room ? parts.slice(0, room - 1) : parts,
     rest = parts.length > room ? parts.slice(room - 1) : [],
     max = Math.max(1, ...parts.map(p => p.v));
@@ -103,6 +129,7 @@ function presBars(cats, o, W) {
       (p.c ? emblem(p.c, "sm") : '<span class="hv-dot" style="background:' + p.col + '"></span>') +
         '<span class="hv-mid"><span class="hv-name" dir="auto">' +
         esc(p.name) +
+        (counts[p.id] > 1 ? '<small class="hv-count">×' + counts[p.id] + "</small>" : "") +
         '</span><span class="hv-track"><span class="hv-fill" style="width:' +
         Math.max(p.v > 0 ? 3 : 0, (p.v / max) * 100).toFixed(1) +
         "%;background:" +
@@ -129,11 +156,18 @@ function presBars(cats, o, W) {
       esc(presShare(v, o.spent)) +
       "</small></span></button>";
   }
-  return h + "</div>";
+  h += "</div>";
+  if (o.spent > 0)
+    h += presStats([
+      [TH("pres.top3"), esc(presTopShare(parts, o.spent))],
+      [TH("pres.cats"), String(parts.filter(p => p.v > 0).length)],
+      [TH("history.transactions"), String((o.items || []).length)],
+    ]);
+  return h;
 }
 /* mapa de calor: intensidade por dia do período (ano vira mês a mês; janela longa, semana a
    semana). A cor é uma escala quente única — quem manda é a intensidade, não a categoria. */
-function presHeat(cats, o) {
+function presHeat(cats, o, W) {
   const days = presDays(o);
   let cells, cols, peak;
   if (days.length > 92) {
@@ -224,6 +258,13 @@ function presHeat(cats, o) {
         "</b>"
       : "") +
     "</div>";
+  /* caixa baixa (inicial encolhida): as células mandam, a faixa espera — sem apertar */
+  if (o.spent > 0 && (W || 330) >= 300)
+    h += presStats([
+      [TH("pres.peakDayLabel"), esc(peak && peak.v > 0 ? presDayLabel(peak.d) : "—")],
+      [TH("pres.daysWithSpend"), days.filter(x => x.v > 0).length + "/" + days.length],
+      [TH("pres.weekdayPeak"), esc(presWeekdayPeak(days))],
+    ]);
   return h;
 }
 /* linha do tempo: gasto dia a dia do período, com o pico marcado e a média diária */
@@ -237,7 +278,15 @@ function presTimeline(cats, o) {
     px = i => (days.length < 2 ? W / 2 : 2 + (i / (days.length - 1)) * (W - 4)),
     py = v => H - 3 - (v / max) * (H - 10),
     pts = days.map((x, i) => px(i).toFixed(1) + "," + py(x.v).toFixed(1)).join(" "),
-    pi = days.indexOf(peak);
+    pi = days.indexOf(peak),
+    /* tendência: média diária da 2ª metade do período contra a 1ª */
+    half = Math.max(1, Math.floor(days.length / 2)),
+    avgA = days.slice(0, half).reduce((q, x) => q + x.v, 0) / half,
+    avgB = days.slice(half).reduce((q, x) => q + x.v, 0) / Math.max(1, days.length - half),
+    trend =
+      avgA > 0 && days.length > 3
+        ? (avgB >= avgA ? "▲ +" : "▼ −") + percent(Math.round(Math.abs(avgB / avgA - 1) * 100))
+        : "—";
   let h = presHead("timeline", o, TH("summary.avg", { amount: money(avg, o.cur, true) }));
   h +=
     '<button class="hv-chart" data-act="summary" aria-label="' +
@@ -270,6 +319,15 @@ function presTimeline(cats, o) {
         pts +
         '" fill="none" stroke="#e0578c" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round" vector-effect="non-scaling-stroke"/>'
       : "") +
+    (avg > 0 && days.length > 1
+      ? '<line x1="2" x2="' +
+        (W - 2) +
+        '" y1="' +
+        py(avg).toFixed(1) +
+        '" y2="' +
+        py(avg).toFixed(1) +
+        '" stroke="var(--outline)" stroke-width="1" stroke-dasharray="3 3" vector-effect="non-scaling-stroke"/>'
+      : "") +
     (peak.v > 0
       ? '<circle cx="' +
         px(pi).toFixed(1) +
@@ -296,22 +354,11 @@ function presTimeline(cats, o) {
     "</span><span>" +
     esc(presDayLabel(days[days.length - 1].d)) +
     "</span></span></button>";
-  h +=
-    '<div class="hv-stats"><span><small>' +
-    TH("pres.peakDayLabel") +
-    "</small><b>" +
-    (peak.v > 0 ? esc(presDayLabel(peak.d)) : "—") +
-    "</b></span><span><small>" +
-    TH("pres.avgDay") +
-    "</small><b>" +
-    esc(money(avg, o.cur, true)) +
-    "</b></span><span><small>" +
-    TH("pres.daysWithSpend") +
-    "</small><b>" +
-    days.filter(x => x.v > 0).length +
-    "/" +
-    days.length +
-    "</b></span></div>";
+  h += presStats([
+    [TH("pres.trend"), esc(trend)],
+    [TH("pres.peakDayLabel"), esc(peak.v > 0 ? presDayLabel(peak.d) : "—")],
+    [TH("pres.daysWithSpend"), days.filter(x => x.v > 0).length + "/" + days.length],
+  ]);
   return h;
 }
 /* resumo em texto: a leitura do período em frases, com as maiores categorias tocáveis */
@@ -320,7 +367,7 @@ function presText(cats, o, W) {
     days = presDays(o),
     peak = days.reduce((a, x) => (x.v > a.v ? x : a), days[0]),
     avg = days.length ? o.spent / days.length : 0,
-    room = Math.max(2, Math.min(4, Math.floor((W - 230) / 52)));
+    room = Math.max(2, Math.min(4, Math.floor((W - 282) / 52)));
   let h = presHead("text", o, "");
   h += '<div class="hv-say">';
   if (!o.spent) {
@@ -336,13 +383,17 @@ function presText(cats, o, W) {
             share: presShare(parts[0].v, o.spent),
           })
         : "") +
+      (parts.length > 1 ? " " + TH("pres.sayTop3", { share: presTopShare(parts, o.spent) }) : "") +
       "</p><p>" +
       TH("pres.sayPeak", {
         day: presDayLabel(peak.d),
         amount: { html: "<b>" + esc(money(peak.v, o.cur, true)) + "</b>" },
         avg: money(avg, o.cur, true),
       }) +
-      (o.got ? " " + TH("pres.sayGot", { amount: money(o.got, o.cur, true) }) : "") +
+      " " +
+      TH("pres.sayBalance", {
+        amount: { html: "<b>" + esc(money(rnd((o.got || 0) - o.spent), o.cur, true)) + "</b>" },
+      }) +
       "</p>";
   }
   h += "</div>";
@@ -382,7 +433,7 @@ function presHTML(cats, o) {
       view === "bars"
         ? presBars(cats, o, W)
         : view === "heat"
-          ? presHeat(cats, o)
+          ? presHeat(cats, o, W)
           : view === "timeline"
             ? presTimeline(cats, o)
             : presText(cats, o, W);
@@ -488,7 +539,11 @@ function presPreviewHtml(view) {
   cats.forEach((c, i) => {
     by[c.id] = vals[i];
     [3, 7, 12, 18].forEach((d, j) =>
-      items.push({ date: ps.slice(0, 8) + pad(Math.min(d + i, monthDays(ps.slice(0, 7)))), amount: vals[i] / (j + 2) })
+      items.push({
+        date: ps.slice(0, 8) + pad(Math.min(d + i, monthDays(ps.slice(0, 7)))),
+        amount: vals[i] / (j + 2),
+        cat: c.id,
+      })
     );
   });
   const o = {
@@ -500,54 +555,14 @@ function presPreviewHtml(view) {
     got: 6500,
     cur: S.settings.cur || "BRL",
   };
-  let inner;
-  if (view === "ring") {
-    /* rosca de exemplo com as cores reais: segmentos proporcionais + legenda com % */
-    const C = 2 * Math.PI * 34;
-    let off = 0;
-    const segs = cats
-      .map((c, i) => {
-        const len = (vals[i] / o.spent) * C,
-          s =
-            '<circle r="34" cx="50" cy="50" fill="none" stroke="' +
-            c.c +
-            '" stroke-width="12" stroke-dasharray="' +
-            Math.max(0, len - 1.5).toFixed(2) +
-            " " +
-            (C - len + 1.5).toFixed(2) +
-            '" stroke-dashoffset="' +
-            (-off).toFixed(2) +
-            '"/>';
-        off += len;
-        return s;
-      })
-      .join("");
-    inner =
-      presHead("ring", o, "") +
-      '<div class="hv-prev-ring"><svg viewBox="0 0 100 100" aria-hidden="true"><g transform="rotate(-90 50 50)">' +
-      segs +
-      '</g></svg><span class="hv-prev-mid"><b>' +
-      esc(money(o.spent, o.cur, true)) +
-      "</b><small>" +
-      TH("donut.out") +
-      '</small></span></div><div class="hv-prev-legend">' +
-      cats
-        .map(
-          (c, i) =>
-            '<span><i style="background:' +
-            c.c +
-            '"></i>' +
-            esc(catName(c)) +
-            " <b>" +
-            esc(presShare(vals[i], o.spent)) +
-            "</b></span>"
-        )
-        .join("") +
-      "</div>";
-  } else if (view === "bars") inner = presBars(cats, o, 330);
-  else if (view === "heat") inner = presHeat(cats, o);
-  else if (view === "timeline") inner = presTimeline(cats, o);
-  else inner = presText(cats, o, 330);
+  const inner =
+    view === "bars"
+      ? presBars(cats, o, 330)
+      : view === "heat"
+        ? presHeat(cats, o, 330)
+        : view === "timeline"
+          ? presTimeline(cats, o)
+          : presText(cats, o, 330);
   return (
     '<div class="hv hv-prev" data-view="' +
     view +
@@ -560,8 +575,14 @@ function presPreviewHtml(view) {
     "</div></div>"
   );
 }
-/* Configurações: escolher a apresentação fixa e o intervalo da rotação (0 desliga) */
-function presSettingsHtml(seg) {
+/* Configurações: UMA seção só (23/12/2026, Sócrates: "Unifica, mas deixa a mesma dinâmica
+   do círculo") — apresentação da inicial + organizar categorias na mesma seção. No círculo,
+   o próprio círculo organizador interativo (tocar edita, segurar/arrastar move, centro troca
+   gastos/receitas) serve de prévia: nenhum segundo círculo desenhado. Nas outras modalidades,
+   a prévia viva vem primeiro e o organizador logo abaixo, com subtítulo próprio. Categorias
+   de receita entram como subparte da mesma seção. organizer/income chegam prontos de
+   screens.js (ringHTML edit + botão adicionar; grade de receita + removidas). */
+function presSettingsHtml(seg, organizer, income) {
   const cur = presView(),
     mini = {
       ring: '<span class="hv-mini-ring"></span>',
@@ -570,13 +591,18 @@ function presSettingsHtml(seg) {
       timeline:
         '<svg class="hv-mini-line" viewBox="0 0 40 20" aria-hidden="true"><polyline points="1,16 10,11 18,13 27,5 39,8" fill="none" stroke="#e0578c" stroke-width="2.4" stroke-linecap="round"/></svg>',
       text: '<span class="hv-mini-text"><i></i><i></i><i></i></span>',
-    };
+    },
+    organize =
+      '<div class="lbl set">' +
+      TH("pres.organize") +
+      '</div><p class="hint" style="margin:0 4px 8px">' +
+      TH(cur === "ring" ? "pres.ringLive" : "settings.outCatsHint") +
+      "</p>" +
+      organizer;
   return (
     '<p class="hint" style="margin:0 4px 8px">' +
     TH("pres.hint") +
-    "</p>" +
-    presPreviewHtml(cur) +
-    '<div class="hv-pick" role="group" aria-label="' +
+    '</p><div class="hv-pick" role="group" aria-label="' +
     TH("pres.section") +
     '">' +
     PRES_VIEWS.map(
@@ -591,7 +617,9 @@ function presSettingsHtml(seg) {
         TH("pres." + k) +
         "</span></button>"
     ).join("") +
-    '</div><div class="lbl set">' +
+    "</div>" +
+    (cur === "ring" ? organize : presPreviewHtml(cur) + organize) +
+    '<div class="lbl set">' +
     TH("pres.rotate") +
     "</div>" +
     seg(
@@ -602,6 +630,9 @@ function presSettingsHtml(seg) {
     ) +
     '<p class="hint" style="margin:8px 4px 0">' +
     TH("pres.rotateHint") +
-    "</p>"
+    '</p><div class="lbl set">' +
+    TH("settings.inCats") +
+    "</div>" +
+    income
   );
 }

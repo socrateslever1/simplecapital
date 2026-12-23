@@ -326,7 +326,7 @@
     "none": "İstatistik yok"
   },
   "pres": {
-    "section": "Ana ekran sunumu",
+    "section": "Ana ekran ve kategoriler",
     "preview": "Örnek değerlerle {{view}} önizlemesi",
     "previewTag": "Örnek",
     "hint": "Ana ekranın dönem harcamalarını nasıl gösterdiği. Herhangi bir sunumda bir kategoriye dokunarak ona harcama ekleyin.",
@@ -346,7 +346,6 @@
     "peak": "Zirve",
     "peakDay": "Zirve: {{day}} · {{amount}}",
     "peakDayLabel": "En pahalı gün",
-    "avgDay": "Günlük ortalama",
     "daysWithSpend": "Harcamalı günler",
     "heatSay": "Harcama ısı haritası: dönemde {{spent}}, zirve {{day}} günü {{peak}}",
     "timelineSay": "Harcama zaman çizelgesi: dönemde {{spent}}, zirve {{day}} günü {{peak}}",
@@ -354,7 +353,14 @@
     "saySpent": "Bu dönemde {{amount}} harcadınız.",
     "sayTop": "En büyük pay {{cat}} kategorisine gitti, toplamın {{share}} kadarı.",
     "sayPeak": "En pahalı gün {{day}} oldu: {{amount}} — günde ortalama {{avg}}.",
-    "sayGot": "Ayrıca {{amount}} aldınız."
+    "organize": "Harcama kategorilerini düzenle",
+    "ringLive": "Bu daire hem önizleme hem düzenleyicidir: düzenlemek için kategoriye dokunun, taşımak için basılı tutup sürükleyin, harcama ve gelir arasında geçiş için merkeze dokunun.",
+    "top3": "İlk 3",
+    "cats": "Kategoriler",
+    "trend": "Eğilim",
+    "weekdayPeak": "Haftanın günü",
+    "sayTop3": "En büyük üç kategori toplamın {{share}} kadarını oluşturuyor.",
+    "sayBalance": "Dönem bakiyesi: {{amount}}."
   },
   "xcharge": {
     "label": "Transfer masrafı",
@@ -655,7 +661,6 @@
     "reminders": "Hatırlatmalar",
     "searchArch": "Aramada arşivdeki kayıtlar",
     "searchArchHint": "Arama, arşivlediğin kayıtları da bulur.",
-    "outCats": "Harcama kategorileri",
     "outCatsHint": "Ana ekrandaki düzenin aynısı. Düzenlemek için dokun, taşımak için basılı tutup sürükle.",
     "addOutCat": "Harcama kategorisi ekle",
     "inCats": "Gelir kategorileri",

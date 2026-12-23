@@ -327,7 +327,7 @@
     "none": "Nada"
   },
   "pres": {
-    "section": "Apresentação da inicial",
+    "section": "Apresentação e categorias",
     "preview": "Pré-visualização de {{view}} com valores de exemplo",
     "previewTag": "Exemplo",
     "hint": "Como a inicial mostra os gastos do período. Toque numa categoria em qualquer apresentação para lançar nela.",
@@ -347,7 +347,6 @@
     "peak": "Pico",
     "peakDay": "Pico: {{day}} · {{amount}}",
     "peakDayLabel": "Dia mais caro",
-    "avgDay": "Média diária",
     "daysWithSpend": "Dias c/ gasto",
     "heatSay": "Mapa de calor dos gastos: {{spent}} no período, pico de {{peak}} em {{day}}",
     "timelineSay": "Linha do tempo dos gastos: {{spent}} no período, pico de {{peak}} em {{day}}",
@@ -355,7 +354,14 @@
     "saySpent": "Você gastou {{amount}} neste período.",
     "sayTop": "A maior parte foi para {{cat}}, {{share}} do total.",
     "sayPeak": "O dia mais caro foi {{day}}, com {{amount}} — média de {{avg}} por dia.",
-    "sayGot": "Você também recebeu {{amount}}."
+    "organize": "Organizar categorias de gasto",
+    "ringLive": "Este círculo é a prévia e o organizador: toque numa categoria para editar, segure e arraste para mover, toque no centro para trocar gastos e receitas.",
+    "top3": "Top 3",
+    "cats": "Categorias",
+    "trend": "Tendência",
+    "weekdayPeak": "Dia da semana",
+    "sayTop3": "As três maiores categorias somam {{share}} do total.",
+    "sayBalance": "Saldo do período: {{amount}}."
   },
   "xcharge": {
     "label": "Taxa de transferência",
@@ -662,7 +668,6 @@
     "reminders": "Lembretes",
     "searchArch": "Lançamentos arquivados na busca",
     "searchArchHint": "A busca também encontra os lançamentos que você arquivou.",
-    "outCats": "Categorias de gasto",
     "outCatsHint": "Organizadas igual à tela inicial. Toque para editar; segure e arraste para mover.",
     "addOutCat": "Adicionar categoria de gasto",
     "inCats": "Categorias de receita",

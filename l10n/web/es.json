@@ -327,7 +327,7 @@
     "none": "Sin cifras"
   },
   "pres": {
-    "section": "Presentación del inicio",
+    "section": "Presentación y categorías",
     "preview": "Vista previa de {{view}} con valores de ejemplo",
     "previewTag": "Ejemplo",
     "hint": "Cómo muestra el inicio los gastos del período. Toca una categoría en cualquier presentación para registrar un gasto en ella.",
@@ -347,7 +347,6 @@
     "peak": "Pico",
     "peakDay": "Pico: {{day}} · {{amount}}",
     "peakDayLabel": "Día más caro",
-    "avgDay": "Media diaria",
     "daysWithSpend": "Días c/ gasto",
     "heatSay": "Mapa de calor de gastos: {{spent}} en el período, pico de {{peak}} el {{day}}",
     "timelineSay": "Línea de tiempo de gastos: {{spent}} en el período, pico de {{peak}} el {{day}}",
@@ -355,7 +354,14 @@
     "saySpent": "Gastaste {{amount}} en este período.",
     "sayTop": "La mayor parte fue para {{cat}}, {{share}} del total.",
     "sayPeak": "El día más caro fue el {{day}}, con {{amount}}: una media de {{avg}} al día.",
-    "sayGot": "También recibiste {{amount}}."
+    "organize": "Organizar categorías de gasto",
+    "ringLive": "Este círculo es la vista previa y el organizador: toca una categoría para editarla, mantén y arrastra para moverla, toca el centro para cambiar gastos e ingresos.",
+    "top3": "Top 3",
+    "cats": "Categorías",
+    "trend": "Tendencia",
+    "weekdayPeak": "Día de la semana",
+    "sayTop3": "Las tres categorías mayores suman {{share}} del total.",
+    "sayBalance": "Saldo del período: {{amount}}."
   },
   "xcharge": {
     "label": "Cargo por transferencia",
@@ -662,7 +668,6 @@
     "reminders": "Recordatorios",
     "searchArch": "Movimientos archivados en la búsqueda",
     "searchArchHint": "La búsqueda también encuentra los movimientos que archivaste.",
-    "outCats": "Categorías de gasto",
     "outCatsHint": "Colocadas igual que en tu pantalla de inicio. Toca para editar; mantén presionado y arrastra para mover.",
     "addOutCat": "Añadir categoría de gasto",
     "inCats": "Categorías de ingreso",

@@ -325,7 +325,7 @@
     "none": "Tanpa statistik"
   },
   "pres": {
-    "section": "Tampilan beranda",
+    "section": "Beranda dan kategori",
     "preview": "Pratinjau {{view}} dengan nilai contoh",
     "previewTag": "Contoh",
     "hint": "Cara beranda menampilkan pengeluaran periode ini. Ketuk kategori di tampilan mana pun untuk mencatat pengeluaran di dalamnya.",
@@ -345,7 +345,6 @@
     "peak": "Puncak",
     "peakDay": "Puncak: {{day}} · {{amount}}",
     "peakDayLabel": "Hari termahal",
-    "avgDay": "Rata-rata harian",
     "daysWithSpend": "Hari berbelanja",
     "heatSay": "Peta panas pengeluaran: {{spent}} pada periode ini, puncak {{peak}} pada {{day}}",
     "timelineSay": "Linimasa pengeluaran: {{spent}} pada periode ini, puncak {{peak}} pada {{day}}",
@@ -353,7 +352,14 @@
     "saySpent": "Anda membelanjakan {{amount}} pada periode ini.",
     "sayTop": "Sebagian besar untuk {{cat}}, {{share}} dari total.",
     "sayPeak": "Hari termahal adalah {{day}}, sebesar {{amount}} — rata-rata {{avg}} per hari.",
-    "sayGot": "Anda juga menerima {{amount}}."
+    "organize": "Atur kategori pengeluaran",
+    "ringLive": "Lingkaran ini adalah pratinjau sekaligus pengatur: ketuk kategori untuk mengedit, tahan dan seret untuk memindahkan, ketuk tengah untuk beralih pengeluaran dan pemasukan.",
+    "top3": "Top 3",
+    "cats": "Kategori",
+    "trend": "Tren",
+    "weekdayPeak": "Hari",
+    "sayTop3": "Tiga kategori terbesar mencapai {{share}} dari total.",
+    "sayBalance": "Saldo periode ini: {{amount}}."
   },
   "xcharge": {
     "label": "Biaya transfer",
@@ -648,7 +654,6 @@
     "reminders": "Pengingat",
     "searchArch": "Transaksi yang diarsipkan di pencarian",
     "searchArchHint": "Pencarian juga menemukan transaksi yang kamu arsipkan.",
-    "outCats": "Kategori pengeluaran",
     "outCatsHint": "Tata letaknya persis seperti layar utama. Ketuk untuk mengubah, tahan dan geser untuk memindahkan.",
     "addOutCat": "Tambah kategori pengeluaran",
     "inCats": "Kategori pemasukan",

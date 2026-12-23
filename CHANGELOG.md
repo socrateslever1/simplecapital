@@ -7,6 +7,12 @@ SimpleCapital is an independent evolution of the original open-source work by [I
 
 ## [Unreleased]
 
+## [1.5.38] — 2026-12-23
+
+### Changed
+
+- Configurações unificadas (pedido do Sócrates em 23/12/2026: "Unifica, mas deixa a mesma dinâmica do círculo e melhor o conteúdo das novas opções"): as seções "Apresentação da inicial", "Categorias de gasto" e "Categorias de receita" viram uma só, "Apresentação e categorias". No círculo, o próprio círculo organizador interativo serve de prévia — tocar edita, segurar/arrastar move, o centro troca gastos e receitas, botão de adicionar categoria — sem desenhar um segundo círculo de exemplo. Nas outras modalidades, a prévia viva (valores de exemplo, só leitura) vem primeiro e o organizador logo abaixo, com o subtítulo "Organizar categorias de gasto"; categorias de receita e removidas entram como subparte da mesma seção. Conteúdo das novas opções enriquecido na inicial e na prévia (mesmas funções): barras ganham contagem de lançamentos por categoria (×n) e faixa no pé com concentração top 3, categorias usadas e total de lançamentos; mapa de calor ganha faixa com dia mais caro, dias com gasto e o dia da semana que mais gasta; linha do tempo ganha tendência (2ª metade do período contra a 1ª), linha tracejada da média diária e dias com gasto; resumo em texto ganha concentração das três maiores categorias e saldo do período (recebido − gasto). Caixa fixa da inicial sem pular/rolar, alvos ≥48px e textos nos 9 idiomas preservados; a etiqueta "Exemplo" da prévia não cobre mais a média/maior do cabeçalho. Suíte 71 estendida (seção única nas 5 modalidades × 412/393/360px, dinâmica do círculo: editar/centro/arrastar, conteúdo novo) e expectativas de cabeçalhos das suítes 24/46 atualizadas.
+
 ## [1.5.37] — 2026-12-23
 
 ### Fixed

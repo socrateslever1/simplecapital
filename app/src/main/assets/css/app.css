@@ -835,6 +835,12 @@ body.homefix.hasnav .hv {
   overflow: hidden;
   text-overflow: ellipsis;
 }
+.hv-count {
+  margin-left: 6px;
+  font-size: 0.75rem;
+  font-weight: 700;
+  color: var(--on-surface-variant);
+}
 .hv-track {
   display: block;
   height: 7px;
@@ -1027,12 +1033,12 @@ body.homefix.hasnav .hv {
 }
 /* resumo em texto */
 .hv-say {
-  padding: 2px 4px 4px;
+  padding: 0 4px 2px;
 }
 .hv-say p {
-  margin: 0 0 8px;
-  font-size: 1.02rem;
-  line-height: 1.45;
+  margin: 0 0 6px;
+  font-size: 0.99rem;
+  line-height: 1.38;
   color: var(--on-surface);
 }
 .hv-say b {
@@ -1049,9 +1055,14 @@ body.homefix.hasnav .hv {
    corte, só leitura (inert); a etiqueta diz que os valores são de exemplo */
 .hv-prev {
   position: relative;
-  height: 330px;
-  margin: 0 0 10px;
+  height: 342px;
+  margin: 10px 0 4px;
   pointer-events: none;
+}
+/* a etiqueta Exemplo mora no canto: o canto direito do cabeçalho (média/maior + pontinhos)
+   desce para baixo dela, sem ficar escondido atrás */
+.hv-prev .hv-hr {
+  margin-top: 24px;
 }
 .hv-prev-in {
   display: flex;
@@ -1073,51 +1084,9 @@ body.homefix.hasnav .hv {
   letter-spacing: 0.04em;
   text-transform: uppercase;
 }
-.hv-prev-ring {
-  position: relative;
-  flex: 1;
-  display: grid;
-  place-items: center;
-  min-height: 0;
-}
-.hv-prev-ring svg {
-  height: min(190px, 100%);
-  aspect-ratio: 1;
-}
-.hv-prev-mid {
-  position: absolute;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 2px;
-}
-.hv-prev-mid b {
-  font-size: 1.15rem;
-  font-weight: 800;
-}
-.hv-prev-mid small {
-  color: var(--on-surface-variant);
-  font-size: 0.78rem;
-  font-weight: 600;
-}
-.hv-prev-legend {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 4px 14px;
-  justify-content: center;
-  padding-top: 8px;
-  font-size: 0.8rem;
-  color: var(--on-surface-variant);
-}
-.hv-prev-legend i {
-  display: inline-block;
-  width: 9px;
-  height: 9px;
-  margin-right: 5px;
-  border-radius: 3px;
-}
 /* Configurações: escolher a apresentação (miniatura + nome) */
 .hv-pick {
+  margin-bottom: 6px;
   display: grid;
   grid-template-columns: repeat(6, 1fr);
   gap: 8px;
