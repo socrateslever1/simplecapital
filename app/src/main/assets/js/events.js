@@ -581,7 +581,14 @@ document.addEventListener(
         }
         break;
       case "bank-notif-review":
+        BANK_NOTIF_RETURN = "check";
         reviewBankNotifications();
+        break;
+      case "bank-notif-inbox":
+        openBankNotifInbox();
+        break;
+      case "bank-notif-link":
+        bankNotifLink(Number(v));
         break;
       case "bank-notif-permission":
         if (window.Android && Android.openSetting) Android.openSetting("bank-notif");

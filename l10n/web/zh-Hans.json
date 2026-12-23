@@ -1254,9 +1254,20 @@
   "bankNotif": {
     "hint": "来自通知的建议：点按“记一笔”可在保存前检查。不会自动记账。",
     "launch": "记一笔",
-    "launchAgain": "再次记一笔",
     "ignore": "忽略",
     "handled": "已处理",
-    "cardFinal": "尾号 {{last4}} 的卡"
+    "cardFinal": "尾号 {{last4}} 的卡",
+    "inboxTitle": "通知建议",
+    "inboxHint": "银行、Samsung Pay、Uber 和 99：过去 24 小时的通知会变成待检查的建议。不会自动记账。",
+    "inboxOpen": "打开建议",
+    "launchAnyway": "仍然记一笔",
+    "link": "关联到已有记录",
+    "linked": "建议已关联到已有记录",
+    "linkedTag": "已关联",
+    "verdictExact": "已存在相同的记录",
+    "verdictProbable": "可能是重复记录",
+    "verdictNew": "新的",
+    "matched": "已有记录：{{entry}}",
+    "saveWarn": "已经有一条看起来就是这条通知的记录：{{entry}}。关联不会创建新记录；仍然记一笔会再创建一条相同的。"
   }
 }

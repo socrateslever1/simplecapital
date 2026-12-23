@@ -1254,9 +1254,20 @@
   "bankNotif": {
     "hint": "Saran dari pemberitahuan: ketuk Catat untuk memeriksa sebelum menyimpan. Tidak ada yang dicatat secara otomatis.",
     "launch": "Catat",
-    "launchAgain": "Catat lagi",
     "ignore": "Abaikan",
     "handled": "Sudah ditangani",
-    "cardFinal": "kartu berakhiran {{last4}}"
+    "cardFinal": "kartu berakhiran {{last4}}",
+    "inboxTitle": "Saran notifikasi",
+    "inboxHint": "Bank, Samsung Pay, Uber, dan 99: pemberitahuan 24 jam terakhir menjadi saran untuk ditinjau. Tidak ada yang dicatat otomatis.",
+    "inboxOpen": "Buka saran",
+    "launchAnyway": "Tetap catat",
+    "link": "Tautkan ke catatan yang ada",
+    "linked": "Saran ditautkan ke catatan yang ada",
+    "linkedTag": "Tertaut",
+    "verdictExact": "Catatan yang sama sudah ada",
+    "verdictProbable": "Kemungkinan duplikat",
+    "verdictNew": "Baru",
+    "matched": "Catatan yang ada: {{entry}}",
+    "saveWarn": "Sudah ada catatan yang tampak seperti pemberitahuan ini: {{entry}}. Menautkan tidak membuat catatan baru; tetap mencatat membuat satu lagi yang sama."
   }
 }

@@ -149,10 +149,70 @@ public class BankNotificationParserTest {
         assertEquals("Pix recebido", pixInfinite.kind);
         assertEquals("Cliente Exemplo", pixInfinite.merchant);
 
-        // Plausible package variants keep working; the main 99 app stays out (rides/food noise).
+        // Plausible package variants keep working.
         assertEquals("99pay", BankNotificationParser.bankForPackage("com.pay99.wallet.beta"));
         assertEquals("infinitepay", BankNotificationParser.bankForPackage("io.cloudwalk.infinitepaydash2"));
-        assertEquals("", BankNotificationParser.bankForPackage("com.taxis99"));
+    }
+
+    @Test
+    public void parsesSamsungPayUberAnd99RideNotices() {
+        // Packages checked on Google Play (com.samsung.android.spay / com.ubercab /
+        // com.taxis99); the wordings are presumed, not yet validated on a device.
+        BankNotificationParser.Parsed samsung = parse(
+                "com.samsung.android.spay",
+                "Pagamento aprovado R$ 50,00 em PADARIA CENTRAL com o cartão final 4321"
+        );
+        assertEquals("samsungpay", samsung.bank);
+        assertEquals("Pagamento", samsung.kind);
+        assertEquals(5000L, samsung.cents);
+        assertEquals("PADARIA CENTRAL", samsung.merchant);
+        assertEquals("4321", samsung.cardLast4);
+
+        BankNotificationParser.Parsed samsungCompra = parse(
+                "com.samsung.android.spay",
+                "Compra aprovada de R$ 89,90 em MERCADO LIVRE para o cartão com final 1073."
+        );
+        assertEquals("Compra", samsungCompra.kind);
+        assertEquals("MERCADO LIVRE", samsungCompra.merchant);
+        assertEquals("1073", samsungCompra.cardLast4);
+
+        BankNotificationParser.Parsed uber = parse(
+                "com.ubercab",
+                "Sua viagem custou R$ 23,45"
+        );
+        assertEquals("uber", uber.bank);
+        assertEquals("Corrida", uber.kind);
+        assertEquals(2345L, uber.cents);
+        assertEquals("", uber.merchant);
+
+        BankNotificationParser.Parsed uberPago = parse(
+                "com.ubercab",
+                "Você pagou R$ 31,20 pela viagem"
+        );
+        assertEquals("Corrida", uberPago.kind);
+        assertEquals(3120L, uberPago.cents);
+
+        BankNotificationParser.Parsed corrida99 = parse(
+                "com.taxis99",
+                "Corrida finalizada: R$ 18,90"
+        );
+        assertEquals("99", corrida99.bank);
+        assertEquals("Corrida", corrida99.kind);
+        assertEquals(1890L, corrida99.cents);
+
+        BankNotificationParser.Parsed corrida99b = parse(
+                "com.taxis99",
+                "Sua corrida custou R$ 22,00. Obrigado por viajar com a 99."
+        );
+        assertEquals("Corrida", corrida99b.kind);
+        assertEquals(2200L, corrida99b.cents);
+
+        // Promo/estimate/driver noise from the same apps never becomes a suggestion.
+        assertNull(parse("com.ubercab", "Ganhe R$ 10,00 de desconto na próxima viagem"));
+        assertNull(parse("com.ubercab", "Sua viagem estimada em R$ 20,00 está a caminho"));
+        assertNull(parse("com.taxis99", "Cupom de R$ 5,00 para sua próxima corrida"));
+        assertNull(parse("com.taxis99", "Motorista a caminho, corrida a partir de R$ 12,00"));
+        assertNull(parse("com.samsung.android.spay", "Você ganhou R$ 15,00 de desconto no Samsung Pay"));
     }
 
     @Test

@@ -1274,9 +1274,20 @@
   "bankNotif": {
     "hint": "Suggestions from the notices: tap Add to review before saving. Nothing is added automatically.",
     "launch": "Add",
-    "launchAgain": "Add again",
     "ignore": "Ignore",
     "handled": "Already handled",
-    "cardFinal": "card ending {{last4}}"
+    "cardFinal": "card ending {{last4}}",
+    "inboxTitle": "Notification suggestions",
+    "inboxHint": "Banks, Samsung Pay, Uber and 99: notices from the last 24 hours become suggestions to review. Nothing is added automatically.",
+    "inboxOpen": "Open suggestions",
+    "launchAnyway": "Add anyway",
+    "link": "Link to existing entry",
+    "linked": "Suggestion linked to the existing entry",
+    "linkedTag": "Linked",
+    "verdictExact": "An identical entry already exists",
+    "verdictProbable": "Likely duplicate",
+    "verdictNew": "New",
+    "matched": "Existing entry: {{entry}}",
+    "saveWarn": "There is already an entry that looks like this notice: {{entry}}. Linking creates no new entry; adding anyway creates another identical one."
   }
 }

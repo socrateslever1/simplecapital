@@ -1294,9 +1294,20 @@
   "bankNotif": {
     "hint": "Sugerencias de los avisos: toca Registrar para revisar antes de guardar. Nada se registra automáticamente.",
     "launch": "Registrar",
-    "launchAgain": "Registrar de nuevo",
     "ignore": "Ignorar",
     "handled": "Ya tratado",
-    "cardFinal": "tarjeta terminada en {{last4}}"
+    "cardFinal": "tarjeta terminada en {{last4}}",
+    "inboxTitle": "Sugerencias de notificaciones",
+    "inboxHint": "Bancos, Samsung Pay, Uber y 99: los avisos de las últimas 24 horas se vuelven sugerencias para revisar. Nada se registra automáticamente.",
+    "inboxOpen": "Abrir sugerencias",
+    "launchAnyway": "Registrar de todos modos",
+    "link": "Vincular al registro existente",
+    "linked": "Sugerencia vinculada al registro existente",
+    "linkedTag": "Vinculado",
+    "verdictExact": "Ya existe un registro igual",
+    "verdictProbable": "Probable duplicado",
+    "verdictNew": "Nuevo",
+    "matched": "Registro existente: {{entry}}",
+    "saveWarn": "Ya hay un registro que parece ser este aviso: {{entry}}. Vincular no crea un registro nuevo; registrar de todos modos crea otro igual."
   }
 }

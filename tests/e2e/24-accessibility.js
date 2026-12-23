@@ -1527,6 +1527,7 @@ const ok = (c, m) => {
         JSON.stringify(order.heads) ===
           JSON.stringify([
             "Account and sync",
+            "Notification suggestions",
             "AI connections",
             "Theme",
             "Feel",

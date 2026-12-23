@@ -1294,9 +1294,20 @@
   "bankNotif": {
     "hint": "Suggestions issues des notifications : touchez Ajouter pour vérifier avant d'enregistrer. Rien n'est ajouté automatiquement.",
     "launch": "Ajouter",
-    "launchAgain": "Ajouter à nouveau",
     "ignore": "Ignorer",
     "handled": "Déjà traité",
-    "cardFinal": "carte se terminant par {{last4}}"
+    "cardFinal": "carte se terminant par {{last4}}",
+    "inboxTitle": "Suggestions de notifications",
+    "inboxHint": "Banques, Samsung Pay, Uber et 99 : les avis des dernières 24 heures deviennent des suggestions à vérifier. Rien n'est ajouté automatiquement.",
+    "inboxOpen": "Ouvrir les suggestions",
+    "launchAnyway": "Ajouter quand même",
+    "link": "Lier à l'écriture existante",
+    "linked": "Suggestion liée à l'écriture existante",
+    "linkedTag": "Lié",
+    "verdictExact": "Une écriture identique existe déjà",
+    "verdictProbable": "Doublon probable",
+    "verdictNew": "Nouveau",
+    "matched": "Écriture existante : {{entry}}",
+    "saveWarn": "Il existe déjà une écriture qui semble être cet avis : {{entry}}. Lier ne crée pas de nouvelle écriture ; ajouter quand même en crée une autre identique."
   }
 }

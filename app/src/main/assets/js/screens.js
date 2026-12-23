@@ -633,12 +633,59 @@ function closeBalanceCheck(accepted) {
   commit();
   if (accepted) snack(T("home.checked"));
 }
-/* Sugestão de lançamento a partir do aviso bancário: nada é gravado sozinho —
-   "Lançar" abre a despesa/receita nova pré-preenchida para revisar e salvar.
-   Aviso já lançado ou ignorado fica marcado localmente (impressão do aviso)
-   para a mesma sugestão não voltar como se fosse nova. */
+/* Caixa única de sugestões de notificação (radar): bancos + Samsung Pay + Uber +
+   99 corridas, lidos sob demanda da bandeja (últimas 24h). Nada é gravado
+   sozinho — "Lançar" abre a despesa/receita pré-preenchida para revisar e
+   salvar. Antes de oferecer o lançamento, cada sugestão ganha um veredito
+   conferindo os lançamentos existentes — inclusive os sincronizados do
+   CapitalFlow (mesma fonte Supabase, que chegam em S.txns como cf-op-/cf-exp-):
+   "já existe lançamento igual" / "provável duplicidade" / "novo", pelo critério
+   do CapitalFlow (commit 46732777): valor exato em centavos + mesmo dia
+   America/Manaus, corroborado por final do cartão, estabelecimento e banco
+   quando o aviso os traz; final/banco divergentes não casam. Casamento oferece
+   "Vincular" (marca tratado sem criar lançamento) e "Lançar mesmo assim" fica
+   sempre disponível para compra idêntica legítima. A idempotência é real: o
+   veredito é reconferido na hora de salvar (sheets.js), então confirmar a mesma
+   sugestão duas vezes — ou confirmar aqui algo já lançado no CapitalFlow — não
+   duplica sem o dono dizer "lançar mesmo assim" diante do lançamento casado. */
 const BANK_NOTIF_HANDLED_LS = "sc_bank_notif_handled";
+const BANK_NOTIF_SOURCES = [
+  "nubank",
+  "c6",
+  "inter",
+  "picpay",
+  "mercadopago",
+  "recargapay",
+  "bradesco",
+  "99pay",
+  "infinitepay",
+  "samsungpay",
+  "uber",
+  "99",
+];
+/* fontes que não são conta/banco no app: nome e cor próprios, sem virar marca
+   de conta (findBankBrand não as conhece de propósito) */
+const BANK_NOTIF_EXTRA_BRANDS = {
+  samsungpay: { id: "samsungpay", name: "Samsung Pay", col: "#1428a0", letter: "S" },
+  uber: { id: "uber", name: "Uber", col: "#000000", letter: "U" },
+  99: { id: "99", name: "99", col: "#e6a800", letter: "99" },
+};
+const bankNotifBrand = item => bankLogo("bank:" + item.bank) || BANK_NOTIF_EXTRA_BRANDS[item.bank] || null;
+function bankNotifEmblem(item) {
+  const brand = bankNotifBrand(item);
+  if (bankLogo("bank:" + item.bank)) return emblem({ i: "bank:" + item.bank, c: brand.col }, "sm");
+  return (
+    '<span class="emb sm" style="background:' +
+    brand.col +
+    ";--ec:" +
+    brand.col +
+    ';color:#fff"><span class="emo">' +
+    esc(brand.letter) +
+    "</span></span>"
+  );
+}
 let BANK_NOTIF_ITEMS = [];
+let BANK_NOTIF_RETURN = "check"; // de onde a sugestão foi aberta: conferência ou caixa única
 const bankNotifKey = item =>
   [item.bank, item.kind, item.cents, item.merchant || "", item.cardLast4 || "", item.at || ""].join("|");
 function bankNotifHandled() {
@@ -650,25 +697,184 @@ function bankNotifHandled() {
     return {};
   }
 }
-function markBankNotifHandled(key) {
+/* tratado: {at, how: launched|linked|ignored, txId?}; formato antigo era só o
+   carimbo (número) e continua valendo como "tratado" */
+function bankNotifHandledInfo(key) {
+  const v = bankNotifHandled()[key];
+  if (!v) return null;
+  return typeof v === "object" ? v : { at: v, how: "launched" };
+}
+function markBankNotifHandled(key, info) {
   if (!key) return;
   try {
     const map = bankNotifHandled();
-    map[key] = Date.now();
-    const keys = Object.keys(map).sort((x, y) => map[y] - map[x]);
+    map[key] = Object.assign({ at: Date.now(), how: "launched" }, info || {});
+    const stamp = v => (v && typeof v === "object" ? v.at || 0 : v || 0);
+    const keys = Object.keys(map).sort((x, y) => stamp(map[y]) - stamp(map[x]));
     keys.slice(200).forEach(k => delete map[k]); // só os 200 mais recentes
     localStorage.setItem(BANK_NOTIF_HANDLED_LS, JSON.stringify(map));
   } catch (e) {
     /* ignore storage errors */
   }
 }
+const bankNotifIncome = item => /recebid/i.test(String(item.kind || ""));
+const bankNotifDay = item =>
+  new Intl.DateTimeFormat("en-CA", { timeZone: "America/Manaus" }).format(new Date(Number(item.at) || Date.now()));
+/* estabelecimento da sugestão: o do aviso; corrida não traz um, o beneficiário
+   é a própria marca (Uber/99) */
+function bankNotifMerchant(item) {
+  const m = typeof item.merchant === "string" ? item.merchant.trim().slice(0, 64) : "";
+  if (m) return m;
+  const brand = BANK_NOTIF_EXTRA_BRANDS[item.bank];
+  return brand && item.bank !== "samsungpay" ? brand.name : "";
+}
+const bankNotifNorm = v =>
+  String(v || "")
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, " ")
+    .trim();
+const BANK_NOTIF_STOP = new Set([
+  "de",
+  "da",
+  "do",
+  "das",
+  "dos",
+  "e",
+  "em",
+  "no",
+  "na",
+  "pix",
+  "compra",
+  "pagamento",
+  "cartao",
+  "conta",
+  "despesa",
+  "notificacao",
+  "bancaria",
+  "corrida",
+  "viagem",
+  "enviado",
+  "recebido",
+]);
+const bankNotifTokens = v =>
+  bankNotifNorm(v)
+    .split(" ")
+    .filter(t => t.length >= 2 && !BANK_NOTIF_STOP.has(t));
+function bankNotifEntryLast4(t) {
+  const meta = typeof sbLoadCardMeta === "function" ? sbLoadCardMeta() : {};
+  if (meta[t.account] && /^\d{4}$/.test(meta[t.account].last4 || "")) return meta[t.account].last4;
+  const a = acc(t.account);
+  const m = String((a && a.name) || "").match(/final\s*:?\s*(\d{4})\b/i);
+  return m ? m[1] : "";
+}
+/* Veredito da sugestão contra os lançamentos existentes (locais + sincronizados
+   do CapitalFlow). Pontuação espelhada do CapitalFlow: valor 40 + mesmo dia 25
+   + modo cartão/conta 10 + final do cartão 25 + banco 15 + estabelecimento 20
+   + marca de origem 20 + horário próximo 10; >= 75 é lançamento igual (o limiar
+   de duplicidade do CF), 50–74 é provável duplicidade, abaixo é novo. Valor ou
+   dia diferentes nunca casam; final do cartão ou banco divergentes excluem. */
+function bankNotifVerdict(item) {
+  const cents = Number(item.cents);
+  const day = bankNotifDay(item);
+  const income = bankNotifIncome(item);
+  const wantCard = String(item.kind || "") === "Compra";
+  const last4 = /^\d{4}$/.test(String(item.cardLast4 || "")) ? String(item.cardLast4) : "";
+  const wanted = bankNotifTokens(bankNotifMerchant(item));
+  const handled = bankNotifHandledInfo(bankNotifKey(item));
+  let best = null;
+  for (const t of S.txns) {
+    if (t.type !== (income ? "income" : "expense") || t.feeOf || t.noSpend) continue;
+    if (Math.round(Number(t.amount) * 100) !== cents || t.date !== day) continue;
+    const a = acc(t.account);
+    if (a && a.currency && a.currency !== "BRL") continue;
+    /* vinculado pelo dono a este lançamento: é ele, sem depender de pontuação */
+    const linked = handled && handled.how === "linked" && handled.txId === t.id;
+    const reasons = ["mesmo valor", "mesmo dia"];
+    let score = 65;
+    if ((a && a.type === "card") === wantCard) {
+      score += 10;
+      reasons.push(wantCard ? "cartão" : "conta");
+    } else score -= 15;
+    if (last4) {
+      const entryLast4 = bankNotifEntryLast4(t);
+      if (entryLast4 && entryLast4 !== last4) continue;
+      if (entryLast4) {
+        score += 25;
+        reasons.push("cartão final " + last4);
+      }
+    }
+    const entryBrand = a ? bankLogo(accEmb(a).i) : null;
+    if (entryBrand && !BANK_NOTIF_EXTRA_BRANDS[item.bank]) {
+      if (entryBrand.id === item.bank || (item.bank === "99" && entryBrand.id === "99pay")) {
+        score += 15;
+        reasons.push(bankNotifBrand(item).name);
+      } else continue; // banco divergente não casa
+    } else if (entryBrand && item.bank === "99" && entryBrand.id === "99pay") {
+      score += 15;
+      reasons.push("99Pay");
+    }
+    if (wanted.length) {
+      const found = new Set(bankNotifTokens((t.payee || "") + " " + (t.note || "")));
+      const hits = wanted.filter(x => found.has(x)).length;
+      const sim = hits / wanted.length;
+      if (sim >= 0.5) {
+        score += 20;
+        reasons.push("estabelecimento semelhante");
+      } else if (sim > 0) score += 8;
+      else score -= 10;
+    }
+    const noteNorm = bankNotifNorm(t.note);
+    if (String(t.note || "").includes("[origem:notificacao-bancaria]") || noteNorm.includes("notificacao bancaria")) {
+      score += 20;
+      reasons.push("origem: notificação bancária");
+    }
+    if (Number(t.ts) > 0 && Number(item.at) > 0) {
+      const deltaH = (Number(t.ts) - Number(item.at)) / 3600000;
+      if (deltaH >= -2 && deltaH <= 12) {
+        score += 10;
+        reasons.push("horário próximo");
+      } else if (deltaH < -12) score -= 20;
+    }
+    if (linked) score = Math.max(score, 100);
+    if (!best || score > best.score) best = { entry: t, score, reasons, linked: !!linked };
+  }
+  if (!best || best.score < 50) return { level: "new", entry: null, score: best ? best.score : 0, reasons: [] };
+  return {
+    level: best.score >= 75 ? "exact" : "probable",
+    entry: best.entry,
+    score: best.score,
+    reasons: best.reasons,
+  };
+}
+/* descrição curta do lançamento casado, p/ mostrar na sugestão e no aviso de salvar */
+function bankNotifEntryLabel(t) {
+  const a = acc(t.account);
+  const name = (t.payee || t.note || "").trim();
+  return [name, money(t.amount, "BRL"), t.date, a ? a.name : ""].filter(Boolean).join(" · ");
+}
 function bankNotifAccount(item) {
+  /* Samsung Pay paga com um cartão de outro banco: casa pelo final, entre todos
+     os cartões; Uber/99 não dizem a forma de pagamento (conta padrão do form) */
+  const last4 = /^\d{4}$/.test(String(item.cardLast4 || "")) ? String(item.cardLast4) : "";
+  if (item.bank === "samsungpay") {
+    if (!last4) return "";
+    const meta = typeof sbLoadCardMeta === "function" ? sbLoadCardMeta() : {};
+    const byFinal = activeAccounts().find(
+      a =>
+        a.type === "card" &&
+        ((meta[a.id] && meta[a.id].last4 === last4) ||
+          new RegExp("final\\s*:?\\s*" + last4 + "\\b", "i").test(a.name || ""))
+    );
+    return byFinal ? byFinal.id : "";
+  }
+  if (BANK_NOTIF_EXTRA_BRANDS[item.bank]) return "";
   const candidates = activeAccounts().filter(a => {
     const brand = bankLogo(accEmb(a).i);
     return brand && brand.id === item.bank;
   });
   if (!candidates.length) return "";
-  const last4 = /^\d{4}$/.test(String(item.cardLast4 || "")) ? String(item.cardLast4) : "";
   if (last4) {
     const meta = typeof sbLoadCardMeta === "function" ? sbLoadCardMeta() : {};
     const byFinal = candidates.find(
@@ -686,51 +892,80 @@ function bankNotifAccount(item) {
 function bankNotifLaunch(index) {
   const item = BANK_NOTIF_ITEMS[index];
   if (!item) return;
-  const brand = bankLogo("bank:" + item.bank);
+  const brand = bankNotifBrand(item);
   const amount = Number(item.cents) / 100;
   if (!brand || !(amount > 0)) return;
-  const income = /recebid/i.test(String(item.kind || ""));
-  const at = Number(item.at) || Date.now();
-  let date = new Intl.DateTimeFormat("en-CA", { timeZone: "America/Manaus" }).format(new Date(at));
+  const income = bankNotifIncome(item);
+  let date = bankNotifDay(item);
   if (date > today()) date = today();
   const account = bankNotifAccount(item);
-  CHECK_SHEET = false; // a folha vira o lançamento; voltar reabre a conferência
+  CHECK_SHEET = false; // a folha vira o lançamento; voltar reabre de onde veio
+  const back = BANK_NOTIF_RETURN;
   BACKTO = {
     screen: V.screen,
     open: () => {
-      if (openBalanceCheck()) reviewBankNotifications();
+      if (back === "inbox") openBankNotifInbox();
+      else if (openBalanceCheck()) reviewBankNotifications();
     },
   };
   txSheet(null, income ? "income" : "expense", null, {
     amt: amtPre(amount, "BRL"),
-    note: brand.name + " · " + String(item.kind || ""),
-    payee: typeof item.merchant === "string" ? item.merchant.trim().slice(0, 40) : "",
+    /* a marca de origem vai na nota (visível/editável), igual ao CapitalFlow:
+       é o que deixa o outro app reconhecer este lançamento como o do aviso */
+    note: brand.name + " · " + String(item.kind || "") + " (notificação bancária)",
+    payee: bankNotifMerchant(item).slice(0, 40),
     account: account || undefined,
-    cat: null,
+    cat: String(item.kind || "") === "Corrida" ? "transport" : null,
     date,
     now: date === today(),
     notifKey: bankNotifKey(item),
+    notifItem: item,
+    /* mesmo tocando "Lançar mesmo assim", salvar avisa de novo diante do
+       lançamento casado: só o diálogo de salvar libera a duplicidade */
+    notifAckTxId: "",
   });
 }
 function bankNotifIgnore(index) {
   const item = BANK_NOTIF_ITEMS[index];
   if (!item) return;
-  markBankNotifHandled(bankNotifKey(item));
+  markBankNotifHandled(bankNotifKey(item), { how: "ignored" });
+  reviewBankNotifications();
+}
+/* vincular: associa a sugestão ao lançamento que já existe e marca tratado,
+   sem criar lançamento novo */
+function bankNotifLink(index) {
+  const item = BANK_NOTIF_ITEMS[index];
+  if (!item) return;
+  const verdict = bankNotifVerdict(item);
+  if (!verdict.entry) return;
+  markBankNotifHandled(bankNotifKey(item), { how: "linked", txId: verdict.entry.id });
+  snack(T("bankNotif.linked"));
+  reviewBankNotifications();
+}
+/* caixa única: todas as fontes numa folha própria, sem passar pela
+   conferência de saldos (a entrada de lá continua funcionando) */
+function openBankNotifInbox() {
+  BANK_NOTIF_RETURN = "inbox";
+  CHECK_SHEET = false;
+  BACKTO = null;
+  openSheet(
+    T("bankNotif.inboxTitle"),
+    '<p class="muted small">' + TH("bankNotif.inboxHint") + '</p><div class="bank-review"></div>'
+  );
+  if (!window.Android || !Android.bankNotificationPreview) {
+    const host = $("#sheet .bank-review");
+    if (host) host.innerHTML = '<p class="muted small">A consulta de notificações só existe no aplicativo Android.</p>';
+    return;
+  }
   reviewBankNotifications();
 }
 function reviewBankNotifications() {
   const host = $("#sheet .bank-review");
   if (!host || !window.Android || !Android.bankNotificationPreview) return;
   try {
-    const banks = [
-      ...new Set(
-        activeAccounts()
-          .map(a => bankLogo(accEmb(a).i))
-          .filter(Boolean)
-          .map(b => b.id)
-      ),
-    ];
-    const result = JSON.parse(Android.bankNotificationPreview(JSON.stringify(banks)));
+    /* todas as fontes do radar, não só as dos bancos com conta cadastrada:
+       corrida do Uber/99 e pagamento do Samsung Pay não têm conta própria */
+    const result = JSON.parse(Android.bankNotificationPreview(JSON.stringify(BANK_NOTIF_SOURCES)));
     if (!result.allowed) {
       host.innerHTML =
         '<p class="muted small">O Android exige autorização específica para consultar notificações. Nada será lançado automaticamente.</p>' +
@@ -741,40 +976,70 @@ function reviewBankNotifications() {
     } else {
       const rows = (Array.isArray(result.items) ? result.items : []).filter(item => {
         const amount = Number(item.cents) / 100;
-        return bankLogo("bank:" + item.bank) && Number.isFinite(amount) && amount > 0;
+        return bankNotifBrand(item) && Number.isFinite(amount) && amount > 0;
       });
       BANK_NOTIF_ITEMS = rows;
-      const handled = bankNotifHandled();
       host.innerHTML = rows.length
         ? '<p class="muted small">' +
           TH("bankNotif.hint") +
           '</p><div class="list">' +
           rows
             .map((item, index) => {
-              const brand = bankLogo("bank:" + item.bank);
+              const brand = bankNotifBrand(item);
               const amount = Number(item.cents) / 100;
-              const merchant = typeof item.merchant === "string" ? item.merchant.trim().slice(0, 64) : "";
+              const merchant = bankNotifMerchant(item);
               const card = /^\d{4}$/.test(String(item.cardLast4 || ""))
                 ? T("bankNotif.cardFinal", { last4: item.cardLast4 })
                 : "";
-              const done = !!handled[bankNotifKey(item)];
-              const detail = [String(item.kind || ""), merchant, card, done ? T("bankNotif.handled") : ""]
+              const done = bankNotifHandledInfo(bankNotifKey(item));
+              const verdict = bankNotifVerdict(item);
+              const verdictLabel =
+                verdict.level === "exact"
+                  ? T("bankNotif.verdictExact")
+                  : verdict.level === "probable"
+                    ? T("bankNotif.verdictProbable")
+                    : T("bankNotif.verdictNew");
+              const detail = [
+                String(item.kind || ""),
+                merchant,
+                card,
+                verdictLabel,
+                done ? T(done.how === "linked" ? "bankNotif.linkedTag" : "bankNotif.handled") : "",
+              ]
                 .filter(Boolean)
                 .join(" · ");
+              const matched = verdict.entry
+                ? '<div class="s bank-notif-match">' +
+                  esc(T("bankNotif.matched", { entry: bankNotifEntryLabel(verdict.entry) })) +
+                  (verdict.reasons.length ? " (" + esc(verdict.reasons.join(", ")) + ")" : "") +
+                  "</div>"
+                : "";
+              const launchLabel = verdict.level === "new" && !done ? "bankNotif.launch" : "bankNotif.launchAnyway";
               return (
                 '<div class="tx stk">' +
-                emblem({ i: "bank:" + brand.id, c: brand.col }, "sm") +
+                bankNotifEmblem(item) +
                 '<span class="mid"><span class="d">' +
                 esc(brand.name) +
                 '</span><span class="s">' +
                 esc(detail) +
-                '</span></span><span class="a">' +
+                "</span>" +
+                matched +
+                '</span><span class="a">' +
                 esc(hideFig(money(amount, "BRL"))) +
                 '</span></div><div class="row bank-notif-acts">' +
-                '<button class="btn tonal" data-act="bank-notif-launch" data-v="' +
+                (verdict.entry && !(done && done.how === "linked")
+                  ? '<button class="btn tonal" data-act="bank-notif-link" data-v="' +
+                    index +
+                    '">' +
+                    TH("bankNotif.link") +
+                    "</button>"
+                  : "") +
+                '<button class="btn ' +
+                (verdict.entry ? "text" : "tonal") +
+                '" data-act="bank-notif-launch" data-v="' +
                 index +
                 '">' +
-                TH(done ? "bankNotif.launchAgain" : "bankNotif.launch") +
+                TH(launchLabel) +
                 "</button>" +
                 (done
                   ? ""
@@ -788,7 +1053,7 @@ function reviewBankNotifications() {
             })
             .join("") +
           "</div>"
-        : '<p class="muted small">Nenhum aviso compatível entre as notificações ativas das suas contas.</p>';
+        : '<p class="muted small">Nenhum aviso compatível entre as notificações ativas.</p>';
     }
     fitFigures(host);
   } catch (e) {
@@ -2288,6 +2553,12 @@ function settingsView() {
   h +=
     sec(TH("capitalflow.section")) +
     sbSettingsHtml() +
+    sec(TH("bankNotif.inboxTitle")) +
+    '<p class="hint" style="margin:0 4px 8px">' +
+    TH("bankNotif.inboxHint") +
+    '</p><button class="btn tonal" data-act="bank-notif-inbox">' +
+    TH("bankNotif.inboxOpen") +
+    "</button>" +
     sec(TH("ai.title")) +
     aiSettingsHtml() +
     sec(TH("settings.theme")) +

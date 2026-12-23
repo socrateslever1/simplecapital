@@ -18,7 +18,11 @@ final class BankNotificationParser {
     private static final Pattern EXCLUDED = Pattern.compile(
             "negad|recusad|cancelad|estorn|reembols|tentativa|codigo|senha|\\botp\\b|limite"
                     + "|fatura fechada|fatura disponivel|fechamento da fatura|vencimento|agendad"
-                    + "|nao (foi )?(aprovad|realizad|confirmad|efetuad)");
+                    + "|nao (foi )?(aprovad|realizad|confirmad|efetuad)"
+                    // Ride/wallet noise that also carries an amount: coupons, discounts,
+                    // fare estimates and credit promos are not a charge that happened.
+                    + "|cupom|desconto|promocao|estimad|previsao|a partir de"
+                    + "|(viagem|corrida) gratis|ganhe r\\$|creditos? (uber|99)");
     private static final Pattern CARD_LAST4 = Pattern.compile(
             "(?i)(?:final|terminando em|terminado em)\\s*:?\\s*(\\d{4})(?!\\d)"
                     + "|[*\\u2022\\u00b7]{2,}\\s*(\\d{4})(?!\\d)");
@@ -83,7 +87,10 @@ final class BankNotificationParser {
             return null;
         }
         if (cents <= 0 || cents > MAX_CENTS) return null;
-        return new Parsed(bank, kind, cents, merchant(source), cardLast4(source));
+        // A ride notice names streets/driver, not a merchant: the suggestion's
+        // payee is the ride brand itself (filled in by the inbox).
+        String merchant = "Corrida".equals(kind) ? "" : merchant(source);
+        return new Parsed(bank, kind, cents, merchant, cardLast4(source));
     }
 
     static String bankForPackage(String packageName) {
@@ -97,9 +104,16 @@ final class BankNotificationParser {
             case "com.bradesco":
             case "br.com.bradesco.cartoes": return "bradesco";
             // 99Pay standalone app (Google Play: com.pay99.wallet, 99 Tecnologia).
-            // The main 99 app (com.taxis99) also hosts a 99Pay tab, but its notices are
-            // mostly rides/food, so it stays out on purpose.
             case "com.pay99.wallet": return "99pay";
+            // Radar parity (23/12/2026): Samsung Pay (Samsung Wallet, Google Play:
+            // com.samsung.android.spay, Samsung Electronics), Uber rides
+            // (com.ubercab, Uber Technologies) and 99 rides (com.taxis99, 99
+            // Tecnologia). Packages checked against the store listings; the
+            // notification wordings below are presumed, not yet validated on a
+            // real device.
+            case "com.samsung.android.spay": return "samsungpay";
+            case "com.ubercab": return "uber";
+            case "com.taxis99": return "99";
             // InfinitePay (Google Play: io.cloudwalk.infinitepaydash, CloudWalk).
             case "io.cloudwalk.infinitepaydash": return "infinitepay";
             default:
@@ -125,6 +139,12 @@ final class BankNotificationParser {
         // InfinitePay card sales: money in, like a received payment.
         if (text.matches("(?s).*(\\bvenda\\b[^.]{0,40}?\\b(aprovada|realizada|confirmada|efetuada)\\b"
                 + "|voce vendeu).*")) return "Venda recebida";
+        // Presumed ride receipts (Uber/99, not yet validated on a device): the ride
+        // finished and cost/was charged an amount. Driver-arriving and estimate
+        // notices have no such verb (and estimates are excluded above).
+        if (text.matches("(?s).*\\b(viagem|corrida)\\b[^.]{0,60}?\\b(custou|finalizada|concluida|encerrada)\\b.*")
+                || text.matches("(?s).*\\b(custou|total da (viagem|corrida)|recibo da (viagem|corrida)"
+                        + "|pagou[^.]{0,40}?\\b(viagem|corrida)\\b).*")) return "Corrida";
         if (text.matches("(?s).*(pix enviado|pix realizado|pix realizada|enviou (um )?pix|pix de r\\$ [0-9.,]+ enviado"
                 + "|enviou r\\$ [0-9.,]+ via pix).*")) return "Pix enviado";
         if (text.matches("(?s).*(transferencia (enviada|realizada)).*")) return "Transferência enviada";

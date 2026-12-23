@@ -317,6 +317,10 @@ function txSheet(id, type, catId, draft) {
   };
   if (d && d.fixOpt) F.fixOpt = d.fixOpt;
   if (d && d.notifKey) F.notifKey = d.notifKey; // sugestão de notificação: salvar marca o aviso como tratado
+  if (d && d.notifItem) {
+    F.notifItem = d.notifItem; // o aviso em si, p/ reconferir duplicidade ao salvar
+    F.notifAckTxId = d.notifAckTxId || ""; // casamento já visto ("lançar mesmo assim")
+  }
   const k = F.cat ? cat(F.cat) : null,
     a = acc(F.account),
     fee = inc ? null : addOnOf(t);
@@ -545,6 +549,8 @@ function txDraft() {
     now: !!(dt && dt.dataset.now),
     fixOpt: F.fixOpt, // the fix option's switch, as flipped
     notifKey: F.notifKey,
+    notifItem: F.notifItem,
+    notifAckTxId: F.notifAckTxId,
     base: SHEET_BASE["#sheet"], // anti-fechar: a base do "sujo" sobrevive à ida e volta
     back: BACKTO,
   };
@@ -1336,6 +1342,38 @@ function saveTx() {
     snack(T("entry.gone"));
     return;
   }
+  /* Idempotência real da sugestão de notificação: o veredito é reconferido agora,
+     contra os lançamentos atuais (locais + sincronizados do CapitalFlow). Se algo
+     igual/provável apareceu depois que a sugestão foi aberta — a mesma sugestão
+     confirmada de novo, ou o lançamento feito no CapitalFlow que sincronizou —
+     salvar para e pergunta: vincular ao que existe ou lançar mesmo assim. */
+  if (!F.id && F.notifItem && typeof bankNotifVerdict === "function") {
+    const verdict = bankNotifVerdict(F.notifItem);
+    if (verdict.entry && verdict.entry.id !== F.notifAckTxId) {
+      const notifKey = F.notifKey;
+      askDialog(
+        T(verdict.level === "exact" ? "bankNotif.verdictExact" : "bankNotif.verdictProbable"),
+        T("bankNotif.saveWarn", { entry: bankNotifEntryLabel(verdict.entry) }),
+        T("bankNotif.launchAnyway"),
+        () => {
+          F.notifAckTxId = verdict.entry.id;
+          saveTx();
+        },
+        {
+          cancel: T("common.goBack"),
+          alt: [
+            T("bankNotif.link"),
+            () => {
+              markBankNotifHandled(notifKey, { how: "linked", txId: verdict.entry.id });
+              snack(T("bankNotif.linked"));
+              closeSheet(); // BACKTO reabre a caixa/conferência com o selo de vinculado
+            },
+          ],
+        }
+      );
+      return;
+    }
+  }
   const t = { type: F.type, amount: amt, account: F.account, cat: F.cat, date: v.date, note: (v.note || "").trim() },
     payee = (v.payee || "").trim(); // the box takes 40 characters; a longer one (an old backup) stays as written
   if (payee) t.payee = payee;
@@ -1361,7 +1399,8 @@ function saveTx() {
     // the account to offer next time, once saved (not when Go back answers a question)
     if (t.type === "income") S.settings.lastAccIn = t.account;
     else S.settings.lastAcc = t.account;
-    if (notifKey && typeof markBankNotifHandled === "function") markBankNotifHandled(notifKey);
+    if (notifKey && typeof markBankNotifHandled === "function")
+      markBankNotifHandled(notifKey, { how: "launched", txId: id || nid });
     closeSheet();
     buzz("confirm");
     withUndo(said, m, { row: id || nid, cat: t.cat });

@@ -7,6 +7,12 @@ SimpleCapital is an independent evolution of the original open-source work by [I
 
 ## [Unreleased]
 
+## [1.5.34] — 2026-12-23
+
+### Added
+
+- Paridade do radar de notificações + idempotência real (item 11 da fila): a leitura sob demanda de avisos ganha Samsung Pay (`com.samsung.android.spay`), Uber (`com.ubercab`) e 99 corridas (`com.taxis99`) como sugestões de despesa — pacotes conferidos nas lojas, textos dos avisos presumidos e ainda não validados em aparelho; cupom, desconto, estimativa e motorista a caminho não viram sugestão. Todas as fontes (bancos, 99Pay, InfinitePay e as três novas) se reúnem numa caixa única de sugestões em Configurações → Sugestões de notificações, sem precisar passar pela conferência de saldos (a entrada de lá continua funcionando). Cada sugestão ganha veredito — "já existe lançamento igual", "provável duplicidade" ou "novo" — conferindo os lançamentos existentes, inclusive os sincronizados do CapitalFlow (mesma fonte), pelo critério do CapitalFlow: valor exato em centavos + mesmo dia em America/Manaus, corroborado por final do cartão, estabelecimento e banco quando o aviso os traz (final/banco divergentes não casam), mostrando qual lançamento casou e por quê. Ações por sugestão: confirmar (abre pré-preenchido para revisar e salvar; nada salva sozinho), vincular ao lançamento existente (marca tratado sem criar lançamento novo) e ignorar; "Lançar mesmo assim" fica sempre disponível para compra idêntica legítima. A idempotência é real: salvar reconfere o veredito contra os lançamentos atuais e, havendo casamento, para e pergunta (vincular ou lançar mesmo assim) — confirmar a mesma sugestão duas vezes, ou confirmar aqui algo já lançado no CapitalFlow, não duplica sem decisão explícita diante do lançamento casado. O lançamento confirmado leva a marca "(notificação bancária)" na nota, igual ao CapitalFlow, para o outro app reconhecê-lo.
+
 ## [1.5.33] — 2026-12-22
 
 ### Added

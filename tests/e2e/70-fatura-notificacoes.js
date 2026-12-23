@@ -269,8 +269,8 @@ async function mockSupabase(page) {
   await settle(page);
   const banksAsked = await page.evaluate(() => window.__banksAsked);
   ok(
-    banksAsked.includes("99pay") && banksAsked.includes("infinitepay") && banksAsked.includes("bradesco"),
-    "consulta pede 99Pay/InfinitePay/Bradesco das contas: " + JSON.stringify(banksAsked)
+    ["99pay", "infinitepay", "bradesco", "samsungpay", "uber", "99"].every(b => banksAsked.includes(b)),
+    "consulta pede todas as fontes do radar: " + JSON.stringify(banksAsked)
   );
   ok((await page.locator('#sheet [data-act="bank-notif-launch"]').count()) === 3, "cada aviso tem Lançar");
   ok((await page.evaluate(() => S.txns.length)) === txnsBefore, "consultar não grava nada sozinho");
@@ -298,9 +298,12 @@ async function mockSupabase(page) {
   await settle(page);
   const reviewText = await page.textContent("#sheet .bank-review");
   ok(reviewText.includes("Já tratado"), "aviso lançado volta marcado como tratado");
+  ok(reviewText.includes("Já existe lançamento igual"), "lançado volta com veredito de lançamento igual");
   ok(
-    (await page.locator('#sheet [data-act="bank-notif-launch"][data-v="0"]').textContent()).includes("Lançar de novo"),
-    "tratado não volta como sugestão nova (só Lançar de novo)"
+    (await page.locator('#sheet [data-act="bank-notif-launch"][data-v="0"]').textContent()).includes(
+      "Lançar mesmo assim"
+    ),
+    "tratado não volta como sugestão nova (só Lançar mesmo assim)"
   );
 
   /* Ignorar o aviso do Bradesco marca tratado sem gravar */

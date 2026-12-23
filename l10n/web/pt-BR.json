@@ -1294,9 +1294,20 @@
   "bankNotif": {
     "hint": "Sugestões dos avisos: toque em Lançar para revisar antes de salvar. Nada é lançado automaticamente.",
     "launch": "Lançar",
-    "launchAgain": "Lançar de novo",
     "ignore": "Ignorar",
     "handled": "Já tratado",
-    "cardFinal": "cartão final {{last4}}"
+    "cardFinal": "cartão final {{last4}}",
+    "inboxTitle": "Sugestões de notificações",
+    "inboxHint": "Bancos, Samsung Pay, Uber e 99: avisos das últimas 24 horas viram sugestões para revisar. Nada é lançado automaticamente.",
+    "inboxOpen": "Abrir sugestões",
+    "launchAnyway": "Lançar mesmo assim",
+    "link": "Vincular ao lançamento",
+    "linked": "Sugestão vinculada ao lançamento existente",
+    "linkedTag": "Vinculado",
+    "verdictExact": "Já existe lançamento igual",
+    "verdictProbable": "Provável duplicidade",
+    "verdictNew": "Novo",
+    "matched": "Lançamento existente: {{entry}}",
+    "saveWarn": "Já há um lançamento que parece ser este aviso: {{entry}}. Vincular não cria lançamento novo; lançar mesmo assim cria outro igual."
   }
 }

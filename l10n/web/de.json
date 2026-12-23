@@ -1274,9 +1274,20 @@
   "bankNotif": {
     "hint": "Vorschläge aus den Mitteilungen: Tippen Sie auf Hinzufügen, um vor dem Speichern zu prüfen. Nichts wird automatisch hinzugefügt.",
     "launch": "Hinzufügen",
-    "launchAgain": "Erneut hinzufügen",
     "ignore": "Ignorieren",
     "handled": "Bereits behandelt",
-    "cardFinal": "Karte mit Endziffern {{last4}}"
+    "cardFinal": "Karte mit Endziffern {{last4}}",
+    "inboxTitle": "Benachrichtigungsvorschläge",
+    "inboxHint": "Banken, Samsung Pay, Uber und 99: Mitteilungen der letzten 24 Stunden werden Vorschläge zum Prüfen. Nichts wird automatisch hinzugefügt.",
+    "inboxOpen": "Vorschläge öffnen",
+    "launchAnyway": "Trotzdem hinzufügen",
+    "link": "Mit vorhandener Buchung verknüpfen",
+    "linked": "Vorschlag mit der vorhandenen Buchung verknüpft",
+    "linkedTag": "Verknüpft",
+    "verdictExact": "Eine gleiche Buchung existiert bereits",
+    "verdictProbable": "Wahrscheinliches Duplikat",
+    "verdictNew": "Neu",
+    "matched": "Vorhandene Buchung: {{entry}}",
+    "saveWarn": "Es gibt bereits eine Buchung, die zu dieser Mitteilung zu passen scheint: {{entry}}. Verknüpfen erstellt keine neue Buchung; Trotzdem hinzufügen erstellt eine weitere gleiche."
   }
 }

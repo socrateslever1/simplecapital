@@ -3427,9 +3427,15 @@ body.light .loanbtns .emb.emb-duo {
   font-size: 1rem;
   font-weight: 600;
 }
-/* ações da sugestão de notificação bancária (screens.js): Lançar/Ignorar sob o aviso */
+/* ações da sugestão de notificação (screens.js): Vincular/Lançar/Ignorar sob o
+   aviso, quebrando linha em tela estreita sem cortar rótulo */
 .bank-notif-acts {
   padding: 0 14px 12px;
+  flex-wrap: wrap;
+}
+/* lançamento casado pelo veredito de duplicidade, sob o detalhe da sugestão */
+.bank-notif-match {
+  white-space: normal;
 }
 /* seletor de fatura Fechada × Atual (supabase.js): duas metades lado a lado,
    cada uma com o total; o alvo segue com pelo menos 48px */
