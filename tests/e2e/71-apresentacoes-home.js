@@ -162,6 +162,46 @@ const viewOf = page =>
       "configurações: barras marcadas como escolhidas"
     );
 
+    /* pré-visualização viva (23/12/2026): tocar numa modalidade mostra ela renderizada
+       de verdade, legível e sem corte, em 412/393/360px; só leitura (inert) */
+    for (const width of [412, 393, 360]) {
+      await page.setViewportSize({ width, height: 915 });
+      for (const view of VIEWS) {
+        /* clique via DOM: cada escolha re-renderiza a tela e o locator antigo descola */
+        await page.evaluate(v => {
+          const b = document.querySelector('[data-act="pres-view"][data-v="' + v + '"]');
+          b.scrollIntoView({ block: "center" });
+          b.click();
+        }, view);
+        await page.waitForTimeout(150);
+        const m = await page.evaluate(() => {
+          const p = document.querySelector(".hv-prev"),
+            r = p.getBoundingClientRect();
+          return {
+            view: p.dataset.view,
+            h: Math.round(r.height),
+            overX: p.scrollWidth - p.clientWidth,
+            overY: p.scrollHeight - p.clientHeight,
+            inert: !!p.querySelector("[inert]"),
+            tag: p.innerText.toLowerCase().includes("exemplo"),
+            pickH: Math.min(
+              ...[...document.querySelectorAll('[data-act="pres-view"]')].map(e => e.getBoundingClientRect().height)
+            ),
+          };
+        });
+        ok(
+          m.view === view && m.h >= 300 && m.overX <= 1 && m.overY <= 1 && m.inert && m.tag && m.pickH >= 48,
+          width + "px: prévia viva de " + view + " sem corte " + JSON.stringify(m)
+        );
+      }
+    }
+    await page.setViewportSize({ width: 412, height: 915 });
+    await page.evaluate(() => {
+      S.settings.homeView = "bars";
+      save();
+      render();
+    });
+
     await page.evaluate(() => {
       V.screen = "home";
       render();

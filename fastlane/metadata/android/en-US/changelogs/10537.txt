@@ -1,0 +1,1 @@
+Settings → Home presentation now shows a live preview of the selected view: circle, bars, heat map, timeline and text summary rendered for real, at a readable size, with your categories and sample values — tapping a view switches the preview right away. The seasonal string lights got a solid background so titles and content no longer blend into the bulbs while scrolling.

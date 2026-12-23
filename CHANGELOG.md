@@ -7,11 +7,18 @@ SimpleCapital is an independent evolution of the original open-source work by [I
 
 ## [Unreleased]
 
+## [1.5.37] — 2026-12-23
+
+### Fixed
+
+- Pré-visualização das apresentações nas Configurações (print do Sócrates em 23/12/2026: "a pré-visualização nao acontece"): a seção Apresentação da inicial só tinha miniaturas decorativas pequenas, sem mostrar como cada modalidade fica. Agora a modalidade selecionada aparece renderizada de verdade, em tamanho legível e sem corte, com as categorias reais da pessoa e valores de exemplo determinísticos (etiqueta "Exemplo"; nenhum valor entra em conta alguma) — tocar em Círculo, Barras, Mapa de calor, Linha do tempo ou Resumo em texto troca a prévia na hora. A prévia é só leitura (inert, sem roubar toque nem foco). Auditoria do mesmo padrão de erro: o pisca-pisca sazonal ganhou fundo sólido, para título e conteúdo rolarem por baixo da faixa sem se misturar com as lâmpadas (o "Configurações" do print estava sobreposto). Suíte 71 ganhou checks da prévia viva nas cinco modalidades em 412/393/360px (altura, sem corte horizontal/vertical, alvos ≥48px).
+
 ## [1.5.36] — 2026-12-23
 
 ### Fixed
 
 - Seletor de conta com todas as opções de recebimento (pedido do Sócrates em 23/12/2026, a partir do print do CapitalFlow em que um recebimento do Nubank caía na 99Pay: "tem q colocar aí todas as opções de recebimento para escolher"): os chips de conta do lançamento (receita, despesa, transferência e empréstimo) agora mostram todas as contas ativas ordenadas da maior para a menor pelo saldo — cartão pelo limite disponível, arquivada por último quando é a conta atual de uma edição — com o saldo visível em cada chip, respeitando o olho de privacidade. A sugestão vinda de notificação pré-seleciona a conta do banco do aviso (entre contas do mesmo banco, a de maior saldo; final do cartão continua desempatando) e, quando não há conta daquele banco — ou a fonte não é um banco, como Uber/99/Samsung Pay sem final —, pré-seleciona a ativa de maior saldo, em vez da primeira cadastrada ou da última usada. Nada muda no que é gravado: continua sendo só pré-preenchimento para revisar e salvar.
+
 
 ## [1.5.35] — 2026-12-23
 

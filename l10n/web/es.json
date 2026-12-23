@@ -328,6 +328,8 @@
   },
   "pres": {
     "section": "Presentación del inicio",
+    "preview": "Vista previa de {{view}} con valores de ejemplo",
+    "previewTag": "Ejemplo",
     "hint": "Cómo muestra el inicio los gastos del período. Toca una categoría en cualquier presentación para registrar un gasto en ella.",
     "ring": "Círculo",
     "bars": "Barras",

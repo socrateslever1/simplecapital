@@ -327,6 +327,8 @@
   },
   "pres": {
     "section": "Home presentation",
+    "preview": "Preview of {{view}} with sample values",
+    "previewTag": "Sample",
     "hint": "How Home shows the period's spending. Tap a category in any of them to add spending in it.",
     "ring": "Circle",
     "bars": "Bars",

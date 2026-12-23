@@ -327,6 +327,8 @@
   },
   "pres": {
     "section": "Ana ekran sunumu",
+    "preview": "Örnek değerlerle {{view}} önizlemesi",
+    "previewTag": "Örnek",
     "hint": "Ana ekranın dönem harcamalarını nasıl gösterdiği. Herhangi bir sunumda bir kategoriye dokunarak ona harcama ekleyin.",
     "ring": "Daire",
     "bars": "Çubuklar",

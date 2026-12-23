@@ -327,6 +327,8 @@
   },
   "pres": {
     "section": "Darstellung auf der Startseite",
+    "preview": "Vorschau von {{view}} mit Beispielwerten",
+    "previewTag": "Beispiel",
     "hint": "Wie die Startseite die Ausgaben des Zeitraums zeigt. Tippe in jeder Darstellung auf eine Kategorie, um darin eine Ausgabe zu erfassen.",
     "ring": "Kreis",
     "bars": "Balken",

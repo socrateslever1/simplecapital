@@ -328,6 +328,8 @@
   },
   "pres": {
     "section": "Présentation de l'accueil",
+    "preview": "Aperçu de {{view}} avec des valeurs d'exemple",
+    "previewTag": "Exemple",
     "hint": "Comment l'accueil affiche les dépenses de la période. Touchez une catégorie dans chaque présentation pour y ajouter une dépense.",
     "ring": "Cercle",
     "bars": "Barres",

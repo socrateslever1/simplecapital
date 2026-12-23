@@ -1045,6 +1045,77 @@ body.homefix.hasnav .hv {
 .hv-rows.hv-mini .hv-row {
   background: var(--surface-high);
 }
+/* Configurações: pré-visualização viva da modalidade selecionada — altura própria, sem
+   corte, só leitura (inert); a etiqueta diz que os valores são de exemplo */
+.hv-prev {
+  position: relative;
+  height: 330px;
+  margin: 0 0 10px;
+  pointer-events: none;
+}
+.hv-prev-in {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+}
+.hv-prev-tag {
+  position: absolute;
+  top: 10px;
+  right: 12px;
+  z-index: 1;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--surface-highest);
+  color: var(--on-surface-variant);
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+.hv-prev-ring {
+  position: relative;
+  flex: 1;
+  display: grid;
+  place-items: center;
+  min-height: 0;
+}
+.hv-prev-ring svg {
+  height: min(190px, 100%);
+  aspect-ratio: 1;
+}
+.hv-prev-mid {
+  position: absolute;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+}
+.hv-prev-mid b {
+  font-size: 1.15rem;
+  font-weight: 800;
+}
+.hv-prev-mid small {
+  color: var(--on-surface-variant);
+  font-size: 0.78rem;
+  font-weight: 600;
+}
+.hv-prev-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+  justify-content: center;
+  padding-top: 8px;
+  font-size: 0.8rem;
+  color: var(--on-surface-variant);
+}
+.hv-prev-legend i {
+  display: inline-block;
+  width: 9px;
+  height: 9px;
+  margin-right: 5px;
+  border-radius: 3px;
+}
 /* Configurações: escolher a apresentação (miniatura + nome) */
 .hv-pick {
   display: grid;
@@ -3638,6 +3709,9 @@ body.seasonal-lights-on {
   height: 32px;
   z-index: 14;
   pointer-events: none;
+  /* fundo sólido: ao rolar, título e conteúdo passam POR BAIXO da faixa sem se
+     misturar com as lâmpadas (print 23/12: "Configurações" sobreposto ao pisca-pisca) */
+  background: var(--surface);
   color: var(--on-surface-variant);
   overflow: hidden;
 }

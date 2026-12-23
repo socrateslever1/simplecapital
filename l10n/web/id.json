@@ -326,6 +326,8 @@
   },
   "pres": {
     "section": "Tampilan beranda",
+    "preview": "Pratinjau {{view}} dengan nilai contoh",
+    "previewTag": "Contoh",
     "hint": "Cara beranda menampilkan pengeluaran periode ini. Ketuk kategori di tampilan mana pun untuk mencatat pengeluaran di dalamnya.",
     "ring": "Lingkaran",
     "bars": "Batang",

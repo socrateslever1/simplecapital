@@ -473,6 +473,93 @@ document.addEventListener("visibilitychange", () => {
     presSchedule();
   } else clearTimeout(PRES_TIMER);
 });
+/* pré-visualização viva nas Configurações (23/12/2026, print do Sócrates: "a
+   pré-visualização nao acontece"): a modalidade selecionada renderizada de verdade, em
+   tamanho legível, com as categorias reais da pessoa e valores de exemplo determinísticos
+   — tocar numa modalidade troca a prévia na hora. É só leitura: inert, sem roubar toque
+   nem foco, e nenhum valor de exemplo entra em conta alguma. */
+function presPreviewHtml(view) {
+  const cats = outCats().slice(0, 6),
+    vals = [1280, 842.3, 412.8, 386.5, 312, 298.07],
+    by = {},
+    items = [],
+    ps = today().slice(0, 8) + "01",
+    pe = monthEnd(today().slice(0, 7));
+  cats.forEach((c, i) => {
+    by[c.id] = vals[i];
+    [3, 7, 12, 18].forEach((d, j) =>
+      items.push({ date: ps.slice(0, 8) + pad(Math.min(d + i, monthDays(ps.slice(0, 7)))), amount: vals[i] / (j + 2) })
+    );
+  });
+  const o = {
+    by,
+    items,
+    ps,
+    pe,
+    spent: rnd(vals.slice(0, cats.length).reduce((a, v) => a + v, 0)),
+    got: 6500,
+    cur: S.settings.cur || "BRL",
+  };
+  let inner;
+  if (view === "ring") {
+    /* rosca de exemplo com as cores reais: segmentos proporcionais + legenda com % */
+    const C = 2 * Math.PI * 34;
+    let off = 0;
+    const segs = cats
+      .map((c, i) => {
+        const len = (vals[i] / o.spent) * C,
+          s =
+            '<circle r="34" cx="50" cy="50" fill="none" stroke="' +
+            c.c +
+            '" stroke-width="12" stroke-dasharray="' +
+            Math.max(0, len - 1.5).toFixed(2) +
+            " " +
+            (C - len + 1.5).toFixed(2) +
+            '" stroke-dashoffset="' +
+            (-off).toFixed(2) +
+            '"/>';
+        off += len;
+        return s;
+      })
+      .join("");
+    inner =
+      presHead("ring", o, "") +
+      '<div class="hv-prev-ring"><svg viewBox="0 0 100 100" aria-hidden="true"><g transform="rotate(-90 50 50)">' +
+      segs +
+      '</g></svg><span class="hv-prev-mid"><b>' +
+      esc(money(o.spent, o.cur, true)) +
+      "</b><small>" +
+      TH("donut.out") +
+      '</small></span></div><div class="hv-prev-legend">' +
+      cats
+        .map(
+          (c, i) =>
+            '<span><i style="background:' +
+            c.c +
+            '"></i>' +
+            esc(catName(c)) +
+            " <b>" +
+            esc(presShare(vals[i], o.spent)) +
+            "</b></span>"
+        )
+        .join("") +
+      "</div>";
+  } else if (view === "bars") inner = presBars(cats, o, 330);
+  else if (view === "heat") inner = presHeat(cats, o);
+  else if (view === "timeline") inner = presTimeline(cats, o);
+  else inner = presText(cats, o, 330);
+  return (
+    '<div class="hv hv-prev" data-view="' +
+    view +
+    '" role="img" aria-label="' +
+    TH("pres.preview", { view: T("pres." + view) }) +
+    '"><span class="hv-prev-tag">' +
+    TH("pres.previewTag") +
+    '</span><div class="hv-prev-in" inert>' +
+    inner +
+    "</div></div>"
+  );
+}
 /* Configurações: escolher a apresentação fixa e o intervalo da rotação (0 desliga) */
 function presSettingsHtml(seg) {
   const cur = presView(),
@@ -487,7 +574,9 @@ function presSettingsHtml(seg) {
   return (
     '<p class="hint" style="margin:0 4px 8px">' +
     TH("pres.hint") +
-    '</p><div class="hv-pick" role="group" aria-label="' +
+    "</p>" +
+    presPreviewHtml(cur) +
+    '<div class="hv-pick" role="group" aria-label="' +
     TH("pres.section") +
     '">' +
     PRES_VIEWS.map(

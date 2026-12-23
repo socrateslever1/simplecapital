@@ -328,6 +328,8 @@
   },
   "pres": {
     "section": "Apresentação da inicial",
+    "preview": "Pré-visualização de {{view}} com valores de exemplo",
+    "previewTag": "Exemplo",
     "hint": "Como a inicial mostra os gastos do período. Toque numa categoria em qualquer apresentação para lançar nela.",
     "ring": "Círculo",
     "bars": "Barras",
