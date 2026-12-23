@@ -11,7 +11,7 @@ readLock();
 applyTheme();
 applyNativeActions();
 render();
-setTimeout(maybeOpenBalanceCheck, 0);
+setTimeout(maybeOpenHomeSheets, 0); // sugestões novas primeiro, conferência depois (screens.js)
 armMidnight();
 syncReminders();
 syncWidget();

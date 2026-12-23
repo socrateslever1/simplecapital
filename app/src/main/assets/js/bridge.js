@@ -593,14 +593,14 @@ function onAppResume() {
      operations missing from the Home totals. */
   try {
     if (typeof sbPullWallet === "function" && typeof sbLoadSession === "function" && sbLoadSession()?.access_token)
-      sbPullWallet({ silent: true }).then(() => maybeOpenBalanceCheck());
+      sbPullWallet({ silent: true }).then(() => maybeOpenHomeSheets());
   } catch (e) {}
   syncWidget();
   catchUpToday();
   syncReminders();
   onPerms(); // permissions may have changed in Android's settings
   updateRefresh(); // an update may have downloaded, or install permission been granted
-  if (V.screen === "home" && !$("#sheet").innerHTML && !$("#pop").innerHTML) maybeOpenBalanceCheck();
+  if (V.screen === "home" && !$("#sheet").innerHTML && !$("#pop").innerHTML) maybeOpenHomeSheets();
   backupNudge();
 }
 /* a file through Android's save dialog; `then` runs once it is saved (onFileSaved) */

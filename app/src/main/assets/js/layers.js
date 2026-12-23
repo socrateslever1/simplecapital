@@ -633,6 +633,9 @@ function groupAmountInputs(root) {
   root.querySelectorAll('input[inputmode="decimal"]').forEach(i => (i.value = groupDigits(i.value)));
 }
 function closeSheet() {
+  /* folha automática de sugestões dispensada sem tratar: registra o dia
+     (America/Manaus) p/ não importunar de novo hoje e libera a conferência */
+  if (typeof BANK_NOTIF_AUTO !== "undefined" && BANK_NOTIF_AUTO) bankNotifAutoClosed();
   if (typeof CHECK_SHEET !== "undefined" && CHECK_SHEET) {
     CHECK_SHEET = false;
     S.settings.checkReview = { day: today(), marker: checkMarker() };

@@ -685,7 +685,47 @@ function bankNotifEmblem(item) {
   );
 }
 let BANK_NOTIF_ITEMS = [];
-let BANK_NOTIF_RETURN = "check"; // de onde a sugestão foi aberta: conferência ou caixa única
+let BANK_NOTIF_RETURN = "check"; // de onde a sugestão foi aberta: conferência, caixa única ou folha automática
+/* folha automática ao abrir (pedido do Sócrates, 23/12/2026, a partir do print
+   da folha Conferir saldos): sugestões novas sobem sozinhas na inicial, só com
+   a ponte Android, sem empilhar sobre outra folha/pop e com prioridade sobre a
+   conferência de saldos — ela vem depois, ao fechar esta. Dispensar sem tratar
+   (✕, tocar fora, voltar, "Agora não") grava as chaves mostradas com o dia em
+   America/Manaus e elas não importunam de novo no mesmo dia; item novo depois
+   pode subir sozinho. Tratado/ignorado nunca reaparece (handled). Nada lança
+   sozinho: confirmar abre pré-preenchido, como na caixa única. */
+const BANK_NOTIF_AUTO_LS = "sc_bank_notif_auto_dismissed";
+let BANK_NOTIF_AUTO = false; // a folha automática está aberta agora
+let BANK_NOTIF_AUTO_KEYS = []; // chaves mostradas nela (p/ registrar a dispensa)
+function bankNotifAutoDismissed() {
+  try {
+    const raw = localStorage.getItem(BANK_NOTIF_AUTO_LS);
+    const map = raw ? JSON.parse(raw) : {};
+    return map && typeof map === "object" ? map : {};
+  } catch (e) {
+    return {};
+  }
+}
+function bankNotifDismissAuto(keys) {
+  try {
+    const day = manausDay(Date.now());
+    const map = {};
+    for (const [k, d] of Object.entries(bankNotifAutoDismissed())) if (d === day) map[k] = d; // só hoje importa
+    keys.forEach(k => (map[k] = day));
+    localStorage.setItem(BANK_NOTIF_AUTO_LS, JSON.stringify(map));
+  } catch (e) {
+    /* ignore storage errors */
+  }
+}
+/* a folha automática fechou sem tratar o que restava (closeSheet avisa): grava
+   a dispensa do dia e só então oferece a conferência de saldos, sem empilhar */
+function bankNotifAutoClosed() {
+  const keys = BANK_NOTIF_AUTO_KEYS.filter(k => !bankNotifHandledInfo(k));
+  BANK_NOTIF_AUTO = false;
+  BANK_NOTIF_AUTO_KEYS = [];
+  if (keys.length) bankNotifDismissAuto(keys);
+  if (!BACKTO) setTimeout(maybeOpenBalanceCheck, 0);
+}
 const bankNotifKey = item =>
   [item.bank, item.kind, item.cents, item.merchant || "", item.cardLast4 || "", item.at || ""].join("|");
 function bankNotifHandled() {
@@ -718,8 +758,9 @@ function markBankNotifHandled(key, info) {
   }
 }
 const bankNotifIncome = item => /recebid/i.test(String(item.kind || ""));
-const bankNotifDay = item =>
-  new Intl.DateTimeFormat("en-CA", { timeZone: "America/Manaus" }).format(new Date(Number(item.at) || Date.now()));
+const manausDay = ts =>
+  new Intl.DateTimeFormat("en-CA", { timeZone: "America/Manaus" }).format(new Date(Number(ts) || Date.now()));
+const bankNotifDay = item => manausDay(item.at);
 /* estabelecimento da sugestão: o do aviso; corrida não traz um, o beneficiário
    é a própria marca (Uber/99) */
 function bankNotifMerchant(item) {
@@ -900,11 +941,14 @@ function bankNotifLaunch(index) {
   if (date > today()) date = today();
   const account = bankNotifAccount(item);
   CHECK_SHEET = false; // a folha vira o lançamento; voltar reabre de onde veio
+  BANK_NOTIF_AUTO = false; // lançar não é dispensar: os restantes voltam ao fechar
+  BANK_NOTIF_AUTO_KEYS = [];
   const back = BANK_NOTIF_RETURN;
   BACKTO = {
     screen: V.screen,
     open: () => {
       if (back === "inbox") openBankNotifInbox();
+      else if (back === "auto") maybeOpenBankNotifAuto() || maybeOpenBalanceCheck();
       else if (openBalanceCheck()) reviewBankNotifications();
     },
   };
@@ -942,10 +986,74 @@ function bankNotifLink(index) {
   snack(T("bankNotif.linked"));
   reviewBankNotifications();
 }
+/* consulta única ao radar (todas as fontes): devolve {allowed, connected,
+   items} já filtrados, ou null sem a ponte Android */
+function bankNotifFetch() {
+  if (!window.Android || !Android.bankNotificationPreview) return null;
+  const result = JSON.parse(Android.bankNotificationPreview(JSON.stringify(BANK_NOTIF_SOURCES)));
+  result.items = (Array.isArray(result.items) ? result.items : []).filter(item => {
+    const amount = Number(item.cents) / 100;
+    return bankNotifBrand(item) && Number.isFinite(amount) && amount > 0;
+  });
+  return result;
+}
+/* ignorar tudo o que a folha automática mostra: marca tratado (não reaparece),
+   fecha e segue p/ a conferência de saldos se ela estiver devida */
+function bankNotifIgnoreAll() {
+  const keys = BANK_NOTIF_ITEMS.filter(item => !bankNotifHandledInfo(bankNotifKey(item))).map(bankNotifKey);
+  if (!keys.length) return;
+  keys.forEach(k => markBankNotifHandled(k, { how: "ignored" }));
+  BANK_NOTIF_AUTO = false;
+  BANK_NOTIF_AUTO_KEYS = [];
+  closeSheet();
+  snack(T("bankNotif.ignoredAll"));
+  setTimeout(maybeOpenBalanceCheck, 0);
+}
+/* ao abrir/voltar ao app, na inicial e sem folha/pop aberta: havendo sugestão
+   nova (não tratada, não dispensada hoje), a folha automática sobe primeiro;
+   sem sugestão nova, quem decide é a conferência de saldos (maybeOpenHomeSheets).
+   Sem ponte Android (navegador/web) ou sem autorização do Android, não abre —
+   autorização se pede na caixa única, não com folha automática. */
+function maybeOpenBankNotifAuto() {
+  if (V.screen !== "home" || $("#sheet").innerHTML || $("#sheet2").innerHTML || $("#pop").innerHTML) return false;
+  let result;
+  try {
+    result = bankNotifFetch();
+  } catch (e) {
+    return false;
+  }
+  if (!result || !result.allowed || !result.connected) return false;
+  const day = manausDay(Date.now());
+  const dismissed = bankNotifAutoDismissed();
+  const pending = result.items.filter(item => {
+    const key = bankNotifKey(item);
+    return !bankNotifHandledInfo(key) && dismissed[key] !== day;
+  });
+  if (!pending.length) return false;
+  BANK_NOTIF_RETURN = "auto";
+  CHECK_SHEET = false;
+  BACKTO = null;
+  BANK_NOTIF_AUTO = true;
+  BANK_NOTIF_AUTO_KEYS = pending.map(bankNotifKey);
+  openSheet(
+    T("bankNotif.autoTitle"),
+    '<p class="muted small">' + TH("bankNotif.autoHint") + '</p><div class="bank-review"></div>'
+  );
+  reviewBankNotifications(result);
+  return true;
+}
+/* as folhas suspensas da abertura, em ordem e sem empilhar: sugestões novas
+   primeiro; a conferência de saldos depois que ela fechar (ou já, se não
+   houver sugestão nova) */
+function maybeOpenHomeSheets() {
+  return maybeOpenBankNotifAuto() || maybeOpenBalanceCheck();
+}
 /* caixa única: todas as fontes numa folha própria, sem passar pela
    conferência de saldos (a entrada de lá continua funcionando) */
 function openBankNotifInbox() {
   BANK_NOTIF_RETURN = "inbox";
+  BANK_NOTIF_AUTO = false;
+  BANK_NOTIF_AUTO_KEYS = [];
   CHECK_SHEET = false;
   BACKTO = null;
   openSheet(
@@ -959,13 +1067,13 @@ function openBankNotifInbox() {
   }
   reviewBankNotifications();
 }
-function reviewBankNotifications() {
+function reviewBankNotifications(prefetched) {
   const host = $("#sheet .bank-review");
   if (!host || !window.Android || !Android.bankNotificationPreview) return;
   try {
     /* todas as fontes do radar, não só as dos bancos com conta cadastrada:
        corrida do Uber/99 e pagamento do Samsung Pay não têm conta própria */
-    const result = JSON.parse(Android.bankNotificationPreview(JSON.stringify(BANK_NOTIF_SOURCES)));
+    const result = prefetched || bankNotifFetch();
     if (!result.allowed) {
       host.innerHTML =
         '<p class="muted small">O Android exige autorização específica para consultar notificações. Nada será lançado automaticamente.</p>' +
@@ -974,11 +1082,23 @@ function reviewBankNotifications() {
       host.innerHTML =
         '<p class="muted small">Serviço indisponível. Confira a autorização no Android e consulte novamente.</p>';
     } else {
-      const rows = (Array.isArray(result.items) ? result.items : []).filter(item => {
-        const amount = Number(item.cents) / 100;
-        return bankNotifBrand(item) && Number.isFinite(amount) && amount > 0;
-      });
+      /* na folha automática só entra o que ela veio mostrar (novo, não tratado,
+         não dispensado hoje); tratado some da lista ao ignorar/vincular e, se
+         era o último, a folha fecha e a conferência de saldos assume */
+      const auto = BANK_NOTIF_RETURN === "auto" && BANK_NOTIF_AUTO;
+      const rows = auto
+        ? result.items.filter(
+            item => BANK_NOTIF_AUTO_KEYS.includes(bankNotifKey(item)) && !bankNotifHandledInfo(bankNotifKey(item))
+          )
+        : result.items;
       BANK_NOTIF_ITEMS = rows;
+      if (auto && !rows.length) {
+        BANK_NOTIF_AUTO = false;
+        BANK_NOTIF_AUTO_KEYS = [];
+        closeSheet();
+        setTimeout(maybeOpenBalanceCheck, 0);
+        return;
+      }
       host.innerHTML = rows.length
         ? '<p class="muted small">' +
           TH("bankNotif.hint") +
@@ -1052,7 +1172,14 @@ function reviewBankNotifications() {
               );
             })
             .join("") +
-          "</div>"
+          "</div>" +
+          (auto
+            ? '<div class="row bank-notif-auto-acts"><button class="btn tonal" data-act="bank-notif-ignore-all">' +
+              TH("bankNotif.ignoreAll") +
+              '</button><button class="btn text" data-act="bank-notif-auto-later">' +
+              TH("common.notNow") +
+              "</button></div>"
+            : "")
         : '<p class="muted small">Nenhum aviso compatível entre as notificações ativas.</p>';
     }
     fitFigures(host);

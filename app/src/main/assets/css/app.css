@@ -3437,6 +3437,11 @@ body.light .loanbtns .emb.emb-duo {
 .bank-notif-match {
   white-space: normal;
 }
+/* rodapé da folha automática de sugestões: Ignorar tudo / Agora não */
+.bank-notif-auto-acts {
+  flex-wrap: wrap;
+  margin-top: 4px;
+}
 /* seletor de fatura Fechada × Atual (supabase.js): duas metades lado a lado,
    cada uma com o total; o alvo segue com pelo menos 48px */
 .stmtchips {

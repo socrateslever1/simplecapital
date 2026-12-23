@@ -582,7 +582,15 @@ document.addEventListener(
         break;
       case "bank-notif-review":
         BANK_NOTIF_RETURN = "check";
+        BANK_NOTIF_AUTO = false;
+        BANK_NOTIF_AUTO_KEYS = [];
         reviewBankNotifications();
+        break;
+      case "bank-notif-ignore-all":
+        bankNotifIgnoreAll();
+        break;
+      case "bank-notif-auto-later":
+        requestCloseSheet(); // dispensa do dia + conferência de saldos (closeSheet)
         break;
       case "bank-notif-inbox":
         openBankNotifInbox();

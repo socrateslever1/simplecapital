@@ -7,6 +7,12 @@ SimpleCapital is an independent evolution of the original open-source work by [I
 
 ## [Unreleased]
 
+## [1.5.35] — 2026-12-23
+
+### Added
+
+- Folha automática de possíveis gastos e ganhos (pedido do Sócrates em 23/12/2026, a partir do print da folha Conferir saldos): ao abrir o app na inicial — e ao voltar a ele —, sem nenhuma folha ou pop aberto e só na versão Android (com a ponte de notificações; no navegador/web nada muda), sugestões novas capturadas das notificações sobem sozinhas numa folha suspensa no estilo da Conferir saldos, listando cada aviso com o veredito de duplicidade (já existe lançamento igual / provável duplicidade / novo, contra lançamentos locais e sincronizados do CapitalFlow) e as ações confirmar (abre pré-preenchido para revisar e salvar), vincular ao lançamento existente e ignorar por item, mais "Ignorar tudo" e "Agora não". Nada é lançado automaticamente. Item já tratado ou ignorado não reaparece; dispensar a folha sem tratar (✕, tocar fora, voltar ou "Agora não") não importuna de novo no mesmo dia em America/Manaus para os mesmos itens, mas um aviso novo depois pode subir sozinho. A folha não empilha sobre outra folha/pop e tem prioridade sobre a conferência de saldos: a Conferir saldos aparece depois que ela fechar, se estiver devida. Reutiliza o radar e a caixa única existentes (Configurações → Sugestões de notificações continua igual); sem autorização do Android para ler notificações, a folha automática não abre — a autorização continua se pedindo na caixa única.
+
 ## [1.5.34] — 2026-12-23
 
 ### Added
