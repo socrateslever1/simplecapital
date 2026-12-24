@@ -25,7 +25,8 @@ const canon = v =>
 const same = (a, b) => canon(a) === canon(b);
 /* a save as SimpleCapital reads it back: exactly as saved, plus what was added since these saves were written, at its
    default (1.5.3: Hide balances, off; capital plans, none; balance-check review, none yet; 1.5.23: spend window,
-   the week; Cofrinho goals, none; 1.5.33: home presentation, the circle, rotation off) */
+   the week; Cofrinho goals, none; 1.5.33: home presentation, the circle, rotation off; 1.5.39: notification auto sheet on,
+   monitored sources all) */
 const asRead = o => ({
   ...o,
   settings: {
@@ -35,6 +36,8 @@ const asRead = o => ({
     spendWin: o.settings.spendWin ?? "week",
     homeView: o.settings.homeView ?? "ring",
     homeRotate: o.settings.homeRotate ?? 0,
+    bankNotifAuto: o.settings.bankNotifAuto ?? true,
+    bankNotifSources: o.settings.bankNotifSources ?? null,
   },
   plans: o.plans ?? [],
   goals: o.goals ?? [],

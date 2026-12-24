@@ -297,7 +297,7 @@ async function mockSupabase(page) {
   /* volta à conferência com o aviso marcado como tratado */
   await settle(page);
   const reviewText = await page.textContent("#sheet .bank-review");
-  ok(reviewText.includes("Já tratado"), "aviso lançado volta marcado como tratado");
+  ok(reviewText.includes("Confirmada"), "aviso lançado volta marcado como tratado");
   ok(reviewText.includes("Já existe lançamento igual"), "lançado volta com veredito de lançamento igual");
   ok(
     (await page.locator('#sheet [data-act="bank-notif-launch"][data-v="0"]').textContent()).includes(
@@ -312,8 +312,8 @@ async function mockSupabase(page) {
   await settle(page);
   ok((await page.evaluate(() => S.txns.length)) === txnsMid, "ignorar não grava nada");
   ok(
-    (await page.locator('#sheet [data-act="bank-notif-ignore"]').count()) === 1,
-    "ignorado perde o Ignorar (restou o da InfinitePay)"
+    (await page.locator('#sheet [data-act="bank-notif-ignore"]').count()) === 2,
+    "ignorado perde o Ignorar; restam InfinitePay e o Descartar do histórico"
   );
 
   /* Venda InfinitePay: receita pré-preenchida na conta certa */

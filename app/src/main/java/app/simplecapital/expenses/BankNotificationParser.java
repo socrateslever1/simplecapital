@@ -153,6 +153,11 @@ final class BankNotificationParser {
         // sentence as "compra", so a stray "aprovado" (limit, credit) never counts on its own.
         if (text.matches("(?s).*\\bcompra\\b[^.]{0,80}?\\b(aprovada|realizada|confirmada|efetuada)\\b.*")
                 || text.matches("(?s).*(compra no valor|fez uma compra).*")) return "Compra";
+        // Card-bill payment ("pagamento da fatura do cartão realizado"): its own kind so the
+        // review can classify it as paying the bill (no new expense), not a generic payment.
+        if (text.matches("(?s).*(pagamento|pagou)[^.]{0,60}?\\bfatura\\b.*")
+                || text.matches("(?s).*\\bfatura\\b[^.]{0,60}?\\b(paga|pago|quitada|baixada)\\b.*"))
+            return "Pagamento de fatura";
         if (text.matches("(?s).*\\bpagamento\\b[^.]{0,80}?\\b(aprovado|realizado|confirmado|efetuado|com sucesso)\\b.*")
                 || text.matches("(?s).*(voce pagou|fez um pagamento).*")) return "Pagamento";
         return "";

@@ -7,6 +7,12 @@ SimpleCapital is an independent evolution of the original open-source work by [I
 
 ## [Unreleased]
 
+## [1.5.39] — 2026-12-23
+
+### Added
+
+- Ajustes do radar de notificações (relatos do Sócrates em 23/12/2026 à noite; "os ajustes devem acontecer nos dois" — paridade CapitalFlow × SimpleCapital, só o layout difere): (1) pagamento de fatura na conferência — saída cujo valor casa com fatura aberta/fechada de cartão do mesmo banco, ou cujo aviso diz "fatura" (parser ganha o tipo "Pagamento de fatura"), ganha a classificação e o botão "Baixar fatura", que abre a folha oficial de pagar fatura (RPC `personal_wallet_pay_invoice_partial`) com cartão/fatura/valor/conta pré-selecionados e trocáveis, baixa parcial quando o valor diverge, sem criar despesa nova e nunca baixando sozinho; (2) direção trocável recebimento ↔ pagamento em cada sugestão, gravada e recalculando veredito/conta/classificação; (3) notificações não somem ao sair do app — toda sugestão vista é persistida (histórico local de 90 dias) e os checkboxes de bancos/apps monitorados ficam na configuração da seção, com as notificações primeiro na caixa; (4) folha automática "Possíveis gastos e ganhos" vira opção ligável nas Configurações e na seção (padrão ligado; desligada, as sugestões ficam só na caixa única); (5) recebimento de cliente — o nome do pagador pré-sugere o cliente/contrato aberto e "Receber de cliente" abre a folha oficial de recebimento (RPCs `process_*_v4`/acordo) com valor e conta destino pré-selecionados e trocáveis, com lista de clientes quando não há casamento; (6) histórico consultável com estado (pendente/confirmada/ignorada/vinculada) — ignorar/descartar não apaga, e do histórico dá para lançar, vincular ou descartar depois. Textos novos nos 9 idiomas; suíte e2e 75 nova e teste de parser para fatura. Nenhuma baixa/recebimento real foi executado na implementação.
+
 ## [1.5.38] — 2026-12-23
 
 ### Changed

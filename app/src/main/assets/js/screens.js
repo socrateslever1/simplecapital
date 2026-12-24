@@ -671,6 +671,113 @@ const BANK_NOTIF_EXTRA_BRANDS = {
   99: { id: "99", name: "99", col: "#e6a800", letter: "99" },
 };
 const bankNotifBrand = item => bankLogo("bank:" + item.bank) || BANK_NOTIF_EXTRA_BRANDS[item.bank] || null;
+/* Ajustes do radar (23/12/2026, paridade CapitalFlow × SimpleCapital):
+   - fontes monitoradas são escolhíveis (checkboxes na configuração da seção);
+     sem escolha gravada, todas valem (comportamento anterior);
+   - a folha automática é opção ligável (padrão ligado); desligada, as
+     sugestões ficam só na caixa única;
+   - toda sugestão vista é persistida num histórico local (90 dias): sair do
+     app ou ignorar/descartar não apaga — o histórico mostra o estado
+     (pendente/confirmada/ignorada/vinculada) e permite lançar, vincular ou
+     descartar depois;
+   - a direção é trocável na conferência (recebimento ↔ pagamento): a troca
+     fica gravada no histórico e recalcula veredito/conta/classificação. */
+function bankNotifSourcesSelected() {
+  const sel = S.settings && S.settings.bankNotifSources;
+  if (!Array.isArray(sel)) return BANK_NOTIF_SOURCES.slice();
+  return BANK_NOTIF_SOURCES.filter(x => sel.includes(x));
+}
+const bankNotifAutoOn = () => !S.settings || S.settings.bankNotifAuto !== false;
+const BANK_NOTIF_HISTORY_LS = "sc_bank_notif_history";
+const BANK_NOTIF_HISTORY_MAX_AGE = 90 * 24 * 60 * 60 * 1000;
+function bankNotifHistory() {
+  try {
+    const raw = localStorage.getItem(BANK_NOTIF_HISTORY_LS);
+    const map = raw ? JSON.parse(raw) : {};
+    return map && typeof map === "object" && !Array.isArray(map) ? map : {};
+  } catch (e) {
+    return {};
+  }
+}
+function bankNotifHistorySave(map) {
+  try {
+    const now = Date.now();
+    const entries = Object.entries(map)
+      .filter(([, e]) => e && e.item && now - (e.lastSeen || e.firstSeen || 0) < BANK_NOTIF_HISTORY_MAX_AGE)
+      .sort((a, b) => (b[1].lastSeen || 0) - (a[1].lastSeen || 0))
+      .slice(0, 300);
+    localStorage.setItem(BANK_NOTIF_HISTORY_LS, JSON.stringify(Object.fromEntries(entries)));
+  } catch (e) {
+    /* ignore storage errors */
+  }
+}
+/* grava/atualiza as sugestões vistas (só os campos do aviso, nunca texto cru) */
+function bankNotifRecord(items) {
+  if (!items.length) return;
+  const map = bankNotifHistory();
+  const now = Date.now();
+  for (const item of items) {
+    const key = bankNotifKey(item);
+    const prev = map[key] || {};
+    map[key] = {
+      item: {
+        bank: item.bank,
+        kind: item.kind,
+        cents: item.cents,
+        merchant: item.merchant || "",
+        cardLast4: item.cardLast4 || "",
+        at: item.at || now,
+      },
+      firstSeen: prev.firstSeen || now,
+      lastSeen: now,
+      dir: prev.dir || "",
+      card: prev.card || "",
+    };
+  }
+  bankNotifHistorySave(map);
+}
+function bankNotifHistoryPatch(key, patch) {
+  const map = bankNotifHistory();
+  if (!map[key]) return;
+  Object.assign(map[key], patch);
+  bankNotifHistorySave(map);
+}
+/* estado da sugestão p/ o histórico: pendente até ser confirmada (lançada,
+   fatura baixada ou recebimento de cliente), vinculada ou ignorada */
+function bankNotifState(key) {
+  const done = bankNotifHandledInfo(key);
+  if (!done) return "pending";
+  if (done.how === "linked") return "linked";
+  if (done.how === "ignored") return "ignored";
+  return "confirmed";
+}
+/* todas as sugestões conhecidas: as da bandeja (na ordem dela) + as do
+   histórico que já saíram da bandeja (pendentes primeiro, depois as tratadas,
+   mais recentes antes) — sair do app não some com a notificação */
+function bankNotifAllItems(fetched) {
+  const seen = new Set();
+  const rows = [];
+  const hist = bankNotifHistory();
+  const withDir = item => {
+    const e = hist[bankNotifKey(item)];
+    return e && e.dir ? { ...item, _dir: e.dir } : item;
+  };
+  for (const item of fetched || []) {
+    const key = bankNotifKey(item);
+    if (seen.has(key)) continue;
+    seen.add(key);
+    rows.push(withDir(item));
+  }
+  const rest = Object.entries(hist)
+    .filter(([key, e]) => e && e.item && !seen.has(key) && bankNotifBrand(e.item))
+    .sort((a, b) => {
+      const pa = bankNotifState(a[0]) === "pending" ? 0 : 1;
+      const pb = bankNotifState(b[0]) === "pending" ? 0 : 1;
+      return pa - pb || (b[1].item.at || 0) - (a[1].item.at || 0);
+    });
+  for (const [, e] of rest) rows.push(withDir(e.item));
+  return rows;
+}
 function bankNotifEmblem(item) {
   const brand = bankNotifBrand(item);
   if (bankLogo("bank:" + item.bank)) return emblem({ i: "bank:" + item.bank, c: brand.col }, "sm");
@@ -757,7 +864,10 @@ function markBankNotifHandled(key, info) {
     /* ignore storage errors */
   }
 }
-const bankNotifIncome = item => /recebid/i.test(String(item.kind || ""));
+/* direção da sugestão: a do aviso, salvo troca manual na conferência
+   (item._dir, gravado no histórico) — ex.: Pix que abriu como recebimento
+   mas era pagamento */
+const bankNotifIncome = item => (item._dir ? item._dir === "in" : /recebid/i.test(String(item.kind || "")));
 const manausDay = ts =>
   new Intl.DateTimeFormat("en-CA", { timeZone: "America/Manaus" }).format(new Date(Number(ts) || Date.now()));
 const bankNotifDay = item => manausDay(item.at);
@@ -938,6 +1048,72 @@ function bankNotifAccount(item) {
   const preferred = candidates.find(a => (a.type === "card") === wantCard);
   return (preferred || candidates[0]).id;
 }
+/* Pagamento de fatura (paridade CF): saída cujo valor casa com uma fatura
+   aberta/fechada de cartão do mesmo banco, ou cujo aviso diz "fatura", ganha
+   a classificação — baixar usa a folha/RPC oficial de pagar fatura já
+   existente (libera limite, sem despesa nova); valor divergente baixa
+   parcial. Nunca baixa sozinho. */
+function bankNotifInvoiceCandidates(item) {
+  if (bankNotifIncome(item) || typeof sbLoadCardMeta !== "function") return [];
+  const meta = sbLoadCardMeta();
+  const cents = Number(item.cents);
+  const saysInvoice = /fatura/i.test(String(item.kind || "") + " " + String(item.merchant || ""));
+  const out = [];
+  for (const a of activeAccounts()) {
+    if (a.type !== "card" || !String(a.id).startsWith("cf-card-")) continue;
+    const inv = meta[a.id] && meta[a.id].invoice;
+    if (!inv || !(inv.amount > 0)) continue;
+    const cycles =
+      inv.cycles && inv.cycles.length
+        ? inv.cycles
+        : [{ dueMonth: inv.dueMonth, amount: inv.amount, dueDate: inv.dueDate || "" }];
+    const brand = bankLogo(accEmb(a).i);
+    const sameBank = !!brand && brand.id === item.bank;
+    const last4 = /\d{4}/.test(String(item.cardLast4 || "")) ? String(item.cardLast4) : "";
+    const sameFinal =
+      !!last4 &&
+      ((meta[a.id] && meta[a.id].last4 === last4) ||
+        new RegExp("final\\s*:?\\s*" + last4 + "\\b", "i").test(a.name || ""));
+    for (const c of cycles) {
+      if (!(c.amount > 0)) continue;
+      const exact = Math.round(c.amount * 100) === cents;
+      if (!saysInvoice && !(exact && sameBank)) continue;
+      out.push({
+        accId: a.id,
+        name: a.name,
+        dueMonth: c.dueMonth,
+        amount: c.amount,
+        dueDate: c.dueDate || "",
+        exact,
+        score: (exact ? 100 : 0) + (sameBank ? 50 : 0) + (sameFinal ? 30 : 0) + (saysInvoice ? 40 : 0),
+      });
+    }
+  }
+  return out.sort((x, y) => y.score - x.score);
+}
+/* Recebimento de cliente (paridade CF): contratos CF abertos de empréstimo;
+   o nome do pagador no aviso pré-sugere o cliente quando casa (tokens do
+   nome), sem nunca baixar sozinho. */
+function bankNotifClientLoans() {
+  return (S.loans || []).filter(
+    l => String(l.id).startsWith("cf-loan-") && l.kind === "lend" && l.status !== "closed" && !l.payable
+  );
+}
+function bankNotifClientMatch(item) {
+  if (!bankNotifIncome(item)) return null;
+  const payer = bankNotifTokens(bankNotifMerchant(item));
+  if (!payer.length) return null;
+  let best = null;
+  for (const l of bankNotifClientLoans()) {
+    const name = bankNotifTokens(l.person || loanWho(l));
+    if (!name.length) continue;
+    const hits = name.filter(t => payer.includes(t)).length;
+    const score = hits / name.length;
+    if (score >= 0.5 && hits >= 2 && (!best || score > best.score)) best = { loan: l, score };
+    else if (score === 1 && name.length === 1 && !best) best = { loan: l, score };
+  }
+  return best ? best.loan : null;
+}
 function bankNotifLaunch(index) {
   const item = BANK_NOTIF_ITEMS[index];
   if (!item) return;
@@ -994,15 +1170,106 @@ function bankNotifLink(index) {
   snack(T("bankNotif.linked"));
   reviewBankNotifications();
 }
-/* consulta única ao radar (todas as fontes): devolve {allowed, connected,
+/* trocar a direção na conferência: grava no histórico e redesenha com
+   veredito/conta/classificação recalculados */
+function bankNotifFlip(index) {
+  const item = BANK_NOTIF_ITEMS[index];
+  if (!item) return;
+  bankNotifRecord([item]);
+  bankNotifHistoryPatch(bankNotifKey(item), { dir: bankNotifIncome(item) ? "out" : "in" });
+  reviewBankNotifications();
+}
+/* baixar fatura a partir da sugestão: abre a folha oficial de pagar fatura
+   (RPC personal_wallet_pay_invoice_partial) com cartão/fatura/valor/conta
+   pré-selecionados e trocáveis; confirmar lá marca a sugestão tratada */
+function bankNotifPayInvoice(index) {
+  const item = BANK_NOTIF_ITEMS[index];
+  if (!item || typeof sbOpenPayInvoiceSheet !== "function") return;
+  const candidates = bankNotifInvoiceCandidates(item);
+  if (!candidates.length) return;
+  const hist = bankNotifHistory()[bankNotifKey(item)];
+  const chosen = candidates.find(c => hist && hist.card === c.accId + "|" + c.dueMonth) || candidates[0];
+  BANK_NOTIF_AUTO = false;
+  BANK_NOTIF_AUTO_KEYS = [];
+  sbOpenPayInvoiceSheet(chosen.accId, {
+    amount: Number(item.cents) / 100,
+    dueMonth: chosen.dueMonth,
+    account: bankNotifAccount({ ...item, _dir: "out", kind: "Pagamento" }),
+    notifKey: bankNotifKey(item),
+  });
+}
+function bankNotifPickInvoiceCard(index, accId, dueMonth) {
+  const item = BANK_NOTIF_ITEMS[index];
+  if (!item) return;
+  bankNotifRecord([item]);
+  bankNotifHistoryPatch(bankNotifKey(item), { card: accId + "|" + dueMonth });
+  reviewBankNotifications();
+}
+/* receber de cliente a partir da sugestão: abre a folha oficial de
+   recebimento (RPCs process_*_v4 / acordo) com valor e conta destino
+   pré-selecionados; sem cliente casado, lista os contratos abertos */
+function bankNotifReceiveClient(index, loanId) {
+  const item = BANK_NOTIF_ITEMS[index];
+  if (!item || typeof sbOpenReceiveSheet !== "function") return;
+  const match = loanId ? loan(loanId) : bankNotifClientMatch(item);
+  if (!match) {
+    const loans = bankNotifClientLoans();
+    if (!loans.length) {
+      snack(T("bankNotif.clientChooseTitle"));
+      return;
+    }
+    BANK_NOTIF_ITEMS = BANK_NOTIF_ITEMS.slice();
+    openSheet(
+      T("bankNotif.clientChooseTitle"),
+      '<div class="list">' +
+        loans
+          .map(
+            l =>
+              '<button class="tx stk" data-act="bank-notif-client-pick" data-v="' +
+              index +
+              "|" +
+              esc(l.id) +
+              '"><span class="mid"><span class="d">' +
+              esc(loanWho(l)) +
+              "</span></span></button>"
+          )
+          .join("") +
+        "</div>"
+    );
+    return;
+  }
+  BANK_NOTIF_AUTO = false;
+  BANK_NOTIF_AUTO_KEYS = [];
+  sbOpenReceiveSheet(match.id, null, {
+    amount: Number(item.cents) / 100,
+    destAcc: String(bankNotifAccount(item)).startsWith("cf-acc-") ? bankNotifAccount(item) : "",
+    notifKey: bankNotifKey(item),
+  });
+}
+function bankNotifToggleAuto() {
+  S.settings.bankNotifAuto = !bankNotifAutoOn();
+  save();
+  if ($("#sheet .bank-review")) reviewBankNotifications();
+  else render();
+}
+function bankNotifToggleSource(src, on) {
+  const selected = new Set(bankNotifSourcesSelected());
+  if (on) selected.add(src);
+  else selected.delete(src);
+  S.settings.bankNotifSources = BANK_NOTIF_SOURCES.filter(x => selected.has(x));
+  save();
+  reviewBankNotifications();
+}
+/* consulta única ao radar (fontes monitoradas): devolve {allowed, connected,
    items} já filtrados, ou null sem a ponte Android */
 function bankNotifFetch() {
   if (!window.Android || !Android.bankNotificationPreview) return null;
-  const result = JSON.parse(Android.bankNotificationPreview(JSON.stringify(BANK_NOTIF_SOURCES)));
+  const result = JSON.parse(Android.bankNotificationPreview(JSON.stringify(bankNotifSourcesSelected())));
   result.items = (Array.isArray(result.items) ? result.items : []).filter(item => {
     const amount = Number(item.cents) / 100;
     return bankNotifBrand(item) && Number.isFinite(amount) && amount > 0;
   });
+  bankNotifRecord(result.items); // persiste: sair do app não some com o aviso
   return result;
 }
 /* ignorar tudo o que a folha automática mostra: marca tratado (não reaparece),
@@ -1023,6 +1290,7 @@ function bankNotifIgnoreAll() {
    Sem ponte Android (navegador/web) ou sem autorização do Android, não abre —
    autorização se pede na caixa única, não com folha automática. */
 function maybeOpenBankNotifAuto() {
+  if (!bankNotifAutoOn()) return false; // opção desligada: só a caixa única
   if (V.screen !== "home" || $("#sheet").innerHTML || $("#sheet2").innerHTML || $("#pop").innerHTML) return false;
   let result;
   try {
@@ -1033,9 +1301,10 @@ function maybeOpenBankNotifAuto() {
   if (!result || !result.allowed || !result.connected) return false;
   const day = manausDay(Date.now());
   const dismissed = bankNotifAutoDismissed();
-  const pending = result.items.filter(item => {
+  const selected = bankNotifSourcesSelected();
+  const pending = bankNotifAllItems(result.items).filter(item => {
     const key = bankNotifKey(item);
-    return !bankNotifHandledInfo(key) && dismissed[key] !== day;
+    return selected.includes(item.bank) && !bankNotifHandledInfo(key) && dismissed[key] !== day;
   });
   if (!pending.length) return false;
   BANK_NOTIF_RETURN = "auto";
@@ -1075,121 +1344,247 @@ function openBankNotifInbox() {
   }
   reviewBankNotifications();
 }
+/* configuração da seção (checkboxes de bancos/apps + folha automática),
+   sempre DEPOIS das notificações na caixa única */
+function bankNotifConfigHtml() {
+  const selected = bankNotifSourcesSelected();
+  const nameOf = src =>
+    (BANK_NOTIF_EXTRA_BRANDS[src] && BANK_NOTIF_EXTRA_BRANDS[src].name) ||
+    (bankLogo("bank:" + src) && bankLogo("bank:" + src).name) ||
+    src;
+  return (
+    '<div class="sec" style="margin-top:16px">' +
+    TH("bankNotif.configTitle") +
+    '</div><div class="list"><div class="setrow"><span class="mid"><div>' +
+    TH("bankNotif.autoToggle") +
+    '</div><div class="s">' +
+    TH("bankNotif.autoToggleHint") +
+    '</div></span><button class="sw" role="switch" data-act="bank-notif-auto-toggle" aria-checked="' +
+    bankNotifAutoOn() +
+    '" aria-label="' +
+    TH("bankNotif.autoToggle") +
+    '"></button></div></div><div class="lbl" style="margin-top:10px">' +
+    TH("bankNotif.sourcesTitle") +
+    '</div><p class="muted small" style="margin:0 4px 8px">' +
+    TH("bankNotif.sourcesHint") +
+    '</p><div class="list">' +
+    BANK_NOTIF_SOURCES.map(
+      src =>
+        '<label class="setrow bank-notif-src"><span class="mid"><div>' +
+        esc(nameOf(src)) +
+        '</div></span><input type="checkbox" data-act-change="bank-notif-source" data-v="' +
+        src +
+        '"' +
+        (selected.includes(src) ? " checked" : "") +
+        ' aria-label="' +
+        esc(nameOf(src)) +
+        '"></label>'
+    ).join("") +
+    "</div>"
+  );
+}
+function bankNotifRowHtml(item, index) {
+  const brand = bankNotifBrand(item);
+  const amount = Number(item.cents) / 100;
+  const merchant = bankNotifMerchant(item);
+  const income = bankNotifIncome(item);
+  const card = /^\d{4}$/.test(String(item.cardLast4 || "")) ? T("bankNotif.cardFinal", { last4: item.cardLast4 }) : "";
+  const key = bankNotifKey(item);
+  const done = bankNotifHandledInfo(key);
+  const state = bankNotifState(key);
+  const verdict = bankNotifVerdict(item);
+  const verdictLabel =
+    verdict.level === "exact"
+      ? T("bankNotif.verdictExact")
+      : verdict.level === "probable"
+        ? T("bankNotif.verdictProbable")
+        : T("bankNotif.verdictNew");
+  const stateLabel = T(
+    state === "pending"
+      ? "bankNotif.statePending"
+      : state === "confirmed"
+        ? "bankNotif.stateConfirmed"
+        : state === "ignored"
+          ? "bankNotif.stateIgnored"
+          : "bankNotif.stateLinked"
+  );
+  const invoices = bankNotifInvoiceCandidates(item);
+  const client = bankNotifClientMatch(item);
+  const detail = [
+    String(item.kind || ""),
+    item._dir ? (income ? T("bankNotif.flipToIncome") : T("bankNotif.flipToPayment")) : "",
+    merchant,
+    card,
+    verdictLabel,
+    stateLabel,
+    invoices.length ? T("bankNotif.invoiceTag") : "",
+    client ? T("bankNotif.clientTag", { name: client.person || loanWho(client) }) : "",
+  ]
+    .filter(Boolean)
+    .join(" · ");
+  const matched = verdict.entry
+    ? '<div class="s bank-notif-match">' +
+      esc(T("bankNotif.matched", { entry: bankNotifEntryLabel(verdict.entry) })) +
+      (verdict.reasons.length ? " (" + esc(verdict.reasons.join(", ")) + ")" : "") +
+      "</div>"
+    : "";
+  const hist = bankNotifHistory()[key];
+  const chosenInvoice = invoices.find(c => hist && hist.card === c.accId + "|" + c.dueMonth) || invoices[0] || null;
+  const invoiceBlock = chosenInvoice
+    ? '<div class="s bank-notif-invoice">' +
+      esc(
+        T("bankNotif.invoiceHint", {
+          card: chosenInvoice.name,
+          month: typeof sbMonthLabel === "function" ? sbMonthLabel(chosenInvoice.dueMonth) : chosenInvoice.dueMonth,
+          amount: money(chosenInvoice.amount, "BRL"),
+        })
+      ) +
+      "</div>" +
+      (invoices.length > 1
+        ? '<div class="chips" role="group" aria-label="' +
+          TH("bankNotif.invoiceTag") +
+          '">' +
+          invoices
+            .map(
+              c =>
+                '<button class="chip lead" data-act="bank-notif-invoice-card" data-v="' +
+                index +
+                "|" +
+                esc(c.accId) +
+                "|" +
+                esc(c.dueMonth) +
+                '" aria-pressed="' +
+                (c === chosenInvoice) +
+                '"><span class="chn">' +
+                esc(c.name) +
+                '</span><span class="muted small">' +
+                esc(money(c.amount, "BRL")) +
+                "</span></button>"
+            )
+            .join("") +
+          "</div>"
+        : "")
+    : "";
+  const launchLabel = verdict.level === "new" && !done ? "bankNotif.launch" : "bankNotif.launchAnyway";
+  const acts =
+    (chosenInvoice
+      ? '<button class="btn tonal" data-act="bank-notif-invoice" data-v="' +
+        index +
+        '">' +
+        TH("bankNotif.invoicePay") +
+        "</button>"
+      : "") +
+    (income && bankNotifClientLoans().length
+      ? '<button class="btn tonal" data-act="bank-notif-client" data-v="' +
+        index +
+        '">' +
+        TH(client ? "bankNotif.clientReceive" : "bankNotif.clientChoose") +
+        "</button>"
+      : "") +
+    (verdict.entry && !(done && done.how === "linked")
+      ? '<button class="btn tonal" data-act="bank-notif-link" data-v="' +
+        index +
+        '">' +
+        TH("bankNotif.link") +
+        "</button>"
+      : "") +
+    '<button class="btn ' +
+    (verdict.entry || chosenInvoice || client ? "text" : "tonal") +
+    '" data-act="bank-notif-launch" data-v="' +
+    index +
+    '">' +
+    TH(launchLabel) +
+    "</button>" +
+    '<button class="btn text" data-act="bank-notif-flip" data-v="' +
+    index +
+    '">' +
+    TH(income ? "bankNotif.flipToPayment" : "bankNotif.flipToIncome") +
+    "</button>" +
+    (done && done.how === "ignored"
+      ? ""
+      : '<button class="btn text" data-act="bank-notif-ignore" data-v="' +
+        index +
+        '">' +
+        TH(done ? "bankNotif.discard" : "bankNotif.ignore") +
+        "</button>");
+  return (
+    '<div class="tx stk">' +
+    bankNotifEmblem(item) +
+    '<span class="mid"><span class="d">' +
+    esc(brand.name) +
+    '</span><span class="s">' +
+    esc(detail) +
+    "</span>" +
+    matched +
+    invoiceBlock +
+    '</span><span class="a">' +
+    esc(hideFig(money(amount, "BRL"))) +
+    '</span></div><div class="row bank-notif-acts">' +
+    acts +
+    "</div>"
+  );
+}
 function reviewBankNotifications(prefetched) {
   const host = $("#sheet .bank-review");
   if (!host || !window.Android || !Android.bankNotificationPreview) return;
   try {
-    /* todas as fontes do radar, não só as dos bancos com conta cadastrada:
-       corrida do Uber/99 e pagamento do Samsung Pay não têm conta própria */
+    /* todas as fontes monitoradas do radar, não só as dos bancos com conta
+       cadastrada: corrida do Uber/99 e pagamento do Samsung Pay não têm
+       conta própria. Notificações primeiro (pendentes + histórico com
+       estado); a configuração da seção vem depois. */
     const result = prefetched || bankNotifFetch();
+    const auto = BANK_NOTIF_RETURN === "auto" && BANK_NOTIF_AUTO;
+    const all = bankNotifAllItems(result.allowed && result.connected ? result.items : []);
+    const rows = auto
+      ? all.filter(
+          item => BANK_NOTIF_AUTO_KEYS.includes(bankNotifKey(item)) && !bankNotifHandledInfo(bankNotifKey(item))
+        )
+      : all;
+    BANK_NOTIF_ITEMS = rows;
+    if (auto && !rows.length) {
+      BANK_NOTIF_AUTO = false;
+      BANK_NOTIF_AUTO_KEYS = [];
+      closeSheet();
+      setTimeout(maybeOpenBalanceCheck, 0);
+      return;
+    }
+    let banner = "";
     if (!result.allowed) {
-      host.innerHTML =
+      banner =
         '<p class="muted small">O Android exige autorização específica para consultar notificações. Nada será lançado automaticamente.</p>' +
         '<button class="btn tonal" data-act="bank-notif-permission">Autorizar no Android</button>';
     } else if (!result.connected) {
-      host.innerHTML =
+      banner =
         '<p class="muted small">Serviço indisponível. Confira a autorização no Android e consulte novamente.</p>';
-    } else {
-      /* na folha automática só entra o que ela veio mostrar (novo, não tratado,
-         não dispensado hoje); tratado some da lista ao ignorar/vincular e, se
-         era o último, a folha fecha e a conferência de saldos assume */
-      const auto = BANK_NOTIF_RETURN === "auto" && BANK_NOTIF_AUTO;
-      const rows = auto
-        ? result.items.filter(
-            item => BANK_NOTIF_AUTO_KEYS.includes(bankNotifKey(item)) && !bankNotifHandledInfo(bankNotifKey(item))
-          )
-        : result.items;
-      BANK_NOTIF_ITEMS = rows;
-      if (auto && !rows.length) {
-        BANK_NOTIF_AUTO = false;
-        BANK_NOTIF_AUTO_KEYS = [];
-        closeSheet();
-        setTimeout(maybeOpenBalanceCheck, 0);
-        return;
-      }
-      host.innerHTML = rows.length
-        ? '<p class="muted small">' +
-          TH("bankNotif.hint") +
-          '</p><div class="list">' +
-          rows
-            .map((item, index) => {
-              const brand = bankNotifBrand(item);
-              const amount = Number(item.cents) / 100;
-              const merchant = bankNotifMerchant(item);
-              const card = /^\d{4}$/.test(String(item.cardLast4 || ""))
-                ? T("bankNotif.cardFinal", { last4: item.cardLast4 })
-                : "";
-              const done = bankNotifHandledInfo(bankNotifKey(item));
-              const verdict = bankNotifVerdict(item);
-              const verdictLabel =
-                verdict.level === "exact"
-                  ? T("bankNotif.verdictExact")
-                  : verdict.level === "probable"
-                    ? T("bankNotif.verdictProbable")
-                    : T("bankNotif.verdictNew");
-              const detail = [
-                String(item.kind || ""),
-                merchant,
-                card,
-                verdictLabel,
-                done ? T(done.how === "linked" ? "bankNotif.linkedTag" : "bankNotif.handled") : "",
-              ]
-                .filter(Boolean)
-                .join(" · ");
-              const matched = verdict.entry
-                ? '<div class="s bank-notif-match">' +
-                  esc(T("bankNotif.matched", { entry: bankNotifEntryLabel(verdict.entry) })) +
-                  (verdict.reasons.length ? " (" + esc(verdict.reasons.join(", ")) + ")" : "") +
-                  "</div>"
-                : "";
-              const launchLabel = verdict.level === "new" && !done ? "bankNotif.launch" : "bankNotif.launchAnyway";
-              return (
-                '<div class="tx stk">' +
-                bankNotifEmblem(item) +
-                '<span class="mid"><span class="d">' +
-                esc(brand.name) +
-                '</span><span class="s">' +
-                esc(detail) +
-                "</span>" +
-                matched +
-                '</span><span class="a">' +
-                esc(hideFig(money(amount, "BRL"))) +
-                '</span></div><div class="row bank-notif-acts">' +
-                (verdict.entry && !(done && done.how === "linked")
-                  ? '<button class="btn tonal" data-act="bank-notif-link" data-v="' +
-                    index +
-                    '">' +
-                    TH("bankNotif.link") +
-                    "</button>"
-                  : "") +
-                '<button class="btn ' +
-                (verdict.entry ? "text" : "tonal") +
-                '" data-act="bank-notif-launch" data-v="' +
-                index +
-                '">' +
-                TH(launchLabel) +
-                "</button>" +
-                (done
-                  ? ""
-                  : '<button class="btn text" data-act="bank-notif-ignore" data-v="' +
-                    index +
-                    '">' +
-                    TH("bankNotif.ignore") +
-                    "</button>") +
-                "</div>"
-              );
-            })
-            .join("") +
-          "</div>" +
-          (auto
-            ? '<div class="row bank-notif-auto-acts"><button class="btn tonal" data-act="bank-notif-ignore-all">' +
-              TH("bankNotif.ignoreAll") +
-              '</button><button class="btn text" data-act="bank-notif-auto-later">' +
-              TH("common.notNow") +
-              "</button></div>"
-            : "")
-        : '<p class="muted small">Nenhum aviso compatível entre as notificações ativas.</p>';
     }
+    const pendingCount = rows.filter(item => bankNotifState(bankNotifKey(item)) === "pending").length;
+    const firstHandled = rows.findIndex(item => bankNotifState(bankNotifKey(item)) !== "pending");
+    const list = rows.length
+      ? '<p class="muted small">' +
+        TH("bankNotif.hint") +
+        "</p>" +
+        (auto
+          ? ""
+          : '<div class="sec">' + TH(pendingCount ? "bankNotif.pendingTitle" : "bankNotif.historyTitle") + "</div>") +
+        '<div class="list">' +
+        rows
+          .map(
+            (item, index) =>
+              (!auto && pendingCount && index === firstHandled
+                ? '</div><div class="sec">' + TH("bankNotif.historyTitle") + '</div><div class="list">'
+                : "") + bankNotifRowHtml(item, index)
+          )
+          .join("") +
+        "</div>" +
+        (auto
+          ? '<div class="row bank-notif-auto-acts"><button class="btn tonal" data-act="bank-notif-ignore-all">' +
+            TH("bankNotif.ignoreAll") +
+            '</button><button class="btn text" data-act="bank-notif-auto-later">' +
+            TH("common.notNow") +
+            "</button></div>"
+          : "")
+      : '<p class="muted small">Nenhum aviso compatível entre as notificações ativas.</p>';
+    host.innerHTML = banner + list + (auto ? "" : bankNotifConfigHtml());
     fitFigures(host);
   } catch (e) {
     host.textContent = "Não foi possível consultar as notificações.";
@@ -2693,7 +3088,15 @@ function settingsView() {
     TH("bankNotif.inboxHint") +
     '</p><button class="btn tonal" data-act="bank-notif-inbox">' +
     TH("bankNotif.inboxOpen") +
-    "</button>" +
+    '</button><div class="list" style="margin-top:8px"><div class="setrow"><span class="mid"><div>' +
+    TH("bankNotif.autoToggle") +
+    '</div><div class="s">' +
+    TH("bankNotif.autoToggleHint") +
+    '</div></span><button class="sw" role="switch" data-act="bank-notif-auto-toggle" aria-checked="' +
+    bankNotifAutoOn() +
+    '" aria-label="' +
+    TH("bankNotif.autoToggle") +
+    '"></button></div></div>' +
     sec(TH("ai.title")) +
     aiSettingsHtml() +
     sec(TH("settings.theme")) +

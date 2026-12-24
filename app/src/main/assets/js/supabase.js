@@ -3008,7 +3008,7 @@ function sbScheduleHtml(l) {
   );
 }
 
-function sbOpenReceiveSheet(loanId, preselectInstId) {
+function sbOpenReceiveSheet(loanId, preselectInstId, preset) {
   const l = loan(loanId);
   if (!l) return;
   if (!String(loanId).startsWith("cf-loan-")) {
@@ -3047,9 +3047,12 @@ function sbOpenReceiveSheet(loanId, preselectInstId) {
     person: loanWho(l),
     rows,
     instId: first ? first.inst.id : "",
-    amount: first ? String(first.cap) : "",
+    /* preset da sugestão de notificação: valor do Pix e conta destino do
+       banco que avisou, ambos trocáveis na folha */
+    amount: preset && preset.amount > 0 ? String(preset.amount) : first ? String(first.cap) : "",
     date: cfTodayManaus(),
-    destAcc: "",
+    destAcc: preset && preset.destAcc ? preset.destAcc : "",
+    notifKey: (preset && preset.notifKey) || "",
     frozen: !!(info.extraActive && info.extraTerm && info.extraTerm.freeze),
     method: "PIX",
     forgiveness: "NONE",
@@ -3551,6 +3554,7 @@ async function sbSubmitReceive() {
       }
     }
     await sbRunReceiptAttempt(attempt, token, false);
+    if (r.notifKey && typeof markBankNotifHandled === "function") markBankNotifHandled(r.notifKey, { how: "client" });
     const isOwnSheet = CF_RECV === r && !!$("#rc-amt");
     if (isOwnSheet) {
       CF_RECV = null;
@@ -4499,7 +4503,7 @@ function sbDrawPaySheet() {
   );
 }
 
-function sbOpenPayInvoiceSheet(accId) {
+function sbOpenPayInvoiceSheet(accId, preset) {
   const a = acc(accId);
   if (!a || !String(accId).startsWith("cf-card-")) return;
   const reason = sbPayInvoiceBlockReason(accId);
@@ -4518,7 +4522,8 @@ function sbOpenPayInvoiceSheet(accId) {
   /* tentativa anterior sem confirmação: reabre no mesmo ciclo/dados/chave */
   const attempt = sbPayAttemptFor("invoice", cfId);
   const attemptCycle = attempt && attempt.state !== "paid" ? cycles.find(c => c.dueMonth === attempt.dueMonth) : null;
-  const cycle = attemptCycle || cycles.find(c => c.dueMonth === inv.dueMonth) || cycles[0];
+  const presetCycle = preset && preset.dueMonth ? cycles.find(c => c.dueMonth === preset.dueMonth) : null;
+  const cycle = attemptCycle || presetCycle || cycles.find(c => c.dueMonth === inv.dueMonth) || cycles[0];
   CF_PAY = {
     kind: "invoice",
     targetId: accId,
@@ -4528,13 +4533,22 @@ function sbOpenPayInvoiceSheet(accId) {
     dueMonth: cycle.dueMonth,
     dueDate: cycle.dueDate || "",
     ceiling: cycle.amount,
-    amount: attemptCycle ? String(attempt.amount) : String(cycle.amount),
+    /* preset da sugestão de notificação: valor do aviso (baixa parcial se
+       divergir da fatura) e conta do banco que avisou, ambos trocáveis */
+    amount: attemptCycle
+      ? String(attempt.amount)
+      : preset && preset.amount > 0
+        ? String(Math.min(preset.amount, cycle.amount))
+        : String(cycle.amount),
+    notifKey: (preset && preset.notifKey) || "",
     account:
       attemptCycle && accounts.some(x => x.id === attempt.account)
         ? attempt.account
-        : meta.linkedAccount && accounts.some(x => x.id === meta.linkedAccount)
-          ? meta.linkedAccount
-          : accounts[0].id,
+        : preset && preset.account && accounts.some(x => x.id === preset.account)
+          ? preset.account
+          : meta.linkedAccount && accounts.some(x => x.id === meta.linkedAccount)
+            ? meta.linkedAccount
+            : accounts[0].id,
     date: todayManaus(),
     requestId: attemptCycle ? attempt.requestId : sbUuid(),
     attemptedSig: attemptCycle ? attempt.sig : "",
@@ -4861,6 +4875,8 @@ async function sbDoPay(amount, date, sources = null) {
         throw rpcErr;
       }
     }
+    /* sugestão de notificação que originou a baixa: tratada (histórico) */
+    if (d.notifKey && typeof markBankNotifHandled === "function") markBankNotifHandled(d.notifKey, { how: "invoice" });
     /* RPC confirmou: a tentativa vira "paid" até o pull confirmar o snapshot;
        se o pull falhar, ela bloqueia reoferecer o mesmo alvo (aviso persistente) */
     sbStorePayAttempt({ ...attemptBase, state: "paid", updatedAt: new Date().toISOString() });

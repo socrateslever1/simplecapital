@@ -607,6 +607,28 @@ document.addEventListener(
       case "bank-notif-ignore":
         bankNotifIgnore(Number(v));
         break;
+      case "bank-notif-flip":
+        bankNotifFlip(Number(v));
+        break;
+      case "bank-notif-invoice":
+        bankNotifPayInvoice(Number(v));
+        break;
+      case "bank-notif-invoice-card": {
+        const parts = String(v).split("|");
+        bankNotifPickInvoiceCard(Number(parts[0]), parts[1], parts[2]);
+        break;
+      }
+      case "bank-notif-client":
+        bankNotifReceiveClient(Number(v));
+        break;
+      case "bank-notif-client-pick": {
+        const parts = String(v).split("|");
+        bankNotifReceiveClient(Number(parts[0]), parts.slice(1).join("|"));
+        break;
+      }
+      case "bank-notif-auto-toggle":
+        bankNotifToggleAuto();
+        break;
       case "check-close":
         closeBalanceCheck(false);
         break;
@@ -1435,4 +1457,15 @@ function hideAgain() {
 document.addEventListener("visibilitychange", () => {
   if (document.hidden) hideAgain();
   else catchUpToday();
+});
+
+/* checkboxes de bancos/apps monitorados (configuração da seção do radar):
+   change, não click — o rótulo envolve a caixa */
+document.addEventListener("change", ev => {
+  const target = /** @type {HTMLInputElement} */ (ev.target);
+  const box =
+    target && target.closest
+      ? /** @type {HTMLInputElement|null} */ (target.closest('[data-act-change="bank-notif-source"]'))
+      : null;
+  if (box) bankNotifToggleSource(box.dataset.v, box.checked);
 });

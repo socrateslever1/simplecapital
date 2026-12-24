@@ -129,7 +129,7 @@ const manausToday = new Intl.DateTimeFormat("en-CA", { timeZone: "America/Manaus
   await settle(page);
   ok((await page.evaluate(() => S.txns.length)) === txns0, "vincular não cria lançamento");
   let text = await page.textContent("#sheet .bank-review");
-  ok(text.includes("Vinculado"), "sugestão vinculada ganha o selo");
+  ok(text.includes("Vinculada"), "sugestão vinculada ganha o selo");
   ok(
     (await page.locator('#sheet [data-act="bank-notif-link"][data-v="0"]').count()) === 0,
     "vinculada não oferece vincular de novo"
@@ -157,7 +157,7 @@ const manausToday = new Intl.DateTimeFormat("en-CA", { timeZone: "America/Manaus
   await settle(page);
   ok((await page.evaluate(() => S.txns.length)) === txns0 + 1, "salvar grava a despesa revisada uma vez");
   text = await page.textContent("#sheet .bank-review");
-  ok(text.includes("Já tratado"), "volta à caixa com o aviso tratado");
+  ok(text.includes("Confirmada"), "volta à caixa com o aviso tratado");
 
   /* ---- confirmar a MESMA sugestão de novo: salvar avisa e vincular não duplica ---- */
   await page.click('#sheet [data-act="bank-notif-launch"][data-v="2"]');
@@ -176,7 +176,7 @@ const manausToday = new Intl.DateTimeFormat("en-CA", { timeZone: "America/Manaus
   await settle(page);
   ok((await page.evaluate(() => S.txns.length)) === txns0 + 1, "vincular no aviso não duplica");
   text = await page.textContent("#sheet .bank-review");
-  ok(text.includes("Vinculado"), "caixa mostra o vínculo feito no aviso de salvar");
+  ok(text.includes("Vinculada"), "caixa mostra o vínculo feito no aviso de salvar");
 
   /* ---- Uber provável: lançar mesmo assim pelo aviso salva a compra legítima ---- */
   await page.click('#sheet [data-act="bank-notif-launch"][data-v="1"]');

@@ -39,6 +39,8 @@ function blank() {
       spendWin: "week", // janela do filtro de gasto (insights.js): day | week | d15 | d30
       homeView: "ring", // apresentação da inicial (present.js): ring | bars | heat | timeline | text
       homeRotate: 0, // rotação automática das apresentações, em minutos (0 = desligada)
+      bankNotifAuto: true, // folha automática "Possíveis gastos e ganhos" ao abrir (screens.js)
+      bankNotifSources: null, // bancos/apps monitorados no radar (null = todos)
     },
     accounts: [],
     types: [],
@@ -178,6 +180,10 @@ function migrate(o) {
   if (!["day", "week", "d15", "d30"].includes(s.settings.spendWin)) s.settings.spendWin = "week";
   if (!PRES_VIEWS.includes(s.settings.homeView)) s.settings.homeView = "ring";
   if (!PRES_ROTATE.includes(s.settings.homeRotate)) s.settings.homeRotate = 0;
+  s.settings.bankNotifAuto = s.settings.bankNotifAuto !== false;
+  s.settings.bankNotifSources = Array.isArray(s.settings.bankNotifSources)
+    ? s.settings.bankNotifSources.filter(x => typeof x === "string" && /^[a-z0-9]{2,20}$/.test(x)).slice(0, 32)
+    : null;
   ["lastAcc", "lastAccIn"].forEach(k => {
     if (s.settings[k] != null) s.settings[k] = sid(s.settings[k]);
   });

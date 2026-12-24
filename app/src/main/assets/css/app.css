@@ -3486,6 +3486,20 @@ body.light .loanbtns .emb.emb-duo {
 .bank-notif-match {
   white-space: normal;
 }
+/* classificação de fatura e checkboxes de fontes monitoradas (radar) */
+.bank-notif-invoice {
+  white-space: normal;
+}
+.bank-notif-src {
+  min-height: 48px;
+  cursor: pointer;
+}
+.bank-notif-src input[type="checkbox"] {
+  width: 24px;
+  height: 24px;
+  flex: none;
+  accent-color: var(--primary);
+}
 /* rodapé da folha automática de sugestões: Ignorar tudo / Agora não */
 .bank-notif-auto-acts {
   flex-wrap: wrap;

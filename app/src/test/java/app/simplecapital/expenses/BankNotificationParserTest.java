@@ -293,4 +293,28 @@ public class BankNotificationParserTest {
                 2_000L
         ));
     }
+
+    @Test
+    public void parsesCardBillPaymentAsItsOwnKind() {
+        BankNotificationParser.Parsed parsed = parse(
+                "com.bradesco",
+                "Pagamento da fatura do cartão realizado no valor de R$ 1.234,56"
+        );
+        assertEquals("bradesco", parsed.bank);
+        assertEquals("Pagamento de fatura", parsed.kind);
+        assertEquals(123456L, parsed.cents);
+
+        BankNotificationParser.Parsed partial = parse(
+                "com.nu.production",
+                "Você pagou R$ 200,00 da fatura do cartão"
+        );
+        assertEquals("Pagamento de fatura", partial.kind);
+        assertEquals(20000L, partial.cents);
+
+        // Bill information alone is still not a payment that happened.
+        assertNull(parse(
+                "com.bradesco",
+                "Sua fatura fechou em R$ 1.234,56 com vencimento em 03/01"
+        ));
+    }
 }
