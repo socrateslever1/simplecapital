@@ -105,7 +105,14 @@ function migrate(o) {
     },
     hex = v => typeof v === "string" && /^#[0-9a-f]{6}$/i.test(v),
     isCur = v => /^[A-Z]{3}$/.test(v),
-    isIcon = k => own(ICONS, k) || (typeof k === "string" && /^bank:[a-z0-9_]+$/.test(k)),
+    /* other_box/loan_in/loan_out are the app's own duo emblems (emblems.js), not Material icons:
+       they are stored on categories/loans, so migrate() must keep them or it is not idempotent */
+    isIcon = k =>
+      own(ICONS, k) ||
+      k === "other_box" ||
+      k === "loan_in" ||
+      k === "loan_out" ||
+      (typeof k === "string" && /^bank:[a-z0-9_]+$/.test(k)),
     curOf = v => {
       const c = str(v).trim().toUpperCase();
       return isCur(c) ? c : s.settings.cur || "USD";
