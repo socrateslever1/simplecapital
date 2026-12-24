@@ -3050,7 +3050,10 @@ function sbOpenReceiveSheet(loanId, preselectInstId, preset) {
     /* preset da sugestão de notificação: valor do Pix e conta destino do
        banco que avisou, ambos trocáveis na folha */
     amount: preset && preset.amount > 0 ? String(preset.amount) : first ? String(first.cap) : "",
-    date: cfTodayManaus(),
+    /* data do recebimento: a do aviso quando vem da notificação (editável),
+       senão hoje America/Manaus; futura nunca */
+    date:
+      preset && preset.date && cfIsoDate(preset.date) && preset.date <= cfTodayManaus() ? preset.date : cfTodayManaus(),
     /* destino é o id sem prefixo; aceita também com cf-acc- e normaliza */
     destAcc: preset && preset.destAcc ? String(preset.destAcc).replace(/^cf-acc-/, "") : "",
     notifKey: (preset && preset.notifKey) || "",
@@ -3065,6 +3068,8 @@ function sbOpenReceiveSheet(loanId, preselectInstId, preset) {
     preview: null,
     previewSig: "",
   };
+  if (CF_RECV.date !== cfTodayManaus())
+    CF_RECV.rows = CF_RECV.rows.map(row => sbReceiptRowForDate(CF_RECV.contract, row, CF_RECV.date));
   showSheet(
     "#sheet",
     "sheet cf-receive-sheet",
@@ -3081,7 +3086,9 @@ function sbOpenReceiveSheet(loanId, preselectInstId, preset) {
       sbReceiveBreakdown(first) +
       '<div class="cfrow2"><div class="field"><label for="rc-amt">Valor recebido (R$)</label><input id="rc-amt" type="number" step="0.01" min="0.01" value="' +
       esc(CF_RECV.amount) +
-      '"></div><div class="field"><label for="rc-date">Data</label><input id="rc-date" type="date" value="' +
+      '"></div><div class="field"><label for="rc-date">Data do recebimento</label><input id="rc-date" type="date" max="' +
+      cfTodayManaus() +
+      '" value="' +
       esc(CF_RECV.date) +
       '"></div></div>' +
       '<div class="lbl cf-recv-label">Conta de destino' +
@@ -4431,9 +4438,7 @@ function sbDrawPaySheet() {
       esc(
         invoice
           ? T("capitalflow.payInvoiceOf", { month: sbMonthLabel(d.dueMonth), amount: money(d.ceiling, "BRL") }) +
-              (d.dueDate ? " · " + T("capitalflow.payDueOn", { date: dayLabel(d.dueDate) }) : "") +
-              " " +
-              T("capitalflow.payInvoiceDateNote")
+              (d.dueDate ? " · " + T("capitalflow.payDueOn", { date: dayLabel(d.dueDate) }) : "")
           : "Saldo em aberto: " +
               money(d.ceiling, "BRL") +
               (d.dueDate ? " · Vencimento: " + sbPayableDate(d.dueDate) : "")
@@ -4474,15 +4479,13 @@ function sbDrawPaySheet() {
       '" value="' +
       esc(d.amount) +
       '"></div>' +
-      (invoice
-        ? ""
-        : '<div class="field"><label for="pg-date">' +
-          "Data do pagamento" +
-          '</label><input id="pg-date" type="date" max="' +
-          todayManaus() +
-          '" value="' +
-          esc(d.date) +
-          '"></div>') +
+      '<div class="field"><label for="pg-date">' +
+      esc(T("capitalflow.payDate")) +
+      '</label><input id="pg-date" type="date" max="' +
+      todayManaus() +
+      '" value="' +
+      esc(d.date) +
+      '"></div>' +
       "</div>" +
       sbPayAccountChips(d.account, !invoice) +
       (!invoice ? sbSplitPayHtml(d) : "") +
@@ -4547,6 +4550,14 @@ function sbOpenPayInvoiceSheet(accId, preset) {
         ? String(Math.min(preset.amount, cycle.amount))
         : String(cycle.amount),
     notifKey: (preset && preset.notifKey) || "",
+    /* data do pagamento: tentativa anterior, senão a do aviso (notificação),
+       senão hoje America/Manaus — visível e editável na folha */
+    date:
+      attemptCycle && attempt.date
+        ? attempt.date
+        : preset && preset.date && preset.date <= todayManaus()
+          ? preset.date
+          : todayManaus(),
     account:
       attemptCycle && accounts.some(x => x.id === attempt.account)
         ? attempt.account
@@ -4555,7 +4566,6 @@ function sbOpenPayInvoiceSheet(accId, preset) {
           : meta.linkedAccount && accounts.some(x => x.id === meta.linkedAccount)
             ? meta.linkedAccount
             : accounts[0].id,
-    date: todayManaus(),
     requestId: attemptCycle ? attempt.requestId : sbUuid(),
     attemptedSig: attemptCycle ? attempt.sig : "",
     attemptPending: !!attemptCycle,
@@ -4677,8 +4687,8 @@ function sbSubmitPay() {
   const amtText = amtEl ? String(amtEl.value).trim() : String(d.amount || "").trim();
   const rawAmount = amtText === "" ? NaN : Number(amtText);
   const amount = rnd(rawAmount);
-  const dateEl = d.kind === "payable" ? $("#pg-date") : null;
-  const date = d.kind === "payable" ? String(dateEl ? dateEl.value : d.date || "") : d.date;
+  const dateEl = $("#pg-date");
+  const date = String(dateEl ? dateEl.value : d.date || "");
   d.amount = amtText;
   d.date = date;
   if (!(rawAmount > 0) || Math.abs(rawAmount * 100 - Math.round(rawAmount * 100)) > 0.000001)
@@ -4690,7 +4700,7 @@ function sbSubmitPay() {
     acc(d.account) &&
     (String(d.account).startsWith("cf-acc-") || (d.kind === "payable" && String(d.account).startsWith("cf-card-")));
   if (!validSource) return sbPayError(T("capitalflow.payPickAccount"));
-  if (d.kind === "payable") {
+  {
     const parsed = new Date(date + "T00:00:00Z");
     if (
       !/^\d{4}-\d{2}-\d{2}$/.test(date) ||
@@ -4727,7 +4737,11 @@ function sbSubmitPay() {
           account: accountName,
           card: d.targetName,
           month: sbMonthLabel(d.dueMonth),
-        })
+        }) +
+        " · " +
+        T("capitalflow.payDate") +
+        ": " +
+        dayLabel(date)
       : T("capitalflow.payConfirmPayable", {
           amount: money(amount, "BRL"),
           account: accountName,
@@ -4763,7 +4777,7 @@ async function sbDoPay(amount, date, sources = null) {
   if (!d || d.sending) return; // duplo toque não paga duas vezes
   const split = sources && (sources.length > 1 || sources.some(x => x.interestRate > 0));
   const sig =
-    [d.kind, d.cfId, d.dueMonth, d.account, amount.toFixed(2), d.kind === "payable" ? date : ""].join(":") +
+    [d.kind, d.cfId, d.dueMonth, d.account, amount.toFixed(2), date].join(":") +
     (split ? ":" + JSON.stringify(sources) : "");
   /* mesma assinatura de uma tentativa persistida (fechou/reabriu, erro ambíguo):
      reusa a chave dela; mudou qualquer dado, é operação nova com chave nova */
@@ -4782,7 +4796,7 @@ async function sbDoPay(amount, date, sources = null) {
     requestId: d.requestId,
     amount,
     account: d.account,
-    date: d.kind === "payable" ? date : "",
+    date,
     extras: d.extras || [],
     primaryInterest: d.primaryInterest || 0,
   };
@@ -4811,17 +4825,27 @@ async function sbDoPay(amount, date, sources = null) {
     }
     const callPayRpc = async token => {
       if (d.kind === "invoice") {
-        const paid = await sbRpc(
-          "personal_wallet_pay_invoice_partial",
-          {
-            p_card_id: d.cfId,
-            p_due_month: d.dueMonth,
-            p_account_id: d.account.slice("cf-acc-".length),
-            p_amount: amount,
-            p_request_id: d.requestId,
-          },
-          token
-        );
+        const params = {
+          p_card_id: d.cfId,
+          p_due_month: d.dueMonth,
+          p_account_id: d.account.slice("cf-acc-".length),
+          p_amount: amount,
+          p_request_id: d.requestId,
+        };
+        /* hoje é omitido (compatível com a RPC atual); retroativo vai como
+           p_payment_date e entra na assinatura de idempotência */
+        if (date && date < todayManaus()) params.p_payment_date = date;
+        let paid;
+        try {
+          paid = await sbRpc("personal_wallet_pay_invoice_partial", params, token);
+        } catch (e) {
+          if (
+            params.p_payment_date &&
+            /p_payment_date|function.*does not exist|schema cache/i.test(String((e && e.message) || e))
+          )
+            throw new Error(T("capitalflow.payDateRetroWait"));
+          throw e;
+        }
         return T("capitalflow.payInvoiceDone", {
           amount: money(Number(paid) || amount, "BRL"),
           card: d.targetName,

@@ -3476,19 +3476,180 @@ body.light .loanbtns .emb.emb-duo {
   font-size: 1rem;
   font-weight: 600;
 }
-/* ações da sugestão de notificação (screens.js): Vincular/Lançar/Ignorar sob o
-   aviso, quebrando linha em tela estreita sem cortar rótulo */
-.bank-notif-acts {
-  padding: 0 14px 12px;
+/* caixa de notificações compacta (redesign 24/12/2026, paridade CF 1.0.1122):
+   cartão baixo, ícone temático da fonte, valor com sinal, ações proporcionais
+   numa linha que quebra sem cortar rótulo em 360/393/412px */
+.bn-list {
+  display: grid;
+  gap: 8px;
+}
+.bn-card {
+  background: var(--surface-container);
+  border-radius: 16px;
+  padding: 10px 12px 6px;
+  min-width: 0;
+}
+.bn-card.done {
+  opacity: 0.75;
+}
+.bn-top {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  min-width: 0;
+}
+.emb.sm.bn-emb {
+  width: 40px;
+  height: 40px;
+  margin-right: 0;
+  border-radius: 12px;
+  font-size: 0.8rem;
+  font-weight: 700;
+}
+.emb.sm.bn-spay {
+  background: #1428a0;
+  color: #fff;
+}
+.emb.bn-spay svg {
+  width: 86%;
+  height: 86%;
+}
+.emb.sm.bn-uber {
+  background: #000;
+  color: #fff;
+  font-size: 0.72rem;
+  letter-spacing: -0.02em;
+}
+.emb.sm.bn-99 {
+  background: #ffcc00;
+  color: #1b1b1f;
+  position: relative;
+}
+.emb.bn-99 svg {
+  width: 72%;
+  height: 72%;
+  margin-bottom: 8px;
+}
+.bn-99n {
+  position: absolute;
+  bottom: 1px;
+  font-size: 0.58rem;
+  font-weight: 800;
+  line-height: 1;
+}
+.bn-mid {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+  gap: 1px;
+}
+.bn-title {
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.bn-state {
+  margin-left: 8px;
+  font-size: 0.72rem;
+  font-weight: 600;
+  color: var(--on-surface-variant);
+  background: var(--surface-high);
+  border-radius: 999px;
+  padding: 2px 8px;
+  white-space: nowrap;
+}
+.bn-detail,
+.bn-match,
+.bn-class {
+  font-size: 0.82rem;
+  color: var(--on-surface-variant);
+  overflow-wrap: anywhere;
+}
+.bn-alert {
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: var(--spent);
+}
+.bn-amt {
+  font-weight: 700;
+  white-space: nowrap;
+  padding-top: 2px;
+}
+.bn-amt.in {
+  color: var(--got);
+}
+.bn-acts {
+  display: flex;
   flex-wrap: wrap;
+  gap: 2px 4px;
+  margin-top: 2px;
 }
-/* lançamento casado pelo veredito de duplicidade, sob o detalhe da sugestão */
-.bank-notif-match {
-  white-space: normal;
+.bn-act {
+  min-height: 48px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  font-weight: 600;
+  color: var(--primary);
+  overflow-wrap: anywhere;
 }
-/* classificação de fatura e checkboxes de fontes monitoradas (radar) */
-.bank-notif-invoice {
+.bn-act.primary {
+  background: var(--secondary-container);
+  color: var(--on-secondary-container);
+}
+.bn-chips {
+  margin-top: 6px;
+}
+.bn-history {
+  margin-top: 14px;
+}
+.bn-history > summary {
+  min-height: 48px;
+  display: flex;
+  align-items: center;
+  font-weight: 600;
+  color: var(--primary);
+  cursor: pointer;
+  padding: 0 4px;
+}
+.bn-history .bn-list {
+  margin-top: 4px;
+}
+/* janela única de conferência: direção + classificação no topo da folha */
+.bn-review-head {
+  display: grid;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+.bn-dir {
+  display: flex;
+  background: var(--surface-container);
+  border-radius: 999px;
+  padding: 3px;
+  gap: 3px;
+}
+.bn-dir button {
+  flex: 1;
+  min-height: 48px;
+  border-radius: 999px;
+  font-weight: 600;
+  color: var(--on-surface-variant);
+}
+.bn-dir button[aria-pressed="true"] {
+  background: var(--primary);
+  color: var(--on-primary);
+}
+.bn-class-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.bn-class-chips .chip {
+  min-height: 48px;
+}
+/* rótulo de categoria nunca cortado: quebra em vez de reticências */
+.catgrid .cat .cn {
+  overflow-wrap: anywhere;
   white-space: normal;
+  text-align: center;
 }
 .bank-notif-src {
   min-height: 48px;

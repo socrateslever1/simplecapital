@@ -700,22 +700,29 @@ function loanFormPreview() {
           (who ? TH("prev.youOweWho", { who, amount: owed }) : TH("prev.youOwe", { amount: owed })))
   );
 }
-function loanForm(kind) {
+function loanForm(kind, preset) {
   if (!activeAccounts().length) {
     snack(T("account.addFirst"));
-    accForm(null, () => loanForm(kind));
+    accForm(null, () => loanForm(kind, preset));
     return;
   }
   const lend = kind === "lend",
     last = S.settings.lastAcc,
-    def = acc(last) && !acc(last).archived ? last : activeAccounts()[0].id;
-  F = { kind: "loanf", lk: kind, account: def, merge: null };
+    def =
+      preset && preset.account && acc(preset.account) && !acc(preset.account).archived
+        ? preset.account
+        : acc(last) && !acc(last).archived
+          ? last
+          : activeAccounts()[0].id;
+  F = { kind: "loanf", lk: kind, account: def, merge: null, notifKey: (preset && preset.notifKey) || "" };
   let h =
     '<label class="field" style="margin-top:0"><span>' +
     TH(lend ? "loan.lentTo" : "loan.borrowedFrom") +
     '</span><input id="f-person" placeholder="' +
     TH("common.name") +
-    '" maxlength="40" autocomplete="off"></label>';
+    '" maxlength="40" autocomplete="off" value="' +
+    esc((preset && preset.person) || "") +
+    '"></label>';
   h += '<div class="chips" id="f-person-sug" hidden></div>';
   h += amtField("f-amt", acc(def).currency, "", { curId: "amt-cur" });
   h += '<p class="hint" id="f-mergehint" hidden></p>';
@@ -729,7 +736,10 @@ function loanForm(kind) {
     '<div class="row" style="margin-top:4px"><div class="field"><span>' +
     TH("common.date") +
     "</span>" +
-    dateField("f-date", entryDate(), { max: today(), now: true }) +
+    dateField("f-date", (preset && preset.date) || entryDate(), {
+      max: today(),
+      now: !(preset && preset.date) || preset.date === today(),
+    }) +
     "</div>" +
     '<div class="field"><span>' +
     esc(dueLbl) +
@@ -741,14 +751,17 @@ function loanForm(kind) {
     TH("entry.notePh") +
     '" aria-label="' +
     TH("common.note") +
-    '" maxlength="80"></label>';
+    '" maxlength="80" value="' +
+    esc((preset && preset.note) || "") +
+    '"></label>';
   h +=
     '<div class="gap"></div><div class="gap"></div><button class="btn" data-act="loan-save">' +
     ic("check") +
     TH(lend ? "loan.saveLend" : "loan.saveBorrow") +
     "</button>";
   openSheet(T(lend ? "loan.newLend" : "loan.newBorrow"), h);
-  personSuggest("");
+  if (preset && preset.amt) $("#f-amt").value = preset.amt;
+  personSuggest((preset && preset.person) || "");
   loanFormPreview();
   setTimeout(() => {
     const el = $("#f-person");
@@ -1242,8 +1255,11 @@ function saveLoan() {
             owed: hideFig(M(loanInfo(loan(l.id)).left)),
           })
         : T(lend ? "loan.msg.lent" : "loan.msg.borrowed", { amount: M(amt), who: person });
+  const notifKey = F.notifKey;
   guardOverdraw(mutate, date, () => {
     S.settings.lastAcc = account;
+    if (notifKey && typeof markBankNotifHandled === "function")
+      markBankNotifHandled(notifKey, { how: "loan", txId: l.id });
     closeSheet();
     withUndo(msg, mutate, { row: l.id });
     askNotify();

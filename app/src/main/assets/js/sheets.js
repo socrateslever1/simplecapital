@@ -332,9 +332,75 @@ function txSheet(id, type, catId, draft) {
     a = acc(F.account),
     fee = inc ? null : addOnOf(t);
   let list = inc ? inCats() : outCats();
-  if (k && !list.includes(k)) list = list.concat([k]);
+  if (k && k.kind === (inc ? "in" : "out") && !list.includes(k)) list = list.concat([k]);
+  /* sem categoria repetida na janela: mesmo id ou mesmo nome (acentos/caixa
+     ignorados) aparece uma vez só, mantendo a selecionada */
+  {
+    const seen = new Set();
+    list = list.filter(c => {
+      const key = catName(c)
+        .normalize("NFD")
+        .replace(/[\u0300-\u036f]/g, "")
+        .toLowerCase()
+        .trim();
+      if (seen.has(c.id) || (seen.has(key) && c.id !== F.cat)) return false;
+      seen.add(c.id);
+      seen.add(key);
+      return true;
+    });
+  }
   const payee = (d ? d.payee : t ? t.payee : "") || "";
   let h = "";
+  /* janela única de conferência da notificação (24/12/2026): direção trocável
+     e classificação (despesa/receita, baixar fatura, receber de cliente,
+     empréstimo concedido como saída) no topo da mesma folha — sem 2 passos;
+     conta/cartão, categoria da direção, valor, data e descrição vêm logo
+     abaixo e o confirmar é direto no Salvar */
+  if (!id && d && d.notifItem && typeof bankNotifBrand === "function") {
+    const item = d.notifItem;
+    const done = typeof bankNotifHandledInfo === "function" ? bankNotifHandledInfo(d.notifKey) : null;
+    const invoices = !inc && typeof bankNotifInvoiceCandidates === "function" ? bankNotifInvoiceCandidates(item) : [];
+    const clientLoans = inc && typeof bankNotifClientLoans === "function" ? bankNotifClientLoans() : [];
+    const classChip = (act, label, pressed) =>
+      '<button class="chip lead" data-act="' +
+      act +
+      '" aria-pressed="' +
+      !!pressed +
+      '"><span class="chn">' +
+      label +
+      "</span></button>";
+    h +=
+      '<div class="bn-review-head"><div class="bn-dir" role="group" aria-label="' +
+      TH("bankNotif.dirLabel") +
+      '"><button data-act="bank-notif-dir" data-v="out" aria-pressed="' +
+      !inc +
+      '">' +
+      TH("bankNotif.dirPayment") +
+      '</button><button data-act="bank-notif-dir" data-v="in" aria-pressed="' +
+      inc +
+      '">' +
+      TH("bankNotif.dirIncome") +
+      '</button></div><div class="bn-class-chips">' +
+      classChip("bank-notif-class-entry", TH(inc ? "bankNotif.classIncome" : "bankNotif.classExpense"), true) +
+      (invoices.length && !(done && done.how === "invoice")
+        ? classChip("bank-notif-class-invoice", TH("bankNotif.invoicePay"), false)
+        : "") +
+      (clientLoans.length && !(done && done.how === "client")
+        ? classChip(
+            "bank-notif-class-client",
+            TH(
+              typeof bankNotifClientMatch === "function" && bankNotifClientMatch(item)
+                ? "bankNotif.clientReceive"
+                : "bankNotif.clientChoose"
+            ),
+            false
+          )
+        : "") +
+      (!inc && !(done && done.how === "loan")
+        ? classChip("bank-notif-class-loan", TH("bankNotif.classLoan"), false)
+        : "") +
+      "</div></div>";
+  }
   h +=
     /* the picked category and who was paid, side by side (the box wraps below when the row is too narrow) */
     '<div class="row catrow" id="f-catrow"' +

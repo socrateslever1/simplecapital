@@ -623,9 +623,24 @@ document.addEventListener(
         break;
       case "bank-notif-client-pick": {
         const parts = String(v).split("|");
-        bankNotifReceiveClient(Number(parts[0]), parts.slice(1).join("|"));
+        if (parts[0] === "sheet" && F && F.notifItem) bankNotifReceiveClientItem(F.notifItem, parts.slice(1).join("|"));
+        else bankNotifReceiveClient(Number(parts[0]), parts.slice(1).join("|"));
         break;
       }
+      case "bank-notif-dir":
+        if (F && F.notifItem && (v === "in") !== bankNotifIncome(F.notifItem)) bankNotifFlipDraft();
+        break;
+      case "bank-notif-class-entry":
+        break; // já é a classificação atual da janela
+      case "bank-notif-class-invoice":
+        if (F && F.notifItem) bankNotifPayInvoiceItem(F.notifItem);
+        break;
+      case "bank-notif-class-client":
+        if (F && F.notifItem) bankNotifReceiveClientItem(F.notifItem);
+        break;
+      case "bank-notif-class-loan":
+        if (F && F.notifItem) bankNotifLoanItem(F.notifItem);
+        break;
       case "bank-notif-auto-toggle":
         bankNotifToggleAuto();
         break;

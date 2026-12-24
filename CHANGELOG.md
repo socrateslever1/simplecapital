@@ -7,6 +7,14 @@ SimpleCapital is an independent evolution of the original open-source work by [I
 
 ## [Unreleased]
 
+## [1.5.41] — 2026-12-24
+
+### Changed
+
+- Redesign compacto da caixa de notificações (print do Sócrates 24/12/2026, paridade CapitalFlow 1.0.1122): cartão baixo com ícone temático da fonte (Samsung Pay carteira azul com aproximação, Uber faixa preta, 99 corridas amarelo com carrinho distinto do 99Pay, bancos/RecargaPay pelo logo local), descrição curta, valor com sinal da direção (+ verde no recebimento), veredito curto só quando alerta duplicidade, sem selos NOVO/PENDENTE, ações proporcionais e histórico recolhido só com tratados (confirmada/ignorada/vinculada — pendente não repete embaixo). Sem corte em 360/393/412px. Persistência, confirmar/vincular/ignorar/descartar, pagamento de fatura, recebimento de cliente, direção trocável, checkboxes de fontes, folha automática ligável e idempotência preservados.
+- Data visível e editável nas folhas de pagamento de fatura e recebimento de cliente (paridade CF 1.0.1121): pré-preenchida com o dia da notificação ou hoje America/Manaus, validada sem futuro, na assinatura de idempotência e usada no registro (fatura: `p_payment_date` só quando retroativa; hoje omite, compatível com a RPC atual — retroativa aguarda a migration do CapitalFlow e avisa em vez de gravar data errada). Auditoria das demais folhas: conferência, transferência, empréstimo, dívida (payable) e recebimento já tinham campo de data ligado ao lançamento.
+- Janela única de conferência sem 2 passos: direção trocável (Pagamento/Recebimento) e classificação (Despesa/Receita, Baixar fatura, Receber de cliente, Empréstimo concedido como saída) no topo da mesma folha, com conta/cartão, categoria filtrada pela direção sem repetição nem rótulo cortado, valor pré-preenchido, data e descrição, confirmando direto no Salvar. Ícones temáticos refeitos e legíveis em tamanho pequeno: Outros = caixa com etiqueta; empréstimo = contrato com moeda saindo (concedido) ou entrando (tomado), também na frente de empréstimos. Textos nos 9 idiomas; suíte e2e 76 nova e 72/73/75 ajustadas. Nenhuma baixa/recebimento real foi executado.
+
 ## [1.5.40] — 2026-12-23
 
 ### Fixed

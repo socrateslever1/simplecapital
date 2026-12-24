@@ -118,7 +118,7 @@ const settle = page => page.waitForTimeout(300);
   await settle(page);
   text = await page.textContent("#sheet");
   ok(text.indexOf("Para conferir") < text.indexOf("Configuração das notificações"), "notificações primeiro");
-  ok(text.includes("Pendente"), "estado pendente no histórico");
+  ok(!text.includes("Pendente") && !text.includes("Novo"), "sem selo NOVO/PENDENTE redundante");
   ok((await page.locator('#sheet [data-act-change="bank-notif-source"]').count()) === 12, "checkboxes das 12 fontes");
   ok(
     (await page.locator('#sheet [data-act="bank-notif-auto-toggle"][aria-checked="true"]').count()) === 1,
@@ -126,7 +126,7 @@ const settle = page => page.waitForTimeout(300);
   );
 
   /* ---- classificação de fatura: valor casa com a fatura do mesmo banco ---- */
-  ok(text.includes("Pagamento de fatura"), "classificação de pagamento de fatura");
+  ok(text.includes("Fatura Bradesco") && text.includes("Baixar fatura"), "classificação de pagamento de fatura");
   ok((await page.locator('#sheet [data-act="bank-notif-invoice"]').count()) === 1, "baixar fatura oferecido");
   await page.click('#sheet [data-act="bank-notif-invoice"][data-v="0"]');
   await settle(page);

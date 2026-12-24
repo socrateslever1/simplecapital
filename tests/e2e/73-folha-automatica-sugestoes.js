@@ -99,7 +99,7 @@ const manausToday = new Intl.DateTimeFormat("en-CA", { timeZone: "America/Manaus
   ok((await page.locator('#sheet [data-act="check-ok"]').count()) === 0, "conferência não empilha por cima");
   ok((await page.locator('#sheet [data-act="bank-notif-launch"]').count()) === 3, "três sugestões listadas");
   ok(text.includes("Já existe lançamento igual"), "veredito exato na folha automática");
-  ok(text.includes("Novo"), "veredito novo na folha automática");
+  ok(!text.includes("Novo") && !text.includes("Pendente"), "folha automática sem selo NOVO/PENDENTE");
   ok((await page.locator('#sheet [data-act="bank-notif-link"]').count()) === 1, "vincular oferecido no casado");
   ok((await page.locator('#sheet [data-act="bank-notif-ignore"]').count()) === 3, "ignorar por item");
   ok((await page.locator('#sheet [data-act="bank-notif-ignore-all"]').count()) === 1, "Ignorar tudo presente");

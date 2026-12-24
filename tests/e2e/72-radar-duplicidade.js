@@ -119,7 +119,7 @@ const manausToday = new Intl.DateTimeFormat("en-CA", { timeZone: "America/Manaus
   ok(sheetText.includes("Samsung Pay") && sheetText.includes("Uber"), "novas fontes aparecem na caixa");
   ok(sheetText.includes("Já existe lançamento igual"), "veredito exato p/ compra já lançada no CapitalFlow");
   ok(sheetText.includes("Provável duplicidade"), "veredito provável p/ mesmo valor/dia sem corroboração");
-  ok(sheetText.includes("Novo"), "veredito novo p/ sugestão sem lançamento igual");
+  ok(!sheetText.includes("Novo") && !sheetText.includes("Pendente"), "sem selo NOVO/PENDENTE redundante");
   ok(sheetText.includes("AMAZON BR"), "lançamento casado é mostrado na sugestão");
   const txns0 = await page.evaluate(() => S.txns.length);
   ok(txns0 === 2, "consultar não grava nada sozinho");
@@ -161,7 +161,9 @@ const manausToday = new Intl.DateTimeFormat("en-CA", { timeZone: "America/Manaus
   ok(text.includes("Confirmada"), "volta à caixa com o aviso tratado");
 
   /* ---- confirmar a MESMA sugestão de novo: salvar avisa e vincular não duplica ---- */
-  /* pendentes Uber(0)/99(1) primeiro; tratadas Bradesco(2)/Samsung Pay(3) no histórico */
+  /* pendentes Uber(0)/99(1) primeiro; tratadas Bradesco(2)/Samsung Pay(3) no histórico recolhido */
+  await page.click("#sheet details.bn-history > summary");
+  await settle(page);
   await page.click('#sheet [data-act="bank-notif-launch"][data-v="3"]');
   await settle(page);
   await page.click('#sheet [data-act="f-cat"][data-v="shopping"]');

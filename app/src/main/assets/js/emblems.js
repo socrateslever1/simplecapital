@@ -204,6 +204,15 @@ const DUO_SVGS = {
     '<path d="M4.5 8.5h14.5m0 0-3.5-3.5M19 8.5 15.5 12" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/><path d="M19.5 15.5H5m0 0 3.5-3.5M5 15.5 8.5 19" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" opacity=".72"/>',
   add_circle:
     '<path fill="currentColor" fill-rule="evenodd" d="M12 2.5a9.5 9.5 0 1 1 0 19 9.5 9.5 0 0 1 0-19Zm-1.4 5.4v2.9H7.7v2.8h2.9v2.9h2.8v-2.9h2.9v-2.8h-2.9V7.9Z"/>',
+  /* Outros = caixa com etiqueta (24/12/2026): legível em tamanho pequeno,
+     no lugar das formas geométricas sem sentido do "category" */
+  other_box:
+    '<path d="M3.2 8.2 12 4l8.8 4.2v7.6L12 20l-8.8-4.2Z" fill="currentColor" opacity=".2"/><path d="M3.2 8.2 12 4l8.8 4.2v7.6L12 20l-8.8-4.2Z" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"/><path d="M3.2 8.2 12 12.4l8.8-4.2M12 12.4V20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"/><path d="M14.6 13.4h4.4v3.6h-4.4a1.8 1.8 0 0 1 0-3.6Z" fill="currentColor"/><circle cx="15.7" cy="15.2" r=".75" fill="var(--surface-container, #fff)"/>',
+  /* empréstimo = contrato com moeda saindo (concedido) / entrando (tomado) */
+  loan_out:
+    '<path d="M6 3.4h8.4L19 8v12.6H6Z" fill="currentColor" opacity=".18"/><path d="M6 3.4h8.4L19 8v12.6H6Z" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"/><path d="M14.4 3.4V8H19M8.8 11h5M8.8 14h3.4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><circle cx="16.6" cy="16.8" r="4.4" fill="currentColor"/><path d="M18.6 14.8 15.2 18.2m0-3.4v3.4h3.4" fill="none" stroke="var(--surface-container, #fff)" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>',
+  loan_in:
+    '<path d="M6 3.4h8.4L19 8v12.6H6Z" fill="currentColor" opacity=".18"/><path d="M6 3.4h8.4L19 8v12.6H6Z" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"/><path d="M14.4 3.4V8H19M8.8 11h5M8.8 14h3.4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><circle cx="16.6" cy="16.8" r="4.4" fill="currentColor"/><path d="M14.8 18.6l3.4-3.4m-3.4 0h3.4v3.4" fill="none" stroke="var(--surface-container, #fff)" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>',
 };
 const duoSvg = (name, cls) =>
   '<svg class="' + (cls || "ic") + '" viewBox="0 0 24 24" aria-hidden="true">' + (DUO_SVGS[name] || "") + "</svg>";
@@ -347,14 +356,20 @@ function emblem(o, cls, extra) {
   const c = (o && o.c) || "#7a8190",
     fg = glyphOn(c),
     p = o && o.i && ICONS[o.i];
-  if (o && o.i && DUO_SVGS[o.i]) {
+  /* Outros guardado com o ícone padrão antigo (category/add_circle) mostra a
+     caixa com etiqueta; ícone escolhido pelo dono continua valendo */
+  const duo =
+    o && (o.id === "other" || o.id === "otherin") && (!o.i || o.i === "category" || o.i === "add_circle")
+      ? "other_box"
+      : o && o.i;
+  if (duo && DUO_SVGS[duo]) {
     return (
       '<span class="' +
       (cls ? cls + " " : "") +
       'emb emb-duo" style="--ec:' +
       c +
       '">' +
-      duoSvg(o.i, "duo-svg") +
+      duoSvg(duo, "duo-svg") +
       (extra || "") +
       "</span>"
     );
@@ -451,7 +466,7 @@ const colDot = (x, sel) =>
   '" aria-label="' +
   esc(colName(x)) +
   '"></button>';
-const LOAN_EMB = { borrow: { i: "handshake", c: "#6a3fb5" }, lend: { i: "volunteer_activism", c: "#0288d1" } };
+const LOAN_EMB = { borrow: { i: "loan_in", c: "#6a3fb5" }, lend: { i: "loan_out", c: "#0288d1" } };
 const XFER_EMB = { i: "swap_horiz", c: "#5f7389" }; // a transfer, and a transfer's fee
 /* search: every word must match the start of a word in the name or tags; whole-word matches rank first */
 function iconSearch(q) {
