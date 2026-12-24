@@ -581,9 +581,11 @@ const dotList = cur => {
   if (/^#[0-9a-f]{6}$/.test(cur) && !l.includes(cur)) l.push(cur);
   return l;
 };
+/* the category being edited, so the preview of Outros shows what emblem() will show for it (the labelled box) */
+const fCatId = () => (F && F.kind === "catf" ? F.id : undefined);
 const prevUpd = () => {
   const el = $("#f-cprev");
-  if (el && F) el.innerHTML = emblem({ i: F.i, e: F.e, c: F.col }, "cprev");
+  if (el && F) el.innerHTML = emblem({ id: fCatId(), i: F.i, e: F.e, c: F.col }, "cprev");
 };
 function typeDialog() {
   miniDialog(
@@ -687,7 +689,7 @@ function hexDialog() {
   miniDialog(
     T("color.own"),
     '<div style="display:flex;align-items:center;gap:14px;margin-top:10px"><span id="hx-prev">' +
-      emblem({ i: F.i, e: F.e, c: F.col }, "cprev") +
+      emblem({ id: fCatId(), i: F.i, e: F.e, c: F.col }, "cprev") +
       "</span>" +
       '<label class="field" style="flex:1;margin:0"><span>' +
       TH("color.hex") +
@@ -708,7 +710,7 @@ function hexDialog() {
 }
 function hexPreview() {
   const c = normHex($("#hx-in").value);
-  if (c) $("#hx-prev").innerHTML = emblem({ i: F.i, e: F.e, c }, "cprev");
+  if (c) $("#hx-prev").innerHTML = emblem({ id: fCatId(), i: F.i, e: F.e, c }, "cprev");
   $("#hx-err").textContent = "";
 }
 function useHex() {
