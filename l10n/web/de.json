@@ -1314,10 +1314,10 @@
     "invoiceTag": "Kartenrechnung zahlen",
     "invoiceHint": "Zahlt die Rechnung {{card}} ({{month}}: {{amount}}), ohne eine neue Ausgabe zu erstellen.",
     "invoicePay": "Rechnung zahlen",
+    "invoiceOver": "Der Hinweis ({{notice}}) ist höher als die Rechnung ({{amount}}): Die Zahlung wird auf den Rechnungsbetrag begrenzt.",
     "clientTag": "Kunde: {{name}}",
     "clientReceive": "Von Kunde erhalten",
     "clientChoose": "Kunde wählen",
-    "clientChooseTitle": "Von welchem Kunden erhalten?",
-    "discard": "Verwerfen"
+    "clientChooseTitle": "Von welchem Kunden erhalten?"
   }
 }

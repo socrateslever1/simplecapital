@@ -1314,10 +1314,10 @@
     "invoiceTag": "Kart faturası ödemesi",
     "invoiceHint": "{{card}} faturasını ({{month}}: {{amount}}) yeni gider oluşturmadan öder.",
     "invoicePay": "Faturayı öde",
+    "invoiceOver": "Bildirim ({{notice}}) faturadan ({{amount}}) büyük: ödeme fatura tutarıyla sınırlıdır.",
     "clientTag": "Müşteri: {{name}}",
     "clientReceive": "Müşteriden al",
     "clientChoose": "Müşteri seç",
-    "clientChooseTitle": "Hangi müşteriden alınacak?",
-    "discard": "Vazgeç"
+    "clientChooseTitle": "Hangi müşteriden alınacak?"
   }
 }

@@ -1334,10 +1334,10 @@
     "invoiceTag": "Paiement de facture",
     "invoiceHint": "Paie la facture {{card}} ({{month}} : {{amount}}) sans créer de nouvelle dépense.",
     "invoicePay": "Payer la facture",
+    "invoiceOver": "L'avis ({{notice}}) dépasse la facture ({{amount}}) : le paiement est limité au montant de la facture.",
     "clientTag": "Client : {{name}}",
     "clientReceive": "Recevoir d'un client",
     "clientChoose": "Choisir le client",
-    "clientChooseTitle": "Recevoir de quel client ?",
-    "discard": "Écarter"
+    "clientChooseTitle": "Recevoir de quel client ?"
   }
 }

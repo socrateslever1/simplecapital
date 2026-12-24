@@ -751,32 +751,37 @@ function bankNotifState(key) {
   if (done.how === "ignored") return "ignored";
   return "confirmed";
 }
-/* todas as sugestões conhecidas: as da bandeja (na ordem dela) + as do
-   histórico que já saíram da bandeja (pendentes primeiro, depois as tratadas,
-   mais recentes antes) — sair do app não some com a notificação */
+/* todas as sugestões conhecidas das fontes marcadas: as da bandeja + as do
+   histórico que já saíram da bandeja — sair do app não some com a
+   notificação, e fonte desmarcada some também do histórico. Pendentes
+   primeiro sempre (a ordem da bandeja não manda no agrupamento); dentro de
+   cada grupo, a ordem de chegada se mantém. */
 function bankNotifAllItems(fetched) {
   const seen = new Set();
   const rows = [];
   const hist = bankNotifHistory();
+  const selected = bankNotifSourcesSelected();
   const withDir = item => {
     const e = hist[bankNotifKey(item)];
     return e && e.dir ? { ...item, _dir: e.dir } : item;
   };
   for (const item of fetched || []) {
+    if (!selected.includes(item.bank)) continue;
     const key = bankNotifKey(item);
     if (seen.has(key)) continue;
     seen.add(key);
     rows.push(withDir(item));
   }
   const rest = Object.entries(hist)
-    .filter(([key, e]) => e && e.item && !seen.has(key) && bankNotifBrand(e.item))
+    .filter(([key, e]) => e && e.item && !seen.has(key) && selected.includes(e.item.bank) && bankNotifBrand(e.item))
     .sort((a, b) => {
       const pa = bankNotifState(a[0]) === "pending" ? 0 : 1;
       const pb = bankNotifState(b[0]) === "pending" ? 0 : 1;
       return pa - pb || (b[1].item.at || 0) - (a[1].item.at || 0);
     });
   for (const [, e] of rest) rows.push(withDir(e.item));
-  return rows;
+  const rank = item => (bankNotifState(bankNotifKey(item)) === "pending" ? 0 : 1);
+  return rows.sort((a, b) => rank(a) - rank(b)); // sort estável: grupo mantém a ordem de chegada
 }
 function bankNotifEmblem(item) {
   const brand = bankNotifBrand(item);
@@ -1156,6 +1161,9 @@ function bankNotifLaunch(index) {
 function bankNotifIgnore(index) {
   const item = BANK_NOTIF_ITEMS[index];
   if (!item) return;
+  /* ignorar/descartar só vale p/ pendente: confirmada/vinculada/ignorada
+     preservam o estado real (how/txId), nunca viram "ignored" por cima */
+  if (bankNotifHandledInfo(bankNotifKey(item))) return;
   markBankNotifHandled(bankNotifKey(item), { how: "ignored" });
   reviewBankNotifications();
 }
@@ -1185,6 +1193,8 @@ function bankNotifFlip(index) {
 function bankNotifPayInvoice(index) {
   const item = BANK_NOTIF_ITEMS[index];
   if (!item || typeof sbOpenPayInvoiceSheet !== "function") return;
+  const doneInv = bankNotifHandledInfo(bankNotifKey(item));
+  if (doneInv && doneInv.how === "invoice") return; // já baixada: confirmar de novo baixaria outra vez
   const candidates = bankNotifInvoiceCandidates(item);
   if (!candidates.length) return;
   const hist = bankNotifHistory()[bankNotifKey(item)];
@@ -1211,6 +1221,8 @@ function bankNotifPickInvoiceCard(index, accId, dueMonth) {
 function bankNotifReceiveClient(index, loanId) {
   const item = BANK_NOTIF_ITEMS[index];
   if (!item || typeof sbOpenReceiveSheet !== "function") return;
+  const doneCli = bankNotifHandledInfo(bankNotifKey(item));
+  if (doneCli && doneCli.how === "client") return; // já recebido: confirmar de novo receberia outra vez
   const match = loanId ? loan(loanId) : bankNotifClientMatch(item);
   if (!match) {
     const loans = bankNotifClientLoans();
@@ -1242,7 +1254,8 @@ function bankNotifReceiveClient(index, loanId) {
   BANK_NOTIF_AUTO_KEYS = [];
   sbOpenReceiveSheet(match.id, null, {
     amount: Number(item.cents) / 100,
-    destAcc: String(bankNotifAccount(item)).startsWith("cf-acc-") ? bankNotifAccount(item) : "",
+    /* a folha de recebimento espera o id SEM o prefixo cf-acc- (chips/validação) */
+    destAcc: String(bankNotifAccount(item)).startsWith("cf-acc-") ? bankNotifAccount(item).slice("cf-acc-".length) : "",
     notifKey: bankNotifKey(item),
   });
 }
@@ -1304,7 +1317,10 @@ function maybeOpenBankNotifAuto() {
   const selected = bankNotifSourcesSelected();
   const pending = bankNotifAllItems(result.items).filter(item => {
     const key = bankNotifKey(item);
-    return selected.includes(item.bank) && !bankNotifHandledInfo(key) && dismissed[key] !== day;
+    /* pendente antigo não sobe sozinho todo dia (histórico guarda 90 dias):
+       só os últimos 7 dias insistem na folha; o resto fica na caixa */
+    const recent = Date.now() - (Number(item.at) || 0) <= 7 * 24 * 60 * 60 * 1000;
+    return selected.includes(item.bank) && recent && !bankNotifHandledInfo(key) && dismissed[key] !== day;
   });
   if (!pending.length) return false;
   BANK_NOTIF_RETURN = "auto";
@@ -1467,14 +1483,14 @@ function bankNotifRowHtml(item, index) {
     : "";
   const launchLabel = verdict.level === "new" && !done ? "bankNotif.launch" : "bankNotif.launchAnyway";
   const acts =
-    (chosenInvoice
+    (chosenInvoice && !(done && done.how === "invoice")
       ? '<button class="btn tonal" data-act="bank-notif-invoice" data-v="' +
         index +
         '">' +
         TH("bankNotif.invoicePay") +
         "</button>"
       : "") +
-    (income && bankNotifClientLoans().length
+    (income && bankNotifClientLoans().length && !(done && done.how === "client")
       ? '<button class="btn tonal" data-act="bank-notif-client" data-v="' +
         index +
         '">' +
@@ -1500,12 +1516,12 @@ function bankNotifRowHtml(item, index) {
     '">' +
     TH(income ? "bankNotif.flipToPayment" : "bankNotif.flipToIncome") +
     "</button>" +
-    (done && done.how === "ignored"
-      ? ""
+    (done
+      ? "" // já tratada: sem descartar por cima do estado real
       : '<button class="btn text" data-act="bank-notif-ignore" data-v="' +
         index +
         '">' +
-        TH(done ? "bankNotif.discard" : "bankNotif.ignore") +
+        TH("bankNotif.ignore") +
         "</button>");
   return (
     '<div class="tx stk">' +

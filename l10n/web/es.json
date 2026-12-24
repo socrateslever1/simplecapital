@@ -1334,10 +1334,10 @@
     "invoiceTag": "Pago de factura",
     "invoiceHint": "Paga la factura de {{card}} ({{month}}: {{amount}}) sin crear un gasto nuevo.",
     "invoicePay": "Pagar factura",
+    "invoiceOver": "El aviso ({{notice}}) es mayor que la factura ({{amount}}): el pago se limita al importe de la factura.",
     "clientTag": "Cliente: {{name}}",
     "clientReceive": "Recibir de cliente",
     "clientChoose": "Elegir cliente",
-    "clientChooseTitle": "¿Recibir de qué cliente?",
-    "discard": "Descartar"
+    "clientChooseTitle": "¿Recibir de qué cliente?"
   }
 }

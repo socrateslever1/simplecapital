@@ -3051,7 +3051,8 @@ function sbOpenReceiveSheet(loanId, preselectInstId, preset) {
        banco que avisou, ambos trocáveis na folha */
     amount: preset && preset.amount > 0 ? String(preset.amount) : first ? String(first.cap) : "",
     date: cfTodayManaus(),
-    destAcc: preset && preset.destAcc ? preset.destAcc : "",
+    /* destino é o id sem prefixo; aceita também com cf-acc- e normaliza */
+    destAcc: preset && preset.destAcc ? String(preset.destAcc).replace(/^cf-acc-/, "") : "",
     notifKey: (preset && preset.notifKey) || "",
     frozen: !!(info.extraActive && info.extraTerm && info.extraTerm.freeze),
     method: "PIX",
@@ -4524,6 +4525,11 @@ function sbOpenPayInvoiceSheet(accId, preset) {
   const attemptCycle = attempt && attempt.state !== "paid" ? cycles.find(c => c.dueMonth === attempt.dueMonth) : null;
   const presetCycle = preset && preset.dueMonth ? cycles.find(c => c.dueMonth === preset.dueMonth) : null;
   const cycle = attemptCycle || presetCycle || cycles.find(c => c.dueMonth === inv.dueMonth) || cycles[0];
+  /* aviso maior que a fatura: o valor é limitado à fatura, mas avisando */
+  const presetOver =
+    !attemptCycle && preset && preset.amount > cycle.amount
+      ? T("bankNotif.invoiceOver", { notice: money(preset.amount, "BRL"), amount: money(cycle.amount, "BRL") })
+      : "";
   CF_PAY = {
     kind: "invoice",
     targetId: accId,
@@ -4554,7 +4560,7 @@ function sbOpenPayInvoiceSheet(accId, preset) {
     attemptedSig: attemptCycle ? attempt.sig : "",
     attemptPending: !!attemptCycle,
     sending: false,
-    error: "",
+    error: presetOver,
   };
   sbDrawPaySheet();
 }

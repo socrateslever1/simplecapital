@@ -62,9 +62,9 @@ const settle = page => page.waitForTimeout(300);
         txns: [],
         loans: [
           {
-            id: "cf-loan-elke",
+            id: "cf-loan-marina",
             kind: "lend",
-            person: "Elke Dias Costa",
+            person: "Marina Alves Prado",
             account: "cf-acc-nu",
             date: "2026-12-01",
             status: "open",
@@ -98,7 +98,7 @@ const settle = page => page.waitForTimeout(300);
           bank: "nubank",
           kind: "Pix recebido",
           cents: 20000,
-          merchant: "Elke Dias Costa",
+          merchant: "Marina Alves Prado",
           cardLast4: "",
           at: now - 120000,
         },
@@ -138,17 +138,32 @@ const settle = page => page.waitForTimeout(300);
   ok((await page.evaluate(() => S.txns.length)) === 0, "abrir a baixa não cria despesa nem baixa sozinho");
   await page.evaluate(() => closeSheet());
   await settle(page);
+  /* aviso maior que a fatura: valor limitado, mas com aviso visível */
+  await page.evaluate(() => sbOpenPayInvoiceSheet("cf-card-br", { amount: 2000, dueMonth: "2027-01" }));
+  await settle(page);
+  ok((await page.inputValue("#pg-amt")) === "1234.56", "aviso maior que a fatura limita ao valor da fatura");
+  ok(
+    (await page.textContent("#pg-error")).includes("maior que a fatura"),
+    "limite do aviso maior que a fatura é avisado, não silencioso"
+  );
+  await page.evaluate(() => closeSheet());
+  await settle(page);
 
   /* ---- recebimento de cliente pré-sugerido pelo pagador ---- */
   await page.evaluate(() => openBankNotifInbox());
   await settle(page);
   text = await page.textContent("#sheet");
-  ok(text.includes("Cliente: Elke Dias Costa"), "cliente pré-sugerido pelo nome do pagador");
+  ok(text.includes("Cliente: Marina Alves Prado"), "cliente pré-sugerido pelo nome do pagador");
   await page.click('#sheet [data-act="bank-notif-client"][data-v="1"]');
   await settle(page);
   text = await page.textContent("#sheet");
-  ok(text.includes("Elke Costa"), "folha de recebimento do cliente abre");
+  ok(text.includes("Marina Prado"), "folha de recebimento do cliente abre");
   ok((await page.inputValue("#rc-amt")) === "200", "valor do Pix pré-preenchido no recebimento");
+  ok(
+    (await page.getAttribute('#sheet [data-act="cf-recv-dest"][data-v="nu"]', "aria-pressed")) === "true",
+    "chip da conta destino (banco do aviso) marcado no recebimento"
+  );
+  ok((await page.evaluate(() => CF_RECV.destAcc)) === "nu", "destino pré-selecionado sem prefixo cf-acc-");
   await page.evaluate(() => closeSheet());
   await settle(page);
 
@@ -183,8 +198,113 @@ const settle = page => page.waitForTimeout(300);
   await page.evaluate(() => openBankNotifInbox());
   await settle(page);
   text = await page.textContent("#sheet");
-  ok(text.includes("Elke Dias Costa") && text.includes("Ignorada"), "notificações persistem após sair da bandeja");
+  ok(text.includes("Marina Alves Prado") && text.includes("Ignorada"), "notificações persistem após sair da bandeja");
   ok((await page.locator('#sheet [data-act="bank-notif-launch"]').count()) >= 3, "histórico permite lançar depois");
+
+  /* ---- pendentes primeiro, mesmo com a bandeja em outra ordem ---- */
+  await page.evaluate(() => {
+    const hist = Object.values(JSON.parse(localStorage.getItem("sc_bank_notif_history") || "{}"));
+    /* bandeja devolve a tratada (Loja) primeiro e as pendentes depois */
+    const items = hist.map(e => e.item).sort((a, b) => (a.merchant === "Loja" ? -1 : b.merchant === "Loja" ? 1 : 0));
+    localStorage.setItem("__items", JSON.stringify(items));
+  });
+  await page.evaluate(() => openBankNotifInbox());
+  await settle(page);
+  ok(
+    JSON.stringify(await page.evaluate(() => BANK_NOTIF_ITEMS.map(i => bankNotifState(bankNotifKey(i))))) ===
+      JSON.stringify(["pending", "pending", "ignored"]),
+    "pendentes primeiro na caixa, independente da ordem da bandeja"
+  );
+
+  /* ---- idempotência: confirmada não baixa/recebe de novo; descartar preserva ---- */
+  await page.evaluate(() => {
+    const map = JSON.parse(localStorage.getItem("sc_bank_notif_handled") || "{}");
+    for (const item of BANK_NOTIF_ITEMS) {
+      const key = bankNotifKey(item);
+      if (item.bank === "bradesco") map[key] = { at: Date.now(), how: "invoice" };
+      else if (item.merchant === "Marina Alves Prado") map[key] = { at: Date.now(), how: "client" };
+      else map[key] = { at: Date.now(), how: "linked", txId: "tx-vinculada" };
+    }
+    localStorage.setItem("sc_bank_notif_handled", JSON.stringify(map));
+  });
+  await page.evaluate(() => openBankNotifInbox());
+  await settle(page);
+  text = await page.textContent("#sheet");
+  ok(text.includes("Confirmada"), "estado confirmada no histórico");
+  ok(
+    (await page.locator('#sheet [data-act="bank-notif-invoice"]').count()) === 0,
+    "fatura já baixada não oferece baixar de novo"
+  );
+  ok(
+    (await page.locator('#sheet [data-act="bank-notif-client"]').count()) === 0,
+    "cliente já recebido não oferece receber de novo"
+  );
+  ok(
+    (await page.locator('#sheet [data-act="bank-notif-ignore"]').count()) === 0,
+    "tratada não oferece descartar por cima do estado"
+  );
+  const preserved = await page.evaluate(() => {
+    const idx = BANK_NOTIF_ITEMS.findIndex(i => i.merchant === "Loja");
+    const inv = BANK_NOTIF_ITEMS.findIndex(i => i.bank === "bradesco");
+    const cli = BANK_NOTIF_ITEMS.findIndex(i => i.merchant === "Marina Alves Prado");
+    bankNotifIgnore(idx); // descartar vinculada não falsifica o estado
+    bankNotifIgnore(inv);
+    bankNotifPayInvoice(inv); // guardas das próprias ações, não só dos botões
+    bankNotifReceiveClient(cli);
+    return {
+      linked: bankNotifHandledInfo(bankNotifKey(BANK_NOTIF_ITEMS[idx])),
+      invoice: bankNotifHandledInfo(bankNotifKey(BANK_NOTIF_ITEMS[inv])),
+      sheet: document.querySelector("#sheet").textContent.includes("Histórico de notificações"),
+      paySheet: !!document.querySelector("#pg-amt"),
+      recvSheet: !!document.querySelector("#rc-amt"),
+    };
+  });
+  ok(
+    preserved.linked.how === "linked" && preserved.linked.txId === "tx-vinculada",
+    "descartar vinculada preserva how/txId"
+  );
+  ok(preserved.invoice.how === "invoice", "descartar confirmada preserva o estado real");
+  ok(preserved.sheet && !preserved.paySheet && !preserved.recvSheet, "ações confirmadas não reabrem baixa/recebimento");
+
+  /* ---- fonte desmarcada some também do histórico (bandeja vazia) ---- */
+  await page.evaluate(() => localStorage.setItem("__items", "[]"));
+  await page.evaluate(() => openBankNotifInbox());
+  await settle(page);
+  ok((await page.textContent("#sheet")).includes("Marina Alves Prado"), "histórico visível com a fonte marcada");
+  await page.uncheck('#sheet [data-act-change="bank-notif-source"][data-v="nubank"]');
+  await settle(page);
+  text = await page.textContent("#sheet");
+  ok(!text.includes("Marina Alves Prado"), "fonte desmarcada some do histórico, não só da bandeja");
+  ok(text.includes("Bradesco"), "outras fontes do histórico continuam listadas");
+  await page.check('#sheet [data-act-change="bank-notif-source"][data-v="nubank"]');
+  await settle(page);
+  ok((await page.textContent("#sheet")).includes("Marina Alves Prado"), "remarcar a fonte traz o histórico de volta");
+
+  /* ---- pendente antigo não sobe sozinho; fica na caixa ---- */
+  await page.evaluate(() => {
+    localStorage.setItem(
+      "__items",
+      JSON.stringify([
+        {
+          bank: "c6",
+          kind: "Pix recebido",
+          cents: 1111,
+          merchant: "Pagador Antigo",
+          cardLast4: "",
+          at: Date.now() - 8 * 86400000,
+        },
+      ])
+    );
+  });
+  await page.reload();
+  await settle(page);
+  ok(
+    (await page.evaluate(() => document.querySelector("#sheet").innerHTML)) === "",
+    "pendente com mais de 7 dias não sobe sozinho na folha automática"
+  );
+  await page.evaluate(() => openBankNotifInbox());
+  await settle(page);
+  ok((await page.textContent("#sheet")).includes("Pagador Antigo"), "pendente antigo continua na caixa/histórico");
 
   /* ---- folha automática desligável + fonte desmarcada ---- */
   await page.click('#sheet [data-act="bank-notif-auto-toggle"]');
@@ -207,6 +327,7 @@ const settle = page => page.waitForTimeout(300);
   await settle(page);
   const asked = await page.evaluate(() => window.__banksAsked);
   ok(!asked.includes("uber") && asked.includes("nubank"), "fonte desmarcada sai da consulta");
+  ok(!(await page.textContent("#sheet")).includes("Corrida"), "linha da fonte desmarcada desaparece da caixa");
   ok(errors.length === 0, "sem erros de página: " + JSON.stringify(errors));
   await browser.close();
   console.log(fails ? fails + " FAILED" : "ALL PASSED");

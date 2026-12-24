@@ -1314,10 +1314,10 @@
     "invoiceTag": "Card bill payment",
     "invoiceHint": "Pays the {{card}} bill ({{month}}: {{amount}}) without creating a new expense.",
     "invoicePay": "Pay bill",
+    "invoiceOver": "The notice ({{notice}}) is more than the bill ({{amount}}): the payment is capped at the bill amount.",
     "clientTag": "Client: {{name}}",
     "clientReceive": "Receive from client",
     "clientChoose": "Choose client",
-    "clientChooseTitle": "Receive from which client?",
-    "discard": "Discard"
+    "clientChooseTitle": "Receive from which client?"
   }
 }

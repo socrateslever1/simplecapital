@@ -7,6 +7,12 @@ SimpleCapital is an independent evolution of the original open-source work by [I
 
 ## [Unreleased]
 
+## [1.5.40] — 2026-12-23
+
+### Fixed
+
+- Correções da revisão independente do radar (1.5.39): (1) recebimento de cliente — a conta destino pré-selecionada ia com o prefixo `cf-acc-` e a folha espera o id sem prefixo, então nenhum chip vinha marcado e o envio era barrado; o preset agora vai sem prefixo e a folha normaliza qualquer chamador; (2) idempotência — sugestão já confirmada como baixa de fatura ou recebimento de cliente não oferece mais "Baixar fatura"/"Receber de cliente" (botões somem e as ações têm guarda), então confirmar de novo não baixa/recebe outra vez; (3) agrupamento Pendentes/Histórico não depende mais da ordem da bandeja — pendentes sempre primeiro na caixa; (4) fonte desmarcada some também do histórico, não só das sugestões novas; (5) descartar não sobrescreve mais o estado real — ignorar só vale para pendente, e confirmada/vinculada preservam `how`/`txId`; (6) privacidade — nome de cliente real trocado por nome fictício nos testes/fixtures. Ressalvas: aviso maior que a fatura avisa que a baixa fica limitada ao valor da fatura (antes cortava em silêncio) e pendente com mais de 7 dias não sobe mais sozinho na folha automática todo dia (continua na caixa/histórico). Textos nos 9 idiomas; e2e 75 estendida (chip de destino, idempotência, ordem, filtro do histórico, descarte, aviso de limite e pendente antigo). Nenhuma baixa/recebimento real foi executado.
+
 ## [1.5.39] — 2026-12-23
 
 ### Added

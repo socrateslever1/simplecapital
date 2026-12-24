@@ -299,8 +299,9 @@ async function mockSupabase(page) {
   const reviewText = await page.textContent("#sheet .bank-review");
   ok(reviewText.includes("Confirmada"), "aviso lançado volta marcado como tratado");
   ok(reviewText.includes("Já existe lançamento igual"), "lançado volta com veredito de lançamento igual");
+  /* pendentes primeiro: InfinitePay(0), Bradesco(1), tratado 99Pay(2) */
   ok(
-    (await page.locator('#sheet [data-act="bank-notif-launch"][data-v="0"]').textContent()).includes(
+    (await page.locator('#sheet [data-act="bank-notif-launch"][data-v="2"]').textContent()).includes(
       "Lançar mesmo assim"
     ),
     "tratado não volta como sugestão nova (só Lançar mesmo assim)"
@@ -308,16 +309,16 @@ async function mockSupabase(page) {
 
   /* Ignorar o aviso do Bradesco marca tratado sem gravar */
   const txnsMid = await page.evaluate(() => S.txns.length);
-  await page.click('#sheet [data-act="bank-notif-ignore"][data-v="2"]');
+  await page.click('#sheet [data-act="bank-notif-ignore"][data-v="1"]');
   await settle(page);
   ok((await page.evaluate(() => S.txns.length)) === txnsMid, "ignorar não grava nada");
   ok(
-    (await page.locator('#sheet [data-act="bank-notif-ignore"]').count()) === 2,
-    "ignorado perde o Ignorar; restam InfinitePay e o Descartar do histórico"
+    (await page.locator('#sheet [data-act="bank-notif-ignore"]').count()) === 1,
+    "ignorado/confirmado perdem o Ignorar (sem descartar por cima); resta só InfinitePay"
   );
 
   /* Venda InfinitePay: receita pré-preenchida na conta certa */
-  await page.click('#sheet [data-act="bank-notif-launch"][data-v="1"]');
+  await page.click('#sheet [data-act="bank-notif-launch"][data-v="0"]');
   await settle(page);
   ok((await page.inputValue("#f-amt")) === "350.00", "venda abre com o valor");
   ok(

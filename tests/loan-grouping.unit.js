@@ -21,7 +21,7 @@ const { loanClientKey, groupLoansByClient, loanGroupMatches, displayPersonName }
 
 const TODAY = "2026-12-14",
   WEEK = "2026-12-21";
-assert.strictEqual(displayPersonName("ELKE DIAS COSTA"), "Elke Costa");
+assert.strictEqual(displayPersonName("MARINA ALVES PRADO"), "Marina Prado");
 assert.strictEqual(displayPersonName("MARIA JOSÉ"), "Maria José");
 const info = (left, st, nextDue, paid = 0, cur = "BRL") => ({ left, st, nextDue, paid, cur, open: true });
 const loan = (id, person, clientId) => ({ id, person, ...(clientId ? { clientId } : {}), kind: "lend", note: "" });

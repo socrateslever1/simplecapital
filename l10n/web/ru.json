@@ -1354,10 +1354,10 @@
     "invoiceTag": "Оплата счёта карты",
     "invoiceHint": "Оплачивает счёт {{card}} ({{month}}: {{amount}}), не создавая новый расход.",
     "invoicePay": "Оплатить счёт",
+    "invoiceOver": "Уведомление ({{notice}}) больше счёта ({{amount}}): оплата ограничена суммой счёта.",
     "clientTag": "Клиент: {{name}}",
     "clientReceive": "Получить от клиента",
     "clientChoose": "Выбрать клиента",
-    "clientChooseTitle": "Получить от какого клиента?",
-    "discard": "Отбросить"
+    "clientChooseTitle": "Получить от какого клиента?"
   }
 }

@@ -130,19 +130,20 @@ const manausToday = new Intl.DateTimeFormat("en-CA", { timeZone: "America/Manaus
   ok((await page.evaluate(() => S.txns.length)) === txns0, "vincular não cria lançamento");
   let text = await page.textContent("#sheet .bank-review");
   ok(text.includes("Vinculada"), "sugestão vinculada ganha o selo");
+  /* pendentes primeiro: Uber(0), Samsung Pay(1), 99(2), vinculada Bradesco(3) */
   ok(
-    (await page.locator('#sheet [data-act="bank-notif-link"][data-v="0"]').count()) === 0,
+    (await page.locator('#sheet [data-act="bank-notif-link"][data-v="3"]').count()) === 0,
     "vinculada não oferece vincular de novo"
   );
   ok(
-    (await page.locator('#sheet [data-act="bank-notif-launch"][data-v="0"]').textContent()).includes(
+    (await page.locator('#sheet [data-act="bank-notif-launch"][data-v="3"]').textContent()).includes(
       "Lançar mesmo assim"
     ),
     "lançar mesmo assim continua disponível após vincular"
   );
 
   /* ---- Samsung Pay novo: confirma pré-preenchido, salva uma vez ---- */
-  await page.click('#sheet [data-act="bank-notif-launch"][data-v="2"]');
+  await page.click('#sheet [data-act="bank-notif-launch"][data-v="1"]');
   await settle(page);
   ok((await page.inputValue("#f-amt")) === "89.90", "Samsung Pay abre com o valor do aviso");
   ok((await page.inputValue("#f-payee")) === "MERCADO LIVRE", "Samsung Pay abre com o estabelecimento");
@@ -160,7 +161,8 @@ const manausToday = new Intl.DateTimeFormat("en-CA", { timeZone: "America/Manaus
   ok(text.includes("Confirmada"), "volta à caixa com o aviso tratado");
 
   /* ---- confirmar a MESMA sugestão de novo: salvar avisa e vincular não duplica ---- */
-  await page.click('#sheet [data-act="bank-notif-launch"][data-v="2"]');
+  /* pendentes Uber(0)/99(1) primeiro; tratadas Bradesco(2)/Samsung Pay(3) no histórico */
+  await page.click('#sheet [data-act="bank-notif-launch"][data-v="3"]');
   await settle(page);
   await page.click('#sheet [data-act="f-cat"][data-v="shopping"]');
   await settle(page);
@@ -179,7 +181,7 @@ const manausToday = new Intl.DateTimeFormat("en-CA", { timeZone: "America/Manaus
   ok(text.includes("Vinculada"), "caixa mostra o vínculo feito no aviso de salvar");
 
   /* ---- Uber provável: lançar mesmo assim pelo aviso salva a compra legítima ---- */
-  await page.click('#sheet [data-act="bank-notif-launch"][data-v="1"]');
+  await page.click('#sheet [data-act="bank-notif-launch"][data-v="0"]');
   await settle(page);
   ok((await page.inputValue("#f-payee")) === "Uber", "corrida abre com beneficiário Uber");
   ok((await page.textContent("#f-catchip")).includes("Transporte"), "corrida abre na categoria Transporte");
@@ -193,7 +195,7 @@ const manausToday = new Intl.DateTimeFormat("en-CA", { timeZone: "America/Manaus
   ok(uberTxns.length === 1 && uberTxns[0].amount === 23.45, "lançar mesmo assim grava a corrida legítima");
 
   /* ---- 99 corridas novo: confirma e salva ---- */
-  await page.click('#sheet [data-act="bank-notif-launch"][data-v="3"]');
+  await page.click('#sheet [data-act="bank-notif-launch"][data-v="0"]');
   await settle(page);
   ok((await page.inputValue("#f-amt")) === "18.90", "99 abre com o valor da corrida");
   ok((await page.inputValue("#f-payee")) === "99", "corrida abre com beneficiário 99");

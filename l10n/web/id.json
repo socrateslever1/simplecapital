@@ -1294,10 +1294,10 @@
     "invoiceTag": "Pembayaran tagihan kartu",
     "invoiceHint": "Membayar tagihan {{card}} ({{month}}: {{amount}}) tanpa membuat pengeluaran baru.",
     "invoicePay": "Bayar tagihan",
+    "invoiceOver": "Pemberitahuan ({{notice}}) lebih besar dari tagihan ({{amount}}): pembayaran dibatasi pada jumlah tagihan.",
     "clientTag": "Klien: {{name}}",
     "clientReceive": "Terima dari klien",
     "clientChoose": "Pilih klien",
-    "clientChooseTitle": "Terima dari klien mana?",
-    "discard": "Buang"
+    "clientChooseTitle": "Terima dari klien mana?"
   }
 }
