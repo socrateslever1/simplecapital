@@ -81,5 +81,7 @@
     <string name="n_update_available">有新版本可用，正在下载。</string>
     <string name="n_update_downloading">正在下载更新… %1$d%%</string>
     <string name="n_update_ready">更新已下载。点按以安装。</string>
+    <string name="n_update_verifying">下载完成。正在验证文件…</string>
+    <string name="n_update_error">无法下载更新。点按重试。</string>
     <string name="n_update_no_installer">无法打开安装程序。</string>
 </resources>

@@ -7,6 +7,12 @@ SimpleCapital is an independent evolution of the original open-source work by [I
 
 ## [Unreleased]
 
+## [1.5.43] — 2026-12-25
+
+### Fixed
+
+- Sino de atualização avisa antes do download, com progresso e erro visível (ordem do Sócrates 25/12/2026, paridade CapitalFlow 1.0.1124): detectar uma versão maior acende o sino/badge e a entrada "Atualização disponível — versão X" imediatamente, antes de baixar, e o estado persiste ao sair/voltar/reabrir. O download mostra progresso real (% e MB baixados/de total; sem total conhecido, barra indeterminada honesta com os MB já baixados), depois o estágio "verificando" e só então "pronta para instalar — versão X". Erro de rede, download, integridade (SHA), assinatura, espaço, permissão ou instalação aparece em linguagem simples, nomeando a versão ainda não instalada, com botão "Tentar de novo" de 48px; a checagem periódica/ao abrir/ao abrir o painel não apaga o erro nem reinicia o mesmo download em silêncio (só o botão, ou uma versão diferente, tenta de novo), e processo morto no meio do download/verificação vira erro visível de interrupção, nunca "baixando" eterno nem sino apagado. Canais, checagens de pacote/assinatura/SHA e instalação pela tela do Android preservados; textos nos 9 idiomas.
+
 ## [1.5.42] — 2026-12-25
 
 ### Changed

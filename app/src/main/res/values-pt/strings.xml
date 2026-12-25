@@ -81,5 +81,7 @@
     <string name="n_update_available">Uma nova versão está disponível e sendo baixada.</string>
     <string name="n_update_downloading">Baixando atualização… %1$d%%</string>
     <string name="n_update_ready">Atualização baixada. Toque para instalar.</string>
+    <string name="n_update_verifying">Download terminado. Verificando o arquivo…</string>
+    <string name="n_update_error">Não foi possível baixar a atualização. Toque para tentar de novo.</string>
     <string name="n_update_no_installer">Não foi possível abrir o instalador.</string>
 </resources>

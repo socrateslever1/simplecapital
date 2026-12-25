@@ -77,6 +77,9 @@ document.addEventListener(
       case "update-install":
         updateInstall();
         break;
+      case "update-retry":
+        updateRetry();
+        break;
       case "home":
         V.screen = "home";
         render();

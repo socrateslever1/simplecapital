@@ -108,6 +108,62 @@ final class UpdateLogic {
         return commit != null && commit.trim().matches("[0-9a-fA-F]{7,40}");
     }
 
+    /** What a persisted stage means when the screen reads it back, possibly in a new process.
+     *  Detection ("available") survives: the bell stays lit before any download. A download or
+     *  verification left behind by a killed process becomes a visible, retryable error — never
+     *  "downloading" forever and never silently idle. A staged file that vanished is an error
+     *  too; a staged code the installed app has caught up with is simply done. Returns
+     *  {stage, message}. */
+    static String[] reconcile(String stage, boolean running, boolean stagedFile,
+            long stagedCode, long installedCode, boolean hasVersion) {
+        if (stage == null) stage = "idle";
+        if ("ready".equals(stage) || "permission".equals(stage)) {
+            if (stagedCode <= installedCode) return new String[] {"idle", ""};
+            if (!stagedFile) return new String[] {"error", "integrity"};
+            return new String[] {stage, ""};
+        }
+        if (!running && ("downloading".equals(stage) || "verifying".equals(stage)))
+            return new String[] {"error", "interrupted"};
+        if (!running && "checking".equals(stage))
+            return hasVersion ? new String[] {"error", "interrupted"} : new String[] {"idle", ""};
+        return new String[] {stage, null};
+    }
+
+    /** A known failure of the exact same candidate is kept, not silently retried, by the
+     *  periodic/on-open/panel checks: the error stays visible until the user taps retry
+     *  (force) or a different candidate is published. */
+    static boolean keepKnownError(String priorStage, long priorCode, String priorSha, String priorCommit,
+            long candCode, String candSha, String candCommit, boolean force) {
+        if (force || !("error".equals(priorStage) || "signature".equals(priorStage))) return false;
+        if (candCode > 0 && candCode != priorCode) return false;
+        if (candSha != null && !candSha.isEmpty() && priorSha != null && !priorSha.isEmpty())
+            return candSha.equalsIgnoreCase(priorSha);
+        return candCommit != null && !candCommit.isEmpty() && candCommit.equals(priorCommit);
+    }
+
+    /** The simple-language error the screen names, by where the flow failed: a network failure
+     *  while checking, a download that did not finish, an integrity/signature refusal while
+     *  verifying. Deterministic codes pass through; anything unknown is named by its phase. */
+    static String errorCode(String phase, String code) {
+        if (code != null) {
+            switch (code) {
+                case "signature": case "package": case "integrity": case "storage":
+                case "unavailable": case "permission": case "install": case "network":
+                case "download": case "interrupted":
+                    return code;
+                case "stopped":
+                    return "interrupted";
+                case "downgrade":
+                    return "integrity";
+                default:
+                    break;
+            }
+        }
+        if ("download".equals(phase)) return "download";
+        if ("verify".equals(phase)) return "integrity";
+        return "network";
+    }
+
     /** 0..100, or -1 while the total size is unknown. */
     static int progress(long done, long total) {
         if (total <= 0) return -1;

@@ -718,33 +718,62 @@ function updateBell() {
       '<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4"/></svg><span class="update-dot" hidden>1</span>';
     bar.appendChild(bell);
   }
-  bell
-    .querySelector(".update-dot")
-    .toggleAttribute("hidden", !["available", "downloading", "ready", "permission", "signature"].includes(state.stage));
+  /* the bell lights at detection — before the download — and stays lit through progress,
+     verification, readiness and every visible error until the update is installed */
+  const lit =
+    ["available", "downloading", "verifying", "ready", "permission", "signature", "error"].includes(state.stage) ||
+    ((state.stage === "checking" || state.stage === "unavailable") && !!state.version);
+  bell.querySelector(".update-dot").toggleAttribute("hidden", !lit);
+}
+/* real bytes, in the phone's number format: "0,5 MB" */
+function updateBytes(n) {
+  const mb = n / 1048576;
+  const v = mb >= 0.1 ? mb : n / 1024;
+  const text = new Intl.NumberFormat(LOC.fmt, { maximumFractionDigits: 1 }).format(v);
+  return text + (mb >= 0.1 ? " MB" : " KB");
 }
 function updateStageText(state) {
   const version = state.version || "";
   switch (state.stage) {
     case "checking":
-      return T("update.checking");
+      return version ? sentences(T("update.available", { version }), T("update.checking")) : T("update.checking");
     case "current":
       return T("update.current");
     case "available":
       return version ? T("update.available", { version }) : T("update.availableNoVersion");
     case "downloading":
-      return state.progress >= 0
-        ? T("update.downloading", { percent: state.progress })
+      if (state.progress >= 0 && state.totalBytes > 0)
+        return T("update.downloadingBytes", {
+          percent: state.progress,
+          done: updateBytes(state.downloadedBytes || 0),
+          total: updateBytes(state.totalBytes),
+        });
+      if (state.progress >= 0) return T("update.downloading", { percent: state.progress });
+      return state.downloadedBytes > 0
+        ? T("update.downloadingDone", { done: updateBytes(state.downloadedBytes) })
         : T("update.downloadingNoPercent");
+    case "verifying":
+      return T("update.verifying");
     case "ready":
-      return T("update.ready");
+      return version ? T("update.readyVersion", { version }) : T("update.ready");
     case "permission":
       return T("update.permission");
     case "signature":
       return T("update.signature");
     case "unavailable":
       return T("update.unavailable");
-    case "error":
-      return T("update.error");
+    case "error": {
+      const key = {
+        network: "update.errorNetwork",
+        download: "update.errorDownload",
+        integrity: "update.errorIntegrity",
+        package: "update.errorIntegrity",
+        storage: "update.errorStorage",
+        install: "update.errorInstall",
+        interrupted: "update.errorInterrupted",
+      }[state.message];
+      return T(key || "update.error");
+    }
     default:
       return state.lastCheck ? T("update.current") : T("update.neverChecked");
   }
@@ -752,16 +781,23 @@ function updateStageText(state) {
 function updatePanelHtml(state) {
   if (!state) return "";
   const canInstall = state.stage === "ready" || state.stage === "permission";
+  const canRetry = ["error", "signature", "unavailable"].includes(state.stage);
+  const busy = state.stage === "downloading" || state.stage === "verifying";
+  const known = state.version && ["error", "signature", "unavailable"].includes(state.stage);
   return (
     '<div class="sumcard soft" id="update-card"><div class="t">' +
     esc(updateStageText(state)) +
     "</div>" +
-    (state.stage === "downloading" && state.progress >= 0
-      ? '<div class="bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="' +
-        state.progress +
-        '"><span style="width:' +
-        state.progress +
-        '%"></span></div>'
+    (known ? '<p class="hint">' + TH("update.errorVersion", { version: state.version }) + "</p>" : "") +
+    (busy
+      ? state.progress >= 0 && state.stage === "downloading"
+        ? '<div class="bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="' +
+          state.progress +
+          '"><span style="width:' +
+          state.progress +
+          '%"></span></div>'
+        : /* honest indeterminate: no invented percentage while the total is unknown */
+          '<div class="bar indet" role="progressbar" aria-valuemin="0" aria-valuemax="100"><span></span></div>'
       : "") +
     '<p class="hint">' +
     TH("update.installed", { version: state.installedVersion || "" }) +
@@ -775,10 +811,15 @@ function updatePanelHtml(state) {
       ? '<p class="hint"><b>' + TH("update.notes") + '</b></p><p class="hint updnotes">' + esc(state.notes) + "</p>"
       : "") +
     /* no manual "check for updates" button: detection is automatic (on opening, every 12 hours,
-       and right away when this panel is opened) */
+       and right away when this panel is opened); a visible error gets its retry, and a detected
+       update waiting to download can be fetched now */
     (canInstall
       ? '<div class="row"><button class="btn" data-act="update-install">' + TH("update.install") + "</button></div>"
-      : "") +
+      : canRetry || state.stage === "available"
+        ? '<div class="row"><button class="btn" data-act="update-retry">' +
+          TH(state.stage === "available" ? "update.downloadNow" : "update.retry") +
+          "</button></div>"
+        : "") +
     "</div>"
   );
 }
@@ -806,10 +847,21 @@ function updateRefresh() {
     const panel = $(id);
     if (!panel || panel.innerHTML === html) continue;
     const bar = panel.querySelector(".bar");
-    if (bar && state.stage === "downloading" && state.progress >= 0 && panel.contains(document.activeElement)) {
+    if (
+      bar &&
+      (state.stage === "downloading" || state.stage === "verifying") &&
+      panel.contains(document.activeElement)
+    ) {
       /* progress ticks update in place, so they never pull focus off the card's buttons */
-      bar.setAttribute("aria-valuenow", state.progress);
-      bar.querySelector("span").style.width = state.progress + "%";
+      if (state.progress >= 0 && state.stage === "downloading") {
+        bar.classList.remove("indet");
+        bar.setAttribute("aria-valuenow", state.progress);
+        bar.querySelector("span").style.width = state.progress + "%";
+      } else {
+        bar.classList.add("indet");
+        bar.removeAttribute("aria-valuenow");
+        bar.querySelector("span").style.width = "";
+      }
       panel.querySelector(".t").textContent = updateStageText(state);
       continue;
     }
@@ -818,6 +870,13 @@ function updateRefresh() {
 }
 function updateInstall() {
   if (window.Android && Android.installUpdate) Android.installUpdate();
+  setTimeout(updateRefresh, 600);
+}
+function updateRetry() {
+  try {
+    if (window.Android && Android.retryUpdate) Android.retryUpdate();
+    else if (window.Android && Android.checkUpdate) Android.checkUpdate();
+  } catch (e) {}
   setTimeout(updateRefresh, 600);
 }
 function updateStart() {

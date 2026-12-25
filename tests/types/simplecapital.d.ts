@@ -20,6 +20,7 @@ interface SimpleCapitalBridge {
   checkUpdate(): void;
   exitApp(): void;
   installUpdate(): void;
+  retryUpdate(): void;
   haptic(kind: string, level: number): void;
   is24h(): boolean;
   keepState(seq: number, json: string): void;

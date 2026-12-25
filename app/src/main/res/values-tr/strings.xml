@@ -81,5 +81,7 @@
     <string name="n_update_available">Yeni bir sürüm var ve indiriliyor.</string>
     <string name="n_update_downloading">Güncelleme indiriliyor… %1$d%%</string>
     <string name="n_update_ready">Güncelleme indirildi. Kurmak için dokunun.</string>
+    <string name="n_update_verifying">İndirme bitti. Dosya doğrulanıyor…</string>
+    <string name="n_update_error">Güncelleme indirilemedi. Yeniden denemek için dokunun.</string>
     <string name="n_update_no_installer">Yükleyici açılamadı.</string>
 </resources>

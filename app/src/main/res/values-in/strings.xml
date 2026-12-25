@@ -81,5 +81,7 @@
     <string name="n_update_available">Versi baru tersedia dan sedang diunduh.</string>
     <string name="n_update_downloading">Mengunduh pembaruan… %1$d%%</string>
     <string name="n_update_ready">Pembaruan terunduh. Ketuk untuk memasang.</string>
+    <string name="n_update_verifying">Unduhan selesai. Memeriksa berkas…</string>
+    <string name="n_update_error">Pembaruan tidak dapat diunduh. Ketuk untuk mencoba lagi.</string>
     <string name="n_update_no_installer">Tidak dapat membuka pemasang.</string>
 </resources>

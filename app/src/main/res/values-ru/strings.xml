@@ -81,5 +81,7 @@
     <string name="n_update_available">Доступна новая версия, она загружается.</string>
     <string name="n_update_downloading">Загрузка обновления… %1$d%%</string>
     <string name="n_update_ready">Обновление загружено. Нажмите, чтобы установить.</string>
+    <string name="n_update_verifying">Загрузка завершена. Проверка файла…</string>
+    <string name="n_update_error">Не удалось загрузить обновление. Нажмите, чтобы попробовать снова.</string>
     <string name="n_update_no_installer">Не удалось открыть установщик.</string>
 </resources>

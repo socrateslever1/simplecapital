@@ -1,9 +1,11 @@
 // Automatic updates: the card in Settings and the bell panel, with the Android shell (UpdateJob) mocked at
 // the bridge. Covers: already current (installed version, channel, last check, NO manual check button —
-// detection is automatic), downloading
-// with visible progress, ready with release notes and the install button, the Android install-permission
-// guidance, a differently-signed update blocked with no install button, nothing published yet, the bell
-// dot, no visible mention of the download host, and the texts in Portuguese.
+// detection is automatic), detection lighting the bell BEFORE any download, downloading with real
+// percent/bytes (and an honest indeterminate bar without a total), verifying, a visible error naming the
+// version with a 48px Try again that reaches the shell and persists across screens, ready with release
+// notes and the install button, the Android install-permission guidance, a differently-signed update
+// blocked with retry but no install button, nothing published yet, no visible mention of the download
+// host, the states at 360/393/412px without horizontal overflow, and the texts in Portuguese.
 const { chromium, appUrl, launchOptions } = require("./harness");
 let fails = 0;
 const ok = (c, m) => {
@@ -24,12 +26,14 @@ const ok = (c, m) => {
         installedCode: 42,
         channel: "test",
         progress: -1,
+        downloadedBytes: 0,
+        totalBytes: 0,
         notes: "",
         lastCheck: Date.now(),
         canInstall: true,
         message: "",
       };
-      window.__calls = { check: 0, install: 0 };
+      window.__calls = { check: 0, install: 0, retry: 0 };
       window.Android = {
         getColors: () => null,
         setBars() {},
@@ -37,6 +41,7 @@ const ok = (c, m) => {
         updateStatus: () => JSON.stringify(window.__upd),
         checkUpdate: () => window.__calls.check++,
         installUpdate: () => window.__calls.install++,
+        retryUpdate: () => window.__calls.retry++,
       };
     });
     const page = await ctx.newPage();
@@ -68,6 +73,9 @@ const ok = (c, m) => {
         barNow: bar ? bar.getAttribute("aria-valuenow") : null,
         barWidth: bar ? bar.querySelector("span").style.width : null,
         install: !!el.querySelector('[data-act="update-install"]'),
+        retry: !!el.querySelector('[data-act="update-retry"]'),
+        retryH: el.querySelector('[data-act="update-retry"]')?.getBoundingClientRect().height || 0,
+        barIndet: !!el.querySelector(".bar.indet"),
         check: !!el.querySelector('[data-act="update-check"]:not([disabled])'),
         checkDisabled: !!el.querySelector('[data-act="update-check"][disabled]'),
       };
@@ -88,10 +96,73 @@ const ok = (c, m) => {
       "current: no long explanation, no manual button — just the state"
     );
 
-    await setStage(page, { stage: "downloading", version: "1.5.6-dev.43", progress: 42 });
+    /* detection first: the bell and the entry name the version before a single byte downloads */
+    await setStage(page, { stage: "available", version: "1.5.6-dev.43", progress: 0, totalBytes: 1177368 });
+    c = await card(page);
+    ok(c && c.text.includes("Update available — version 1.5.6-dev.43"), "available: named before the download");
+    ok(c && c.retry && c.retryH >= 48, "available: download-now button, 48px");
+    const dotAvailable = await page.evaluate(() => {
+      V.screen = "home";
+      render();
+      updateRefresh();
+      const d = document.querySelector(".update-bell .update-dot");
+      return d ? !d.hasAttribute("hidden") : null;
+    });
+    ok(dotAvailable === true, "available: the bell dot shows before the download");
+    await page.evaluate(() => {
+      V.screen = "settings";
+      render();
+    });
+
+    await setStage(page, { stage: "downloading", version: "1.5.6-dev.43", progress: 42, totalBytes: 0 });
     c = await card(page);
     ok(c && c.text.includes("Downloading update… 42%"), "downloading: percent in words");
     ok(c && c.barNow === "42" && c.barWidth === "42%", "downloading: progress bar at 42%");
+    await setStage(page, { progress: 42, downloadedBytes: 524288, totalBytes: 1177368 });
+    c = await card(page);
+    ok(c && c.text.includes("42% · 0.5 MB of 1.1 MB"), "downloading: real bytes beside the percent");
+    await setStage(page, { progress: -1, downloadedBytes: 524288, totalBytes: 0 });
+    c = await card(page);
+    ok(c && c.text.includes("0.5 MB downloaded"), "downloading: bytes shown when the total is unknown");
+    ok(c && c.barIndet && c.barNow === null, "downloading: honest indeterminate bar, no invented percent");
+    await setStage(page, { stage: "verifying", progress: 100, downloadedBytes: 1177368, totalBytes: 1177368 });
+    c = await card(page);
+    ok(c && c.text.includes("Verifying the file"), "verifying: its own stage after the download");
+    ok(c && c.barIndet, "verifying: indeterminate bar");
+
+    /* a failure is visible, names the version, offers retry, and persists across screens */
+    await setStage(page, { stage: "error", message: "download", progress: 42 });
+    c = await card(page);
+    ok(c && c.text.includes("download didn't finish"), "error: plain-language download error");
+    ok(c && c.text.includes("Version 1.5.6-dev.43 hasn't been installed yet"), "error: names the version");
+    ok(c && c.retry && c.retryH >= 48 && !c.install, "error: Try again (48px), no install button");
+    const dotError = await page.evaluate(() => {
+      V.screen = "home";
+      render();
+      updateRefresh();
+      const d = document.querySelector(".update-bell .update-dot");
+      const lit = d ? !d.hasAttribute("hidden") : null;
+      V.screen = "settings";
+      render();
+      updateRefresh();
+      return lit;
+    });
+    ok(dotError === true, "error: the bell stays lit");
+    c = await card(page);
+    ok(c && c.text.includes("download didn't finish") && c.retry, "error: persists after leaving and returning");
+    await page.click('#update-settings [data-act="update-retry"]');
+    ok((await page.evaluate(() => window.__calls.retry)) === 1, "error: Try again reaches the shell");
+    for (const [message, words] of [
+      ["network", "Couldn't reach the update server"],
+      ["integrity", "failed its integrity check"],
+      ["storage", "enough free space"],
+      ["install", "Couldn't open Android's installer"],
+      ["interrupted", "interrupted before it finished"],
+    ]) {
+      await setStage(page, { stage: "error", message });
+      c = await card(page);
+      ok(c && c.text.includes(words) && c.retry, "error: " + message + " named in plain language, with retry");
+    }
     ok(c && !c.check && !c.checkDisabled, "downloading: still no manual check button");
     const dot = await page.evaluate(() => {
       V.screen = "home";
@@ -112,7 +183,7 @@ const ok = (c, m) => {
       notes: "Novidades\n• Prazo extra nos empréstimos",
     });
     c = await card(page);
-    ok(c && c.text.includes("Update downloaded and ready to install."), "ready: says so");
+    ok(c && c.text.includes("Update ready to install — version 1.5.6-dev.43"), "ready: says so, naming the version");
     ok(c && c.text.includes("What's new in this version") && c.text.includes("Prazo extra"), "ready: notes shown");
     ok(c && !c.text.includes("no app installs itself"), "ready: no long explanation either, just ready + Install");
     ok(c && c.install, "ready: install button offered");
@@ -127,20 +198,41 @@ const ok = (c, m) => {
     await setStage(page, { stage: "signature", message: "signature" });
     c = await card(page);
     ok(c && c.text.includes("signed with a different key"), "signature: the block is explained");
-    ok(c && !c.install, "signature: no install button for a differently-signed update");
+    ok(c && !c.install && c.retry, "signature: no install button, but retry stays");
 
     await setStage(page, { stage: "unavailable", message: "unavailable", notes: "" });
     c = await card(page);
     ok(c && c.text.includes("No update has been published on this channel yet."), "unavailable: says so plainly");
-    ok(c && !c.check, "unavailable: no manual check button either");
+    ok(c && !c.check && c.retry, "unavailable: no manual check button, retry offered");
 
     /* the bell panel carries the same card, and opening it is the check (no button) */
     ok((await page.evaluate(() => window.__calls.check)) === 0, "settings card alone never checks");
     await setStage(page, { stage: "ready", progress: 100 });
     await page.evaluate(() => openUpdatePanel());
     const panel = await page.evaluate(() => document.querySelector("#update-content")?.textContent || "");
-    ok(panel.includes("Update downloaded"), "the bell panel shows the same update card");
+    ok(panel.includes("ready to install"), "the bell panel shows the same update card");
     ok((await page.evaluate(() => window.__calls.check)) === 1, "opening the panel checks right away");
+    await ctx.close();
+  }
+
+  for (const width of [360, 393, 412]) {
+    const { ctx, page } = await open({ viewport: { width, height: 800 } });
+    for (const patch of [
+      { stage: "available", version: "1.5.6-dev.43", progress: 0, totalBytes: 1177368 },
+      { stage: "downloading", version: "1.5.6-dev.43", progress: 42, downloadedBytes: 524288, totalBytes: 1177368 },
+      { stage: "error", version: "1.5.6-dev.43", message: "download", progress: 42 },
+      { stage: "ready", version: "1.5.6-dev.43", progress: 100 },
+    ]) {
+      await setStage(page, patch);
+      const m = await page.evaluate(() => ({
+        overflow: document.documentElement.scrollWidth - document.documentElement.clientWidth,
+        btnH: Math.min(
+          ...[...document.querySelectorAll("#update-settings .btn")].map(b => b.getBoundingClientRect().height),
+          999
+        ),
+      }));
+      ok(m.overflow <= 0 && m.btnH >= 48, width + "px " + patch.stage + ": no overflow, buttons 48px");
+    }
     await ctx.close();
   }
 
@@ -150,6 +242,15 @@ const ok = (c, m) => {
     ok(c && c.text.includes("Você já está na versão mais recente."), "pt-BR: current text");
     ok(c && !c.text.includes("Procurar atualização"), "pt-BR: no manual check label");
     ok(c && c.text.includes("Canal de teste"), "pt-BR: channel label");
+    await setStage(page, { stage: "available", version: "1.5.6-dev.43", progress: 0 });
+    let c2 = await card(page);
+    ok(c2 && c2.text.includes("Atualização disponível — versão 1.5.6-dev.43"), "pt-BR: available before download");
+    await setStage(page, { stage: "error", message: "interrupted" });
+    c2 = await card(page);
+    ok(
+      c2 && c2.text.includes("interrompido") && c2.text.includes("Tentar de novo"),
+      "pt-BR: interrupted error with Tentar de novo"
+    );
     await ctx.close();
   }
 

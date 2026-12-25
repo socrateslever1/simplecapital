@@ -117,6 +117,58 @@ public class UpdateLogicTest {
         assertEquals("", UpdateLogic.cleanNotes(null));
     }
 
+    @Test
+    public void detectionSurvivesAndKilledDownloadBecomesVisibleError() {
+        // detected before the download: a new process still shows it (bell lit), never idle
+        assertEquals("available", UpdateLogic.reconcile("available", false, false, 0, 10542, true)[0]);
+        // killed mid-download / mid-verification: visible interrupted error, not eternal, not erased
+        String[] down = UpdateLogic.reconcile("downloading", false, false, 0, 10542, true);
+        assertEquals("error", down[0]);
+        assertEquals("interrupted", down[1]);
+        assertEquals("error", UpdateLogic.reconcile("verifying", false, false, 0, 10542, true)[0]);
+        // while actually running, downloading stays downloading
+        assertEquals("downloading", UpdateLogic.reconcile("downloading", true, false, 0, 10542, true)[0]);
+        // killed while re-checking a known update: the error returns; with nothing known, idle
+        assertEquals("error", UpdateLogic.reconcile("checking", false, false, 0, 10542, true)[0]);
+        assertEquals("idle", UpdateLogic.reconcile("checking", false, false, 0, 10542, false)[0]);
+        // staged file vanished: error; installed caught up: done; staged and newer: ready
+        assertEquals("error", UpdateLogic.reconcile("ready", false, false, 10543, 10542, true)[0]);
+        assertEquals("idle", UpdateLogic.reconcile("ready", false, true, 10542, 10542, true)[0]);
+        assertEquals("ready", UpdateLogic.reconcile("ready", false, true, 10543, 10542, true)[0]);
+        assertEquals("error", UpdateLogic.reconcile("error", false, false, 0, 10542, true)[0]);
+    }
+
+    @Test
+    public void knownErrorIsKeptUntilRetryOrADifferentCandidate() {
+        String sha = "e6039307b5174d719155cfd6bff3e7f8ce9d06fa35ccc6ab3a30f5cd1262678e";
+        // same candidate, automatic check: keep the visible error, no silent restart
+        assertTrue(UpdateLogic.keepKnownError("error", 10543, sha, "abc1234", 10543, sha, "abc1234", false));
+        assertTrue(UpdateLogic.keepKnownError("signature", 10543, sha, "", 10543, sha, "", false));
+        // the retry button forces a new attempt
+        assertFalse(UpdateLogic.keepKnownError("error", 10543, sha, "abc1234", 10543, sha, "abc1234", true));
+        // a different candidate is tried instead of keeping the old error
+        assertFalse(UpdateLogic.keepKnownError("error", 10543, sha, "abc1234", 10544, sha, "def5678", false));
+        assertFalse(UpdateLogic.keepKnownError("error", 10543, sha, "abc1234", 10543,
+                "0000000000000000000000000000000000000000000000000000000000000000", "abc1234", false));
+        // no prior error, nothing to keep
+        assertFalse(UpdateLogic.keepKnownError("available", 10543, sha, "", 10543, sha, "", false));
+        assertFalse(UpdateLogic.keepKnownError("current", 0, "", "", 10543, sha, "", false));
+    }
+
+    @Test
+    public void errorsAreNamedByPhase() {
+        assertEquals("network", UpdateLogic.errorCode("check", "server"));
+        assertEquals("network", UpdateLogic.errorCode("check", null));
+        assertEquals("download", UpdateLogic.errorCode("download", "server"));
+        assertEquals("download", UpdateLogic.errorCode("download", null));
+        assertEquals("integrity", UpdateLogic.errorCode("verify", null));
+        assertEquals("integrity", UpdateLogic.errorCode("verify", "integrity"));
+        assertEquals("signature", UpdateLogic.errorCode("verify", "signature"));
+        assertEquals("storage", UpdateLogic.errorCode("download", "storage"));
+        assertEquals("interrupted", UpdateLogic.errorCode("download", "stopped"));
+        assertEquals("unavailable", UpdateLogic.errorCode("check", "unavailable"));
+    }
+
     private static java.util.Set<String> set(String... values) {
         return values.length == 0 ? Collections.emptySet() : new HashSet<>(Arrays.asList(values));
     }

@@ -66,6 +66,7 @@ public final class UpdateJob extends JobService {
     private static final AtomicBoolean INSTALLING = new AtomicBoolean(false);
     private static final AtomicBoolean STOPPED = new AtomicBoolean(false);
     private static volatile long lastStart;
+    private static volatile String verifiedVersion = ""; // archive versionName from the last verify()
     private volatile boolean stopped;
 
     /** A failure the screen can name: code is mapped to a translated text in bridge.js. */
@@ -99,22 +100,31 @@ public final class UpdateJob extends JobService {
             SharedPreferences p = prefs(c);
             String stage = p.getString("stage", "idle");
             long installed = installedCode(c);
-            if (("ready".equals(stage) || "permission".equals(stage)) &&
-                    (p.getLong("code", 0) <= installed || !staged(c).isFile())) stage = "idle";
-            if (!RUNNING.get() && ("checking".equals(stage) || "downloading".equals(stage)
-                    || "available".equals(stage))) stage = "idle"; // left behind by a killed process
+            String version = p.getString("version", "");
+            if (version.isEmpty()) version = p.getString("stagedVersion", "");
+            // A stage left behind by a killed process is reconciled, never erased: detection
+            // stays lit, an interrupted download/verification becomes a visible retryable error.
+            String[] fixed = UpdateLogic.reconcile(stage, RUNNING.get(), staged(c).isFile(),
+                    p.getLong("code", 0), installed, !version.isEmpty());
+            String message = fixed[1] != null ? fixed[1] : p.getString("message", "");
+            if (!fixed[0].equals(stage) || !message.equals(p.getString("message", "")))
+                state(c, fixed[0], version, message);
+            stage = fixed[0];
+            boolean quiet = "idle".equals(stage) || "current".equals(stage);
             return new JSONObject()
                     .put("stage", stage)
-                    .put("version", p.getString("version", ""))
+                    .put("version", quiet ? "" : version)
                     .put("installedVersion", BuildConfig.VERSION_NAME)
                     .put("installedCode", installed)
                     .put("channel", channel())
-                    .put("progress", p.getInt("progress", -1))
-                    .put("notes", p.getString("notes", ""))
+                    .put("progress", quiet ? -1 : p.getInt("progress", -1))
+                    .put("downloadedBytes", quiet ? 0 : p.getLong("downloadedBytes", 0))
+                    .put("totalBytes", quiet ? 0 : p.getLong("totalBytes", 0))
+                    .put("notes", quiet ? "" : p.getString("notes", ""))
                     .put("lastCheck", p.getLong("lastCheck", 0))
                     .put("canInstall", Build.VERSION.SDK_INT < 26
                             || c.getPackageManager().canRequestPackageInstalls())
-                    .put("message", p.getString("message", ""))
+                    .put("message", quiet ? "" : message)
                     .toString();
         } catch (Exception e) { return "{}"; }
     }
@@ -140,15 +150,36 @@ public final class UpdateJob extends JobService {
      *  Manual=true is opening the updates panel (the bell): it checks right away, held back
      *  only by a short anti-spam since the last check started. There is still no
      *  "check for updates" button; looking at the panel is the gesture. */
-    static void checkSoon(Context context, boolean manual) {
+    static void checkSoon(Context context, boolean manual) { checkSoon(context, manual, false); }
+
+    private static void checkSoon(Context context, boolean manual, boolean force) {
         long now = System.currentTimeMillis();
         Context c = context.getApplicationContext();
-        if (manual ? now - lastStart < 10000
-                : now - prefs(c).getLong("lastCheck", 0) < AUTO_MIN_MS && !staleReady(c)) return;
+        if (!force && (manual ? now - lastStart < 10000
+                : now - prefs(c).getLong("lastCheck", 0) < AUTO_MIN_MS && !staleReady(c))) return;
         if (!RUNNING.compareAndSet(false, true)) return;
         STOPPED.set(false);
         lastStart = now;
-        IO.execute(() -> { try { check(c); } finally { RUNNING.set(false); } });
+        IO.execute(() -> { try { check(c, force); } finally { RUNNING.set(false); } });
+    }
+
+    /** The panel's "Try again": a staged, verified file goes straight back to the installer
+     *  (permission/install failures); anything else re-checks and re-downloads at once,
+     *  bypassing the anti-spam and the keep-the-known-error rule. */
+    static void retry(Activity activity) {
+        Context c = activity.getApplicationContext();
+        SharedPreferences p = prefs(c);
+        String stage = p.getString("stage", "");
+        String message = p.getString("message", "");
+        try {
+            if (staged(c).isFile() && p.getLong("code", 0) > installedCode(c)
+                    && ("ready".equals(stage) || "permission".equals(stage)
+                    || "install".equals(message) || "permission".equals(message))) {
+                install(activity);
+                return;
+            }
+        } catch (Exception ignored) { }
+        checkSoon(c, true, true);
     }
 
     /** A staged update that is no longer newer (it was installed): worth one check to clear it away. */
@@ -167,7 +198,7 @@ public final class UpdateJob extends JobService {
         STOPPED.set(false);
         lastStart = System.currentTimeMillis();
         IO.execute(() -> {
-            try { if (!stopped) check(getApplicationContext()); }
+            try { if (!stopped) check(getApplicationContext(), false); }
             finally {
                 RUNNING.set(false);
                 if (!stopped) jobFinished(p, false);
@@ -227,6 +258,7 @@ public final class UpdateJob extends JobService {
         if (archive == null || !c.getPackageName().equals(archive.packageName)) throw new Fail("package");
         if (!UpdateLogic.sameSigners(signers(installed), signers(archive))) throw new Fail("signature");
         if (code(archive) <= code(installed)) throw new Fail("downgrade");
+        verifiedVersion = archive.versionName == null ? "" : archive.versionName;
         return code(archive);
     }
 
@@ -387,7 +419,7 @@ public final class UpdateJob extends JobService {
 
     private static void download(Context c, Candidate cand, File file) throws Exception {
         HttpsURLConnection conn = connect(cand.url, false);
-        long count = 0;
+        long count = 0, shownBytes = -1;
         int shown = -2;
         try (InputStream in = conn.getInputStream(); FileOutputStream out = new FileOutputStream(file)) {
             byte[] b = new byte[32768]; int n;
@@ -397,10 +429,16 @@ public final class UpdateJob extends JobService {
                 if (count > MAX_APK || (cand.size > 0 && count > cand.size)) throw new Fail("integrity");
                 out.write(b, 0, n);
                 int pct = UpdateLogic.progress(count, cand.size);
-                if (pct != shown) { // the panel and the notification follow along, percent by percent
+                // the panel follows percent by percent (and by bytes when the total is
+                // unknown, so progress is real even without a percentage)
+                if (pct != shown || count - shownBytes >= 65536) {
+                    boolean pctChanged = pct != shown;
                     shown = pct;
-                    prefs(c).edit().putInt("progress", pct).apply();
-                    notifyProgress(c, cand.version, pct);
+                    shownBytes = count;
+                    prefs(c).edit().putInt("progress", pct)
+                            .putLong("downloadedBytes", count)
+                            .putLong("totalBytes", cand.size).apply();
+                    if (pctChanged) notifyProgress(c, cand.version, pct);
                 }
             }
             if (cand.size > 0 && count != cand.size) throw new Fail("integrity");
@@ -432,65 +470,113 @@ public final class UpdateJob extends JobService {
         throw last == null ? new Fail("server") : last;
     }
 
-    private static void check(Context c) {
+    private static void check(Context c, boolean force) {
         SharedPreferences p = prefs(c);
         File tmp = new File(dir(c), "incoming.apk");
-        String version = "";
+        String priorStage = p.getString("stage", "idle");
+        String priorMessage = p.getString("message", "");
+        // A known update stays named through the whole re-check: checking again (on opening,
+        // periodically, opening the panel) never blanks the bell or the error it is showing.
+        boolean known = "available".equals(priorStage) || "downloading".equals(priorStage)
+                || "verifying".equals(priorStage) || "error".equals(priorStage)
+                || "signature".equals(priorStage) || "permission".equals(priorStage)
+                || "ready".equals(priorStage) || "unavailable".equals(priorStage);
+        String version = known ? p.getString("version", "") : "";
+        if (version.isEmpty() && known) version = p.getString("stagedVersion", "");
+        String phase = "check";
         try {
             long installed = installedCode(c);
             if (p.getLong("code", 0) > 0 && p.getLong("code", 0) <= installed) {
                 staged(c).delete();
-                p.edit().remove("code").remove("sha").remove("notes").remove("notifiedCode").remove("stagedVersion").apply();
+                p.edit().remove("code").remove("sha").remove("notes").remove("notifiedCode")
+                        .remove("stagedVersion").remove("candCode").remove("candSha")
+                        .remove("candCommit").remove("errorNotifiedKey").apply();
                 NotificationManager nm = (NotificationManager) c.getSystemService(NOTIFICATION_SERVICE);
                 if (nm != null) nm.cancel(NOTICE);
             }
             boolean ready = staged(c).isFile() && p.getLong("code", 0) > installed;
-            if (!ready) state(c, "checking", "", "");
+            if (!ready) state(c, "checking", version,
+                    "error".equals(priorStage) || "signature".equals(priorStage) ? priorMessage : "");
             Candidate cand = "test".equals(channel()) ? testCandidate(c) : officialCandidate();
             // Only now has the channel answered, so only now does this count as a check: a failed
             // query (no network, rate-limited, half-published) must not suppress the retry on the
             // next opening for the whole AUTO_MIN_MS window.
             p.edit().putLong("lastCheck", System.currentTimeMillis()).apply();
-            version = cand.version;
             // offersUpdate, not "code < 0": -2 is the test channel without metadata (fetch, verify decides);
             // only -1 (same/rejected commit) is blocked outright
             if (!UpdateLogic.offersUpdate(cand.code, cand.version, installed, BuildConfig.VERSION_NAME)) {
                 if (!ready) {
-                    p.edit().putInt("progress", -1).remove("notes").apply();
+                    p.edit().putInt("progress", -1).putLong("downloadedBytes", 0)
+                            .putLong("totalBytes", 0).remove("notes").remove("candCode")
+                            .remove("candSha").remove("candCommit").remove("errorNotifiedKey").apply();
                     state(c, "current", "", "");
                 }
                 return;
             }
+            version = cand.version;
+            // Detection is published before anything is downloaded: from here on the bell, the
+            // badge and the panel name this version whatever happens to the download.
+            p.edit().putString("notes", cand.notes).putLong("candCode", cand.code)
+                    .putString("candSha", cand.sha == null ? "" : cand.sha)
+                    .putString("candCommit", cand.commit)
+                    .putLong("totalBytes", cand.size).apply();
             if (cand.sha != null && !cand.sha.isEmpty()
                     && cand.sha.equalsIgnoreCase(p.getString("rejectedSha", ""))) {
                 state(c, "error", version, "integrity"); // this exact file already failed verification once
+                notifyError(c, version, "integrity", cand.code);
+                return;
+            }
+            // The same candidate already failed visibly: keep that error until the user taps
+            // retry or a different candidate appears — no silent restart, no erased error.
+            if (UpdateLogic.keepKnownError(priorStage, p.getLong("priorCandCode", 0),
+                    p.getString("priorCandSha", ""), p.getString("priorCandCommit", ""),
+                    cand.code, cand.sha, cand.commit, force)) {
+                state(c, priorStage, version, priorMessage);
                 return;
             }
             // A differently-signed candidate is refused before a single byte is downloaded.
             if (cand.cert != null && !cand.cert.isEmpty()) {
                 PackageInfo me = c.getPackageManager().getPackageInfo(c.getPackageName(), signingFlag());
                 if (!UpdateLogic.certMatches(certsSha256(me), cand.cert)) {
-                    p.edit().putString("notes", cand.notes).putInt("progress", -1).apply();
+                    p.edit().putInt("progress", -1).putLong("downloadedBytes", 0).apply();
+                    rememberCandidate(p, cand);
                     state(c, "signature", version, "signature");
+                    notifyError(c, version, "signature", cand.code);
                     return;
                 }
             }
-            p.edit().putString("notes", cand.notes).apply();
             if (ready && cand.sha != null && cand.sha.equalsIgnoreCase(p.getString("sha", ""))) {
-                verify(c, staged(c), cand.sha);
-                state(c, "ready", version, "");
-                notifyReady(c, version, p.getLong("code", 0));
-                return;
+                try {
+                    verify(c, staged(c), cand.sha);
+                    p.edit().putInt("progress", 100).putLong("downloadedBytes", cand.size)
+                            .remove("errorNotifiedKey").apply();
+                    state(c, "ready", version, "");
+                    notifyReady(c, version, p.getLong("code", 0));
+                    return;
+                } catch (Exception corrupt) {
+                    // the staged copy no longer verifies: drop it and download afresh below
+                    staged(c).delete();
+                    p.edit().remove("code").remove("sha").remove("stagedVersion").apply();
+                    ready = false;
+                }
             }
+            p.edit().putInt("progress", cand.size > 0 ? 0 : -1)
+                    .putLong("downloadedBytes", 0).remove("errorNotifiedKey").apply();
             state(c, "available", version, "");
             notifyAvailable(c, version, cand.code, cand.commit);
             if (!dir(c).isDirectory() && !dir(c).mkdirs()) throw new Fail("storage");
-            p.edit().putInt("progress", cand.size > 0 ? 0 : -1).apply();
+            phase = "download";
             state(c, "downloading", version, "");
             downloadWithRetry(c, cand, tmp);
+            phase = "verify";
+            p.edit().putInt("progress", cand.size > 0 ? 100 : -1)
+                    .putLong("downloadedBytes", cand.size > 0 ? cand.size : tmp.length()).apply();
+            state(c, "verifying", version, "");
+            notifyVerifying(c, version);
             long next;
             try {
                 next = verify(c, tmp, cand.sha);
+                if (version.isEmpty()) version = verifiedVersion; // the .txt fallback learns it here
             } catch (Fail f) {
                 // A build that deterministically can't install here (not newer, another package, another
                 // signature) is remembered by commit and by file hash, so it isn't downloaded again on
@@ -506,26 +592,46 @@ public final class UpdateJob extends JobService {
             }
             if (!tmp.renameTo(staged(c))) throw new Fail("storage");
             p.edit().putLong("code", next).putString("sha", cand.sha == null ? "" : cand.sha)
-                    .putString("stagedVersion", version).putInt("progress", 100).apply();
+                    .putString("stagedVersion", version).putInt("progress", 100)
+                    .putLong("downloadedBytes", cand.size > 0 ? cand.size : staged(c).length())
+                    .remove("errorNotifiedKey").apply();
             state(c, "ready", version, "");
             notifyReady(c, version, next);
         } catch (Exception e) {
-            String code = e instanceof Fail ? ((Fail) e).code : "server";
+            String code = UpdateLogic.errorCode(phase, e instanceof Fail ? ((Fail) e).code : null);
             try {
                 verify(c, staged(c), p.getString("sha", ""));
                 // the staged file may be an older ready update than the candidate that just failed:
                 // name the version that would actually install
-                state(c, "ready", p.getString("stagedVersion", p.getString("version", "")), "");
+                state(c, "ready", p.getString("stagedVersion", version), "");
             } catch (Exception invalid) {
                 staged(c).delete();
-                NotificationManager nm = (NotificationManager) c.getSystemService(NOTIFICATION_SERVICE);
-                if (nm != null) nm.cancel(NOTICE);
-                p.edit().putInt("progress", -1).apply();
-                if ("stopped".equals(code)) state(c, "idle", "", ""); // constraints lost; the job will retry
-                else state(c, "signature".equals(code) ? "signature"
-                        : "unavailable".equals(code) ? "unavailable" : "error", version, code);
+                p.edit().remove("code").remove("sha").remove("stagedVersion").apply();
+                if ("interrupted".equals(code) && version.isEmpty()) {
+                    state(c, "idle", "", ""); // stopped before anything was known; nothing to show
+                } else {
+                    // the failure stays visible, naming the version, until retry succeeds or a
+                    // different candidate replaces it
+                    rememberCandidateFromPrefs(p);
+                    state(c, "signature".equals(code) ? "signature"
+                            : "unavailable".equals(code) ? "unavailable" : "error", version, code);
+                    if (!version.isEmpty()) notifyError(c, version, code, p.getLong("candCode", 0));
+                }
             }
         } finally { tmp.delete(); }
+    }
+
+    /** The candidate a visible error belongs to, so later checks can tell "the same one"
+     *  (keep the error) from a newly published one (try that instead). */
+    private static void rememberCandidate(SharedPreferences p, Candidate cand) {
+        p.edit().putLong("priorCandCode", cand.code)
+                .putString("priorCandSha", cand.sha == null ? "" : cand.sha)
+                .putString("priorCandCommit", cand.commit).apply();
+    }
+    private static void rememberCandidateFromPrefs(SharedPreferences p) {
+        p.edit().putLong("priorCandCode", p.getLong("candCode", 0))
+                .putString("priorCandSha", p.getString("candSha", ""))
+                .putString("priorCandCommit", p.getString("candCommit", "")).apply();
     }
 
     private static Notification.Builder notice(Context c, String title, String text) {
@@ -566,6 +672,18 @@ public final class UpdateJob extends JobService {
                 c.getString(R.string.n_update_downloading, Math.max(0, pct)));
         if (b != null) post(c, b.setProgress(100, Math.max(0, pct), pct < 0).setOngoing(true));
     }
+    private static void notifyVerifying(Context c, String version) {
+        Notification.Builder b = notice(c, title(c, version), c.getString(R.string.n_update_verifying));
+        if (b != null) post(c, b.setProgress(100, 0, true).setOngoing(true));
+    }
+    /** Once per candidate and failure: the download/verification failed and waits for retry. */
+    private static void notifyError(Context c, String version, String code, long candCode) {
+        SharedPreferences p = prefs(c);
+        String key = candCode + ":" + code;
+        if (key.equals(p.getString("errorNotifiedKey", ""))) return;
+        p.edit().putString("errorNotifiedKey", key).apply();
+        post(c, notice(c, title(c, version), c.getString(R.string.n_update_error)));
+    }
     private static void notifyReady(Context c, String version, long candCode) {
         SharedPreferences p = prefs(c);
         boolean fresh = candCode <= 0 || p.getLong("readyNotifiedCode", 0) != candCode;
@@ -599,12 +717,15 @@ public final class UpdateJob extends JobService {
                                 .setDataAndType(uri, "application/vnd.android.package-archive")
                                 .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION));
                     } catch (RuntimeException e) {
+                        state(c, "error", p.getString("stagedVersion", p.getString("version", "")), "install");
                         Toast.makeText(c, R.string.n_update_no_installer, Toast.LENGTH_LONG).show();
                     }
                 });
             } catch (Exception e) {
-                String code = e instanceof Fail ? ((Fail) e).code : "integrity";
-                state(c, "signature".equals(code) ? "signature" : "error", "", code);
+                String code = UpdateLogic.errorCode("verify", e instanceof Fail ? ((Fail) e).code : null);
+                SharedPreferences p = prefs(c);
+                state(c, "signature".equals(code) ? "signature" : "error",
+                        p.getString("stagedVersion", p.getString("version", "")), code);
             } finally { INSTALLING.set(false); }
         });
     }

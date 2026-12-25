@@ -82,5 +82,7 @@
     <string name="n_update_available">A new version is available and being downloaded.</string>
     <string name="n_update_downloading">Downloading update… %1$d%%</string>
     <string name="n_update_ready">Update downloaded. Tap to install.</string>
+    <string name="n_update_verifying">Download finished. Verifying the file…</string>
+    <string name="n_update_error">The update could not be downloaded. Tap to try again.</string>
     <string name="n_update_no_installer">Couldn\'t open the installer.</string>
 </resources>

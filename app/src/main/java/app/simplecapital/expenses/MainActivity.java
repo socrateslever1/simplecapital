@@ -996,6 +996,14 @@ public class MainActivity extends Activity {
         @JavascriptInterface
         public void checkUpdate() { UpdateJob.checkSoon(MainActivity.this, true); }
 
+        /** The panel's "Try again" after a visible update error. */
+        @JavascriptInterface
+        public void retryUpdate() {
+            runOnUiThread(() -> {
+                if (!locked && !isFinishing() && started) UpdateJob.retry(MainActivity.this);
+            });
+        }
+
         /** The root Back confirmation's "Close": leave the app. */
         @JavascriptInterface
         public void exitApp() { runOnUiThread(MainActivity.this::finish); }

@@ -81,5 +81,7 @@
     <string name="n_update_available">Eine neue Version ist verfügbar und wird heruntergeladen.</string>
     <string name="n_update_downloading">Aktualisierung wird heruntergeladen… %1$d%%</string>
     <string name="n_update_ready">Aktualisierung heruntergeladen. Zum Installieren tippen.</string>
+    <string name="n_update_verifying">Download fertig. Die Datei wird geprüft…</string>
+    <string name="n_update_error">Die Aktualisierung konnte nicht heruntergeladen werden. Tippen Sie, um es erneut zu versuchen.</string>
     <string name="n_update_no_installer">Das Installationsprogramm konnte nicht geöffnet werden.</string>
 </resources>

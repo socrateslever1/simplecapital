@@ -4512,6 +4512,24 @@ body.hasnav .snack {
   background: var(--primary);
   border-radius: 4px;
 }
+/* downloading/verifying without a known total: moving, but no invented percentage */
+.bar.indet span {
+  width: 40%;
+  animation: bar-indet 1.2s ease-in-out infinite alternate;
+}
+@keyframes bar-indet {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(150%);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .bar.indet span {
+    animation: none;
+  }
+}
 .sumcard {
   background: var(--primary-container);
   color: var(--on-primary-container);
