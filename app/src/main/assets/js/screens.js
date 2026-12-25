@@ -1405,7 +1405,7 @@ function maybeOpenBankNotifAuto() {
   BANK_NOTIF_AUTO_KEYS = pending.map(bankNotifKey);
   openSheet(
     T("bankNotif.autoTitle"),
-    '<p class="muted small">' + TH("bankNotif.autoHint") + '</p><div class="bank-review"></div>'
+    '<p class="bn-hint">' + TH("bankNotif.autoHint") + '</p><div class="bank-review"></div>'
   );
   reviewBankNotifications(result);
   return true;
@@ -1426,7 +1426,7 @@ function openBankNotifInbox() {
   BACKTO = null;
   openSheet(
     T("bankNotif.inboxTitle"),
-    '<p class="muted small">' + TH("bankNotif.inboxHint") + '</p><div class="bank-review"></div>'
+    '<p class="bn-hint">' + TH("bankNotif.inboxHint") + '</p><div class="bank-review"></div>'
   );
   if (!window.Android || !Android.bankNotificationPreview) {
     const host = $("#sheet .bank-review");
@@ -1486,7 +1486,9 @@ function bankNotifRowHtml(item, index) {
   const amount = Number(item.cents) / 100;
   const merchant = bankNotifMerchant(item);
   const income = bankNotifIncome(item);
-  const card = /^\d{4}$/.test(String(item.cardLast4 || "")) ? T("bankNotif.cardFinal", { last4: item.cardLast4 }) : "";
+  const card = /^\d{4}$/.test(String(item.cardLast4 || ""))
+    ? T("bankNotif.cardFinal", { last4: item.cardLast4 }).replace(/ /g, "\u00a0")
+    : "";
   const key = bankNotifKey(item);
   const done = bankNotifHandledInfo(key);
   const state = bankNotifState(key);
@@ -1667,7 +1669,10 @@ function reviewBankNotifications(prefetched) {
       '<div class="bn-list">' + list.map(x => bankNotifRowHtml(x.item, x.index)).join("") + "</div>";
     const list = rows.length
       ? (pending.length
-          ? (auto ? "" : '<div class="sec">' + TH("bankNotif.pendingTitle") + "</div>") + cards(pending)
+          ? (auto
+              ? ""
+              : '<div class="sec bn-sec">' + TH("bankNotif.pendingTitle") + " (" + pending.length + ")</div>") +
+            cards(pending)
           : auto
             ? ""
             : '<p class="muted small">' + TH("bankNotif.nonePending") + "</p>") +
@@ -1700,9 +1705,9 @@ function checkCard(b, cur) {
   const y = addDays(today(), -1);
   const ySpent = spentOn(y, cur);
   return (
-    '<section class="check"><h2>' +
+    '<section class="check"><p class="ck-q"><b>' +
     esc(hello) +
-    "</h2><p>" +
+    ".</b> " +
     TH("home.checkQ") +
     (ySpent ? " " + TH("home.checkYesterday", { amount: money(ySpent, cur) }) : "") +
     '</p><div class="ckrows">' +

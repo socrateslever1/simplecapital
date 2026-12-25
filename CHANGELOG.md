@@ -7,6 +7,12 @@ SimpleCapital is an independent evolution of the original open-source work by [I
 
 ## [Unreleased]
 
+## [1.5.42] — 2026-12-25
+
+### Changed
+
+- Cabeçalho enxuto e bonito nas folhas (print do Sócrates 24/12/2026, paridade CapitalFlow 1.0.1123): título e fechar circular de 48px integrados na mesma linha, sem pilha acima do conteúdo; subtítulo curto na caixa de sugestões e na folha "Possíveis gastos e ganhos", com "Para conferir (N)" colado nos cartões e conteúdo primeiro. Ações de cada sugestão proporcionais preenchendo a linha (alvo de 48px, sem aglomerado torto à esquerda nem botão cobrindo o cartão) e rodapé da folha automática com botões de mesma altura. Auditoria das irmãs no mesmo padrão: voltar circular de 48px integrado ao título nas Configurações/Histórico/busca, Conferir saldos sem segundo cabeçalho empilhado (saudação e pergunta juntas) e nome da conta sem partir no meio da palavra, janela única de conferência com respiro menor no topo. Barra inferior respirando (indicador maior, 60px e alvo preservados). Sem corte em 360/393/412px. Preservados: janela única sem 2 passos, categorias filtradas por direção sem repetição, campo de data, ícones temáticos (fontes, empréstimo, Outros), persistência, confirmar/vincular/ignorar/descartar, pagamento de fatura, recebimento de cliente, direção trocável, folha automática ligável, idempotência e histórico recolhido só com tratados. Nenhuma fatura real baixada/confirmada.
+
 ## [1.5.41] — 2026-12-24
 
 ### Changed

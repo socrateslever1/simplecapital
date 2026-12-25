@@ -211,6 +211,13 @@ a {
 .srbox input::-webkit-search-cancel-button {
   display: none;
 }
+/* voltar circular de 48px integrado ao título nas sub-telas (25/12/2026) */
+.appbar > .icon:first-child {
+  background: var(--surface-container);
+  color: var(--on-surface);
+  margin-left: 2px;
+  margin-right: 2px;
+}
 .appbar h1 {
   font-size: 1.35rem;
   font-weight: 600;
@@ -486,6 +493,16 @@ html[dir="rtl"] .strip.fade {
   font-size: 0.9rem;
   opacity: 0.85;
 }
+/* saudação e pergunta juntas (25/12/2026): o título da folha já diz
+   "Conferir saldos", sem segundo cabeçalho empilhado dentro do cartão */
+.check .ck-q {
+  margin: 0 0 8px;
+  font-size: 0.95rem;
+  opacity: 1;
+}
+.check .ck-q b {
+  font-weight: 700;
+}
 /* a balance check row: the icon with the name, then the balance with Fix, each pair moving as one. A name too long to
    sit beside the balance gets the whole line (keeping its words, beside its icon), and the balance and Fix go below it,
    on the right */
@@ -500,15 +517,16 @@ html[dir="rtl"] .strip.fade {
   text-align: left;
 }
 .ckrow .ckn {
-  flex: 1 1 0; /* shares the line with the figure: the name wraps inside, the tag/figure stay inline */
-  min-width: 0;
+  flex: 1 1 0; /* shares the line with the figure; min-content keeps the longest word whole, so a name that
+     doesn't fit beside the balance sends the balance below instead of breaking mid-word ("Brade/sco") */
+  min-width: min-content;
   display: flex;
   align-items: center;
   gap: 6px;
 }
 .ckrow .nm {
   min-width: 0;
-  overflow-wrap: anywhere; /* the whole name, on two lines if need be: this is where balances are checked */
+  overflow-wrap: break-word; /* nome inteiro, em duas linhas se precisar — nunca partido no meio ("Brade/sco") */
 }
 /* the balance and Fix move as one; if even they don't fit on one line, Fix goes under the balance, still on the right */
 .ckrow .ckv {
@@ -3479,14 +3497,24 @@ body.light .loanbtns .emb.emb-duo {
 /* caixa de notificações compacta (redesign 24/12/2026, paridade CF 1.0.1122):
    cartão baixo, ícone temático da fonte, valor com sinal, ações proporcionais
    numa linha que quebra sem cortar rótulo em 360/393/412px */
+/* subtítulo enxuto sob o título da folha: conteúdo primeiro, sem pilha */
+.bn-hint {
+  margin: -2px 2px 10px;
+  font-size: 0.86rem;
+  line-height: 1.35;
+  color: var(--on-surface-variant);
+}
+.bn-sec {
+  margin: 2px 4px 8px;
+}
 .bn-list {
   display: grid;
   gap: 8px;
 }
 .bn-card {
   background: var(--surface-container);
-  border-radius: 16px;
-  padding: 10px 12px 6px;
+  border-radius: 18px;
+  padding: 12px 12px 8px;
   min-width: 0;
 }
 .bn-card.done {
@@ -3570,28 +3598,34 @@ body.light .loanbtns .emb.emb-duo {
   color: var(--spent);
 }
 .bn-amt {
+  font-size: 1.02rem;
   font-weight: 700;
   white-space: nowrap;
-  padding-top: 2px;
+  padding-top: 1px;
 }
 .bn-amt.in {
   color: var(--got);
 }
+/* ações proporcionais: cada botão cresce e a linha fecha cheia, sem
+   aglomerado torto à esquerda nem botão cobrindo o cartão (25/12/2026) */
 .bn-acts {
   display: flex;
   flex-wrap: wrap;
-  gap: 2px 4px;
-  margin-top: 2px;
+  gap: 4px 6px;
+  margin-top: 6px;
 }
 .bn-act {
+  flex: 1 1 auto;
   min-height: 48px;
-  padding: 6px 12px;
+  padding: 6px 10px;
   border-radius: 999px;
+  font-size: 0.92rem;
   font-weight: 600;
   color: var(--primary);
   overflow-wrap: anywhere;
 }
 .bn-act.primary {
+  flex-grow: 1.6;
   background: var(--secondary-container);
   color: var(--on-secondary-container);
 }
@@ -3616,8 +3650,8 @@ body.light .loanbtns .emb.emb-duo {
 /* janela única de conferência: direção + classificação no topo da folha */
 .bn-review-head {
   display: grid;
-  gap: 8px;
-  margin-bottom: 10px;
+  gap: 6px;
+  margin-bottom: 8px;
 }
 .bn-dir {
   display: flex;
@@ -3664,7 +3698,10 @@ body.light .loanbtns .emb.emb-duo {
 /* rodapé da folha automática de sugestões: Ignorar tudo / Agora não */
 .bank-notif-auto-acts {
   flex-wrap: wrap;
-  margin-top: 4px;
+  margin-top: 10px;
+}
+.bank-notif-auto-acts .btn {
+  min-height: 52px;
 }
 /* seletor de fatura Fechada × Atual (supabase.js): duas metades lado a lado,
    cada uma com o total; o alvo segue com pelo menos 48px */
@@ -3758,17 +3795,25 @@ body.calcopen .sheet .p .btn[data-act="fix-save"] {
   background: var(--outline-variant);
   margin: 6px auto 10px;
 }
+/* cabeçalho enxuto único da folha (25/12/2026, paridade CF 1.0.1123): título e
+   fechar circular de 48px na mesma linha, sem pilha acima do conteúdo */
 .sheet .h {
   display: flex;
   justify-content: space-between;
   align-items: center;
+  gap: 12px;
   min-height: 40px;
   margin-bottom: 4px;
+}
+.sheet .h .icon {
+  background: var(--surface-container);
+  color: var(--on-surface);
+  margin-right: -6px;
 }
 /* a long name (an e-mail, an IBAN) wraps rather than push the close button off the sheet */
 .sheet .h h2 {
   margin: 0;
-  font-size: 1.3rem;
+  font-size: 1.18rem;
   font-weight: 600;
   min-width: 0;
   overflow-wrap: break-word;
@@ -4091,8 +4136,8 @@ body.seasonal-lights-on {
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 2px;
-  font-size: 0.75rem;
+  gap: 3px;
+  font-size: 0.78rem;
   font-weight: 500;
   color: var(--on-surface-variant);
   border-radius: 0;
@@ -4101,9 +4146,9 @@ body.seasonal-lights-on {
   display: none;
 }
 .nav .ind {
-  width: 56px;
-  height: 28px;
-  border-radius: 14px;
+  width: 60px;
+  height: 30px;
+  border-radius: 15px;
   display: grid;
   place-items: center;
   transition: background 0.2s;
