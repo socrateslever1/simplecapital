@@ -610,20 +610,6 @@ document.addEventListener(
       case "bank-notif-ignore":
         bankNotifIgnore(Number(v));
         break;
-      case "bank-notif-flip":
-        bankNotifFlip(Number(v));
-        break;
-      case "bank-notif-invoice":
-        bankNotifPayInvoice(Number(v));
-        break;
-      case "bank-notif-invoice-card": {
-        const parts = String(v).split("|");
-        bankNotifPickInvoiceCard(Number(parts[0]), parts[1], parts[2]);
-        break;
-      }
-      case "bank-notif-client":
-        bankNotifReceiveClient(Number(v));
-        break;
       case "bank-notif-client-pick": {
         const parts = String(v).split("|");
         if (parts[0] === "sheet" && F && F.notifItem) bankNotifReceiveClientItem(F.notifItem, parts.slice(1).join("|"));
@@ -636,7 +622,7 @@ document.addEventListener(
       case "bank-notif-class-entry":
         break; // já é a classificação atual da janela
       case "bank-notif-class-invoice":
-        if (F && F.notifItem) bankNotifPayInvoiceItem(F.notifItem);
+        if (F && F.notifItem) bankNotifPayInvoiceItem(F.notifItem, v);
         break;
       case "bank-notif-class-client":
         if (F && F.notifItem) bankNotifReceiveClientItem(F.notifItem);

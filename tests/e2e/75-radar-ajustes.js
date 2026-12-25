@@ -126,9 +126,14 @@ const settle = page => page.waitForTimeout(300);
   );
 
   /* ---- classificação de fatura: valor casa com a fatura do mesmo banco ---- */
-  ok(text.includes("Fatura Bradesco") && text.includes("Baixar fatura"), "classificação de pagamento de fatura");
-  ok((await page.locator('#sheet [data-act="bank-notif-invoice"]').count()) === 1, "baixar fatura oferecido");
-  await page.click('#sheet [data-act="bank-notif-invoice"][data-v="0"]');
+  ok(text.includes("Fatura Bradesco"), "dica de pagamento de fatura na linha densa");
+  await page.click('#sheet [data-act="bank-notif-launch"][data-v="0"]');
+  await settle(page);
+  ok(
+    (await page.locator('#sheet [data-act="bank-notif-class-invoice"]').count()) === 1,
+    "baixar fatura oferecido na janela única"
+  );
+  await page.click('#sheet [data-act="bank-notif-class-invoice"]');
   await settle(page);
   ok((await page.inputValue("#pg-amt")) === "1234.56", "folha de fatura com valor do aviso");
   ok(
@@ -154,7 +159,9 @@ const settle = page => page.waitForTimeout(300);
   await settle(page);
   text = await page.textContent("#sheet");
   ok(text.includes("Cliente: Marina Alves Prado"), "cliente pré-sugerido pelo nome do pagador");
-  await page.click('#sheet [data-act="bank-notif-client"][data-v="1"]');
+  await page.click('#sheet [data-act="bank-notif-launch"][data-v="1"]');
+  await settle(page);
+  await page.click('#sheet [data-act="bank-notif-class-client"]');
   await settle(page);
   text = await page.textContent("#sheet");
   ok(text.includes("Marina Prado"), "folha de recebimento do cliente abre");
@@ -170,9 +177,9 @@ const settle = page => page.waitForTimeout(300);
   /* ---- direção trocável: Pix que era pagamento ---- */
   await page.evaluate(() => openBankNotifInbox());
   await settle(page);
-  await page.click('#sheet [data-act="bank-notif-flip"][data-v="2"]');
-  await settle(page);
   await page.click('#sheet [data-act="bank-notif-launch"][data-v="2"]');
+  await settle(page);
+  await page.click('#sheet [data-act="bank-notif-dir"][data-v="out"]');
   await settle(page);
   ok((await page.inputValue("#f-amt")) === "30.93", "lançamento invertido abre com o valor");
   ok((await page.evaluate(() => F && F.type)) === "expense", "direção invertida vira pagamento (despesa), não receita");
@@ -231,14 +238,35 @@ const settle = page => page.waitForTimeout(300);
   await settle(page);
   text = await page.textContent("#sheet");
   ok(text.includes("Confirmada"), "estado confirmada no histórico");
+  /* tratadas moram no histórico recolhido: abrir e tocar na linha da fatura */
+  await page.evaluate(() => {
+    document.querySelector("#sheet details.bn-history").open = true;
+    const inv = BANK_NOTIF_ITEMS.findIndex(i => i.bank === "bradesco");
+    document.querySelector('#sheet [data-act="bank-notif-launch"][data-v="' + inv + '"]').click();
+  });
+  await settle(page);
   ok(
-    (await page.locator('#sheet [data-act="bank-notif-invoice"]').count()) === 0,
+    (await page.locator('#sheet [data-act="bank-notif-class-invoice"]').count()) === 0,
     "fatura já baixada não oferece baixar de novo"
   );
+  await page.evaluate(() => closeSheet());
+  await settle(page);
+  await page.evaluate(() => openBankNotifInbox());
+  await settle(page);
+  await page.evaluate(() => {
+    document.querySelector("#sheet details.bn-history").open = true;
+    const cli = BANK_NOTIF_ITEMS.findIndex(i => i.merchant === "Marina Alves Prado");
+    document.querySelector('#sheet [data-act="bank-notif-launch"][data-v="' + cli + '"]').click();
+  });
+  await settle(page);
   ok(
-    (await page.locator('#sheet [data-act="bank-notif-client"]').count()) === 0,
+    (await page.locator('#sheet [data-act="bank-notif-class-client"]').count()) === 0,
     "cliente já recebido não oferece receber de novo"
   );
+  await page.evaluate(() => closeSheet());
+  await settle(page);
+  await page.evaluate(() => openBankNotifInbox());
+  await settle(page);
   ok(
     (await page.locator('#sheet [data-act="bank-notif-ignore"]').count()) === 0,
     "tratada não oferece descartar por cima do estado"
@@ -249,7 +277,7 @@ const settle = page => page.waitForTimeout(300);
     const cli = BANK_NOTIF_ITEMS.findIndex(i => i.merchant === "Marina Alves Prado");
     bankNotifIgnore(idx); // descartar vinculada não falsifica o estado
     bankNotifIgnore(inv);
-    bankNotifPayInvoice(inv); // guardas das próprias ações, não só dos botões
+    bankNotifPayInvoiceItem(BANK_NOTIF_ITEMS[inv]); // guardas das próprias ações, não só dos botões
     bankNotifReceiveClient(cli);
     return {
       linked: bankNotifHandledInfo(bankNotifKey(BANK_NOTIF_ITEMS[idx])),

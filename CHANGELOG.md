@@ -7,6 +7,12 @@ SimpleCapital is an independent evolution of the original open-source work by [I
 
 ## [Unreleased]
 
+## [1.5.44] — 2026-12-25
+
+### Changed
+
+- Radar de notificações denso (print do Sócrates 25/12/2026 com 7 itens, "ainda estou achando bem fraca essa tela", paridade CapitalFlow 1.0.1125): cada sugestão vira uma linha compacta de 56px — ícone temático da fonte, descrição/fonte uma vez só (sem "RecargaPay / RecargaPay"), valor com sinal em destaque e hora curta de Manaus — agrupada por dia civil de Manaus (Hoje/Ontem/data) com contagem e total líquido do grupo. Tocar na linha abre a janela única de conferência (direção trocável e classificação despesa/receita, baixar fatura, receber de cliente e empréstimo concedido continuam lá dentro); vincular/ignorar são ações secundárias compactas de 48px com ícone e rótulo, sem botão gigante repetido por item e sem esconder função. Veredito de duplicidade e dica de fatura/cliente só aparecem quando há o que dizer. Histórico tratado recolhido e folha automática "Possíveis gastos e ganhos" usam a mesma linha (folha sem agrupar, com data + hora). Densidade medida com 7 itens fictícios em 360/393/412px (viewport 800px): antes 4 itens inteiros visíveis (cartões de 116–138px), depois os 7 visíveis (linhas de 56–57px), sem corte horizontal. Preservados: persistência, confirmar/vincular/ignorar, pagamento de fatura, recebimento de cliente, direção trocável, folha automática ligável, idempotência, ícones temáticos, janela única com data, cabeçalho enxuto/fechar de 48px, barra inferior e sino de atualização visível (1.5.43). Nenhuma fatura real baixada/confirmada.
+
 ## [1.5.43] — 2026-12-25
 
 ### Fixed

@@ -161,7 +161,9 @@ const settle = page => page.waitForTimeout(300);
   await page.setViewportSize({ width: 393, height: 852 });
 
   /* ---- data na folha de fatura: dia do aviso (ontem), editável ---- */
-  await page.click('#sheet [data-act="bank-notif-invoice"]');
+  await page.click('#sheet [data-act="bank-notif-launch"][data-v="3"]'); // Bradesco, casa com a fatura
+  await settle(page);
+  await page.click('#sheet [data-act="bank-notif-class-invoice"]');
   await settle(page);
   const invDate = await page.inputValue("#pg-date");
   const yesterday = await page.evaluate(() =>
@@ -175,7 +177,9 @@ const settle = page => page.waitForTimeout(300);
   /* ---- data no recebimento de cliente: dia do aviso (2 dias atrás) ---- */
   await page.evaluate(() => openBankNotifInbox());
   await settle(page);
-  await page.click('#sheet [data-act="bank-notif-client"]');
+  await page.click('#sheet [data-act="bank-notif-launch"][data-v="4"]'); // Pix da cliente
+  await settle(page);
+  await page.click('#sheet [data-act="bank-notif-class-client"]');
   await settle(page);
   const rcDate = await page.inputValue("#rc-date");
   const twoDays = await page.evaluate(() =>

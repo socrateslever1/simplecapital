@@ -1437,8 +1437,8 @@ body.rail:not(.land) .balance-flip .balbar {
     0 2px 6px rgba(0, 0, 0, 0.06);
 }
 .fab .ic {
-  width: 36px;
-  height: 36px;
+  width: 34px;
+  height: 34px;
 }
 .fab.minus {
   background: var(--minus-bg);
@@ -2457,7 +2457,7 @@ input {
    extra 2px above and below reach into the bar's padding and the keys' gap, so the bar stays as tall */
 .calc .kbdbtn {
   flex: none;
-  width: 52px;
+  width: 48px;
   height: 48px;
   margin: -2px 0;
   border-radius: 14px;
@@ -2666,8 +2666,8 @@ input {
   font-weight: 600;
 }
 .catchip .ci {
-  width: 36px;
-  height: 36px;
+  width: 34px;
+  height: 34px;
   border-radius: 50%;
   display: grid;
   place-items: center;
@@ -3494,9 +3494,9 @@ body.light .loanbtns .emb.emb-duo {
   font-size: 1rem;
   font-weight: 600;
 }
-/* caixa de notificações compacta (redesign 24/12/2026, paridade CF 1.0.1122):
-   cartão baixo, ícone temático da fonte, valor com sinal, ações proporcionais
-   numa linha que quebra sem cortar rótulo em 360/393/412px */
+/* caixa de notificações densa (redesenho 25/12/2026, paridade CF
+   1.0.1125): linha de 56px por item agrupada por dia, tocar abre a
+   conferência, secundárias compactas de 48px, sem corte 360/393/412px */
 /* subtítulo enxuto sob o título da folha: conteúdo primeiro, sem pilha */
 .bn-hint {
   margin: -2px 2px 10px;
@@ -3505,34 +3505,73 @@ body.light .loanbtns .emb.emb-duo {
   color: var(--on-surface-variant);
 }
 .bn-sec {
-  margin: 2px 4px 8px;
+  margin: 2px 4px 6px;
+}
+.bn-day {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 10px 4px 4px;
+}
+.bn-day-label {
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--on-surface-variant);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.bn-day-total {
+  flex-shrink: 0;
+  font-size: 0.75rem;
+  color: var(--on-surface-variant);
+  white-space: nowrap;
+}
+.bn-net {
+  font-weight: 600;
+  color: var(--on-surface);
+}
+.bn-net-in {
+  font-weight: 600;
+  color: var(--got);
 }
 .bn-list {
-  display: grid;
-  gap: 8px;
-}
-.bn-card {
   background: var(--surface-container);
   border-radius: 18px;
-  padding: 12px 12px 8px;
+  overflow: hidden;
+}
+.bn-row {
+  display: flex;
+  align-items: stretch;
   min-width: 0;
 }
-.bn-card.done {
+.bn-row + .bn-row {
+  border-top: 1px solid var(--surface-high);
+}
+.bn-row.done {
   opacity: 0.75;
 }
-.bn-top {
-  display: flex;
-  align-items: flex-start;
-  gap: 10px;
+.bn-main {
+  flex: 1;
   min-width: 0;
+  min-height: 56px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 2px 8px 10px;
+  text-align: left;
 }
 .emb.sm.bn-emb {
-  width: 40px;
-  height: 40px;
+  width: 34px;
+  height: 34px;
   margin-right: 0;
-  border-radius: 12px;
-  font-size: 0.8rem;
+  border-radius: 11px;
+  font-size: 0.75rem;
   font-weight: 700;
+  flex-shrink: 0;
 }
 .emb.sm.bn-spay {
   background: #1428a0;
@@ -3545,7 +3584,7 @@ body.light .loanbtns .emb.emb-duo {
 .emb.sm.bn-uber {
   background: #000;
   color: #fff;
-  font-size: 0.72rem;
+  font-size: 0.66rem;
   letter-spacing: -0.02em;
 }
 .emb.sm.bn-99 {
@@ -3561,7 +3600,7 @@ body.light .loanbtns .emb.emb-duo {
 .bn-99n {
   position: absolute;
   bottom: 1px;
-  font-size: 0.58rem;
+  font-size: 0.52rem;
   font-weight: 800;
   line-height: 1;
 }
@@ -3572,65 +3611,106 @@ body.light .loanbtns .emb.emb-duo {
   gap: 1px;
 }
 .bn-title {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
   font-weight: 600;
-  overflow-wrap: anywhere;
+  font-size: 0.92rem;
+  line-height: 1.25;
+}
+.bn-name {
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 .bn-state {
-  margin-left: 8px;
-  font-size: 0.72rem;
-  font-weight: 600;
+  flex-shrink: 0;
+  font-size: 0.66rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
   color: var(--on-surface-variant);
   background: var(--surface-high);
   border-radius: 999px;
-  padding: 2px 8px;
+  padding: 2px 7px;
   white-space: nowrap;
 }
-.bn-detail,
-.bn-match,
-.bn-class {
-  font-size: 0.82rem;
+.bn-detail {
+  font-size: 0.78rem;
+  line-height: 1.3;
   color: var(--on-surface-variant);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.bn-alert,
+.bn-class {
+  font-size: 0.78rem;
+  line-height: 1.3;
   overflow-wrap: anywhere;
 }
 .bn-alert {
-  font-size: 0.82rem;
   font-weight: 600;
   color: var(--spent);
 }
+.bn-class {
+  color: var(--on-surface-variant);
+}
+.bn-right {
+  flex-shrink: 0;
+  display: grid;
+  justify-items: end;
+  gap: 1px;
+}
 .bn-amt {
-  font-size: 1.02rem;
+  font-size: 0.92rem;
   font-weight: 700;
+  line-height: 1.25;
   white-space: nowrap;
-  padding-top: 1px;
 }
 .bn-amt.in {
   color: var(--got);
 }
-/* ações proporcionais: cada botão cresce e a linha fecha cheia, sem
-   aglomerado torto à esquerda nem botão cobrindo o cartão (25/12/2026) */
-.bn-acts {
+.bn-when {
+  font-size: 0.74rem;
+  line-height: 1.3;
+  color: var(--on-surface-variant);
+  white-space: nowrap;
+}
+.bn-chev {
+  flex-shrink: 0;
   display: flex;
-  flex-wrap: wrap;
-  gap: 4px 6px;
-  margin-top: 6px;
+  color: var(--on-surface-variant);
 }
-.bn-act {
-  flex: 1 1 auto;
-  min-height: 48px;
-  padding: 6px 10px;
-  border-radius: 999px;
-  font-size: 0.92rem;
+.bn-chev .ic {
+  width: 18px;
+  height: 18px;
+}
+/* secundárias compactas: alvo de 48px de largura e a altura da linha,
+   ícone + rótulo curto, sem esconder função */
+.bn-sec-act {
+  flex-shrink: 0;
+  width: 48px;
+  min-height: 56px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  padding: 4px 2px;
+  font-size: 0.64rem;
   font-weight: 600;
+  line-height: 1.1;
+  color: var(--on-surface-variant);
+}
+.bn-sec-act .ic {
+  width: 17px;
+  height: 17px;
+}
+.bn-sec-act.link {
   color: var(--primary);
-  overflow-wrap: anywhere;
-}
-.bn-act.primary {
-  flex-grow: 1.6;
-  background: var(--secondary-container);
-  color: var(--on-secondary-container);
-}
-.bn-chips {
-  margin-top: 6px;
 }
 .bn-history {
   margin-top: 14px;
@@ -4357,7 +4437,7 @@ body.homefix.homecompact.hasnav .loanbtns .fbtn {
      igual — a altura de layout não muda, o fundo fica no desenho e o toque pega a borda (::after
      contaria como texto cortado no inspetor de layout) */
   body.homefix.homecompact.hasnav .fab {
-    width: 52px;
+    width: 48px;
     height: 48px;
     border-top: 4px solid transparent;
     border-bottom: 4px solid transparent;
@@ -4710,7 +4790,7 @@ body.hasnav .snack {
 }
 /* a 52×32 track in a 48px-tall touch target: clear borders above and below, the outline drawn inside */
 .sw {
-  width: 52px;
+  width: 48px;
   height: 48px;
   border: solid transparent;
   border-width: 8px 0;

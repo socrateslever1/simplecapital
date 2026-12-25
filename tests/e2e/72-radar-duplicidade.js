@@ -136,7 +136,7 @@ const manausToday = new Intl.DateTimeFormat("en-CA", { timeZone: "America/Manaus
     "vinculada não oferece vincular de novo"
   );
   ok(
-    (await page.locator('#sheet [data-act="bank-notif-launch"][data-v="3"]').textContent()).includes(
+    (await page.getAttribute('#sheet [data-act="bank-notif-launch"][data-v="3"]', "aria-label")).includes(
       "Lançar mesmo assim"
     ),
     "lançar mesmo assim continua disponível após vincular"

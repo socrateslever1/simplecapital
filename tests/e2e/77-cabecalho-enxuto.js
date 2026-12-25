@@ -113,7 +113,7 @@ const settle = page => page.waitForTimeout(300);
     const close = h.querySelector(".icon").getBoundingClientRect();
     const bg = getComputedStyle(h.querySelector(".icon")).backgroundColor;
     const hint = document.querySelector("#sheet .bn-hint");
-    const card = document.querySelector("#sheet .bn-card").getBoundingClientRect();
+    const card = document.querySelector("#sheet .bn-sec").getBoundingClientRect();
     return {
       closeW: close.width,
       closeH: close.height,
@@ -130,28 +130,26 @@ const settle = page => page.waitForTimeout(300);
   ok(head.hint && head.contentGap <= 48, "subtítulo enxuto e conteúdo logo abaixo (gap " + head.contentGap + "px)");
   ok(/Para conferir \(2\)/.test(head.text), "pendentes com contagem no cabeçalho da lista");
 
-  /* ações proporcionais: linha fecha cheia, alvo de 48px, sem corte */
+  /* linha densa de 56px: tocar abre a conferência, secundárias de 48px */
   for (const w of [360, 393, 412]) {
     await page.setViewportSize({ width: w, height: 852 });
     await settle(page);
     const acts = await page.evaluate(() => {
-      const card = document.querySelector("#sheet .bn-card");
-      const row = card.querySelector(".bn-acts");
-      const btns = [...row.querySelectorAll(".bn-act")];
-      const firstRowTop = btns[0].getBoundingClientRect().top;
-      const firstRow = btns.filter(b => Math.abs(b.getBoundingClientRect().top - firstRowTop) <= 2);
-      const rowRect = row.getBoundingClientRect();
-      const filled =
-        firstRow[firstRow.length - 1].getBoundingClientRect().right - firstRow[0].getBoundingClientRect().left;
+      const rows = [...document.querySelectorAll("#sheet .bn-row")];
+      const secs = [...document.querySelectorAll("#sheet .bn-sec-act")];
       return {
         overflow: document.documentElement.scrollWidth - document.documentElement.clientWidth,
-        minH: Math.min(...btns.map(b => b.getBoundingClientRect().height)),
-        fillRatio: filled / rowRect.width,
+        heights: rows.map(r => Math.round(r.getBoundingClientRect().height)),
+        secMinW: secs.length ? Math.min(...secs.map(b => b.getBoundingClientRect().width)) : 0,
+        secMinH: secs.length ? Math.min(...secs.map(b => b.getBoundingClientRect().height)) : 0,
       };
     });
     ok(acts.overflow <= 0, "sem corte horizontal em " + w + "px");
-    ok(acts.minH >= 48, "ações com alvo de 48px em " + w + "px");
-    ok(acts.fillRatio > 0.92, "ações preenchendo a linha em " + w + "px (" + acts.fillRatio.toFixed(2) + ")");
+    ok(
+      acts.heights.every(h => h >= 56 && h <= 72),
+      "linhas densas de 56px em " + w + "px: " + JSON.stringify(acts.heights)
+    );
+    ok(acts.secMinW >= 48 && acts.secMinH >= 48, "secundárias com alvo de 48px em " + w + "px");
   }
   await page.setViewportSize({ width: 393, height: 852 });
   await page.evaluate(() => {

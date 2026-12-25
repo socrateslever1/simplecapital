@@ -301,7 +301,7 @@ async function mockSupabase(page) {
   ok(reviewText.includes("Já existe lançamento igual"), "lançado volta com veredito de lançamento igual");
   /* pendentes primeiro: InfinitePay(0), Bradesco(1), tratado 99Pay(2) */
   ok(
-    (await page.locator('#sheet [data-act="bank-notif-launch"][data-v="2"]').textContent()).includes(
+    (await page.getAttribute('#sheet [data-act="bank-notif-launch"][data-v="2"]', "aria-label")).includes(
       "Lançar mesmo assim"
     ),
     "tratado não volta como sugestão nova (só Lançar mesmo assim)"

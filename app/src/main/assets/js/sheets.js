@@ -383,7 +383,24 @@ function txSheet(id, type, catId, draft) {
       '</button></div><div class="bn-class-chips">' +
       classChip("bank-notif-class-entry", TH(inc ? "bankNotif.classIncome" : "bankNotif.classExpense"), true) +
       (invoices.length && !(done && done.how === "invoice")
-        ? classChip("bank-notif-class-invoice", TH("bankNotif.invoicePay"), false)
+        ? invoices.length > 1
+          ? invoices
+              .map(
+                c =>
+                  '<button class="chip lead" data-act="bank-notif-class-invoice" data-v="' +
+                  esc(c.accId) +
+                  "|" +
+                  esc(c.dueMonth) +
+                  '" aria-pressed="false"><span class="chn">' +
+                  TH("bankNotif.invoicePay") +
+                  " · " +
+                  esc(c.name) +
+                  '</span><span class="muted small">' +
+                  esc(money(c.amount, "BRL")) +
+                  "</span></button>"
+              )
+              .join("")
+          : classChip("bank-notif-class-invoice", TH("bankNotif.invoicePay"), false)
         : "") +
       (clientLoans.length && !(done && done.how === "client")
         ? classChip(
