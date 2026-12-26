@@ -7,6 +7,12 @@ SimpleCapital is an independent evolution of the original open-source work by [I
 
 ## [Unreleased]
 
+## [1.5.53] — 2026-12-26
+
+### Changed
+
+- Home sem espremer (item 38 da fila; print do Sócrates em 26/12/2026 14:51: "Tá espremido, sei que pedi a separação dos gastos, mas so deixe ele aparecer se [clicar] no hoje ou no 7 dias etc, clica ai a informação desce suavemente, clicou fora some, sem expremer a tela" + "Olha o círculo, principalmente a parte de debaixo"). Na inicial ficam só o rótulo Consumo e os chips Hoje/7/15/30/Mês; o detalhe da separação (Consumo do período, Retornável saiu/voltou, Transf./fatura e alerta do teto) não fica mais fixo colado nos ícones inferiores do círculo — tocar num período faz a informação descer suavemente num cartão sobre a tela, sem ocupar altura, sem espremer o círculo e sem empurrar −/transferência/+ nem Dívida/Emprestar; tocar fora, Esc ou tocar de novo no mesmo período fecha suavemente e a home volta a respirar; trocar de período com o cartão aberto troca os valores no lugar. Tocar na linha de naturezas do cartão continua abrindo a folha com posição e teto; a folha da conta mantém o bloco inteiro visível como antes. Auditoria em 360/393/412px fechado e aberto (suíte nova 84, 72 checks): ícones do círculo sem corte nem sobreposição, respiro sob os % da fileira inferior, sem vão morto círculo→indicador, cartão sem cobrir os botões inferiores, círculo e botões imóveis ao abrir/fechar; em 360px a rosca cresce de 324 para 352px com o bloco fechado. Sem migration; nenhuma fatura real baixada.
+
 ## [1.5.52] — 2026-12-26
 
 ### Added

@@ -7187,6 +7187,79 @@ body.land .hmon .hcol {
   background: var(--primary);
   color: var(--on-primary);
 }
+/* Inicial sem espremer (26/12/2026): só Consumo + chips no fluxo; o
+   detalhe (consumo/retornável/transf./fatura/teto) desce suavemente num
+   cartão SOBRE a tela ao tocar num período — não ocupa altura, não
+   empurra o círculo (ícones de baixo respiram) nem os botões — e some
+   ao tocar fora. Fechado: invisível, sem toque e fora do foco (inert). */
+.spendwrap.spendhome {
+  position: relative;
+  z-index: 20;
+}
+.spendchev {
+  display: inline-flex;
+  color: var(--on-surface-variant);
+  transition: transform 0.28s ease;
+}
+.spendchev .ic {
+  width: 16px;
+  height: 16px;
+}
+.spendhome.open .spendchev {
+  transform: rotate(180deg);
+}
+.spenddetail {
+  position: absolute;
+  top: calc(100% + 6px);
+  left: 4px;
+  right: 4px;
+  z-index: 30;
+  padding: 10px 12px 8px;
+  border: 1px solid var(--outline-variant);
+  border-radius: 18px;
+  background: var(--surface-container);
+  box-shadow: 0 18px 40px rgb(0 0 0 / 0.35);
+  opacity: 0;
+  visibility: hidden;
+  transform: translateY(-10px) scale(0.985);
+  transform-origin: top center;
+  pointer-events: none;
+  transition:
+    opacity 0.26s ease,
+    transform 0.32s cubic-bezier(0.2, 0, 0, 1),
+    visibility 0s linear 0.32s;
+}
+.spendhome.open .spenddetail {
+  opacity: 1;
+  visibility: visible;
+  transform: none;
+  pointer-events: auto;
+  transition:
+    opacity 0.26s ease,
+    transform 0.32s cubic-bezier(0.2, 0, 0, 1),
+    visibility 0s;
+}
+.spenddetail-top {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 26px;
+}
+.spenddetail .naturebar {
+  margin: 2px 0 0;
+  font-size: 0.74rem;
+}
+.spenddetail .naturemain {
+  min-height: 40px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .spenddetail,
+  .spendhome.open .spenddetail,
+  .spendchev {
+    transition: none;
+    transform: none;
+  }
+}
 /* Consumo em destaque também no celular: chips curtos (7d/15d/30d) abrem
    espaço p/ o rótulo caber na mesma linha fina */
 @media (max-width: 430px) {
