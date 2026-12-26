@@ -274,7 +274,7 @@ function drawScreen() {
     ? '<div class="in">' +
       [
         ["home", "home", "#818cf8"],
-        ["assets", "volunteer_activism", "#38bdf8"],
+        ["assets", "coin_stack", "#2fbf71"],
         ["liabs", "wallet", "#a78bfa"],
       ]
         .map(
@@ -412,15 +412,15 @@ function homeView() {
           "lend",
           T("assets.owedToYou"),
           S.loans.filter(l => l.kind === "lend" && loanInfo(l).open).length,
-          "coin_in",
-          "#34d399",
+          "coin_stack",
+          "#2fbf71",
         ],
         [
           "borrow",
           T("history.kind.borrow"),
           S.loans.filter(l => l.kind === "borrow" && loanInfo(l).open).length,
-          "receipt_long",
-          "#fb7185",
+          "credit_card",
+          "#a78bfa",
         ],
         ["txns", T("search.entries"), histRows(list).length, "swap_arrows", "#38bdf8"],
       ];

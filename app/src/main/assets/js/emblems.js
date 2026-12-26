@@ -213,6 +213,12 @@ const DUO_SVGS = {
     '<path d="M6 3.4h8.4L19 8v12.6H6Z" fill="currentColor" opacity=".18"/><path d="M6 3.4h8.4L19 8v12.6H6Z" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"/><path d="M14.4 3.4V8H19M8.8 11h5M8.8 14h3.4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><circle cx="16.6" cy="16.8" r="4.4" fill="currentColor"/><path d="M18.6 14.8 15.2 18.2m0-3.4v3.4h3.4" fill="none" stroke="var(--surface-container, #fff)" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>',
   loan_in:
     '<path d="M6 3.4h8.4L19 8v12.6H6Z" fill="currentColor" opacity=".18"/><path d="M6 3.4h8.4L19 8v12.6H6Z" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"/><path d="M14.4 3.4V8H19M8.8 11h5M8.8 14h3.4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><circle cx="16.6" cy="16.8" r="4.4" fill="currentColor"/><path d="M14.8 18.6l3.4-3.4m-3.4 0h3.4v3.4" fill="none" stroke="var(--surface-container, #fff)" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>',
+  /* opção N aprovada pelo Sócrates (25/12/2026): Emprestar = nota de dinheiro,
+     Empréstimos = pilha de moedas com seta subindo — valores, lucro, dinheiro ganho */
+  banknote:
+    '<rect x="2.5" y="6" width="19" height="12" rx="2" fill="currentColor" opacity=".2"/><rect x="2.5" y="6" width="19" height="12" rx="2" fill="none" stroke="currentColor" stroke-width="1.9"/><circle cx="12" cy="12" r="3" fill="none" stroke="currentColor" stroke-width="1.9"/><circle cx="6" cy="9.5" r="1" fill="currentColor"/><circle cx="18" cy="14.5" r="1" fill="currentColor"/>',
+  coin_stack:
+    '<ellipse cx="10" cy="17" rx="6.5" ry="2.6" fill="currentColor" opacity=".22"/><path d="M3.5 17v-3.5c0 1.4 2.9 2.6 6.5 2.6s6.5-1.2 6.5-2.6V17c0 1.4-2.9 2.6-6.5 2.6S3.5 18.4 3.5 17Z" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linejoin="round"/><ellipse cx="10" cy="13.5" rx="6.5" ry="2.6" fill="none" stroke="currentColor" stroke-width="1.85"/><path d="M15.6 8.4 20.4 3.6M16.4 3.6h4v4" fill="none" stroke="currentColor" stroke-width="1.95" stroke-linecap="round" stroke-linejoin="round"/>',
 };
 const duoSvg = (name, cls) =>
   '<svg class="' + (cls || "ic") + '" viewBox="0 0 24 24" aria-hidden="true">' + (DUO_SVGS[name] || "") + "</svg>";
@@ -466,7 +472,7 @@ const colDot = (x, sel) =>
   '" aria-label="' +
   esc(colName(x)) +
   '"></button>';
-const LOAN_EMB = { borrow: { i: "loan_in", c: "#6a3fb5" }, lend: { i: "loan_out", c: "#0288d1" } };
+const LOAN_EMB = { borrow: { i: "credit_card", c: "#6a3fb5" }, lend: { i: "banknote", c: "#15a06f" } };
 const XFER_EMB = { i: "swap_horiz", c: "#5f7389" }; // a transfer, and a transfer's fee
 /* search: every word must match the start of a word in the name or tags; whole-word matches rank first */
 function iconSearch(q) {

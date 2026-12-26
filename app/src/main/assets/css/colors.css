@@ -30,8 +30,8 @@
   --plus-fg: #2f6b45;
   --loan-bg: #e9ddff;
   --loan-fg: #4f2d8f;
-  --lend-bg: #d4ecfb;
-  --lend-fg: #0b5a86;
+  --lend-bg: #d9f2e3;
+  --lend-fg: #14532d;
   --xfer: #1565c0;
   --mark-bg: #fff0a0; /* the part of a row a search word matched: the row's own text on it passes WCAG AA */
   --tint-a: 0.24; /* how strongly an account's colour tints a chip of it (History's account filter) */
@@ -68,8 +68,8 @@
     --plus-fg: #b5e4c1;
     --loan-bg: #382f4f;
     --loan-fg: #d8c8ff;
-    --lend-bg: #1f3a4c;
-    --lend-fg: #b6ddf6;
+    --lend-bg: linear-gradient(135deg, #14532d, #173a4a);
+    --lend-fg: #bbf7d0;
     --xfer: #9ecaff;
     --mark-bg: #5c4d00;
     --tint-a: 0.38;
@@ -106,8 +106,8 @@
   --plus-fg: #b5e4c1;
   --loan-bg: #382f4f;
   --loan-fg: #d8c8ff;
-  --lend-bg: #1f3a4c;
-  --lend-fg: #b6ddf6;
+  --lend-bg: linear-gradient(135deg, #14532d, #173a4a);
+  --lend-fg: #bbf7d0;
   --xfer: #9ecaff;
   --mark-bg: #5c4d00;
   --tint-a: 0.38;

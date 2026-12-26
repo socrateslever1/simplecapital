@@ -7,6 +7,12 @@ SimpleCapital is an independent evolution of the original open-source work by [I
 
 ## [Unreleased]
 
+## [1.5.46] — 2026-12-25
+
+### Changed
+
+- Ícones de empréstimo no tema valores/lucro (opção N aprovada pelo Sócrates em 25/12/2026, depois de rejeitar os desenhos anteriores): botão Emprestar vira degradê verde escuro de dinheiro com nota de dinheiro em círculo suave; aba Empréstimos troca o coração/mão por pilha de moedas verde com seta subindo (lucro crescendo); botão Dívida ganha cartão em contorno dentro de círculo sobre o roxo atual; Carteira mantém a carteira com bolso lateral e Início o preenchido em pílula. Os mesmos emblemas valem onde o significado é o mesmo (linhas e folhas de empréstimo, busca e abas laterais de tablet/deitado). Textos, layout, tamanhos e comportamento intactos; conferido em 393px nos temas escuro e claro, sem corte horizontal.
+
 ## [1.5.45] — 2026-12-25
 
 ### Changed
