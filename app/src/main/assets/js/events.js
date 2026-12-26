@@ -16,6 +16,18 @@ const layersUp = () => ["#sheet", "#sheet2", "#pop"].filter(id => $(id).innerHTM
    shrinks the sheet), and that must not close the form and lose what was typed */
 let tapFrom = null;
 ["pointerdown", "mousedown"].forEach(t => document.addEventListener(t, ev => (tapFrom = ev.target), true));
+/* detalhe do consumo da inicial aberto: tocar fora dele fecha suavemente
+   (26/12/2026, "clicou fora some") — sem engolir o toque, o que foi
+   tocado fora continua agindo normalmente */
+document.addEventListener(
+  "pointerdown",
+  ev => {
+    if (!SPEND_DETAIL_OPEN) return;
+    const t = /** @type {Element} */ (ev.target);
+    if (!(t instanceof Element) || !t.closest(".spendwrap.spendhome")) spendDetailSet(false);
+  },
+  true
+);
 document.addEventListener(
   "wheel",
   ev => {
@@ -135,23 +147,46 @@ document.addEventListener(
           S.plans = S.plans.filter(p => p.id !== v);
         });
         break;
-      case "spend-win":
-        S.settings.spendWin = spendWindowOf(v).key;
-        save();
+      case "spend-win": {
         /* na folha da conta, só a barra troca (o resto da folha fica) */
         if (el.closest("#sheet")) {
+          S.settings.spendWin = spendWindowOf(v).key;
+          save();
           const bar = /** @type {HTMLElement} */ (el.closest(".spendwrap"));
           if (bar) {
             bar.outerHTML = spendBarHtml(bar.dataset.spendbar);
             fitFigures($("#sheet"));
           }
-        } else render();
+          break;
+        }
+        /* inicial (26/12/2026): tocar num período faz o detalhe descer
+           suavemente; tocar de novo no mesmo período fecha. Sem render()
+           da home inteira — só o bloco troca, o círculo não pula. */
+        const wasOpen = SPEND_DETAIL_OPEN,
+          sameWin = spendWinKey() === spendWindowOf(v).key;
+        S.settings.spendWin = spendWindowOf(v).key;
+        save();
+        const wrap = /** @type {HTMLElement} */ (el.closest(".spendwrap"));
+        if (!wrap) {
+          render();
+          break;
+        }
+        if (wasOpen && sameWin) {
+          spendDetailSet(false);
+          break;
+        }
+        SPEND_DETAIL_OPEN = wasOpen; // já aberto: troca os valores no lugar; fechado: nasce fechado e desce
+        wrap.outerHTML = spendBarHtml("");
+        fitFigures($("#app"));
+        if (!wasOpen) requestAnimationFrame(() => requestAnimationFrame(() => spendDetailSet(true)));
         break;
+      }
       case "spend-note":
         /* o ≠ da barra de gasto: explica total dos chips x categorias da rosca */
         snack(el.getAttribute("aria-label") || "");
         break;
       case "nature-open":
+        spendDetailSet(false);
         openNatureSheet(v || "");
         break;
       case "nature-win":
@@ -1333,7 +1368,8 @@ document.addEventListener(
 document.addEventListener(
   "keydown",
   /** @param {KeyboardEvent & {target: HTMLInputElement}} e */ e => {
-    if (e.key === "Escape") goBack();
+    if (e.key === "Escape" && SPEND_DETAIL_OPEN && !layersUp()) spendDetailSet(false);
+    else if (e.key === "Escape") goBack();
     else if (e.target.id === "f-hlevel" && /^(Arrow(Left|Right|Up|Down)|Home|End)$/.test(e.key)) {
       e.preventDefault();
       const n = S.settings.hapticLevel || 3;

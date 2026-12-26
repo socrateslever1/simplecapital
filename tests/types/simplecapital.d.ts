@@ -62,6 +62,8 @@ declare function capitalView(): string;
 declare function spendWindowOf(key: string): { key: string; days: number; label: string };
 declare function spendWinKey(): string;
 declare function spendBarHtml(accountId: string): string;
+declare let SPEND_DETAIL_OPEN: boolean;
+declare function spendDetailSet(open: boolean): void;
 declare function classifyNature(t: any, catLabel: string): any;
 declare function natureTotals(txns: any[], extra: any[], opts: any): any;
 declare function natureOpts(accountId: string, cur: string): any;

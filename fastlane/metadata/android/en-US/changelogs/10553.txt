@@ -1,0 +1,1 @@
+Home no longer squeezed: the spending breakdown (consumption / returnable / transfers / cap) only appears when you tap a period (Today/7/15/30/Month), sliding down smoothly over the screen; tap outside to dismiss. The category circle, especially its bottom icons, breathes again.

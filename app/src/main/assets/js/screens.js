@@ -42,6 +42,7 @@ let HOME_FULL_H = innerHeight;
 let drawnScreen = "";
 function render() {
   if (V.screen !== "home" || drawnScreen !== "home") homeBalanceIndex = 0;
+  if (V.screen !== "home") SPEND_DETAIL_OPEN = false; // detalhe do consumo só existe na inicial, fechado ao sair
   const a = V.screen === drawnScreen && !FIND_BACK ? rowAnchor($("#app")) : null, // not around search's list (findBack)
     f = V.find ? findKeep() : null, // search mode: the caret in the field comes back too
     on = document.activeElement,
@@ -508,12 +509,14 @@ function homeView() {
   const ring = presHTML(outCats(), { mode: "home", by, spent, got, cur, items, ps, pe });
 
   const n = histRows(periodTxns()).length; // a fee is part of its entry
-  /* Bloco de gastos de volta na inicial (correção do Sócrates em 26/12/2026:
-     "eu nao pedi pra remover os gastos" — a 1.5.47 tirou além do pedido),
-     compacto e logo abaixo do círculo, fechando o vão entre o círculo e o
-     indicador de lançamentos/saldo ("muito espaço na imagem entre o circulo
-     e o indicador"): círculo respirando, bloco presente, layout denso. O
-     Cofrinho continua na Carteira (liabsView). */
+  /* Gastos na inicial sem espremer (26/12/2026 14:51, print do Sócrates:
+     "Tá espremido... so deixe ele aparecer se [clicar] no hoje ou no 7
+     dias etc, clica ai a informação desce suavemente, clicou fora some"):
+     aqui só a linha enxuta Consumo + chips de período; o detalhe
+     (consumo/retornável/transf./fatura/teto) desce em cartão sobre a
+     tela ao tocar num período e some ao tocar fora (insights.js). O
+     círculo — principalmente os ícones de baixo — respira. O Cofrinho
+     continua na Carteira (liabsView). */
   h += spendBarHtml("");
   h += balBar(b, n);
   h +=

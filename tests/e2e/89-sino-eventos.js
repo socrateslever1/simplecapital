@@ -8,7 +8,7 @@
 // and the update card; the update card leads while an update waits; Portuguese texts; no overflow at
 // 360/393/412px.
 const { chromium, appUrl, launchOptions, outDir } = require("./harness");
-const OUT = outDir("84-sino-eventos");
+const OUT = outDir("89-sino-eventos");
 let fails = 0;
 const ok = (c, m) => {
   console.log((c ? "PASS " : "FAIL ") + m);
