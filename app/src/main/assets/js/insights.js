@@ -612,14 +612,15 @@ function capAlert() {
 }
 
 /*
- * Consumo por período da conta/cartão (folha da conta): chips
- * Hoje|7|15|30 dias|Mês, consumo em destaque e, em linha própria logo
- * abaixo, retornável separado (saiu/voltou) e transferência/fatura.
- * Tocar na linha de naturezas abre a folha com a posição. Na inicial
- * esse bloco não aparece mais (25/12/2026: espremia o círculo de
- * categorias) — o total de tudo e o teto vivem na folha Consumo ×
- * retornável, aberta de Configurações. Todos os valores via figHTML:
- * privacidade cobre consumo, retornável, transferência e ambíguo.
+ * Consumo por período: chips Hoje|7|15|30 dias|Mês, consumo em destaque e,
+ * em linha própria logo abaixo, retornável separado (saiu/voltou),
+ * transferência/fatura e o alerta do teto. Sem accountId abrange tudo (na
+ * moeda em vista) — é o bloco de gastos da inicial, restaurado em
+ * 26/12/2026 (a remoção na 1.5.47 foi além do pedido dele: "eu nao pedi
+ * pra remover os gastos"); com accountId, só aquela conta ou cartão.
+ * Tocar na linha de naturezas abre a folha com posição e teto
+ * configurável. Todos os valores via figHTML: privacidade cobre consumo,
+ * retornável, transferência e ambíguo, sem exceção.
  */
 function spendBarHtml(accountId) {
   const win = spendWindowOf(spendWinKey()),
@@ -636,26 +637,59 @@ function spendBarHtml(accountId) {
         esc(w.short || w.label) +
         "</button>"
     ).join("");
+  /* Na inicial o total segue os chips e a rosca de categorias segue o
+     período do topo — janelas diferentes de propósito, mas nunca sem
+     aviso: quando elas não coincidem, o ≠ explica qual janela é de quem. */
+  let note = "Consumo por período: total de " + win.label.toLowerCase(),
+    differs = false;
+  if (!accountId) {
+    const chip = spendRangeOf(win, cfTodayManaus()),
+      [hs, he] = range();
+    differs = chip[0] !== hs || chip[1] !== he;
+    if (differs) note += "; as categorias da rosca seguem o período do topo (" + periodLabel() + ")";
+  }
+  const alert = accountId ? null : capAlert(),
+    capHtml =
+      alert && alert.worst.level !== "ok"
+        ? '<span class="naturecap ' +
+          alert.worst.level +
+          '">' +
+          (alert.worst.level === "over"
+            ? "Teto estourado"
+            : hidden()
+              ? "Perto do teto"
+              : "Teto em " + Math.floor(alert.worst.pct) + "%") +
+          "</span>"
+        : "";
   return (
     '<div class="spendwrap" data-spendbar="' +
-    esc(accountId) +
+    esc(accountId || "all") +
     '"><div class="spendbar" role="group" aria-label="Consumo por período"><span class="spendlbl">Consumo</span>' +
     '<span class="spendtot">' +
     figHTML(money(totals.consumption, cur)) +
     "</span>" +
+    (differs
+      ? '<button class="spendnote" data-act="spend-note" aria-label="' +
+        esc(note) +
+        '" title="' +
+        esc(note) +
+        '">≠</button>'
+      : "") +
     '<span class="spendchips" role="group" aria-label="Período do consumo">' +
     chips +
     "</span>" +
     '</div><div class="naturebar"><button class="naturemain" data-act="nature-open" data-v="' +
-    esc(accountId) +
-    '" aria-label="Retornável e transferência: abrir detalhes">' +
+    esc(accountId || "") +
+    '" aria-label="Retornável, transferência e teto de consumo: abrir detalhes">' +
     '<span class="natureitem"><span class="naturelbl">Retornável</span> saiu ' +
     figHTML(money(totals.returnableOut, cur)) +
     " · voltou " +
     figHTML(money(totals.returnableIn, cur)) +
     '</span><span class="natureitem"><span class="naturelbl">Transf./fatura</span> ' +
     figHTML(money(totals.transfer, cur)) +
-    "</span></button></div></div>"
+    "</span>" +
+    capHtml +
+    "</button></div></div>"
   );
 }
 

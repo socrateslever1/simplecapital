@@ -7,6 +7,12 @@ SimpleCapital is an independent evolution of the original open-source work by [I
 
 ## [Unreleased]
 
+## [1.5.49] — 2026-12-26
+
+### Changed
+
+- Bloco de gastos de volta na inicial (correção do Sócrates em 26/12/2026, prints da home: "eu nao pedi pra remover os gastos... outra coisa, muito espaço na imagem entre o circulo e o indicador" — a remoção na 1.5.47 foi além do pedido): Consumo com chips Hoje/7/15/30 dias/Mês, retornável saiu/voltou, Transf./fatura e selo do teto voltam compactos (60px, linhas finas, alvo de 48px pelo ::after) logo abaixo do círculo de categorias e acima do indicador de lançamentos/saldo, fechando o vão entre o círculo e o indicador. Círculo respirando: donut segue 216px em 412px e 206px em 393px de largura, e 173px em 360px (com o bloco na 1.5.45 media 164px); sem rolagem nem corte em 360/393/412px, screenshots antes/depois conferidos. Cofrinho continua na Carteira; folha Consumo × retornável, barra da conta, reflexão/relatórios e radar iguais.
+
 ## [1.5.48] — 2026-12-26
 
 ### Changed

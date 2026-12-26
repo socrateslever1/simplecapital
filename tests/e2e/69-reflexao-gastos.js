@@ -68,9 +68,9 @@ const ok = (condition, message) => {
   });
   await page.reload();
 
-  /* home sem bloco de consumo/naturezas (25/12/2026: espremia o círculo) e
-     sem reflexão — os dois vivem nas folhas */
-  ok((await page.locator("#app .spendwrap").count()) === 0, "consumo/naturezas não aparecem na home");
+  /* home com bloco de gastos de volta (26/12/2026) e sem reflexão —
+     a reflexão vive na folha */
+  ok((await page.locator("#app .spendwrap").count()) === 1, "bloco de gastos na home");
   ok((await page.locator("#app .smref").count()) === 0, "reflexão não aparece na home");
 
   await page.evaluate(() => summarySheet());

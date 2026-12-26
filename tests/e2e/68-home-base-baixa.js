@@ -102,9 +102,17 @@ const ok = (condition, message) => {
          o aperto vale onde cabem numa linha, como no aparelho do print */
       if (width >= 393)
         ok(m.balbar.h <= 58, label + ": faixa lançamentos/saldo ≤58px (" + Math.round(m.balbar.h) + ")");
-      /* sem bloco de consumo/naturezas/teto na inicial (25/12/2026, print na
-         1.5.45: espremia o círculo) — a altura é da rosca */
-      ok(m.spendwrap === null, label + ": sem bloco de consumo/naturezas na inicial");
+      /* bloco de gastos de volta na inicial (correção 26/12/2026: "eu nao
+         pedi pra remover os gastos"), compacto entre o círculo e o
+         indicador, fechando o vão entre eles */
+      ok(
+        m.spendwrap !== null && m.spendwrap.top >= m.ring.bottom - 1 && m.spendwrap.bottom <= m.balbar.top + 1,
+        label + ": bloco de gastos entre o círculo e o indicador"
+      );
+      ok(
+        m.balbar.top - m.ring.bottom <= 72,
+        label + ": sem vão círculo→indicador (" + Math.round(m.balbar.top - m.ring.bottom) + "px)"
+      );
       ok(m.fab.h >= 44 && m.fab.h <= 52, label + ": −/transferência/+ 44–52px (" + Math.round(m.fab.h) + ")");
       ok(m.fbtn.h >= 44 && m.fbtn.h <= 52, label + ": Dívida/Emprestar 44–52px (" + Math.round(m.fbtn.h) + ")");
       ok(m.ring.left >= 0 && m.ring.right <= m.vw, label + ": rosca inteira na tela");
@@ -117,9 +125,9 @@ const ok = (condition, message) => {
       ok(m.donut.w >= m.ring.w * 0.5, label + ": donut ocupa a rosca (" + Math.round(m.donut.w) + "px)");
       ok(m.iconL >= 0 && m.iconR <= m.vw, label + ": ícones das categorias inteiros na tela");
       ok(m.pctB <= m.balbar.top + 1, label + ": % das categorias sem invadir a faixa de saldo");
-      /* ganho absoluto: 1.5.27 media 194/184/149px; sem o bloco de consumo/
-         naturezas na inicial (25/12/2026) mede 216/206/189px neste cenário */
-      const donutMin = { "412x915": 214, "393x852": 204, "360x800": 185 }[label];
+      /* com o bloco de gastos de volta (26/12/2026) o donut segue 216/206px
+         em 412/393 e 173px em 360 (com bloco na 1.5.45 media 164px) */
+      const donutMin = { "412x915": 214, "393x852": 204, "360x800": 170 }[label];
       if (donutMin) ok(m.donut.w >= donutMin, label + ": donut ≥" + donutMin + "px (" + Math.round(m.donut.w) + ")");
       ok(
         m.fabHs.length === 3 && m.fabHs.every(h => h >= 44 && h <= 52),

@@ -86,7 +86,7 @@ const ok = (condition, message) => {
   const state = () => page.evaluate(() => JSON.parse(localStorage.getItem("simplecapital:v1")));
   const spendTotal = scope => page.textContent((scope === "sheet" ? "#sheet " : "#app ") + ".spendbar .spendtot");
 
-  ok((await page.locator("#app .spendwrap").count()) === 0, "consumo/naturezas não aparecem na inicial");
+  ok((await page.locator("#app .spendwrap").count()) === 1, "bloco de gastos de volta na inicial (26/12/2026)");
 
   /* Cofrinho na Carteira: criar meta já guardando, guardar mais, retirar */
   await page.click('#nav [data-act="tab"][data-v="liabs"]');

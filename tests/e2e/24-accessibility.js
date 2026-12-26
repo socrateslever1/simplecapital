@@ -364,7 +364,7 @@ const ok = (c, m) => {
           /* a compact chip's touch target is its ::after, reaching past the drawn chip (History's Filters sheet, the
              names offered under a field) */
           if (
-            ["hfc", "nchip-pick", "nchip-x", "recvbtn", "spchip", "naturemain", "cat"].some(c =>
+            ["hfc", "nchip-pick", "nchip-x", "recvbtn", "spchip", "spendnote", "naturemain", "cat"].some(c =>
               e.classList.contains(c)
             )
           ) {

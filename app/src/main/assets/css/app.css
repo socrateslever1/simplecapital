@@ -4335,15 +4335,38 @@ body.homefix.hasnav .strip .acc {
 body.homefix.hasnav .balance-flip {
   z-index: 1;
 }
+/* bloco de gastos compacto entre o círculo e o indicador (26/12/2026):
+   linhas finas, alvo de 48px pelo ::after dos chips */
+body.homefix.hasnav main .spendwrap {
+  margin-top: 2px;
+}
+body.homefix.hasnav main .spendbar {
+  margin-top: 0;
+  min-height: 26px;
+}
+body.homefix.hasnav main .spchip {
+  min-height: 22px;
+}
+body.homefix.hasnav main .spchip::after {
+  inset: -13px -8px;
+}
+/* alvo de 48px pelo ::after: a linha desenhada é fina p/ o círculo respirar */
+body.homefix.hasnav main .naturemain {
+  min-height: 28px;
+}
+body.homefix.hasnav main .naturebar {
+  font-size: 0.68rem;
+  line-height: 1.2;
+}
 body.homefix.hasnav .balbar {
   margin-top: 6px;
   padding-top: 7px;
   padding-bottom: 7px;
   min-height: 50px;
 }
-/* naturezas (item 31, folha da conta): linha própria sob o consumo —
-   retornável separado e transferência/fatura; tocar abre a folha de
-   detalhes. Alvo de 48px pelo ::after. Na inicial não aparece (25/12/2026). */
+/* naturezas (item 31): linha própria sob o consumo — retornável separado,
+   transferência/fatura e alerta do teto; tocar abre a folha de detalhes.
+   Alvo de 48px pelo ::after, sem altura de cartão na home fixa. */
 .naturebar {
   display: flex;
   align-items: center;
@@ -4378,6 +4401,17 @@ body.homefix.hasnav .balbar {
 }
 .naturelbl {
   font-weight: 600;
+}
+.naturecap {
+  font-weight: 700;
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: var(--spent-container);
+  color: var(--on-spent-container);
+}
+.naturecap.over {
+  background: var(--spent);
+  color: #fff;
 }
 .naturechips {
   margin: 4px 0 8px;
@@ -6896,8 +6930,8 @@ body.land .hmon .hcol {
   padding: 6px 10px;
 }
 
-/* Consumo por janela (insights.js, folha da conta): linha fina sem cartão
-   próprio. Chips pequenos Hoje|7|15|30 dias/Mês ao lado do total. */
+/* Consumo por janela (insights.js): linha fina sem cartão próprio, na
+   inicial e na folha da conta. Chips Hoje|7|15|30 dias/Mês ao lado do total. */
 .spendbar {
   display: flex;
   flex-wrap: wrap;
@@ -6910,6 +6944,23 @@ body.land .hmon .hcol {
   font-size: 0.8rem;
   font-weight: 600;
   color: var(--on-surface-variant);
+}
+/* "≠": total dos chips em outra janela que as categorias da rosca */
+.spendnote {
+  position: relative;
+  flex: none;
+  overflow: visible;
+  padding: 2px;
+  font-size: 0.85rem;
+  font-weight: 700;
+  line-height: 1;
+  white-space: nowrap;
+  color: var(--on-surface-variant);
+}
+.spendnote::after {
+  content: "";
+  position: absolute;
+  inset: -17px -19px;
 }
 .spendtot {
   font-size: 0.95rem;

@@ -508,13 +508,14 @@ function homeView() {
   const ring = presHTML(outCats(), { mode: "home", by, spent, got, cur, items, ps, pe });
 
   const n = histRows(periodTxns()).length; // a fee is part of its entry
+  /* Bloco de gastos de volta na inicial (correção do Sócrates em 26/12/2026:
+     "eu nao pedi pra remover os gastos" — a 1.5.47 tirou além do pedido),
+     compacto e logo abaixo do círculo, fechando o vão entre o círculo e o
+     indicador de lançamentos/saldo ("muito espaço na imagem entre o circulo
+     e o indicador"): círculo respirando, bloco presente, layout denso. O
+     Cofrinho continua na Carteira (liabsView). */
+  h += spendBarHtml("");
   h += balBar(b, n);
-  /* Sem bloco de consumo/naturezas/teto na inicial (25/12/2026, print do Sócrates na 1.5.45:
-     "essas informações não precisam aparecer aqui no SC, por causa do círculo que fica
-     espremido"): a altura devolvida é da rosca de categorias. A separação consumo ×
-     retornável × transferência continua na folha da conta (spendBarHtml), na folha
-     Consumo × retornável (Configurações), na reflexão/relatórios e no radar; o Cofrinho,
-     que morava no fim daquela linha, foi para a Carteira (liabsView). */
   h +=
     '<div class="fabs"><button class="fab minus" data-act="add-out" aria-label="' +
     TH("home.addOut") +

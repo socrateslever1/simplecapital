@@ -144,6 +144,10 @@ document.addEventListener(
           }
         } else render();
         break;
+      case "spend-note":
+        /* o ≠ da barra de gasto: explica total dos chips x categorias da rosca */
+        snack(el.getAttribute("aria-label") || "");
+        break;
       case "nature-open":
         openNatureSheet(v || "");
         break;

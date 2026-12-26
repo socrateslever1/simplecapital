@@ -135,17 +135,18 @@ const ok = (c, m) => {
   await page.reload();
   await page.waitForSelector("#ring");
 
-  /* inicial sem o bloco (25/12 noite): nada de consumo/retornável/transf./teto
-     espremendo o círculo — e a rosca ocupa a largura útil */
+  /* inicial com o bloco de gastos de volta (correção 26/12/2026): consumo,
+     retornável, transf./fatura e teto compactos abaixo do círculo, sem
+     espremer a rosca */
   const homeText = await page.textContent("#app");
-  ok((await page.locator("#app .spendwrap").count()) === 0, "sem bloco de naturezas na inicial");
+  ok((await page.locator("#app .spendwrap").count()) === 1, "bloco de gastos na inicial");
   ok(
-    !homeText.includes("Retornável") && !homeText.includes("Transf./fatura") && !homeText.includes("Teto estourado"),
-    "inicial não mostra retornável/transferência/teto"
+    homeText.includes("Consumo") && homeText.includes("Retornável") && homeText.includes("Transf./fatura"),
+    "inicial mostra consumo/retornável/transferência"
   );
   const ringBox = await page.locator("#ring").boundingBox();
   ok(
-    ringBox && ringBox.width >= 380,
+    ringBox && ringBox.width >= 370,
     "rosca respira na largura útil em 393px: " + (ringBox && Math.round(ringBox.width))
   );
   await page.screenshot({ path: "output/79-consumo-retornavel/home-393.png" });
