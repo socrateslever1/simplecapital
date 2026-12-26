@@ -18,10 +18,12 @@ const CATS = [
   /* retired (data v8): a new notebook has no Fees, since charges count in their purchase's category or in Charges;
      an older notebook keeps it, its name and its entries (migrate()), and catName() still says it in SimpleCapital's language */
   { id: "fees", name: "Fees", e: "🏦", c: "#00897b", i: "account_balance", kind: "out", retired: true },
-  { id: "other", name: "Other", e: "📦", c: "#b0671f", i: "other_box", kind: "out" },
+  /* Outros: guardado com o ícone antigo ("category"/"add_circle"), que emblem() mostra como a caixa com etiqueta;
+     "other_box" só existe em DUO_SVGS, não em ICONS, então migrate() o apagaria na segunda leitura */
+  { id: "other", name: "Other", e: "📦", c: "#b0671f", i: "category", kind: "out" },
   { id: "income", name: "Income", e: "💰", c: "#15a06f", i: "payments", kind: "in" },
   { id: "gift", name: "Gift", e: "🎁", c: "#e0578c", i: "redeem", kind: "in" },
-  { id: "otherin", name: "Other", e: "📦", c: "#5f7389", i: "other_box", kind: "in" },
+  { id: "otherin", name: "Other", e: "📦", c: "#5f7389", i: "add_circle", kind: "in" },
 ];
 /* a built-in category as a notebook stores it (CATS' marks, like retired, are never saved) */
 const catCopy = d => ({ id: d.id, name: d.name, e: d.e, c: d.c, i: d.i, kind: d.kind });
