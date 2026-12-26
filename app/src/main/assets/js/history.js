@@ -375,7 +375,7 @@ const hfName = s => '<span class="chn" dir="auto">' + esc(s) + "</span>";
 function hfSideChip(side) {
   const id = HFD[side],
     a = id && acc(id),
-    label = a ? T("history." + side + "Acc", { account: a.name }) : T("history." + side + "Any"),
+    label = a ? T("history." + side + "Acc", { account: accInstLabel(a) }) : T("history." + side + "Any"),
     lock = !!(HFD.acc && id === HFD.acc),
     inner = (a ? '<span class="adot"' + accVar(a) + "></span>" : "") + hfName(label);
   if (lock) return '<span class="chip hfc lock tinted"' + accVar(a) + ">" + inner + "</span>";
@@ -407,7 +407,7 @@ function hfBody() {
       '<span class="adot"' +
         accVar(a) +
         "></span>" +
-        hfName(a.name + (a.archived ? " (" + T("account.archivedTag") + ")" : "")),
+        hfName(accInstLabel(a) + (a.archived ? " (" + T("account.archivedTag") + ")" : "")),
       n,
       { cls: "acct", attrs: accVar(a) }
     );
@@ -552,8 +552,8 @@ function histChips() {
     h.push(
       histChip(
         "acc",
-        '<span class="adot"' + accVar(a) + '></span><span class="chn" dir="auto">' + esc(a.name) + "</span>",
-        a.name,
+        '<span class="adot"' + accVar(a) + '></span><span class="chn" dir="auto">' + esc(accInstLabel(a)) + "</span>",
+        accInstLabel(a),
         accVar(a)
       )
     );

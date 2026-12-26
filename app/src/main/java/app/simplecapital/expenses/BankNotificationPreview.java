@@ -79,9 +79,17 @@ public final class BankNotificationPreview extends NotificationListenerService {
                 BankNotificationParser.Parsed parsed = BankNotificationParser.parse(
                         sbn.getPackageName(), raw, sbn.getPostTime(), now);
                 if (parsed == null) continue;
-                items.put(new JSONObject().put("bank", parsed.bank).put("kind", parsed.kind)
+                JSONObject item = new JSONObject().put("bank", parsed.bank).put("kind", parsed.kind)
                         .put("cents", parsed.cents).put("merchant", parsed.merchant)
-                        .put("cardLast4", parsed.cardLast4).put("at", sbn.getPostTime()));
+                        .put("cardLast4", parsed.cardLast4).put("at", sbn.getPostTime());
+                // Parcela reconhecida (item 32): só número/total/sentido.
+                if (parsed.installmentTotal >= 2) {
+                    item.put("instN", parsed.installmentNumber)
+                            .put("instTotal", parsed.installmentTotal)
+                            .put("instKind", parsed.installmentKind)
+                            .put("instAmb", parsed.installmentAmbiguous);
+                }
+                items.put(item);
             }
         } catch (Exception ignored) {
             // Never log bank content. A failed read does not create a transaction.

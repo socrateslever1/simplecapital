@@ -4,6 +4,8 @@ import org.junit.Test;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertNull;
+import static org.junit.Assert.assertTrue;
+import static org.junit.Assert.assertFalse;
 
 public class BankNotificationParserTest {
     private static BankNotificationParser.Parsed parse(String pkg, String raw) {
@@ -316,5 +318,79 @@ public class BankNotificationParserTest {
                 "com.bradesco",
                 "Sua fatura fechou em R$ 1.234,56 com vencimento em 03/01"
         ));
+    }
+
+    @Test
+    public void recognizesInstallmentPurchase() {
+        // Explicit current/total: the amount is the installment.
+        BankNotificationParser.Parsed mid = parse(
+                "br.com.bradesco.cartoes",
+                "Compra aprovada no cartão final 5555: R$ 100,00 em LOJA parcela 2 de 10"
+        );
+        assertEquals(2, mid.installmentNumber);
+        assertEquals(10, mid.installmentTotal);
+        assertEquals("per", mid.installmentKind);
+        assertFalse(mid.installmentAmbiguous);
+        assertEquals("LOJA", mid.merchant);
+
+        // "em 10x": the amount is the purchase total.
+        BankNotificationParser.Parsed total = parse(
+                "com.nu.production",
+                "Compra de R$ 1.000,00 APROVADA em LOJA em 10x para o cartão com final 1073."
+        );
+        assertEquals(1, total.installmentNumber);
+        assertEquals(10, total.installmentTotal);
+        assertEquals("total", total.installmentKind);
+        assertEquals("LOJA", total.merchant);
+
+        // "10x de R$ 100": the amount is each installment.
+        BankNotificationParser.Parsed per = parse(
+                "com.nu.production",
+                "Compra aprovada em 10x de R$ 100,00 em LOJA para o cartão com final 1073."
+        );
+        assertEquals("per", per.installmentKind);
+        assertEquals(10000L, per.cents);
+
+        // Total first, installment in the text: captured amount is the total.
+        BankNotificationParser.Parsed both = parse(
+                "com.nu.production",
+                "Compra de R$ 1.000,00 aprovada em LOJA em 10x de R$ 100,00 para o cartão com final 1073."
+        );
+        assertEquals("total", both.installmentKind);
+        assertEquals(100000L, both.cents);
+    }
+
+    @Test
+    public void ambiguousInstallmentIsFlaggedNeverGuessed() {
+        BankNotificationParser.Parsed bare = parse(
+                "com.nu.production",
+                "Compra de R$ 100,00 APROVADA em LOJA 2/10 para o cartão com final 1073."
+        );
+        assertEquals(2, bare.installmentNumber);
+        assertEquals(10, bare.installmentTotal);
+        assertEquals("amb", bare.installmentKind);
+        assertTrue(bare.installmentAmbiguous);
+
+        BankNotificationParser.Parsed loose = parse(
+                "com.nu.production",
+                "Compra de R$ 100,00 APROVADA em LOJA 10x para o cartão com final 1073."
+        );
+        assertEquals("amb", loose.installmentKind);
+        assertTrue(loose.installmentAmbiguous);
+
+        // Conflicting patterns are ambiguous, not first-wins.
+        BankNotificationParser.Parsed conflict = parse(
+                "com.nu.production",
+                "Compra de R$ 100,00 APROVADA em LOJA parcela 2 de 10 em 12x para o cartão com final 1073."
+        );
+        assertEquals("amb", conflict.installmentKind);
+        assertTrue(conflict.installmentAmbiguous);
+
+        // A date is not an installment.
+        BankNotificationParser.Parsed dated = parse(
+                "com.nu.production",
+                "Compra de R$ 100,00 APROVADA em LOJA em 02/10/2026 para o cartão com final 1073."
+        );
+        assertEquals(0, dated.installmentTotal);
     }
 }

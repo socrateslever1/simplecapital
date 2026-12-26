@@ -194,6 +194,12 @@ function sbQueueItem(t) {
     };
   }
   if (type === "EXPENSE" && account.startsWith("cf-card-")) {
+    /* compra parcelada (item 32): UMA despesa pelo total restante, futuras
+       vinculadas pela RPC oficial; parcela inicial no meio do caminho vai
+       na marca [PARC_INICIAL:N/M], igual ao CapitalFlow */
+    /* só metadado decidido vira parcela na RPC; padrão na descrição de
+       lançamento antigo apenas rotula o histórico */
+    const parc = t.parc && !t.parc.off && typeof parcOf === "function" ? parcOf(t) : null;
     return {
       id: t.id,
       requestId: sbUuid(),
@@ -203,6 +209,13 @@ function sbQueueItem(t) {
       description: desc || "Despesa no cartão",
       category,
       date: t.date || today(),
+      installmentCount: parc ? parc.remaining : 1,
+      notes:
+        parc && parc.n > 1
+          ? "[PARC_INICIAL:" + parc.n + "/" + parc.total + "]"
+          : t.parc && t.parc.off
+            ? "[PARC_OFF]"
+            : null,
     };
   }
   return null;
@@ -265,9 +278,9 @@ async function sbFlushOfflineQueue(opts) {
               p_account_id: null,
               p_card_id: item.cardId,
               p_status: "PENDING",
-              p_installment_count: 1,
+              p_installment_count: item.installmentCount || 1,
               p_recurrence: null,
-              p_notes: null,
+              p_notes: item.notes || null,
               p_request_id: item.requestId,
             },
             sess.access_token
@@ -388,11 +401,42 @@ function sbCardInvoiceCycles(expenses, installments) {
         /* lançamentos do extrato do ciclo (seletor Fechada × Atual): as compras
            absorvidas por um override fechado compõem aquela fatura, então entram
            na lista dela mesmo fora da soma (o total é o override) */
+        /* parcela deste ciclo (item 32): número atual = inicial da marca
+           [PARC_INICIAL:N/M] + posição da parcela gravada; total da compra
+           exato quando começou aqui (soma = valor da despesa), aproximado
+           no meio do caminho (parcela × total) */
+        const tag = String(ex.notes || "").match(/\[PARC_INICIAL:(\d{1,3})\/(\d{1,3})\]/);
+        const parcTotal = tag ? Math.trunc(Number(tag[2])) : Math.trunc(Number(ex.installment_count || 1));
+        const parcStart = tag ? Math.trunc(Number(tag[1])) : 1;
+        let parcN =
+          parcTotal >= 2
+            ? Math.min(parcTotal, parcStart + Math.max(0, Math.trunc(Number(inst.installment_number || 1)) - 1))
+            : 0;
+        let parcTotalShown = parcTotal;
+        if (!parcN && !String(ex.notes || "").includes("[PARC_OFF]") && typeof parseInstallmentText === "function") {
+          /* linha antiga/importada: padrão explícito de extrato na
+             descrição ("LOJA 2/10", parcela atual > 1) rotula mesmo com
+             count 1 padrão; "em 10x" de compra à vista decidida não */
+          const hint = parseInstallmentText(ex.description, "statement");
+          if (hint && !hint.ambiguous && (ex.installment_count == null || hint.n > 1)) {
+            parcN = hint.n;
+            parcTotalShown = hint.total;
+          }
+        }
         cycle.items.push({
           desc: String(ex.description || "").trim(),
           cat: String(ex.category || "").trim(),
           date: String(ex.expense_date || ex.created_at || "").slice(0, 10),
           amount: ex.is_invoice_credit ? -rem : rem,
+          ...(parcN
+            ? {
+                parcN,
+                parcTotal: parcTotalShown,
+                parcTotalAmt:
+                  parcTotal >= 2 && parcStart === 1 ? rnd(Math.abs(Number(ex.amount || 0))) : rnd(rem * parcTotalShown),
+                parcApprox: parcTotal < 2 || parcStart > 1,
+              }
+            : {}),
         });
         if (!closedOverrideMonths.has(ex.card_id + "|" + dueMonth))
           cycle.ordinary = rnd(cycle.ordinary + (ex.is_invoice_credit ? -rem : rem));
@@ -1808,6 +1852,8 @@ async function sbPullWallet(opts) {
         sbUpsertById(S.accounts, {
           id,
           name: (a.nickname || a.bank_name || "Conta").trim(),
+          /* instituição p/ exibição (item 32): banco mesmo com apelido curto */
+          inst: (brand && brand.name) || String(a.bank_name || "").trim(),
           type: sbMapAccType(a.account_type),
           currency: "BRL",
           opening: 0,
@@ -1853,6 +1899,7 @@ async function sbPullWallet(opts) {
         sbUpsertById(S.accounts, {
           id,
           name: (c.nickname || c.issuer || "Cartão").trim(),
+          inst: (brand && brand.name) || String(c.issuer || "").trim(),
           type: "card",
           currency: "BRL",
           opening: 0,
@@ -1973,6 +2020,33 @@ async function sbPullWallet(opts) {
           /* origem (item 31): empréstimo financiado no cartão é retornável
              pelo contract_id/categoria, e deduplica o LOAN_DISBURSEMENT */
           cfCard: true,
+          /* compra parcelada (item 32): restantes + marca [PARC_INICIAL:N/M]
+             derivam número/total/sentido sem migration; total exato quando
+             a compra começou aqui, aproximado no meio do caminho */
+          ...(() => {
+            const tag = String(ex.notes || "").match(/\[PARC_INICIAL:(\d{1,3})\/(\d{1,3})\]/);
+            const remaining = Math.max(1, Math.trunc(Number(ex.installment_count || 1)));
+            const n = tag ? Math.trunc(Number(tag[1])) : 1;
+            const total = tag ? Math.trunc(Number(tag[2])) : remaining;
+            if (String(ex.notes || "").includes("[PARC_OFF]")) return { parc: { off: true } };
+            if (!(total >= 2 && total <= 48 && n >= 1 && n <= total)) {
+              /* count 1 no CapitalFlow é à vista autoritativo: descrição
+                 com "em 10x" não recria parcela no histórico */
+              const hint =
+                typeof parseInstallmentText === "function" ? parseInstallmentText(ex.description, "manual") : null;
+              return hint && !hint.ambiguous ? { parc: { off: true } } : {};
+            }
+            const perCents = Math.round((amt * 100) / Math.max(1, total - n + 1));
+            return {
+              parc: {
+                n,
+                total,
+                kind: "per",
+                perCents,
+                ...(n === 1 ? { totalCents: Math.round(amt * 100) } : {}),
+              },
+            };
+          })(),
           ...(String(ex.category || "").trim() ? { cfCat: String(ex.category).trim() } : {}),
           ...(ex.contract_id ? { cfContract: String(ex.contract_id) } : {}),
         });
@@ -4032,7 +4106,7 @@ function sbStatementGroups(a) {
 function sbStmtBodyHtml(a, tab, groups) {
   const g = tab === "closed" ? groups.closed : groups.current;
   const cycle = g.cycles[0] || null;
-  const head = [];
+  const head = [accInstLabel(a)];
   if (cycle) head.push(T("capitalflow.stmtOfMonth", { month: sbMonthLabel(cycle.dueMonth) }));
   if (tab === "closed" && cycle && cycle.dueDate)
     head.push(T("capitalflow.payDueOn", { date: dayLabel(cycle.dueDate) }));
@@ -4087,6 +4161,12 @@ function sbStmtBodyHtml(a, tab, groups) {
           const sub = [
             item.date ? dayLabel(item.date) : "",
             c ? catName(c) : "",
+            item.parcTotal >= 2 ? parcLabel(item.parcN, item.parcTotal) : "",
+            item.parcTotal >= 2 && item.parcTotalAmt > 0
+              ? T(item.parcApprox ? "parc.totalApprox" : "parc.totalOf", {
+                  amount: hideFig(money(item.parcTotalAmt, "BRL")),
+                })
+              : "",
             multiMonth ? sbMonthLabel(item.dueMonth) : "",
           ]
             .filter(Boolean)

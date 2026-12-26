@@ -474,7 +474,7 @@ function homeView() {
             '"><span class="n">' +
             emblem(accEmb(a), "sm") +
             '<span dir="auto">' +
-            esc(a.name) +
+            esc(accInstLabel(a)) +
             '</span></span><span class="b"><span class="acc-figure">' +
             figHTML(mixedFigureOf(a, b)) +
             "</span>" +
@@ -733,6 +733,15 @@ function bankNotifRecord(items) {
         merchant: item.merchant || "",
         cardLast4: item.cardLast4 || "",
         at: item.at || now,
+        /* parcela reconhecida (item 32): só número/total/sentido */
+        ...(bankNotifInst(item)
+          ? {
+              instN: bankNotifInst(item).n,
+              instTotal: bankNotifInst(item).total,
+              instKind: bankNotifInst(item).kind,
+              instAmb: bankNotifInst(item).ambiguous,
+            }
+          : {}),
       },
       firstSeen: prev.firstSeen || now,
       lastSeen: now,
@@ -911,6 +920,16 @@ function bankNotifMerchant(item) {
   const brand = BANK_NOTIF_EXTRA_BRANDS[item.bank];
   return brand && item.bank !== "samsungpay" ? brand.name : "";
 }
+/* parcela reconhecida no aviso (item 32), validada: {n,total,kind,ambiguous}
+   ou null. kind "per" = valor do aviso é o da parcela; "total" = é o total
+   da compra; "amb" = ambíguo, a conferência decide (nunca chute). */
+function bankNotifInst(item) {
+  const n = Math.trunc(Number(item && item.instN)),
+    total = Math.trunc(Number(item && item.instTotal));
+  if (!parcValidPair(n, total)) return null;
+  const kind = ["per", "total", "amb"].includes(item.instKind) ? item.instKind : "amb";
+  return { n, total, kind, ambiguous: !!item.instAmb || kind === "amb" };
+}
 const bankNotifNorm = v =>
   String(v || "")
     .normalize("NFD")
@@ -957,7 +976,11 @@ function bankNotifEntryLast4(t) {
    + modo cartão/conta 10 + final do cartão 25 + banco 15 + estabelecimento 20
    + marca de origem 20 + horário próximo 10; >= 75 é lançamento igual (o limiar
    de duplicidade do CF), 50–74 é provável duplicidade, abaixo é novo. Valor ou
-   dia diferentes nunca casam; final do cartão ou banco divergentes excluem. */
+   dia diferentes nunca casam; final do cartão ou banco divergentes excluem.
+   Compra parcelada (item 32): casa também pelo valor da parcela — o aviso
+   pode trazer a parcela enquanto o lançamento guarda o total restante, e a
+   parcela seguinte chega meses depois da compra; sem isso, cada mês
+   lançaria a mesma compra de novo. */
 function bankNotifVerdict(item) {
   const cents = Number(item.cents);
   const day = bankNotifDay(item);
@@ -966,19 +989,53 @@ function bankNotifVerdict(item) {
   const last4 = /^\d{4}$/.test(String(item.cardLast4 || "")) ? String(item.cardLast4) : "";
   const wanted = bankNotifTokens(bankNotifMerchant(item));
   const handled = bankNotifHandledInfo(bankNotifKey(item));
+  const inst = income ? null : bankNotifInst(item);
   let best = null;
   for (const t of S.txns) {
     /* transferência já lançada também casa com a sugestão de saída
        (classificação corrigível do item 31 não duplica) */
     if ((income ? t.type !== "income" : t.type !== "expense" && t.type !== "transfer") || t.feeOf || t.noSpend)
       continue;
-    if (Math.round(Number(t.amount) * 100) !== cents || t.date !== day) continue;
+    const amountCents = Math.round(Number(t.amount) * 100);
+    const parc = inst && t.type === "expense" ? parcOf(t) : null;
+    /* valor da parcela casa com o aviso (sentido não-total), mesmo o
+       lançamento guardando o total restante */
+    const perMatch = !!(
+      parc &&
+      parc.perCents > 0 &&
+      Math.abs(parc.perCents - cents) <= 1 &&
+      inst.kind !== "total" &&
+      /* mesma compra: total igual e parcela atual igual ou seguinte na
+         janela de meses — 2/10 não casa com 5/12 pelo valor */
+      parc.total === inst.total &&
+      inst.n >= parc.n &&
+      (amountCents !== cents || (parc.total > 1 && inst.n > 1))
+    );
+    const sameDay = t.date === day;
+    /* parcela seguinte da mesma compra: número/total e valor da parcela
+       casam, na janela de meses esperada desde a data da compra */
+    const elapsed = parc ? inst.n - parc.n : 0;
+    const dayDiff = daysBetween(t.date, day);
+    const futureParc = !!(
+      perMatch &&
+      inst.n > 1 &&
+      parc.total === inst.total &&
+      elapsed >= 0 &&
+      dayDiff >= Math.max(0, (elapsed - 1) * 28) &&
+      dayDiff <= (elapsed === 0 ? 7 : (elapsed + 1) * 31)
+    );
+    if (amountCents !== cents && !perMatch) continue;
+    if (!sameDay && !futureParc) continue;
     const a = acc(t.account);
     if (a && a.currency && a.currency !== "BRL") continue;
     /* vinculado pelo dono a este lançamento: é ele, sem depender de pontuação */
     const linked = handled && handled.how === "linked" && handled.txId === t.id;
-    const reasons = ["mesmo valor", "mesmo dia"];
+    const reasons = [
+      perMatch && amountCents !== cents ? "mesmo valor da parcela" : "mesmo valor",
+      futureParc && !sameDay ? parcLabel(inst.n, inst.total) + " da mesma compra" : "mesmo dia",
+    ];
     let score = 65;
+    let strongCorroborated = false;
     if ((a && a.type === "card") === wantCard) {
       score += 10;
       reasons.push(wantCard ? "cartão" : "conta");
@@ -1007,6 +1064,7 @@ function bankNotifVerdict(item) {
       const sim = hits / wanted.length;
       if (sim >= 0.5) {
         score += 20;
+        strongCorroborated = true;
         reasons.push("estabelecimento semelhante");
       } else if (sim > 0) score += 8;
       else score -= 10;
@@ -1016,13 +1074,25 @@ function bankNotifVerdict(item) {
       score += 20;
       reasons.push("origem: notificação bancária");
     }
-    if (Number(t.ts) > 0 && Number(item.at) > 0) {
+    if (sameDay && Number(t.ts) > 0 && Number(item.at) > 0) {
       const deltaH = (Number(t.ts) - Number(item.at)) / 3600000;
       if (deltaH >= -2 && deltaH <= 12) {
         score += 10;
         reasons.push("horário próximo");
       } else if (deltaH < -12) score -= 20;
     }
+    /* parcela futura sem corroboração forte (estabelecimento/origem) é
+       provável, nunca certeza: banco/final iguais outra compra no mesmo
+       cartão também tem */
+    if (futureParc && !sameDay && !strongCorroborated) score = Math.min(score, 74);
+    /* salto de mais de uma parcela, ou parcela seguinte no mesmo dia:
+       provável, nunca certa — pode ser outra compra igual */
+    if (perMatch && (elapsed > 1 || (elapsed >= 1 && dayDiff < 28))) score = Math.min(score, 74);
+    /* aviso ambíguo nunca é duplicidade certa antes da conferência */
+    if (inst && inst.ambiguous) score = Math.min(score, 74);
+    /* casa só pelo valor da parcela sem estabelecimento semelhante:
+       provável, nunca certa */
+    if (perMatch && amountCents !== cents && !strongCorroborated) score = Math.min(score, 74);
     if (linked) score = Math.max(score, 100);
     if (!best || score > best.score) best = { entry: t, score, reasons, linked: !!linked };
   }
@@ -1038,7 +1108,10 @@ function bankNotifVerdict(item) {
 function bankNotifEntryLabel(t) {
   const a = acc(t.account);
   const name = (t.payee || t.note || "").trim();
-  return [name, money(t.amount, "BRL"), t.date, a ? a.name : ""].filter(Boolean).join(" · ");
+  const parc = parcOf(t);
+  return [name, money(t.amount, "BRL"), parc ? parcLabel(parc.n, parc.total) : "", t.date, a ? accInstLabel(a) : ""]
+    .filter(Boolean)
+    .join(" · ");
 }
 /* Origem identificada + pré-seleção sinalizada (paridade CF 1.0.1127): diz de
    qual banco/cartão veio o aviso e se a conta pré-selecionada é certeza
@@ -1109,7 +1182,7 @@ function bankNotifAccount(item) {
 /* linha da origem p/ a folha: certeza e chute escritos por extenso */
 function bankNotifOriginText(info, accountId, picked) {
   const a = acc(accountId);
-  const name = a ? a.name : "";
+  const name = a ? accInstLabel(a) : "";
   const head = T("bankNotif.origin", { origin: info.origin });
   if (picked || info.certain) return head + " · " + T("bankNotif.originPicked", { account: name });
   if (info.guess === "ambiguous") return head + " · " + T("bankNotif.originGuessAmbiguous", { account: name });
@@ -1149,7 +1222,7 @@ function bankNotifInvoiceCandidates(item) {
       if (!saysInvoice && !(exact && sameBank)) continue;
       out.push({
         accId: a.id,
-        name: a.name,
+        name: accInstLabel(a),
         dueMonth: c.dueMonth,
         amount: c.amount,
         dueDate: c.dueDate || "",
@@ -1334,12 +1407,46 @@ function bankNotifReceiveClientItem(item, loanId, index) {
    salvar marca a sugestão tratada, sem criar despesa */
 function bankNotifLoanItem(item) {
   if (!item || typeof loanForm !== "function") return;
+  /* ambíguo não vira empréstimo pelo valor da parcela: resolve antes na
+     janela (sentido + parcela atual), nunca chute — resolvido, o
+     empréstimo usa as escolhas da folha (F.parc), não o aviso cru */
+  const instAmb = bankNotifInst(item);
+  const resolved =
+    F &&
+    F.kind === "tx" &&
+    F.notifItem === item &&
+    F.parc &&
+    F.parc.on &&
+    F.parc.kindChosen &&
+    F.parc.startConfirmed &&
+    parcValidPair(F.parc.n, F.parc.total)
+      ? F.parc
+      : null;
+  /* À vista tocado também é decisão: empréstimo pelo valor da folha */
+  const resolvedCash =
+    !resolved && F && F.kind === "tx" && F.notifItem === item && F.parc && !F.parc.on && F.parc.touched;
+  if (instAmb && instAmb.ambiguous && !resolved && !resolvedCash) {
+    fieldError($("#f-parc"), T("parc.errKind"));
+    return;
+  }
   const done = bankNotifHandledInfo(bankNotifKey(item));
   if (done && done.how === "loan") return; // já concedido: confirmar de novo emprestaria outra vez
   BANK_NOTIF_AUTO = false;
   BANK_NOTIF_AUTO_KEYS = [];
+  /* compra parcelada financiada p/ cliente: o principal é o total
+     restante da compra, não o valor de uma parcela (item 32) */
+  const inst = resolved || bankNotifInst(item);
+  const loanBaseCents =
+    resolved || resolvedCash
+      ? Math.round((evalAmt(($("#f-amt") || {}).value) || Number(item.cents) / 100) * 100)
+      : Number(item.cents);
+  const loanCents = resolvedCash
+    ? loanBaseCents
+    : inst && (resolved || !inst.ambiguous)
+      ? parcAmounts(loanBaseCents, inst.n, inst.total, inst.kind).remainingCents
+      : item.cents;
   loanForm("lend", {
-    amt: amtPre(Number(item.cents) / 100, "BRL"),
+    amt: amtPre(Number(loanCents) / 100, "BRL"),
     person: bankNotifMerchant(item).slice(0, 40),
     account: bankNotifAccount({ ...item, _dir: "out" }),
     date: bankNotifDay(item) > today() ? today() : bankNotifDay(item),
@@ -1573,8 +1680,25 @@ function bankNotifRowHtml(item, index, grouped) {
   const invoices = bankNotifInvoiceCandidates(item);
   const client = bankNotifClientMatch(item);
   const title = merchant && merchant !== brand.name ? merchant : brand.name;
+  /* compra parcelada (item 32): parcela N/M e total da compra na linha;
+     ambíguo sinalizado "? confira", total só quando o sentido é sabido */
+  const inst = bankNotifInst(item);
+  const instTotalCents = inst
+    ? inst.kind === "per"
+      ? Number(item.cents) * inst.total
+      : inst.kind === "total"
+        ? Number(item.cents)
+        : 0
+    : 0;
   /* fonte uma vez só: se o título já é a fonte, a meta não repete */
-  const detail = [brand.name !== title ? brand.name : "", String(item.kind || ""), card].filter(Boolean).join(" · ");
+  const detail = [
+    brand.name !== title ? brand.name : "",
+    inst ? parcLabel(inst.n, inst.total, inst.ambiguous) : String(item.kind || ""),
+    instTotalCents ? T("parc.totalOf", { amount: hideFig(money(instTotalCents / 100, "BRL")) }) : "",
+    card,
+  ]
+    .filter(Boolean)
+    .join(" · ");
   const alert =
     verdict.level === "exact"
       ? T("bankNotif.verdictExact")
@@ -1651,7 +1775,9 @@ function bankNotifRowHtml(item, index, grouped) {
     esc(title) +
     "</span>" +
     stateTag +
-    '</span><span class="bn-detail">' +
+    '</span><span class="bn-detail' +
+    (inst ? " wrap" : "") +
+    '">' +
     esc(detail) +
     "</span>" +
     (alert ? '<span class="bn-alert">' + esc(alert + (matched ? " · " + matched : "")) + "</span>" : "") +
@@ -1819,7 +1945,7 @@ function checkCard(b, cur) {
           '"><span class="ckn">' +
           emblem(accEmb(a), "sm") +
           '<span class="nm" dir="auto">' +
-          esc(a.name) +
+          esc(accInstLabel(a)) +
           "</span>" +
           /* every row of a mixed list is tagged Conta/Cartão (Sócrates, 14/12): the name
              truncates first, the tag and the figure never do */
@@ -2161,7 +2287,7 @@ function accRow(a, b, tag) {
     '">' +
     emblem(accEmb(a), "em") +
     '<span class="mid"><div class="d" dir="auto">' +
-    esc(a.name) +
+    esc(accInstLabel(a)) +
     '</div><div class="s">' +
     (tag ? kindTag(a) + " " : "") +
     esc(typeName(a.type) + " · " + a.currency) +
@@ -2421,7 +2547,7 @@ function cardsBlock(cardAccs, b) {
         '">' +
         emblem(accEmb(a), "em") +
         '<span class="mid"><div class="d" dir="auto">' +
-        esc(a.name) +
+        esc(accInstLabel(a)) +
         '</div><div class="s">' +
         esc(sub) +
         "</div>" +
@@ -2713,7 +2839,8 @@ function balBar(b, n) {
 }
 /* an account in an entry's row: a dot of its colour, then its name (#37); the name says which account, the colour only
    helps to spot it */
-const accTag = a => (a ? '<bdi><span class="adot"' + accVar(a) + "></span>" + hl(a.name) + "</bdi>" : bdi("?"));
+const accTag = a =>
+  a ? '<bdi><span class="adot"' + accVar(a) + "></span>" + hl(accInstLabel(a)) + "</bdi>" : bdi("?");
 /* what an entry was, as its row's first line (HTML, words search matched marked): a purchase's or income's payee · note,
    else its category; a transfer's note, else "Transfer"; a loan's "Lent to Rafi"; a balance fix; a fee met on its own */
 function txTitle(t) {
@@ -2793,6 +2920,21 @@ function txLine(t) {
       out = t.type === "expense";
     em = k;
     if (t.payee || t.note) sub = "<bdi>" + hl(catName(k)) + "</bdi> \u00b7 " + sub;
+    /* compra parcelada (item 32): parcela N/M e total da compra na linha,
+       ao lado da instituição (accTag) — o valor da linha é o restante */
+    const parc = out ? parcOf(t) : null;
+    if (parc)
+      sub +=
+        " \u00b7 " +
+        esc(parcLabel(parc.n, parc.total)) +
+        (parc.totalCents
+          ? " \u00b7 " +
+            esc(
+              T(parc.approx ? "parc.totalApprox" : "parc.totalOf", {
+                amount: hideFig(money(parc.totalCents / 100, cur)),
+              })
+            )
+          : "");
     const sum = out && f && f.type === "expense" ? rnd(t.amount + f.amount) : t.amount; // a purchase with its charge
     amt = esc(signed(out ? -sum : sum, cur));
     cls = out ? "spent" : "got";

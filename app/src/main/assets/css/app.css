@@ -3645,6 +3645,12 @@ body.light .loanbtns .emb.emb-duo {
   overflow: hidden;
   text-overflow: ellipsis;
 }
+/* com parcela reconhecida a meta quebra em vez de cortar parcela/total/final */
+.bn-detail.wrap {
+  white-space: normal;
+  overflow: visible;
+  overflow-wrap: anywhere;
+}
 .bn-alert,
 .bn-class {
   font-size: 0.78rem;
@@ -3769,6 +3775,45 @@ body.light .loanbtns .emb.emb-duo {
 .bn-origin.guess {
   color: var(--error, #b3261e);
   font-weight: 600;
+}
+/* compra parcelada na folha (item 32): À vista/Parcelada, campos
+   atual/total, sentido do valor e resumo — alvos de 48px */
+.parc-box {
+  margin-top: 10px;
+  display: grid;
+  gap: 8px;
+}
+.parc-dir button {
+  min-height: 48px;
+}
+.parc-rec {
+  margin: 0;
+  font-size: 0.85rem;
+  line-height: 1.35;
+  color: var(--on-surface-variant);
+  overflow-wrap: anywhere;
+}
+.parc-rec.amb {
+  color: var(--error, #b3261e);
+  font-weight: 600;
+}
+.parc-fields .field {
+  flex: 1;
+  min-width: 0;
+}
+.parc-fields input {
+  min-height: 48px;
+}
+.parc-confirm {
+  min-height: 48px;
+  white-space: normal;
+}
+.parc-summary {
+  margin: 0;
+  font-size: 0.85rem;
+  line-height: 1.4;
+  color: var(--on-surface-variant);
+  overflow-wrap: anywhere;
 }
 .chip.bn-guess {
   outline: 2px dashed var(--error, #b3261e);

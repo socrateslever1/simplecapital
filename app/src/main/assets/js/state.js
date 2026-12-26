@@ -231,6 +231,9 @@ function migrate(o) {
         currency: curOf(a.currency),
         opening: num(a.opening),
         archived: !!a.archived,
+        /* instituição (item 32): nome do banco/emissor sincronizado, p/ exibir
+           "Bradesco · PM" mesmo quando o apelido não nomeia o banco */
+        ...(str(a.inst) ? { inst: str(a.inst).slice(0, 60) } : {}),
         i: isIcon(a.i) ? a.i : "",
         e: a.i ? "" : str(a.e),
         c: hex(a.c) ? a.c : "",
@@ -366,6 +369,25 @@ function migrate(o) {
           if (str(t0.cfCat)) t.cfCat = str(t0.cfCat).slice(0, 80);
           if (str(t0.cfContract)) t.cfContract = str(t0.cfContract).slice(0, 80);
           if (t0.cfCard === true) t.cfCard = true;
+          /* compra parcelada (item 32): número/total/sentido da parcela;
+             o valor do lançamento é o total restante, contado uma vez */
+          if (t0.type === "expense" && t0.parc && t0.parc.off === true) t.parc = { off: true };
+          else if (t0.type === "expense" && t0.parc && typeof t0.parc === "object") {
+            const pn = Math.trunc(+t0.parc.n),
+              pt = Math.trunc(+t0.parc.total);
+            if (pn >= 1 && pt >= 2 && pt <= 48 && pn <= pt)
+              t.parc = {
+                n: pn,
+                total: pt,
+                kind: t0.parc.kind === "total" ? "total" : "per",
+                ...(okNum(t0.parc.perCents) && +t0.parc.perCents >= 0
+                  ? { perCents: Math.round(+t0.parc.perCents) }
+                  : {}),
+                ...(okNum(t0.parc.totalCents) && +t0.parc.totalCents > 0
+                  ? { totalCents: Math.round(+t0.parc.totalCents) }
+                  : {}),
+              };
+          }
           if (t0.feeOf) t.feeOf = sid(t0.feeOf);
           if (t0.type === "expense" && t0.feeId) t.feeId = sid(t0.feeId); // a purchase's charge
           const p = str(t0.payee); // who was paid, or who paid: kept as written, only when there is one (not an add-on)

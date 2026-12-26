@@ -7,6 +7,12 @@ SimpleCapital is an independent evolution of the original open-source work by [I
 
 ## [Unreleased]
 
+## [1.5.50] — 2026-12-26
+
+### Added
+
+- Reconhecer compra parcelada + reconhecer a instituição (item 32 da fila, paridade CapitalFlow 1.0.1128; pedido do Sócrates em 25/12/2026): parser compartilhado (parcela N de M, parc. N/M, Nx de R$, em Nx; no extrato também N/M e N de M) com parcela atual, total de parcelas e sentido do valor — padrão nu fora de extrato, "10x" solto e padrões conflitantes são ambíguos sinalizados e corrigíveis na janela de conferência (exige escolher o sentido e confirmar a parcela atual), nunca chutados; data não vira parcela. Radar/histórico mostram instituição, final, Parcela N/M e total da compra; o nativo guarda só número/total/sentido, nunca texto cru. Confirmar grava UMA despesa pelo total restante com as parcelas futuras vinculadas à mesma compra (cartão do CapitalFlow pela RPC oficial com restantes + marca [PARC_INICIAL:N/M]; cartão local pelo metadado do lançamento), consumo conta uma vez sem repetir o total a cada mês nem duplicar no gasto/teto (item 31 preservado). Manual reconhece na descrição (ajuste manual vence; apagar o padrão desfaz); importação existente (backup/extrato da fatura) no mesmo parser, ambíguo sinalizado. Duplicidade casa também pelo valor da parcela, inclusive a parcela seguinte meses depois. Instituição (banco/cartão de origem, com final) exibida em toda notificação/lançamento — radar, histórico, janela, seletores, listas e extrato da fatura — com pré-seleção só em correspondência única e chute sinalizado (folha 1.5.48 preservada). Sem migration; nenhuma fatura real baixada. Ressalva igual à do CapitalFlow: a RPC só recebe valor+quantidade, total/restante exatos, centavos podem redistribuir entre as parcelas restantes.
+
 ## [1.5.49] — 2026-12-26
 
 ### Changed

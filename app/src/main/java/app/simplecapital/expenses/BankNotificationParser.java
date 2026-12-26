@@ -30,7 +30,8 @@ final class BankNotificationParser {
     // sentence end. The name itself is captured raw (case and accents kept) for display only.
     private static final String NAME_END =
             "(?=\\s+(?:para o cart[aã]o|no cart[aã]o|com o cart[aã]o|cart[aã]o final|final\\s*:?\\s*\\d{4}"
-                    + "|no valor|via pix|pelo pix|em\\s+\\d{1,2}/|[aà]s\\s+\\d|[-\\u2013]\\s*cart[aã]o)\\b"
+                    + "|no valor|via pix|pelo pix|em\\s+\\d{1,2}/|em\\s+\\d{1,2}\\s*(?:x|vezes|parcelas?)\\b"
+                    + "|parcelad[oa]\\b|parcela\\s+\\d|[aà]s\\s+\\d|[-\\u2013]\\s*cart[aã]o)\\b"
                     + "|\\s*[.,;]|$)";
     private static final Pattern[] MERCHANT = {
             // Nubank today: "Compra de R$ 35,00 APROVADA em VIVO LITE*VIVO EASY para o cartão com final 1073."
@@ -48,6 +49,23 @@ final class BankNotificationParser {
     private static final Pattern MERCHANT_REJECT = Pattern.compile(
             "(?i)^(seu|sua|seus|suas|o|a|os|as|um|uma|conta|cart[aã]o|cr[eé]dito|d[eé]bito|pix|valor|dia|data|total|fatura|boleto)\\b"
                     + "|R\\$|\\bfinal\\s*:?\\s*\\d{4}\\b");
+    // Compra parcelada reconhecida no texto (item 32, paridade CapitalFlow
+    // 1.0.1128): só número/total e o sentido do valor atravessam para a
+    // conferência, nunca o texto bruto. Padrão explícito reconhece; padrão
+    // nu "2/10" ou "10x" solto sinaliza ambíguo — nunca chuta em silêncio.
+    private static final Pattern INSTALLMENT_EXPLICIT = Pattern.compile(
+            "parc(?:ela)?\\.?\\s*(\\d{1,2})\\s*(?:de|/)\\s*(\\d{1,2})\\b",
+            Pattern.CASE_INSENSITIVE | Pattern.UNICODE_CASE);
+    private static final Pattern INSTALLMENT_PER = Pattern.compile(
+            "\\b(\\d{1,2})\\s*(?:x|parcelas?)\\s+de\\s+R\\$\\s*([\\d.]{1,15}(?:,\\d{2})?)?",
+            Pattern.CASE_INSENSITIVE | Pattern.UNICODE_CASE);
+    private static final Pattern INSTALLMENT_TOTAL = Pattern.compile(
+            "\\b(?:parcelad[oa]\\s+)?em\\s+(\\d{1,2})\\s*(?:x|vezes|parcelas?)\\b(?!\\s+de\\s+R\\$)",
+            Pattern.CASE_INSENSITIVE | Pattern.UNICODE_CASE);
+    private static final Pattern INSTALLMENT_BARE = Pattern.compile(
+            "(?<![0-9/])(?<![Ee][Mm] )(?<![Ee][Mm]  )(?<![Dd][Ii][Aa] )(?<![Dd][Ii][Aa]  )(?<![Dd][Aa][Tt][Aa] )(\\d{1,2})\\s*/\\s*(\\d{1,2})(?![0-9/])");
+    private static final Pattern INSTALLMENT_LOOSE_X = Pattern.compile(
+            "\\b(\\d{1,2})\\s*x\\b", Pattern.CASE_INSENSITIVE);
     private static final long MAX_CENTS = 100_000_000_000L;
     private static final long MAX_AGE_MS = 24L * 60 * 60 * 1000;
     private static final long FUTURE_TOLERANCE_MS = 60_000L;
@@ -58,13 +76,30 @@ final class BankNotificationParser {
         final long cents;
         final String merchant;
         final String cardLast4;
+        // Parcela reconhecida (item 32): 0/"" quando o aviso não é parcelado.
+        // installmentKind: "per" (valor é o da parcela), "total" (valor é o
+        // total da compra) ou "amb" (ambíguo, conferir na janela).
+        final int installmentNumber;
+        final int installmentTotal;
+        final String installmentKind;
+        final boolean installmentAmbiguous;
 
         Parsed(String bank, String kind, long cents, String merchant, String cardLast4) {
+            this(bank, kind, cents, merchant, cardLast4, 0, 0, "", false);
+        }
+
+        Parsed(String bank, String kind, long cents, String merchant, String cardLast4,
+               int installmentNumber, int installmentTotal, String installmentKind,
+               boolean installmentAmbiguous) {
             this.bank = bank;
             this.kind = kind;
             this.cents = cents;
             this.merchant = merchant;
             this.cardLast4 = cardLast4;
+            this.installmentNumber = installmentNumber;
+            this.installmentTotal = installmentTotal;
+            this.installmentKind = installmentKind;
+            this.installmentAmbiguous = installmentAmbiguous;
         }
     }
 
@@ -90,7 +125,12 @@ final class BankNotificationParser {
         // A ride notice names streets/driver, not a merchant: the suggestion's
         // payee is the ride brand itself (filled in by the inbox).
         String merchant = "Corrida".equals(kind) ? "" : merchant(source);
-        return new Parsed(bank, kind, cents, merchant, cardLast4(source));
+        // Parcela só em compra (saída no cartão): recebimento/fatura/corrida
+        // nunca viram compra parcelada por um "10x" qualquer no texto.
+        Installment inst = "Compra".equals(kind) ? installment(source, cents) : null;
+        if (inst == null) return new Parsed(bank, kind, cents, merchant, cardLast4(source));
+        return new Parsed(bank, kind, cents, merchant, cardLast4(source),
+                inst.number, inst.total, inst.kind, inst.ambiguous);
     }
 
     static String bankForPackage(String packageName) {
@@ -131,34 +171,36 @@ final class BankNotificationParser {
                 .replaceAll("\\p{M}+", "").toLowerCase(Locale.ROOT);
     }
 
+    // Same-sentence spans below allow a dot before a digit: the thousand
+    // separator in "R$ 1.000,00" is not a sentence end (item 32 tests).
     private static String type(String text) {
         if (text.matches("(?s).*(pix recebido|recebeu (um )?pix|pix de r\\$ [0-9.,]+ recebido"
                 + "|recebeu r\\$ [0-9.,]+ via pix).*")) return "Pix recebido";
         if (text.matches("(?s).*(transferencia recebida).*")) return "Transferência recebida";
         if (text.matches("(?s).*(pagamento recebido|recebeu um pagamento).*")) return "Pagamento recebido";
         // InfinitePay card sales: money in, like a received payment.
-        if (text.matches("(?s).*(\\bvenda\\b[^.]{0,40}?\\b(aprovada|realizada|confirmada|efetuada)\\b"
+        if (text.matches("(?s).*(\\bvenda\\b(?:[^.]|\\.(?=\\d)){0,40}?\\b(aprovada|realizada|confirmada|efetuada)\\b"
                 + "|voce vendeu).*")) return "Venda recebida";
         // Presumed ride receipts (Uber/99, not yet validated on a device): the ride
         // finished and cost/was charged an amount. Driver-arriving and estimate
         // notices have no such verb (and estimates are excluded above).
-        if (text.matches("(?s).*\\b(viagem|corrida)\\b[^.]{0,60}?\\b(custou|finalizada|concluida|encerrada)\\b.*")
+        if (text.matches("(?s).*\\b(viagem|corrida)\\b(?:[^.]|\\.(?=\\d)){0,60}?\\b(custou|finalizada|concluida|encerrada)\\b.*")
                 || text.matches("(?s).*\\b(custou|total da (viagem|corrida)|recibo da (viagem|corrida)"
-                        + "|pagou[^.]{0,40}?\\b(viagem|corrida)\\b).*")) return "Corrida";
+                        + "|pagou(?:[^.]|\\.(?=\\d)){0,40}?\\b(viagem|corrida)\\b).*")) return "Corrida";
         if (text.matches("(?s).*(pix enviado|pix realizado|pix realizada|enviou (um )?pix|pix de r\\$ [0-9.,]+ enviado"
                 + "|enviou r\\$ [0-9.,]+ via pix).*")) return "Pix enviado";
         if (text.matches("(?s).*(transferencia (enviada|realizada)).*")) return "Transferência enviada";
         // The approval word may sit before the amount ("compra no crédito aprovada"), after it
         // ("compra de R$ 35,00 aprovada em…"), or after the merchant — but always in the same
         // sentence as "compra", so a stray "aprovado" (limit, credit) never counts on its own.
-        if (text.matches("(?s).*\\bcompra\\b[^.]{0,80}?\\b(aprovada|realizada|confirmada|efetuada)\\b.*")
+        if (text.matches("(?s).*\\bcompra\\b(?:[^.]|\\.(?=\\d)){0,80}?\\b(aprovada|realizada|confirmada|efetuada)\\b.*")
                 || text.matches("(?s).*(compra no valor|fez uma compra).*")) return "Compra";
         // Card-bill payment ("pagamento da fatura do cartão realizado"): its own kind so the
         // review can classify it as paying the bill (no new expense), not a generic payment.
-        if (text.matches("(?s).*(pagamento|pagou)[^.]{0,60}?\\bfatura\\b.*")
-                || text.matches("(?s).*\\bfatura\\b[^.]{0,60}?\\b(paga|pago|quitada|baixada)\\b.*"))
+        if (text.matches("(?s).*(pagamento|pagou)(?:[^.]|\\.(?=\\d)){0,60}?\\bfatura\\b.*")
+                || text.matches("(?s).*\\bfatura\\b(?:[^.]|\\.(?=\\d)){0,60}?\\b(paga|pago|quitada|baixada)\\b.*"))
             return "Pagamento de fatura";
-        if (text.matches("(?s).*\\bpagamento\\b[^.]{0,80}?\\b(aprovado|realizado|confirmado|efetuado|com sucesso)\\b.*")
+        if (text.matches("(?s).*\\bpagamento\\b(?:[^.]|\\.(?=\\d)){0,80}?\\b(aprovado|realizado|confirmado|efetuado|com sucesso)\\b.*")
                 || text.matches("(?s).*(voce pagou|fez um pagamento).*")) return "Pagamento";
         return "";
     }
@@ -179,5 +221,124 @@ final class BankNotificationParser {
         Matcher match = CARD_LAST4.matcher(raw);
         if (!match.find()) return "";
         return match.group(1) != null ? match.group(1) : match.group(2);
+    }
+
+    private static final class Installment {
+        final int number;
+        final int total;
+        final String kind;
+        final boolean ambiguous;
+
+        Installment(int number, int total, String kind, boolean ambiguous) {
+            this.number = number;
+            this.total = total;
+            this.kind = kind;
+            this.ambiguous = ambiguous;
+        }
+    }
+
+    private static boolean validPair(int n, int total) {
+        return n >= 1 && total >= 2 && total <= 48 && n <= total;
+    }
+
+    /* Mesma regra do parser compartilhado (parc.js / CapitalFlow): todos os
+       padrões explícitos são coletados; dois distintos = ambíguo, nunca o
+       primeiro vence em silêncio. Padrão nu divergente do explícito também
+       conflita; sem explícito, padrão nu/"10x" solto sinaliza ambíguo. */
+    private static Installment installment(String rawInput, long cents) {
+        String raw = rawInput.replaceAll("\\s+", " ").replaceAll("(\\d)\\s*/\\s*(\\d)", "$1/$2").replaceAll("(\\d)\\s*/\\s*(\\d)", "$1/$2");
+        java.util.Set<String> candidates = new java.util.LinkedHashSet<>();
+        Matcher explicit = INSTALLMENT_EXPLICIT.matcher(raw);
+        while (explicit.find()) {
+            int n = Integer.parseInt(explicit.group(1));
+            int t = Integer.parseInt(explicit.group(2));
+            if (validPair(n, t)) candidates.add(n + "/" + t + "/per");
+        }
+        Matcher per = INSTALLMENT_PER.matcher(raw);
+        while (per.find()) {
+            int t = Integer.parseInt(per.group(1));
+            if (validPair(1, t)) candidates.add("1/" + t + "/per");
+        }
+        Matcher totalKind = INSTALLMENT_TOTAL.matcher(raw);
+        while (totalKind.find()) {
+            int t = Integer.parseInt(totalKind.group(1));
+            if (validPair(1, t)) candidates.add("1/" + t + "/total");
+        }
+        if (!candidates.isEmpty()) {
+            Matcher bareConflict = INSTALLMENT_BARE.matcher(raw);
+            while (bareConflict.find()) {
+                int n = Integer.parseInt(bareConflict.group(1));
+                int t = Integer.parseInt(bareConflict.group(2));
+                if (!validPair(n, t)) continue;
+                boolean samePair = false;
+                for (String candidate : candidates) {
+                    if (candidate.startsWith(n + "/" + t + "/")) samePair = true;
+                }
+                if (!samePair) candidates.add(n + "/" + t + "/amb");
+            }
+            Matcher looseConflict = INSTALLMENT_LOOSE_X.matcher(raw);
+            while (looseConflict.find()) {
+                int t = Integer.parseInt(looseConflict.group(1));
+                if (!validPair(1, t)) continue;
+                boolean sameTotal = false;
+                for (String candidate : candidates) {
+                    String[] parts = candidate.split("/");
+                    // "10x" só confirma total de compra nova (1/10); com
+                    // parcela atual > 1 ou total diverso, conflita.
+                    if ("1".equals(parts[0]) && String.valueOf(t).equals(parts[1])) sameTotal = true;
+                }
+                if (!sameTotal) candidates.add("1/" + t + "/amb");
+            }
+        }
+        if (candidates.size() == 1) {
+            String[] parts = candidates.iterator().next().split("/");
+            int n = Integer.parseInt(parts[0]);
+            int t = Integer.parseInt(parts[1]);
+            String kind = parts[2];
+            // "compra de R$ 1.000 em 10x de R$ 100": o valor capturado é o
+            // total; o da parcela também está no texto.
+            if ("per".equals(kind) && t > 1) {
+                Matcher perAmount = INSTALLMENT_PER.matcher(raw);
+                while (perAmount.find()) {
+                    if (perAmount.group(2) == null) continue;
+                    String rawOther = perAmount.group(2);
+                    long other;
+                    try {
+                        other =
+                            rawOther.contains(",")
+                                ? Long.parseLong(rawOther.replace(".", "").replace(",", ""))
+                                : Long.parseLong(rawOther.replace(".", "")) * 100;
+                    } catch (NumberFormatException e) {
+                        return new Installment(n, t, "amb", true);
+                    }
+                    if (other <= 0 || other == cents) continue;
+                    if (Math.abs(other * t - cents) <= t) {
+                        kind = "total";
+                    } else {
+                        // "compra de R$ 1.000 em 10x de R$ 90" não fecha:
+                        // ambíguo, nunca lança 10.000 no chute
+                        return new Installment(n, t, "amb", true);
+                    }
+                    break;
+                }
+            }
+            return new Installment(n, t, kind, false);
+        }
+        if (candidates.size() > 1) {
+            String[] parts = candidates.iterator().next().split("/");
+            return new Installment(Integer.parseInt(parts[0]), Integer.parseInt(parts[1]), "amb", true);
+        }
+        Matcher bare = INSTALLMENT_BARE.matcher(raw);
+        while (bare.find()) {
+            int n = Integer.parseInt(bare.group(1));
+            int t = Integer.parseInt(bare.group(2));
+            if (validPair(n, t)) return new Installment(n, t, "amb", true);
+        }
+        Matcher loose = INSTALLMENT_LOOSE_X.matcher(raw);
+        if (loose.find()) {
+            int t = Integer.parseInt(loose.group(1));
+            if (validPair(1, t)) return new Installment(1, t, "amb", true);
+        }
+        return null;
     }
 }

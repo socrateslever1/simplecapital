@@ -127,7 +127,7 @@ const accChips = (act, sel, disabled, list, addAct) => {
           ">" +
           chipEmb(accEmb(a)) +
           '<span class="chn" dir="auto">' +
-          esc(a.name) +
+          esc(accInstLabel(a)) +
           "</span>" +
           '<span class="chbal">' +
           figHTML(mixedFigureOf(a, b)) +
@@ -280,6 +280,218 @@ function pickPayee(name) {
     el.focus({ preventScroll: true });
   }
   $("#f-payee-sug").hidden = true;
+  parcRecognize();
+}
+/* Compra parcelada na folha (item 32, paridade CapitalFlow 1.0.1128):
+   reconhecimento na descrição/aviso pré-preenche parcela atual, total e
+   sentido do valor até a pessoa mexer nos campos — ajuste manual sempre
+   vence, apagar o padrão desfaz. Ambíguo sinaliza e exige escolher o
+   sentido e confirmar a parcela atual; nunca chuta. Salvar grava UMA
+   despesa pelo total restante com as futuras vinculadas (parc.js). */
+function parcBlank() {
+  return {
+    on: false,
+    n: 1,
+    total: 2,
+    kind: "per",
+    ambiguous: false,
+    kindChosen: true,
+    startConfirmed: true,
+    touched: false,
+    applied: false,
+    recognized: null,
+  };
+}
+function parcFromHint(h) {
+  const p = parcBlank();
+  p.recognized = h;
+  p.n = h.n;
+  p.total = h.total;
+  p.kind = h.kind === "total" ? "total" : "per";
+  p.ambiguous = !!h.ambiguous;
+  p.kindChosen = !h.ambiguous;
+  p.startConfirmed = !h.ambiguous;
+  p.on = true;
+  p.applied = !h.ambiguous;
+  return p;
+}
+/* reconhecimento ao vivo na descrição (manual): só enquanto ninguém mexeu
+   nos campos de parcela */
+function parcRecognize() {
+  if (!F || F.kind !== "tx" || F.type !== "expense" || !F.parc || F.parc.touched || F.parc.fromNotif || F.id) return;
+  const text = [($("#f-payee") || {}).value, ($("#f-note") || {}).value].filter(Boolean).join(" ");
+  let h = parseInstallmentText(text, "manual");
+  /* "10x de R$ 90" com valor 1.000 não fecha nem parcela nem total:
+     ambíguo, nunca multiplica no chute */
+  if (h && !h.ambiguous && h.perCents > 0) {
+    const cents = Math.round((evalAmt(($("#f-amt") || {}).value) || 0) * 100);
+    if (cents > 0 && cents !== h.perCents && Math.abs(h.perCents * h.total - cents) > h.total)
+      h = { ...h, kind: "amb", ambiguous: true, reason: "parc.reasonConflict" };
+    else if (cents > 0 && cents !== h.perCents) h = { ...h, kind: "total" };
+  }
+  const before = JSON.stringify(F.parc);
+  if (!h) {
+    if (F.parc.applied || F.parc.recognized) F.parc = parcBlank();
+  } else if (h.ambiguous) {
+    /* ambíguo só sinaliza; não pré-preenche parcela (igual ao CF) */
+    const keep = F.parc.applied ? parcBlank() : F.parc;
+    const sameAmb =
+      keep.recognized && keep.recognized.ambiguous && keep.recognized.n === h.n && keep.recognized.total === h.total;
+    F.parc = {
+      ...keep,
+      recognized: h,
+      n: h.n,
+      total: h.total,
+      ambiguous: true,
+      kindChosen: sameAmb ? keep.kindChosen : false,
+      startConfirmed: sameAmb ? keep.startConfirmed : false,
+    };
+  } else {
+    F.parc = parcFromHint(h);
+  }
+  if (JSON.stringify(F.parc) !== before) parcSync();
+}
+function parcSummaryText() {
+  const p = F && F.parc;
+  if (!p || !p.on) return "";
+  const amt = evalAmt(($("#f-amt") || {}).value);
+  const cents = Math.round((Number(amt) || 0) * 100);
+  if (!(cents > 0) || !parcValidPair(p.n, p.total)) return "";
+  const a = parcAmounts(cents, p.n, p.total, p.kind);
+  const cur = (acc(F.account) || {}).currency || "BRL";
+  return T("parc.summary", {
+    n: p.n,
+    total: p.total,
+    per: hideFig(money(a.perCents / 100, cur)),
+    totalAmt: hideFig(money(a.totalCents / 100, cur)),
+    remaining: a.remaining,
+    remainingAmt: hideFig(money(a.remainingCents / 100, cur)),
+  });
+}
+function parcBlockHtml() {
+  const p = F.parc;
+  const a = acc(F.account);
+  if (!p || F.type !== "expense" || (!p.on && !p.recognized && (!a || a.type !== "card"))) return "";
+  const seg = (act, v, label, pressed) =>
+    '<button data-act="' + act + '" data-v="' + v + '" aria-pressed="' + !!pressed + '">' + label + "</button>";
+  let h =
+    '<div class="parc-box"><div class="bn-dir parc-dir" role="group" aria-label="' +
+    TH("parc.modeParc") +
+    '">' +
+    seg("f-parc-mode", "cash", TH("parc.modeCash"), !p.on) +
+    seg("f-parc-mode", "parc", TH("parc.modeParc"), p.on) +
+    "</div>";
+  if (p.recognized) {
+    const r = p.recognized;
+    h +=
+      '<p class="parc-rec' +
+      (r.ambiguous ? " amb" : "") +
+      '" role="status">' +
+      esc(T("parc.recognized", { n: r.n, total: r.total })) +
+      " — " +
+      esc(
+        r.ambiguous
+          ? T(r.reason || "parc.kindAmb", { n: r.n, total: r.total })
+          : T(r.kind === "total" ? "parc.kindTotal" : "parc.kindPer")
+      ) +
+      " " +
+      TH("parc.adjustHint") +
+      "</p>";
+  }
+  if (p.on) {
+    h +=
+      '<div class="row parc-fields"><label class="field"><span>' +
+      TH("parc.current") +
+      '</span><input id="f-parc-n" inputmode="numeric" autocomplete="off" value="' +
+      p.n +
+      '"></label><label class="field"><span>' +
+      TH("parc.totalCount") +
+      '</span><input id="f-parc-total" inputmode="numeric" autocomplete="off" value="' +
+      p.total +
+      '"></label></div><div class="lbl">' +
+      TH("parc.amountIs") +
+      '</div><div class="bn-dir parc-dir" role="group" aria-label="' +
+      TH("parc.amountIs") +
+      '">' +
+      seg("f-parc-kind", "per", TH("parc.amountPer"), p.kind === "per" && p.kindChosen) +
+      seg("f-parc-kind", "total", TH("parc.amountTotal"), p.kind === "total" && p.kindChosen) +
+      "</div>";
+    if (p.ambiguous && !p.startConfirmed)
+      h +=
+        '<button class="btn tonal parc-confirm" data-act="f-parc-confirm">' +
+        esc(T("parc.confirmCurrent", { n: p.n, total: p.total })) +
+        "</button>";
+    h += '<p class="parc-summary" id="parc-summary" role="status">' + esc(parcSummaryText()) + "</p>";
+  }
+  return h + "</div>";
+}
+function parcSync() {
+  const box = $("#f-parc");
+  if (box) box.innerHTML = parcBlockHtml();
+}
+function parcSummarySync() {
+  const el = $("#parc-summary");
+  if (el) el.textContent = parcSummaryText();
+}
+function parcMode(v) {
+  const p = F.parc;
+  if (!p) return;
+  p.touched = true;
+  p.applied = false;
+  const wasOn = p.on;
+  p.on = v === "parc";
+  /* desligar parcelamento de edição/aviso: o campo estava com o valor da
+     parcela; à vista vale o total restante, não uma parcela só */
+  if (wasOn && !p.on && F.id && parcValidPair(p.n, p.total)) {
+    const cents = Math.round((evalAmt(($("#f-amt") || {}).value) || 0) * 100);
+    if (cents > 0) {
+      const remaining =
+        p.origRemainingCents > 0 &&
+        cents === p.origAmtCents &&
+        p.n === p.origN &&
+        p.total === p.origTotal &&
+        p.kind === p.origKind
+          ? p.origRemainingCents
+          : parcAmounts(cents, p.n, p.total, p.kind).remainingCents;
+      const amtEl = $("#f-amt");
+      if (amtEl) amtEl.value = amtPre(remaining / 100, "BRL");
+      p.cashConvertedFromCents = cents;
+      p.cashConvertedCents = remaining;
+    }
+  }
+  /* religar desfaz a conversão se o campo não foi mexido */
+  if (!wasOn && p.on && F.id && p.cashConvertedCents > 0) {
+    const cents = Math.round((evalAmt(($("#f-amt") || {}).value) || 0) * 100);
+    if (cents === p.cashConvertedCents) {
+      const amtEl = $("#f-amt");
+      if (amtEl) amtEl.value = amtPre(p.cashConvertedFromCents / 100, "BRL");
+    }
+    p.cashConvertedCents = 0;
+    p.cashConvertedFromCents = 0;
+  }
+  if (p.on && p.recognized && p.recognized.ambiguous) {
+    p.n = p.recognized.n;
+    p.total = p.recognized.total;
+    p.ambiguous = true;
+    p.kindChosen = false;
+    p.startConfirmed = false;
+  }
+  parcSync();
+}
+function parcKind(v) {
+  const p = F.parc;
+  if (!p) return;
+  p.touched = true;
+  p.applied = false;
+  p.kind = v === "total" ? "total" : "per";
+  p.kindChosen = true;
+  parcSync();
+}
+function parcConfirmCurrent() {
+  if (!F.parc) return;
+  F.parc.touched = true;
+  F.parc.startConfirmed = true;
+  parcSync();
 }
 /* draft: the form as it was before Add category / Add account (txQuickAdd), filled back in over everything else.
    Spent has "+ Add a charge" and its card under the account chips (docs/specs/charges.md, "The buttons"), open from
@@ -330,6 +542,33 @@ function txSheet(id, type, catId, draft) {
     F.notifItem = d.notifItem; // o aviso em si, p/ reconferir duplicidade ao salvar
     F.notifAckTxId = d.notifAckTxId || ""; // casamento já visto ("lançar mesmo assim")
     F.notifPicked = !!d.notifPicked; // conta já escolhida por ele (não é mais chute)
+  }
+  /* parcela (item 32): rascunho recolocado vence; edição pré-preenche do
+     metadado; aviso do radar pré-preenche do reconhecimento (ambíguo
+     sinalizado); manual reconhece da descrição ao abrir/digitar */
+  F.parc = parcBlank();
+  if (d && d.parc) F.parc = { ...parcBlank(), ...d.parc };
+  else if (t && t.parc && parcOf(t)) {
+    const parc = parcOf(t);
+    F.parc = {
+      ...parcBlank(),
+      on: true,
+      n: parc.n,
+      total: parc.total,
+      kind: parc.kind,
+      touched: true,
+      /* edição sem mexer no valor não pode mudar centavos: o restante
+         gravado vence o recálculo a partir da parcela arredondada */
+      origN: parc.n,
+      origTotal: parc.total,
+      origKind: parc.kind,
+      origAmtCents: parc.kind === "total" ? parc.totalCents : parc.perCents,
+      origPerCents: parc.perCents,
+      origTotalCents: parc.totalCents,
+      origRemainingCents: Math.round(Number(t.amount) * 100),
+    };
+  } else if (!id && d && d.notifItem && typeof bankNotifInst === "function" && bankNotifInst(d.notifItem)) {
+    F.parc = { ...parcFromHint(bankNotifInst(d.notifItem)), fromNotif: true };
   }
   const k = F.cat ? cat(F.cat) : null,
     a = acc(F.account),
@@ -474,12 +713,19 @@ function txSheet(id, type, catId, draft) {
     ">" +
     catBtns(list, F.cat) +
     "</div>";
-  h += amtField("f-amt", a ? a.currency : "", t ? amtPre(t.amount, a && a.currency) : "", { curId: "amt-cur" });
+  const editAmt =
+    t && F.parc.on && parcOf(t)
+      ? (F.parc.kind === "total" ? parcOf(t).totalCents : parcOf(t).perCents) / 100
+      : t
+        ? t.amount
+        : 0;
+  h += amtField("f-amt", a ? a.currency : "", t ? amtPre(editAmt, a && a.currency) : "", { curId: "amt-cur" });
   h +=
     '<div class="lbl">' +
     TH("common.account") +
     "</div>" +
     accChips("f-acc", F.account, null, accChoices(F.account), "f-acc-new");
+  if (!inc) h += '<div id="f-parc">' + parcBlockHtml() + "</div>";
   /* the purchase's charge (the preview is in its card only: none while nothing is added) */
   if (!inc)
     h += addOnCard(
@@ -514,6 +760,8 @@ function txSheet(id, type, catId, draft) {
     if (box && chip) box.scrollLeft = Math.max(0, chip.offsetLeft - (box.clientWidth - chip.clientWidth) / 2);
   }
   if (d) $("#f-amt").value = d.amt; // as it was shown (grouped the phone's way, or a sum like 12+3)
+  if (!id && !(d && d.parc) && !(d && d.notifItem)) parcRecognize();
+  parcSummarySync();
   txPreview();
   /* anti-fechar: a base é o formulário como abriu — recolocado de um rascunho (Add categoria/conta), a base
      original vem junto, para fechar depois continuar pedindo confirmação do que já estava digitado */
@@ -561,7 +809,12 @@ function fixOptDraft() {
     const a = acc(F.account);
     if (!a) return null;
     const inc = F.type === "income",
-      amt = keptAmt(evalAmt(v.amount), a.currency),
+      rawAmt = keptAmt(evalAmt(v.amount), a.currency),
+      /* parcelada: o que sai do saldo é o total restante, não a parcela */
+      amt =
+        !inc && F.parc && F.parc.on && rawAmt && parcValidPair(F.parc.n, F.parc.total)
+          ? parcAmounts(Math.round(rawAmt * 100), F.parc.n, F.parc.total, F.parc.kind).remainingCents / 100
+          : rawAmt,
       fee = inc ? 0 : addOnKept(sc, a.currency).charge || 0,
       t = { type: F.type, amount: amt || 1, account: a.id, cat: F.cat || (inc ? "income" : "other"), date: v.date };
     mutate = txMutate(F.id, t, fee, draft, Date.now());
@@ -675,6 +928,7 @@ function txDraft() {
     notifItem: F.notifItem,
     notifAckTxId: F.notifAckTxId,
     notifPicked: F.notifPicked,
+    parc: F.parc,
     base: SHEET_BASE["#sheet"], // anti-fechar: a base do "sujo" sobrevive à ida e volta
     back: BACKTO,
   };
@@ -755,6 +1009,7 @@ function pickAccount(id) {
     }
     personSuggest(($("#f-person") || {}).value || "");
   }
+  if (F.kind === "tx") parcSync();
   formPreview(); // a lend's or borrow's with its hint, Spent's with the card's code
 }
 function readVals() {
@@ -1129,6 +1384,7 @@ function accOpen(id) {
   /* cartão CapitalFlow: seletor Fechada × Atual + pagar a fatura pela RPC oficial (supabase.js) */
   if (String(a.id).startsWith("cf-card-"))
     h += sbInvoiceStatementHtml(a) + sbPayInvoiceBlockHtml(a) + '<div class="gap"></div>';
+  h += parcFutureHtml(a);
   h +=
     '<div class="card"><h3>' +
     TH("account.mismatch") +
@@ -1161,7 +1417,7 @@ function accOpen(id) {
     ic("edit") +
     TH("account.edit") +
     "</button>";
-  openSheet(a.name, h);
+  openSheet(accInstLabel(a), h);
 }
 /* "Set actual balance": records the difference as a balance fix dated today; one already set today takes it as one
    more step (fixFold: one fix per account per day) */
@@ -1475,6 +1731,64 @@ function saveTx() {
     fieldError($("#f-date"), T("common.pickDate"));
     return;
   }
+  /* compra parcelada (item 32): valida número/total/sentido e converte o
+     valor informado no total restante — UMA despesa, consumo uma vez,
+     futuras vinculadas pelo metadado/RPC, sem repetir o total por mês */
+  let saveAmt = amt,
+    saveParc = null;
+  /* ambíguo reconhecido e ainda sem decisão (nem Parcelada nem À vista
+     tocados): não salva à vista em silêncio */
+  if (!inc && F.parc && !F.parc.on && F.parc.recognized && F.parc.recognized.ambiguous && !F.parc.touched) {
+    fieldError($("#f-parc"), T("parc.errKind"));
+    return;
+  }
+  if (!inc && F.parc && F.parc.on) {
+    const p = F.parc;
+    if (!parcValidPair(p.n, p.total)) {
+      fieldError($("#f-parc"), T("parc.errRange"));
+      return;
+    }
+    if (p.ambiguous && !p.kindChosen) {
+      fieldError($("#f-parc"), T("parc.errKind"));
+      return;
+    }
+    if (p.ambiguous && !p.startConfirmed) {
+      fieldError($("#f-parc"), T("parc.errCurrent"));
+      return;
+    }
+    if (!acc(F.account) || acc(F.account).type !== "card") {
+      fieldError($("#f-acc-box"), T("parc.errCard"));
+      return;
+    }
+    const cents = Math.round(amt * 100);
+    saveAmt =
+      F.id &&
+      p.origRemainingCents > 0 &&
+      cents === p.origAmtCents &&
+      p.n === p.origN &&
+      p.total === p.origTotal &&
+      p.kind === p.origKind
+        ? p.origRemainingCents / 100
+        : parcAmounts(cents, p.n, p.total, p.kind).remainingCents / 100;
+    saveParc = parcMeta(p.n, p.total, p.kind, cents);
+    if (
+      F.id &&
+      cents === p.origAmtCents &&
+      p.n === p.origN &&
+      p.total === p.origTotal &&
+      p.kind === p.origKind &&
+      p.origTotalCents > 0
+    ) {
+      saveParc.perCents = p.origPerCents;
+      saveParc.totalCents = p.origTotalCents;
+    }
+  }
+  /* À vista decidido sobre descrição com padrão de parcela (ou edição que
+     desligou): marcador explícito p/ o histórico não recriar a parcela */
+  if (!inc && !saveParc) {
+    const hint = parseInstallmentText([(v.payee || "").trim(), (v.note || "").trim()].join(" "), "manual");
+    if (hint || (F.id && entry(F.id) && entry(F.id).parc)) saveParc = { off: true };
+  }
   if (F.id && !S.txns.some(x => x.id === F.id)) {
     closeSheet();
     snack(T("entry.gone"));
@@ -1512,7 +1826,16 @@ function saveTx() {
       return;
     }
   }
-  const t = { type: F.type, amount: amt, account: F.account, cat: F.cat, date: v.date, note: (v.note || "").trim() },
+  /** @type {any} */
+  const t = {
+      type: F.type,
+      amount: saveAmt,
+      account: F.account,
+      cat: F.cat,
+      date: v.date,
+      note: (v.note || "").trim(),
+      ...(saveParc ? { parc: saveParc } : {}),
+    },
     payee = (v.payee || "").trim(); // the box takes 40 characters; a longer one (an old backup) stays as written
   if (payee) t.payee = payee;
   const id = F.id,
@@ -1528,7 +1851,7 @@ function saveTx() {
     () => entry(id || nid),
     id
       ? T("common.saved")
-      : signed(inc ? amt : -rnd(amt + fee), acc(t.account).currency) + // the total, as the row shows it
+      : signed(inc ? amt : -rnd(saveAmt + fee), acc(t.account).currency) + // the total, as the row shows it
           " · " +
           catName(cat(t.cat))
   );
@@ -1554,6 +1877,7 @@ const txMutate = (id, t, fee, nid, ts) =>
         fixGiveBack(old);
         Object.assign(old, t);
         if (!t.payee) delete old.payee; // cleared
+        if (!t.parc) delete old.parc; // parcelada desligada na edição
         return t.type === "income" || setAddOn(old, "charge", fee);
       }
     : () => {

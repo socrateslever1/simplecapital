@@ -1162,6 +1162,15 @@ document.addEventListener(
       case "f-payee-pick":
         pickPayee(v);
         break;
+      case "f-parc-mode":
+        parcMode(v);
+        break;
+      case "f-parc-kind":
+        parcKind(v);
+        break;
+      case "f-parc-confirm":
+        parcConfirmCurrent();
+        break;
       case "f-person-pick": {
         const el2 = $("#f-person");
         if (el2) el2.value = (loan(v) || {}).person || "";
@@ -1244,8 +1253,15 @@ document.addEventListener(
     }
     if (ev.target.matches('input[inputmode="decimal"]') && !ev.target.readOnly) formatAmountInput(ev.target, ev);
     if (F && F.kind === "tr" && ["f-amt", "f-toamt", "f-charge"].includes(id)) trPreview();
-    else if (F && F.kind === "tx" && ["f-amt", "f-charge"].includes(id)) txPreview();
-    else if (F && F.kind === "loan" && ["f-amt", "f-charge", "f-extra", "ed-amt", "ed-charge", "ed-extra"].includes(id))
+    else if (F && F.kind === "tx" && ["f-amt", "f-charge"].includes(id)) {
+      txPreview();
+      parcRecognize();
+      parcSummarySync();
+    } else if (
+      F &&
+      F.kind === "loan" &&
+      ["f-amt", "f-charge", "f-extra", "ed-amt", "ed-charge", "ed-extra"].includes(id)
+    )
       loanPreviews();
     else if (id === "f-actual") fixPreview();
     else if (id === "cur-q") curList(ev.target.value);
@@ -1270,8 +1286,21 @@ document.addEventListener(
       F.merge = same ? same.id : null;
       formPreview(); // the hint and the preview, which names the person
       personSuggest(ev.target.value);
-    } else if (id === "f-payee" && F && F.kind === "tx") payeeSuggest(ev.target.value);
-    else if (F && F.kind === "loanf" && ["f-amt", "f-charge", "f-extra"].includes(id)) formPreview();
+    } else if (id === "f-payee" && F && F.kind === "tx") {
+      payeeSuggest(ev.target.value);
+      parcRecognize();
+    } else if (id === "f-note" && F && F.kind === "tx") parcRecognize();
+    else if ((id === "f-parc-n" || id === "f-parc-total") && F && F.parc) {
+      F.parc.touched = true;
+      F.parc.applied = false;
+      if (id === "f-parc-n") F.parc.startConfirmed = true;
+      const n = parseInt(($("#f-parc-n") || {}).value, 10),
+        total = parseInt(($("#f-parc-total") || {}).value, 10);
+      /* campo apagado invalida: salvar não usa o número antigo invisível */
+      F.parc.n = Number.isInteger(n) ? n : 0;
+      F.parc.total = Number.isInteger(total) ? total : 0;
+      parcSummarySync();
+    } else if (F && F.kind === "loanf" && ["f-amt", "f-charge", "f-extra"].includes(id)) formPreview();
   }
 );
 document.addEventListener(
