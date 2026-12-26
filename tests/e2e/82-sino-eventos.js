@@ -259,6 +259,43 @@ const ok = (c, m) => {
   }
 
   {
+    /* the count follows a sheet that resolved an event without a full render, and the radar's new notices reach
+       the bell even with the automatic suggestions sheet off */
+    const { ctx, page } = await open();
+    await seed(page);
+    const before = (await badge(page)).text;
+    await page.evaluate(() => {
+      openUpdatePanel();
+      const key = Object.keys(JSON.parse(localStorage.getItem("sc_bank_notif_history")))[0];
+      markBankNotifHandled(key, { how: "ignored" });
+      closeSheet();
+    });
+    const after = (await badge(page)).text;
+    ok(
+      Number(after) === Number(before) - 1,
+      "ignoring the suggestion lowers the count once the sheet closes: " + before + " → " + after
+    );
+    await page.evaluate(() => {
+      S.settings.bankNotifAuto = false;
+      save();
+      const at = Date.now();
+      window.Android.bankNotificationPreview = () =>
+        JSON.stringify({
+          allowed: true,
+          connected: true,
+          items: [{ bank: "nubank", kind: "expense", cents: 1990, merchant: "Farmácia", cardLast4: "", at }],
+        });
+      openUpdatePanel();
+    });
+    const r = await rows(page);
+    ok(
+      (r.find(x => x.v === "radar") || {}).t === "1 notification to review",
+      "automatic sheet off: the bell still reads new notices"
+    );
+    await ctx.close();
+  }
+
+  {
     /* Hide balances: amounts become dots in the bell too */
     const { ctx, page } = await open();
     await seed(page, { hide: true });

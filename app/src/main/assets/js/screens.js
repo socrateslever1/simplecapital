@@ -1543,7 +1543,15 @@ function bankNotifIgnoreAll() {
    Sem ponte Android (navegador/web) ou sem autorização do Android, não abre —
    autorização se pede na caixa única, não com folha automática. */
 function maybeOpenBankNotifAuto() {
-  if (!bankNotifAutoOn()) return false; // opção desligada: só a caixa única
+  if (!bankNotifAutoOn()) {
+    /* opção desligada: só a caixa única — mas o histórico (e o sino) ainda recebem os avisos novos */
+    try {
+      bankNotifFetch();
+    } catch (e) {
+      /* sem ponte ou sem autorização: nada novo */
+    }
+    return false;
+  }
   if (V.screen !== "home" || $("#sheet").innerHTML || $("#sheet2").innerHTML || $("#pop").innerHTML) return false;
   let result;
   try {

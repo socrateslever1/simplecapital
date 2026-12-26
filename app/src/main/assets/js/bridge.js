@@ -975,6 +975,12 @@ function openUpdatePanel() {
     if (window.Android && Android.checkUpdate) Android.checkUpdate();
   } catch (e) {}
   const state = updateStatus();
+  /* the radar's new notices reach the bell even with the automatic sheet off */
+  try {
+    bankNotifFetch();
+  } catch (e) {
+    /* no bridge or no permission: nothing new */
+  }
   BELL_EVENTS = bellEvents();
   bellPaint();
   /* the update first while it waits on the user; otherwise the other events lead and the update card closes */
