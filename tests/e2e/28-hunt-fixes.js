@@ -575,8 +575,7 @@ const ok = (c, m) => {
     deleteLoanEntry("d1");
   });
   ok(
-    (await state()).txns.some(x => x.id === "d1") &&
-      /comes before the rest/.test(await page.textContent("#snack")),
+    (await state()).txns.some(x => x.id === "d1") && /comes before the rest/.test(await page.textContent("#snack")),
     "deleting the first draw would put a payment before the loan: refused"
   );
   await page.evaluate(() => {
