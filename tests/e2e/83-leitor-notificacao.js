@@ -251,7 +251,7 @@ const settle = page => page.waitForTimeout(300);
   /* ---- aviso de fatura: não é pagamento, baixar é classificação ---- */
   await launch("Aviso de fatura");
   text = await page.textContent("#sheet");
-  ok(text.includes("Reconhecido: Aviso de fatura"), "folha reconhece aviso de fatura");
+  ok(text.includes("Aviso de fatura"), "folha reconhece aviso de fatura na linha única");
   ok(text.includes("ainda não é pagamento"), "folha diz que aviso ainda não é pagamento");
   ok(
     (await page.locator('#sheet [data-act="bank-notif-class-invoice"]').count()) === 1,
@@ -281,8 +281,8 @@ const settle = page => page.waitForTimeout(300);
 
   /* ---- quem recebeu / quem mandou ---- */
   await launch("Pix enviado");
-  text = await page.textContent("#bn-recog");
-  ok(text.includes("para Maria Exemplo"), "pix enviado diz para quem");
+  text = await page.textContent("#sheet");
+  ok(text.includes("Maria Exemplo"), "pix enviado diz para quem no topo");
   await page.evaluate(() => closeSheet());
   await settle(page);
 

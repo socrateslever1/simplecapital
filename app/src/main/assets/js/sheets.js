@@ -592,24 +592,77 @@ function txSheet(id, type, catId, draft) {
   }
   const payee = (d ? d.payee : t ? t.payee : "") || "";
   let h = "";
-  /* janela única de conferência da notificação (24/12/2026): direção trocável
-     e classificação (despesa/receita, baixar fatura, receber de cliente,
-     empréstimo concedido como saída) no topo da mesma folha — sem 2 passos;
-     conta/cartão, categoria da direção, valor, data e descrição vêm logo
-     abaixo e o confirmar é direto no Salvar */
+  let notifClientMode = false;
+  let notifClientPanel = "";
+  /* Folha simples de conferir (item 39, paridade CapitalFlow 1.0.1132):
+     topo quem mandou + valor, linha única tipo · instituição · conta
+     reconhecida, veredito só no alerta, resto recolhido, um primário
+     curto inteiro no rodapé fixo. Recebimento de cliente traz as
+     ferramentas embutidas na mesma folha (motor oficial v4/acordo),
+     sem outra janela nem segunda entrada na Carteira. */
   if (!id && d && d.notifItem && typeof bankNotifBrand === "function") {
     const item = d.notifItem;
     const done = typeof bankNotifHandledInfo === "function" ? bankNotifHandledInfo(d.notifKey) : null;
     const invoices = !inc && typeof bankNotifInvoiceCandidates === "function" ? bankNotifInvoiceCandidates(item) : [];
     const clientLoans = inc && typeof bankNotifClientLoans === "function" ? bankNotifClientLoans() : [];
-    const classChip = (act, label, pressed) =>
+    const suggestion =
+      inc && typeof bankNotifClientSuggestion === "function"
+        ? bankNotifClientSuggestion(item)
+        : { loan: null, candidates: [], strength: null, ambiguous: false };
+    const canClient = clientLoans.length && !(done && done.how === "client");
+    F.notifMode = d.notifMode || (canClient && (suggestion.loan || suggestion.ambiguous) ? "client" : "common");
+    F.notifLoanId =
+      d.notifLoanId !== undefined && d.notifLoanId !== null && d.notifLoanId !== ""
+        ? d.notifLoanId
+        : suggestion.loan
+          ? suggestion.loan.id
+          : "";
+    F.notifDescDirty = !!d.notifDescDirty;
+    notifClientMode = !!(canClient && F.notifMode === "client");
+    const who = typeof bankNotifMerchant === "function" ? bankNotifMerchant(item) : "";
+    const brandName = bankNotifBrand(item) ? bankNotifBrand(item).name : "";
+    const info = typeof bankNotifAccountInfo === "function" ? bankNotifAccountInfo(item) : null;
+    if (info) F.notifInfo = info;
+    const verdict = typeof bankNotifVerdict === "function" ? bankNotifVerdict(item) : { level: "new", entry: null };
+    const classChip = (act, label, pressed, v) =>
       '<button class="chip lead" data-act="' +
       act +
-      '" aria-pressed="' +
+      '"' +
+      (v !== undefined ? ' data-v="' + esc(v) + '"' : "") +
+      ' aria-pressed="' +
       !!pressed +
       '"><span class="chn">' +
       label +
       "</span></button>";
+    h +=
+      '<div class="bn-head"><span class="bn-head-who">' +
+      esc(who && who !== brandName ? who : brandName) +
+      '</span><span class="bn-head-amt">' +
+      esc((inc ? "+" : "−") + money(Number(item.cents) / 100, "BRL")) +
+      "</span></div>";
+    if (info) {
+      const guess = !info.certain && !F.notifPicked;
+      h +=
+        '<p class="bn-origin' +
+        (guess ? " guess" : "") +
+        '" id="bn-origin">' +
+        esc(
+          (typeof bankNotifKindLabel === "function" ? bankNotifKindLabel(item) + " · " : "") +
+            bankNotifOriginText(info, F.account, F.notifPicked)
+        ) +
+        "</p>";
+    }
+    if (verdict.level !== "new" && verdict.entry)
+      h +=
+        '<p class="bn-alert-line" role="alert">' +
+        esc(
+          T(verdict.level === "exact" ? "bankNotif.verdictExact" : "bankNotif.verdictProbable") +
+            " · " +
+            bankNotifEntryLabel(verdict.entry)
+        ) +
+        "</p>";
+    if (String(item.kind || "") === "Aviso de fatura")
+      h += '<p class="bn-recog warn">' + TH("bankNotif.invoiceNoticeWarn") + "</p>";
     h +=
       '<div class="bn-review-head"><div class="bn-dir" role="group" aria-label="' +
       TH("bankNotif.dirLabel") +
@@ -642,66 +695,107 @@ function txSheet(id, type, catId, draft) {
               .join("")
           : classChip("bank-notif-class-invoice", TH("bankNotif.invoicePay"), false)
         : "") +
-      (clientLoans.length && !(done && done.how === "client")
-        ? classChip(
-            "bank-notif-class-client",
-            TH(
-              typeof bankNotifClientMatch === "function" && bankNotifClientMatch(item)
-                ? "bankNotif.clientReceive"
-                : "bankNotif.clientChoose"
-            ),
-            false
-          )
+      (canClient
+        ? classChip("bank-notif-mode", "Cliente", notifClientMode, "client") +
+          classChip("bank-notif-mode", "Entrada comum", !notifClientMode, "common")
         : "") +
       (!inc && !(done && done.how === "loan")
         ? classChip("bank-notif-class-loan", TH("bankNotif.classLoan"), false)
         : "") +
-      /* transferência entre contas próprias: natureza corrigível na
-         conferência (item 31), ao lado de consumo/retornável/fatura */
       (!inc && !(done && ["transfer", "launched", "linked"].includes(done.how))
         ? classChip("bank-notif-class-transfer", TH("bankNotif.classTransfer"), false)
         : "") +
       "</div></div>";
-    /* reconhecimento (item 37): tipo, quem mandou/recebeu, categoria
-       provável com motivo trocável e conta×cartão a conferir — antes da
-       origem, p/ ele reconhecer o aviso de relance */
-    if (typeof bankNotifKindLabel === "function") {
-      const who = typeof bankNotifMerchant === "function" ? bankNotifMerchant(item) : "";
-      const brandName = bankNotifBrand(item) ? bankNotifBrand(item).name : "";
+    /* reconhecimento detalhado recolhido: categoria provável com motivo
+       e conta×cartão a conferir não ocupam a folha */
+    {
       const probable = typeof bankNotifProbableCat === "function" ? bankNotifProbableCat(item) : null;
-      const recog = [T("bankNotif.recognized", { kind: bankNotifKindLabel(item) })];
-      if (who && who !== brandName) recog.push(T(inc ? "bankNotif.fromWho" : "bankNotif.toWho", { name: who }));
-      if (probable)
-        recog.push(
+      const details = [];
+      if (probable && !notifClientMode)
+        details.push(
           T("bankNotif.probableCatReason", {
             category: probable.name,
             reason: T(probable.reasonKey, probable.reasonParams),
           })
         );
       if (item.mode && item.modeKnown === false && String(item.kind || "") !== "Aviso de fatura")
-        recog.push(
+        details.push(
           T(
             typeof bankNotifIsWallet === "function" && bankNotifIsWallet(item.bank)
               ? "bankNotif.walletCheck"
               : "bankNotif.modeCheck"
           )
         );
-      h += '<p class="bn-recog" id="bn-recog">' + esc(recog.join(" · ")) + "</p>";
-      if (String(item.kind || "") === "Aviso de fatura")
-        h += '<p class="bn-recog warn">' + TH("bankNotif.invoiceNoticeWarn") + "</p>";
+      if (details.length)
+        h +=
+          '<details class="bn-more"><summary>Reconhecimento</summary><p class="bn-recog" id="bn-recog">' +
+          esc(details.join(" · ")) +
+          "</p></details>";
     }
-    /* origem identificada (banco/cartão final) e pré-seleção sinalizada:
-       certeza escreve "pré-selecionada", chute escreve que é sugestão */
-    if (typeof bankNotifAccountInfo === "function") {
-      const info = bankNotifAccountInfo(item);
-      F.notifInfo = info;
-      const guess = !info.certain && !F.notifPicked;
-      h +=
-        '<p class="bn-origin' +
-        (guess ? " guess" : "") +
-        '" id="bn-origin">' +
-        esc(bankNotifOriginText(info, F.account, F.notifPicked)) +
-        "</p>";
+    if (notifClientMode) {
+      const chosen = F.notifLoanId ? loan(F.notifLoanId) : null;
+      const signal = suggestion.ambiguous
+        ? "Mais de um cliente com esse nome — escolha abaixo."
+        : chosen && suggestion.loan && chosen.id === suggestion.loan.id
+          ? suggestion.byAmount
+            ? "Contrato sugerido pelo valor do aviso — confira."
+            : suggestion.strength === "weak"
+              ? "Cliente sugerido pelo nome abreviado — confira."
+              : "Cliente sugerido pelo nome de quem mandou."
+          : chosen
+            ? "Cliente escolhido."
+            : who
+              ? "Quem mandou: " + who + " — escolha o cliente."
+              : "Escolha o cliente.";
+      notifClientPanel += '<p class="bn-client-signal" role="status">' + esc(signal) + "</p>";
+      const pickList = suggestion.candidates.length > 1 ? suggestion.candidates : clientLoans;
+      if (!chosen || pickList.length > 1)
+        notifClientPanel +=
+          '<div class="chips" role="group" aria-label="Cliente">' +
+          pickList
+            .map(l => classChip("bank-notif-client-choose", esc(loanWho(l)), chosen && chosen.id === l.id, l.id))
+            .join("") +
+          "</div>";
+      if (chosen && typeof sbSetupReceive === "function") {
+        const destIsCf = info && String(info.id).startsWith("cf-acc-");
+        const okSetup = sbSetupReceive(chosen.id, suggestion.instId || null, {
+          amount: evalAmt(d.amt) || Number(item.cents) / 100,
+          destAcc:
+            d.notifDestAcc !== undefined && d.notifDestAcc !== null
+              ? d.notifDestAcc
+              : destIsCf
+                ? info.id.slice("cf-acc-".length)
+                : "",
+          originGuess: info ? !info.certain : false,
+          originInfo: info,
+          originHint: info
+            ? destIsCf
+              ? bankNotifOriginText(info, info.id)
+              : T("bankNotif.origin", { origin: info.origin }) +
+                " · " +
+                T(String(info.id).startsWith("cf-card-") ? "bankNotif.originDestCard" : "bankNotif.originDestLocal")
+            : "",
+          date: d.date || bankNotifDay(item),
+          notifKey: d.notifKey,
+          embedded: true,
+          payer: who,
+          method:
+            d.notifMethod ||
+            (/pix/i.test(String(item.kind || ""))
+              ? "PIX"
+              : /transfer/i.test(String(item.kind || ""))
+                ? "BANK_TRANSFER"
+                : /boleto/i.test(String(item.kind || ""))
+                  ? "BOLETO"
+                  : "PIX"),
+          description: F.notifDescDirty ? d.note || "" : "",
+          descDirty: F.notifDescDirty,
+        });
+        if (!okSetup) return; // recuperação/bloqueio já abriu a folha dele
+        notifClientPanel += sbReceiveBodyHtml();
+      } else {
+        notifClientPanel += '<div class="gap"></div><button class="btn" id="rc-go" disabled>Escolha o cliente</button>';
+      }
     }
   }
   const noteDate =
@@ -717,62 +811,66 @@ function txSheet(id, type, catId, draft) {
       now: d ? d.now : !t,
     }) +
     "</div></div>";
-  /* conferência de notificação: descrição (e data) em cima, antes das
-     categorias — é o que ele lê primeiro p/ reconhecer o aviso */
-  if (!id && d && d.notifItem) h += noteDate;
-  h +=
-    /* the picked category and who was paid, side by side (the box wraps below when the row is too narrow) */
-    '<div class="row catrow" id="f-catrow"' +
-    (k ? "" : " hidden") +
-    '><button class="catchip" id="f-catchip" data-act="f-showcats" aria-expanded="false">' +
-    (k ? catChipInner(k) : "") +
-    "</button>" +
-    payeeField(inc, payee) +
-    "</div>" +
-    payeeSug +
-    '<div class="lbl" id="f-catlbl" style="margin-top:0"' +
-    (k ? " hidden" : "") +
-    ">" +
-    TH(inc ? "entry.whatIn" : "entry.whatFor") +
-    "</div>" +
-    '<div class="catgrid" id="f-catgrid" style="margin-top:8px"' +
-    (k ? " hidden" : "") +
-    ">" +
-    catBtns(list, F.cat) +
-    "</div>";
-  const editAmt =
-    t && F.parc.on && parcOf(t)
-      ? (F.parc.kind === "total" ? parcOf(t).totalCents : parcOf(t).perCents) / 100
-      : t
-        ? t.amount
-        : 0;
-  h += amtField("f-amt", a ? a.currency : "", t ? amtPre(editAmt, a && a.currency) : "", { curId: "amt-cur" });
-  h +=
-    '<div class="lbl">' +
-    TH("common.account") +
-    "</div>" +
-    accChips("f-acc", F.account, null, accChoices(F.account), "f-acc-new");
-  if (!inc) h += '<div id="f-parc">' + parcBlockHtml() + "</div>";
-  /* the purchase's charge (the preview is in its card only: none while nothing is added) */
-  if (!inc)
-    h += addOnCard(
-      [
-        {
-          kind: "charge",
-          open: d ? d.charge != null : !!fee,
-          value: d ? d.charge || "" : fee ? amtPre(fee.amount, (acc(fee.account) || {}).currency) : "",
-        },
-      ],
-      a ? a.currency : ""
-    );
-  h += (id || !(d && d.notifItem) ? noteDate : "") + FIXOPT_BOX;
-  h +=
-    '<div class="gap"></div><div class="gap"></div><button class="btn" data-act="tx-save">' +
-    ic("check") +
-    TH(id ? "common.saveChanges" : "common.save") +
-    "</button>";
-  if (id)
-    h += '<div class="gap"></div><button class="btn danger" data-act="tx-del">' + TH("common.delete") + "</button>";
+  if (notifClientMode) {
+    h += notifClientPanel;
+  } else {
+    /* conferência de notificação: descrição sugerida (e data) em cima,
+     antes das categorias — é o que ele lê primeiro p/ reconhecer */
+    if (!id && d && d.notifItem) h += noteDate;
+    h +=
+      /* the picked category and who was paid, side by side (the box wraps below when the row is too narrow) */
+      '<div class="row catrow" id="f-catrow"' +
+      (k ? "" : " hidden") +
+      '><button class="catchip" id="f-catchip" data-act="f-showcats" aria-expanded="false">' +
+      (k ? catChipInner(k) : "") +
+      "</button>" +
+      payeeField(inc, payee) +
+      "</div>" +
+      payeeSug +
+      '<div class="lbl" id="f-catlbl" style="margin-top:0"' +
+      (k ? " hidden" : "") +
+      ">" +
+      TH(inc ? "entry.whatIn" : "entry.whatFor") +
+      "</div>" +
+      '<div class="catgrid" id="f-catgrid" style="margin-top:8px"' +
+      (k ? " hidden" : "") +
+      ">" +
+      catBtns(list, F.cat) +
+      "</div>";
+    const editAmt =
+      t && F.parc.on && parcOf(t)
+        ? (F.parc.kind === "total" ? parcOf(t).totalCents : parcOf(t).perCents) / 100
+        : t
+          ? t.amount
+          : 0;
+    h += amtField("f-amt", a ? a.currency : "", t ? amtPre(editAmt, a && a.currency) : "", { curId: "amt-cur" });
+    h +=
+      '<div class="lbl">' +
+      TH("common.account") +
+      "</div>" +
+      accChips("f-acc", F.account, null, accChoices(F.account), "f-acc-new");
+    if (!inc) h += '<div id="f-parc">' + parcBlockHtml() + "</div>";
+    /* the purchase's charge (the preview is in its card only: none while nothing is added) */
+    if (!inc)
+      h += addOnCard(
+        [
+          {
+            kind: "charge",
+            open: d ? d.charge != null : !!fee,
+            value: d ? d.charge || "" : fee ? amtPre(fee.amount, (acc(fee.account) || {}).currency) : "",
+          },
+        ],
+        a ? a.currency : ""
+      );
+    h += (id || !(d && d.notifItem) ? noteDate : "") + FIXOPT_BOX;
+    h +=
+      '<div class="gap"></div><div class="gap"></div><button class="btn" data-act="tx-save">' +
+      ic("check") +
+      TH(id ? "common.saveChanges" : "common.save") +
+      "</button>";
+    if (id)
+      h += '<div class="gap"></div><button class="btn danger" data-act="tx-del">' + TH("common.delete") + "</button>";
+  }
   openSheet(T(id ? (inc ? "entry.editIn" : "entry.editOut") : inc ? "entry.newIn" : "entry.newOut"), h);
   const entryLayer = $("#sheet").firstElementChild;
   if (entryLayer) entryLayer.classList.add("entry-sheet");
@@ -786,7 +884,7 @@ function txSheet(id, type, catId, draft) {
       chip = box && box.querySelector('[aria-pressed="true"]');
     if (box && chip) box.scrollLeft = Math.max(0, chip.offsetLeft - (box.clientWidth - chip.clientWidth) / 2);
   }
-  if (d) $("#f-amt").value = d.amt; // as it was shown (grouped the phone's way, or a sum like 12+3)
+  if (d && $("#f-amt")) $("#f-amt").value = d.amt; // as it was shown (grouped the phone's way, or a sum like 12+3)
   if (!id && !(d && d.parc) && !(d && d.notifItem)) parcRecognize();
   parcSummarySync();
   txPreview();
@@ -794,7 +892,11 @@ function txSheet(id, type, catId, draft) {
      original vem junto, para fechar depois continuar pedindo confirmação do que já estava digitado */
   if (d && d.base != null) SHEET_BASE["#sheet"] = d.base;
   else guardRebase();
-  if (!id && F.cat) focusAmt();
+  if (notifClientMode && typeof sbResetReceivePreview === "function" && $("#rc-amt")) {
+    sbResetReceivePreview();
+    sbRefreshReceiveControls();
+  }
+  if (!id && F.cat && !notifClientMode) focusAmt();
 }
 /* Spent's preview, at the bottom of its charge's card, the figures in bold: "● Credit card −৳1,150.00 · ৳1,000.00 +
    charge ৳150.00"; none until the amount and the charge are figures a save keeps (keptAmt()) */
@@ -944,17 +1046,22 @@ function txDraft() {
     type: F.type,
     cat: F.cat,
     account: F.account,
-    amt: val("#f-amt"),
-    note: val("#f-note"),
+    amt: val("#f-amt") || val("#rc-amt"),
+    note: val("#f-note") || val("#rc-desc"),
     payee: val("#f-payee"),
     charge: sc ? addOnTexts(sc).charge : undefined, // as typed while its card is open, else none
-    date: dt ? dt.dataset.v : "",
+    date: dt ? dt.dataset.v : val("#rc-date"),
     now: !!(dt && dt.dataset.now),
     fixOpt: F.fixOpt, // the fix option's switch, as flipped
     notifKey: F.notifKey,
     notifItem: F.notifItem,
     notifAckTxId: F.notifAckTxId,
     notifPicked: F.notifPicked,
+    notifMode: F.notifMode,
+    notifLoanId: F.notifLoanId,
+    notifDescDirty: F.notifDescDirty || (typeof CF_RECV !== "undefined" && CF_RECV && CF_RECV.descDirty),
+    notifDestAcc: typeof CF_RECV !== "undefined" && CF_RECV && CF_RECV.embedded ? CF_RECV.destAcc : undefined,
+    notifMethod: typeof CF_RECV !== "undefined" && CF_RECV && CF_RECV.embedded ? CF_RECV.method : undefined,
     parc: F.parc,
     base: SHEET_BASE["#sheet"], // anti-fechar: a base do "sujo" sobrevive à ida e volta
     back: BACKTO,

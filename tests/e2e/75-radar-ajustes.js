@@ -164,10 +164,9 @@ const settle = page => page.waitForTimeout(300);
   ok(text.includes("Cliente: Marina Alves Prado"), "cliente pré-sugerido pelo nome do pagador");
   await page.click('#sheet [data-act="bank-notif-launch"][data-v="1"]');
   await settle(page);
-  await page.click('#sheet [data-act="bank-notif-class-client"]');
   await settle(page);
   text = await page.textContent("#sheet");
-  ok(text.includes("Marina Prado"), "folha de recebimento do cliente abre");
+  ok(text.includes("Marina Alves Prado") && text.includes("Modalidade"), "ferramentas do cliente na mesma folha");
   ok((await page.inputValue("#rc-amt")) === "200", "valor do Pix pré-preenchido no recebimento");
   ok(
     (await page.getAttribute('#sheet [data-act="cf-recv-dest"][data-v="nu"]', "aria-pressed")) === "true",
@@ -263,7 +262,7 @@ const settle = page => page.waitForTimeout(300);
   });
   await settle(page);
   ok(
-    (await page.locator('#sheet [data-act="bank-notif-class-client"]').count()) === 0,
+    (await page.locator('#sheet [data-act="bank-notif-mode"][data-v="client"]').count()) === 0,
     "cliente já recebido não oferece receber de novo"
   );
   await page.evaluate(() => closeSheet());
@@ -281,7 +280,7 @@ const settle = page => page.waitForTimeout(300);
     bankNotifIgnore(idx); // descartar vinculada não falsifica o estado
     bankNotifIgnore(inv);
     bankNotifPayInvoiceItem(BANK_NOTIF_ITEMS[inv]); // guardas das próprias ações, não só dos botões
-    bankNotifReceiveClient(cli);
+    bankNotifReceiveClientItem(BANK_NOTIF_ITEMS[cli]);
     return {
       linked: bankNotifHandledInfo(bankNotifKey(BANK_NOTIF_ITEMS[idx])),
       invoice: bankNotifHandledInfo(bankNotifKey(BANK_NOTIF_ITEMS[inv])),

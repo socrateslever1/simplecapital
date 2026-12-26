@@ -1472,20 +1472,124 @@ function bankNotifClientLoans() {
     l => String(l.id).startsWith("cf-loan-") && l.kind === "lend" && l.status !== "closed" && !l.payable
   );
 }
-function bankNotifClientMatch(item) {
-  if (!bankNotifIncome(item)) return null;
-  const payer = bankNotifTokens(bankNotifMerchant(item));
-  if (!payer.length) return null;
-  let best = null;
-  for (const l of bankNotifClientLoans()) {
-    const name = bankNotifTokens(l.person || loanWho(l));
-    if (!name.length) continue;
-    const hits = name.filter(t => payer.includes(t)).length;
-    const score = hits / name.length;
-    if (score >= 0.5 && hits >= 2 && (!best || score > best.score)) best = { loan: l, score };
-    else if (score === 1 && name.length === 1 && !best) best = { loan: l, score };
+/* Quem mandou já sugere o cliente (item 39, paridade CapitalFlow
+   1.0.1132): nome completo (exact), primeiro+último (strong) ou chute
+   fraco único — primeiro+segundo ou nome abreviado com inicial (weak,
+   sinalizado "confira"). Empate no topo é ambíguo: nenhum pré-vinculado
+   e a folha mostra os candidatos. Apelido do devedor (debtor_name do
+   contrato) casa igual ao nome do cadastro. Um nome só nunca sugere. */
+function bankNotifClientSuggestion(item) {
+  const empty = { loan: null, candidates: [], strength: null, ambiguous: false };
+  if (!bankNotifIncome(item)) return empty;
+  const payerRaw = bankNotifNorm(bankNotifMerchant(item)).split(" ").filter(Boolean);
+  const payer = payerRaw.filter(t => t.length >= 2 && !BANK_NOTIF_STOP.has(t));
+  const initials = payerRaw.filter(t => t.length === 1);
+  if (payer.length < 2 && !(payer.length === 1 && initials.length)) return empty;
+  const payerSet = new Set(payer);
+  const scoreName = name => {
+    const tokens = bankNotifNorm(name)
+      .split(" ")
+      .filter(t => t.length >= 2 && !BANK_NOTIF_STOP.has(t));
+    if (tokens.length < 2)
+      return bankNotifNorm(name) && bankNotifNorm(name) === bankNotifNorm(bankNotifMerchant(item)) ? 3 : 0;
+    if (tokens.every(t => payerSet.has(t))) return 3;
+    if (payer.length >= 2 && payer.every(t => tokens.includes(t))) return 2;
+    if (payerSet.has(tokens[0]) && payerSet.has(tokens[tokens.length - 1])) return 2;
+    if (payerSet.has(tokens[0]) && payerSet.has(tokens[1])) return 1;
+    if (payerSet.has(tokens[0]) && (initials.includes(tokens[tokens.length - 1][0]) || initials.includes(tokens[1][0])))
+      return 1;
+    if (payerSet.has(tokens[tokens.length - 1]) && initials.includes(tokens[0][0])) return 1;
+    return 0;
+  };
+  const meta = typeof cfLoadMeta === "function" ? cfLoadMeta() : null;
+  const scored = bankNotifClientLoans()
+    .map(l => {
+      const contract = meta ? meta.contracts.get(String(l.id).slice("cf-loan-".length)) : null;
+      const names = [l.person || loanWho(l), contract && contract.debtorName].filter(Boolean);
+      return { loan: l, score: Math.max(0, ...names.map(scoreName)) };
+    })
+    .filter(x => x.score > 0);
+  const best = scored.reduce((max, x) => Math.max(max, x.score), 0);
+  if (!best) return empty;
+  const candidates = scored.filter(x => x.score === best).map(x => x.loan);
+  /* vários contratos do MESMO cliente não é ambiguidade de cliente: o
+     contrato que casa com o valor (total ou só juros) desempata abaixo */
+  const sameClient =
+    candidates.length > 1 &&
+    candidates.every(
+      l => bankNotifNorm(l.person || loanWho(l)) === bankNotifNorm(candidates[0].person || loanWho(candidates[0]))
+    );
+  const byAmount = candidates.length > 1 ? bankNotifContractByAmount(candidates, item) : null;
+  return {
+    loan: candidates.length === 1 ? candidates[0] : byAmount ? byAmount.loan : null,
+    candidates,
+    strength: best >= 3 ? "exact" : best === 2 ? "strong" : "weak",
+    ambiguous: candidates.length > 1 && !byAmount,
+    sameClient,
+    instId: byAmount ? byAmount.instId : "",
+    byAmount: !!byAmount,
+  };
+}
+/* contrato sugerido pelo valor do aviso (total da parcela ou só os
+   juros) quando único entre os candidatos — sinalizado na folha */
+function bankNotifContractByAmount(loans, item) {
+  if (typeof sbReceiveRows !== "function") return null;
+  const cents = Number(item.cents);
+  const hits = [];
+  for (const l of loans) {
+    const { rows } = sbReceiveRows(String(l.id).slice("cf-loan-".length));
+    for (const row of rows) {
+      const total = Math.round(Number(row.cap) * 100);
+      const interest = Math.round(Number(row.debt && row.debt.interest) * 100);
+      if (total === cents || (interest > 0 && interest === cents)) hits.push({ loan: l, instId: row.inst.id });
+    }
   }
-  return best ? best.loan : null;
+  return hits.length === 1 ? hits[0] : null;
+}
+function bankNotifClientMatch(item) {
+  return bankNotifClientSuggestion(item).loan;
+}
+/* modalidade derivada do valor sobre a dívida da parcela (mesma leitura
+   do CapitalFlow): integral = total; só juros em ciclo recorrente
+   renova (RENEW_KEEP_PENDING do motor); juros+atraso; outro = parcial */
+function bankNotifReceiptModality(amount, debt, billingCycle, agreement) {
+  const near = (a, b) => Math.abs(a - b) <= 0.05;
+  const total = Number(debt && debt.total) || 0;
+  const interest = Number(debt && debt.interest) || 0;
+  const late = Number(debt && debt.lateFee) || 0;
+  if (!(amount > 0)) return "PARTIAL";
+  if (near(amount, total)) return "FULL";
+  if (agreement) return "PARTIAL";
+  if (interest > 0 && near(amount, interest)) return "INTEREST";
+  if (late > 0.05 && near(amount, interest + late)) return "INTEREST_LATE";
+  return "PARTIAL";
+}
+const bankNotifRecurring = billingCycle =>
+  ["MONTHLY", "BIWEEKLY", "WEEKLY", "GIRO", "REVOLVING"].includes(String(billingCycle || "").toUpperCase());
+/* descrição sugerida editável (complemento 18:53): quem mandou +
+   modalidade, ex. "Pix recebido de Cliente Exemplo — juros, renovação
+   do contrato (parcela 3)"; segue modalidade/cliente até edição manual */
+function bankNotifSuggestedDescription(input) {
+  const who = String(input.payer || input.clientName || "").trim();
+  const head = input.isPix ? "Pix recebido" : "Recebimento";
+  const from = who ? head + " de " + who : head;
+  const parcela = input.installmentNumber
+    ? " (parcela " + input.installmentNumber + (input.agreement ? " do acordo" : "") + ")"
+    : "";
+  switch (input.modality) {
+    case "FULL":
+      return from + " — quitação" + (parcela || " do contrato");
+    case "INTEREST":
+      return input.recurring ? from + " — juros, renovação do contrato" + parcela : from + " — juros" + parcela;
+    case "INTEREST_LATE":
+      return input.recurring
+        ? from + " — juros e atraso, renovação do contrato" + parcela
+        : from + " — juros e atraso" + parcela;
+    case "PARTIAL":
+      return from + " — pagamento parcial" + parcela;
+    default:
+      return from;
+  }
 }
 function bankNotifLaunch(index) {
   const item = BANK_NOTIF_ITEMS[index];
@@ -1511,9 +1615,15 @@ function bankNotifLaunch(index) {
   };
   txSheet(null, income ? "income" : "expense", null, {
     amt: amtPre(amount, "BRL"),
-    /* a marca de origem vai na nota (visível/editável), igual ao CapitalFlow:
-       é o que deixa o outro app reconhecer este lançamento como o do aviso */
-    note: brand.name + " · " + String(item.kind || "") + " (notificação bancária)",
+    /* descrição sugerida editável no topo (item 39): recebimento abre
+       com quem mandou; saída mantém a marca de origem na nota
+       (visível/editável), que deixa o outro app reconhecer o aviso */
+    note: income
+      ? bankNotifSuggestedDescription({
+          isPix: /pix/i.test(String(item.kind || "")),
+          payer: bankNotifMerchant(item),
+        })
+      : brand.name + " · " + String(item.kind || "") + " (notificação bancária)",
     payee: bankNotifMerchant(item).slice(0, 40),
     account: account || undefined,
     /* categoria provável pré-selecionada com motivo na folha (item 37);
@@ -1577,62 +1687,51 @@ function bankNotifPayInvoiceItem(item, pick) {
     notifKey: bankNotifKey(item),
   });
 }
-/* receber de cliente a partir da sugestão: abre a folha oficial de
-   recebimento (RPCs process_*_v4 / acordo) com valor e conta destino
-   pré-selecionados; sem cliente casado, lista os contratos abertos */
-function bankNotifReceiveClient(index, loanId) {
-  bankNotifReceiveClientItem(BANK_NOTIF_ITEMS[index], loanId, index);
+/* ferramentas de recebimento NA MESMA folha de conferir (item 39):
+   trocar p/ cliente/entrada comum ou escolher o cliente só redesenha a
+   folha preservando o rascunho — nenhuma outra janela, nenhum segundo
+   confirmar. O motor continua o oficial (sbOpenReceiveSheet embutido
+   via sbSetupReceive/sbReceiveBodyHtml em supabase.js). */
+function bankNotifSwitchMode(mode, loanId) {
+  if (!F || F.kind !== "tx" || !F.notifItem) return;
+  const dr = txDraft();
+  sheetSwap = true;
+  txSheet(null, "income", null, {
+    ...dr,
+    notifMode: mode,
+    notifLoanId: loanId !== undefined ? loanId : dr.notifLoanId || "",
+    notifDescDirty: dr.notifDescDirty,
+  });
+  BACKTO = dr.back;
 }
-function bankNotifReceiveClientItem(item, loanId, index) {
-  if (!item || typeof sbOpenReceiveSheet !== "function") return;
+function bankNotifReceiveClientItem(item, loanId) {
+  if (!item) return;
   const doneCli = bankNotifHandledInfo(bankNotifKey(item));
   if (doneCli && doneCli.how === "client") return; // já recebido: confirmar de novo receberia outra vez
-  const match = loanId ? loan(loanId) : bankNotifClientMatch(item);
-  if (!match) {
-    const loans = bankNotifClientLoans();
-    if (!loans.length) {
-      snack(T("bankNotif.clientChooseTitle"));
-      return;
-    }
-    BANK_NOTIF_ITEMS = BANK_NOTIF_ITEMS.slice();
-    openSheet(
-      T("bankNotif.clientChooseTitle"),
-      '<div class="list">' +
-        loans
-          .map(
-            l =>
-              '<button class="tx stk" data-act="bank-notif-client-pick" data-v="' +
-              (index == null ? "sheet" : index) +
-              "|" +
-              esc(l.id) +
-              '"><span class="mid"><span class="d">' +
-              esc(loanWho(l)) +
-              "</span></span></button>"
-          )
-          .join("") +
-        "</div>"
-    );
+  if (F && F.kind === "tx" && F.notifItem === item) {
+    bankNotifSwitchMode("client", loanId || (bankNotifClientMatch(item) || {}).id || "");
     return;
   }
+  /* fora da folha (lista): abre a conferência já no modo cliente */
+  const date = bankNotifDay(item) > today() ? today() : bankNotifDay(item);
   BANK_NOTIF_AUTO = false;
   BANK_NOTIF_AUTO_KEYS = [];
-  const info = bankNotifAccountInfo(item);
-  const destIsCf = String(info.id).startsWith("cf-acc-");
-  sbOpenReceiveSheet(match.id, null, {
-    amount: Number(item.cents) / 100,
-    /* a folha de recebimento espera o id SEM o prefixo cf-acc- (chips/validação);
-       conta local identificada não vira "Padrão" em silêncio: a folha avisa */
-    destAcc: destIsCf ? info.id.slice("cf-acc-".length) : "",
-    originGuess: !info.certain,
-    originInfo: info,
-    originHint: destIsCf
-      ? bankNotifOriginText(info, info.id)
-      : T("bankNotif.origin", { origin: info.origin }) +
-        " · " +
-        T(String(info.id).startsWith("cf-card-") ? "bankNotif.originDestCard" : "bankNotif.originDestLocal"),
-    /* data do recebimento pré-preenchida com o dia do aviso (editável na folha) */
-    date: bankNotifDay(item) > today() ? today() : bankNotifDay(item),
+  txSheet(null, "income", null, {
+    amt: amtPre(Number(item.cents) / 100, "BRL"),
+    note: bankNotifSuggestedDescription({
+      isPix: /pix/i.test(String(item.kind || "")),
+      payer: bankNotifMerchant(item),
+    }),
+    payee: bankNotifMerchant(item).slice(0, 40),
+    account: bankNotifAccount(item) || undefined,
+    cat: (bankNotifProbableCat(item) || {}).id || null,
+    date,
+    now: date === today(),
     notifKey: bankNotifKey(item),
+    notifItem: item,
+    notifAckTxId: "",
+    notifMode: "client",
+    notifLoanId: loanId || (bankNotifClientMatch(item) || {}).id || "",
   });
 }
 /* empréstimo concedido a partir da sugestão (classificação de saída na janela
