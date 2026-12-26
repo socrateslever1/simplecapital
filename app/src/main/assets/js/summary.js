@@ -361,7 +361,28 @@ function smReflectHtml() {
     (r.hasBase ? " contra " + esc(fmt(r.prevTotal)) : "") +
     ".</p>" +
     movers +
+    natureLinesHtml(r.curRange) +
     "</section>"
+  );
+}
+/* naturezas do período da reflexão (item 31): retornável e transferência
+   separados do consumo, ambíguo sinalizado dentro dele; valores sempre
+   via figHTML (privacidade cobre todos) */
+function natureLinesHtml(winRange) {
+  if (typeof natureTotals !== "function") return "";
+  const totals = natureTotals(S.txns, spendExtraParts(), {
+    ...natureOpts("", SM.cur),
+    start: winRange[0],
+    end: winRange[1],
+  });
+  if (!totals.returnableOut && !totals.returnableIn && !totals.transfer && !totals.ambiguous) return "";
+  return (
+    '<div class="smnature">' +
+    (totals.ambiguous > 0 ? natureRow("A conferir dentro do consumo", totals.ambiguous, SM.cur, "mutedrow") : "") +
+    natureRow("Retornável — saiu", totals.returnableOut, SM.cur) +
+    natureRow("Retornável — já voltou", totals.returnableIn, SM.cur) +
+    natureRow("Transferência/pagamento de fatura", totals.transfer, SM.cur) +
+    "</div>"
   );
 }
 function smRender() {

@@ -1313,6 +1313,7 @@
     "dirIncome": "Penerimaan",
     "classExpense": "Pengeluaran",
     "classIncome": "Pendapatan",
-    "classLoan": "Pinjaman diberikan"
+    "classLoan": "Pinjaman diberikan",
+    "classTransfer": "Transfer"
   }
 }

@@ -1353,6 +1353,7 @@
     "dirIncome": "Encaissement",
     "classExpense": "Dépense",
     "classIncome": "Revenu",
-    "classLoan": "Prêt accordé"
+    "classLoan": "Prêt accordé",
+    "classTransfer": "Virement"
   }
 }

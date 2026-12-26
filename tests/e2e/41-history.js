@@ -3424,9 +3424,9 @@ const ok = (c, m) => {
       };
     });
     ok(
-      want.usd === 24.65 && want.eur === 1 && want.extras === 53 && want.part === 16.25,
+      want.usd === 24.65 && want.eur === 1 && want.extras === 3 && want.part === 16.25,
       "the reference: $24.65 of charges ($16.25 in Summary's Charges, the rest in the purchases' categories), €1.00, " +
-        "$53.00 of extras: " +
+        "$3.00 of extras in personal income (loan interest is returnable, item 31): " +
         J(want)
     );
     ok(

@@ -1333,6 +1333,7 @@
     "dirIncome": "Eingang",
     "classExpense": "Ausgabe",
     "classIncome": "Einnahme",
-    "classLoan": "Darlehen vergeben"
+    "classLoan": "Darlehen vergeben",
+    "classTransfer": "Überweisung"
   }
 }

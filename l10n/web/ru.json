@@ -1373,6 +1373,7 @@
     "dirIncome": "Поступление",
     "classExpense": "Расход",
     "classIncome": "Доход",
-    "classLoan": "Выданный заём"
+    "classLoan": "Выданный заём",
+    "classTransfer": "Перевод"
   }
 }

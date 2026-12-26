@@ -26,7 +26,7 @@ const same = (a, b) => canon(a) === canon(b);
 /* a save as SimpleCapital reads it back: exactly as saved, plus what was added since these saves were written, at its
    default (1.5.3: Hide balances, off; capital plans, none; balance-check review, none yet; 1.5.23: spend window,
    the week; Cofrinho goals, none; 1.5.33: home presentation, the circle, rotation off; 1.5.39: notification auto sheet on,
-   monitored sources all) */
+   monitored sources all; 1.5.45: consumption cap on, 150/day, 700/7 days) */
 const asRead = o => ({
   ...o,
   settings: {
@@ -38,6 +38,9 @@ const asRead = o => ({
     homeRotate: o.settings.homeRotate ?? 0,
     bankNotifAuto: o.settings.bankNotifAuto ?? true,
     bankNotifSources: o.settings.bankNotifSources ?? null,
+    capOn: o.settings.capOn ?? true,
+    capDay: o.settings.capDay ?? 150,
+    capWeek: o.settings.capWeek ?? 700,
   },
   plans: o.plans ?? [],
   goals: o.goals ?? [],
@@ -1503,7 +1506,8 @@ function variedV7() {
     BDT: { [dd(-5)]: 20, [dd(-3)]: 3, [dd(-2)]: 105, [dd(-1)]: 1450, [dd(0)]: 60 },
     USD: { [dd(-2)]: 22, [dd(-1)]: 1, [dd(0)]: 25 },
   };
-  const GOT = { BDT: { [dd(-3)]: 150, [dd(-1)]: 200, [dd(0)]: 40000 }, USD: {} };
+  /* juros de empréstimo concedido (150 em dd(-3)) é retornável, não receita pessoal (item 31) */
+  const GOT = { BDT: { [dd(-1)]: 200, [dd(0)]: 40000 }, USD: {} };
   const BY = { BDT: { food: 1150, fees: 300, groceries: 50, _charges: 138 }, USD: { fun: 22, _charges: 26 } };
   const DAYS = [-6, -5, -4, -3, -2, -1, 0].map(dd),
     CURS = ["BDT", "USD"];
@@ -1704,7 +1708,7 @@ function variedV7() {
     });
     ok(
       !Object.keys(r.home.BDT.by).some(k => k === "otherin" || k === "income"),
-      "extras count as received only, never on the ring " + J(r.home.BDT.by)
+      "extras (loan interest) are returnable, never personal income nor on the ring " + J(r.home.BDT.by)
     );
     const ent = DAYS.slice()
       .reverse()
@@ -2076,7 +2080,7 @@ function variedV7() {
           });
           const cur = V.cur || viewCur();
           out.money = Object.fromEntries(
-            [26, 48, 138, 1638, 40350].map(n => [n, [money(n, cur, true), money(n, cur)]])
+            [26, 48, 138, 1638, 40200].map(n => [n, [money(n, cur, true), money(n, cur)]])
           );
           out.tiles = [...document.querySelectorAll("#ring .rt")].map(e => e.dataset.v);
           return JSON.parse(JSON.stringify(out));
@@ -2118,7 +2122,7 @@ function variedV7() {
         r.lab &&
           r.lab.hidden === "true" &&
           r.aria ===
-            "Spending summary: spent " + m[1638][1] + ", of which charges " + m[138][1] + ", received " + m[40350][1],
+            "Spending summary: spent " + m[1638][1] + ", of which charges " + m[138][1] + ", received " + m[40200][1],
         "… hidden from TalkBack; the donut's button says it: " + r.aria
       );
     }
@@ -2763,7 +2767,10 @@ function variedV7() {
       tk = tkOf(d),
       monOf = r => (r.mon.find(m => m[0] === may) || [])[1],
       dayOf = (r, n) => (r.day.find(x => x[0] === r.dayTitle[n]) || [])[1];
-    ok(J(monOf(d)) === J([tk(300, "+"), tk(1490, "-")]), "default: +৳300.00 received, −৳1,490.00 spent " + J(monOf(d)));
+    ok(
+      J(monOf(d)) === J([tk(150, "+"), tk(1490, "-")]),
+      "default: +৳150.00 tip received (onTop interest is returnable), −৳1,490.00 spent " + J(monOf(d))
+    );
     const rafi = await view({ kind: "lend", who: "Rafi" });
     ok(
       J(monOf(rafi)) === J([tk(1250, "+"), tk(1100, "-"), "Extras " + tk(150)]),
@@ -2800,8 +2807,8 @@ function variedV7() {
     );
     const rc = await view({ kind: "in" });
     ok(
-      J(Object.keys(rc.rows).sort()) === J(["rP", "tP"]) && J(monOf(rc)) === J([tk(300, "+")]),
-      "Received: the paybacks with extras, counting only the extras " + J([Object.keys(rc.rows), monOf(rc)])
+      J(Object.keys(rc.rows).sort()) === J(["rP", "tP"]) && J(monOf(rc)) === J([tk(150, "+")]),
+      "Received: the paybacks with extras listed, only the tip received " + J([Object.keys(rc.rows), monOf(rc)])
     );
     const food = await view({ cat: "food" });
     ok(J(monOf(food)) === J([tk(1150, "-")]), "Eating out counts ৳1,150.00 " + J(monOf(food)));
@@ -2828,8 +2835,8 @@ function variedV7() {
     ]) {
       const c = await histLook(credit, f);
       ok(
-        J(dayOf(c, 20)) === J([tk(40, "+")]) && J(dayOf(c, 4)) === J([tk(50, "+")]) && J(monOf(c)) === J([tk(90, "+")]),
-        tag + ": the extra covered by credit has its day's heading " + J([c.day, c.mon])
+        J(dayOf(c, 20)) === J([]) && J(dayOf(c, 4)) === J([]) && J(monOf(c)) === J([]),
+        tag + ": the extra covered by credit is returnable, no received heading " + J([c.day, c.mon])
       );
     }
   } catch (e) {

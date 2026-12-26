@@ -1884,6 +1884,16 @@ async function sbPullWallet(opts) {
         const ts = op.created_at ? new Date(op.created_at).getTime() || Date.now() : Date.now();
         const note = String(op.description || "").trim();
 
+        /* origem da operação (item 31): tipo/categoria/contrato crus do
+           CapitalFlow acompanham o lançamento p/ derivar a natureza
+           (consumo × retornável × transferência) na leitura, sem tocar
+           valor/data/saldo. Sem isso, empréstimo concedido virava despesa
+           comum e retorno de cliente virava receita pessoal. */
+        const origin = {
+          ...(opType ? { cfType: opType } : {}),
+          ...(String(op.category || "").trim() ? { cfCat: String(op.category).trim() } : {}),
+          ...(op.contract_id ? { cfContract: String(op.contract_id) } : {}),
+        };
         if (opType === "TRANSFER" && fromId && toId && importedAccIds.has(fromId) && importedAccIds.has(toId)) {
           sbUpsertById(S.txns, {
             id: "cf-op-" + op.id,
@@ -1895,10 +1905,18 @@ async function sbPullWallet(opts) {
             date,
             note,
             ts,
+            ...origin,
           });
           importedTxns++;
         } else if (
-          (opType === "INCOME" || opType === "DEPOSIT" || opType === "CREDIT" || opType === "IN") &&
+          /* retorno de cliente entra como entrada retornável (LOAN_REPAYMENT
+             e INCOME/RECEIPT vinculados), nunca como despesa nem receita */
+          (opType === "INCOME" ||
+            opType === "RECEIPT" ||
+            opType === "LOAN_REPAYMENT" ||
+            opType === "DEPOSIT" ||
+            opType === "CREDIT" ||
+            opType === "IN") &&
           (toId || fromId) &&
           importedAccIds.has(toId || fromId)
         ) {
@@ -1911,9 +1929,17 @@ async function sbPullWallet(opts) {
             date,
             note,
             ts,
+            ...origin,
           });
           importedTxns++;
         } else if (fromId && importedAccIds.has(fromId)) {
+          /* PAYMENT só é liquidação de fatura com categoria de fatura/
+             cartão (transferência, noSpend); PAYMENT Outros/vazio continua
+             no consumo e no teto sinalizado, igual ao CapitalFlow */
+          const nature =
+            typeof classifyNature === "function"
+              ? classifyNature({ type: "expense", cfType: opType, cfCat: op.category, cfContract: op.contract_id }, "")
+              : null;
           sbUpsertById(S.txns, {
             id: "cf-op-" + op.id,
             type: "expense",
@@ -1923,9 +1949,8 @@ async function sbPullWallet(opts) {
             date,
             note,
             ts,
-            /* PAYMENT é pagamento de fatura: a compra já contou como gasto no cartão,
-               então não entra de novo em nenhum total de gasto (insights.js) */
-            ...(opType === "PAYMENT" ? { noSpend: true } : {}),
+            ...origin,
+            ...(nature && nature.nature === "transfer" ? { noSpend: true } : {}),
           });
           importedTxns++;
         }
@@ -1945,6 +1970,11 @@ async function sbPullWallet(opts) {
           date: sbIsoDate(ex.expense_date || ex.created_at) || cfTodayManaus(),
           note: String(ex.description || "").trim(),
           ts: ex.created_at ? new Date(ex.created_at).getTime() || Date.now() : Date.now(),
+          /* origem (item 31): empréstimo financiado no cartão é retornável
+             pelo contract_id/categoria, e deduplica o LOAN_DISBURSEMENT */
+          cfCard: true,
+          ...(String(ex.category || "").trim() ? { cfCat: String(ex.category).trim() } : {}),
+          ...(ex.contract_id ? { cfContract: String(ex.contract_id) } : {}),
         });
         importedTxns++;
       });

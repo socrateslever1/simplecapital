@@ -36,7 +36,10 @@ function blank() {
       backup: { on: false, time: "23:00" },
       hiddenPeople: [], // folded names taken out of the people suggestions (Lend, Borrow)
       hiddenPayees: [], // … and out of the payee suggestions (Spent, Money in)
-      spendWin: "week", // janela do filtro de gasto (insights.js): day | week | d15 | d30
+      spendWin: "week", // janela do consumo por período (insights.js): day | week | d15 | d30 | month
+      capOn: true, // teto de consumo (insights.js): alerta >=80%/>=100%, desligável
+      capDay: 150, // teto de consumo por dia (padrão CapitalFlow)
+      capWeek: 700, // teto de consumo em 7 dias
       homeView: "ring", // apresentação da inicial (present.js): ring | bars | heat | timeline | text
       homeRotate: 0, // rotação automática das apresentações, em minutos (0 = desligada)
       bankNotifAuto: true, // folha automática "Possíveis gastos e ganhos" ao abrir (screens.js)
@@ -184,7 +187,12 @@ function migrate(o) {
   s.settings.haptics = s.settings.haptics !== false;
   s.settings.hapticLevel = Math.min(5, Math.max(1, Math.round(num(s.settings.hapticLevel)) || 3));
   if (!DONUT_MODES.includes(s.settings.donut)) s.settings.donut = "both";
-  if (!["day", "week", "d15", "d30"].includes(s.settings.spendWin)) s.settings.spendWin = "week";
+  if (!["day", "week", "d15", "d30", "month"].includes(s.settings.spendWin)) s.settings.spendWin = "week";
+  s.settings.capOn = s.settings.capOn !== false;
+  s.settings.capDay =
+    Number.isFinite(+s.settings.capDay) && +s.settings.capDay > 0 ? Math.min(1000000, rnd(+s.settings.capDay)) : 150;
+  s.settings.capWeek =
+    Number.isFinite(+s.settings.capWeek) && +s.settings.capWeek > 0 ? Math.min(1000000, rnd(+s.settings.capWeek)) : 700;
   if (!PRES_VIEWS.includes(s.settings.homeView)) s.settings.homeView = "ring";
   if (!PRES_ROTATE.includes(s.settings.homeRotate)) s.settings.homeRotate = 0;
   s.settings.bankNotifAuto = s.settings.bankNotifAuto !== false;
@@ -304,6 +312,10 @@ function migrate(o) {
       if (t0.archived === true) t.archived = true; // archived: hidden from History, nothing else (only exactly true)
       if (t0.type === "transfer") {
         t.to = sid(t0.to);
+        /* origem sincronizada (item 31): natureza derivada dela na leitura */
+        if (str(t0.cfType)) t.cfType = str(t0.cfType).slice(0, 40);
+        if (str(t0.cfCat)) t.cfCat = str(t0.cfCat).slice(0, 80);
+        if (str(t0.cfContract)) t.cfContract = str(t0.cfContract).slice(0, 80);
         if (t0.toAmount !== "" && okNum(t0.toAmount)) t.toAmount = +t0.toAmount;
         if (t0.feeId) t.feeId = sid(t0.feeId);
         fixLinkRead(t, t0);
@@ -348,6 +360,12 @@ function migrate(o) {
           t.cat = c;
           /* pagamento de fatura sincronizado: sai da conta, mas não é gasto novo (insights.js) */
           if (t0.noSpend === true) t.noSpend = true;
+          /* origem sincronizada (item 31): tipo/categoria/contrato do
+             CapitalFlow, p/ derivar consumo × retornável × transferência */
+          if (str(t0.cfType)) t.cfType = str(t0.cfType).slice(0, 40);
+          if (str(t0.cfCat)) t.cfCat = str(t0.cfCat).slice(0, 80);
+          if (str(t0.cfContract)) t.cfContract = str(t0.cfContract).slice(0, 80);
+          if (t0.cfCard === true) t.cfCard = true;
           if (t0.feeOf) t.feeOf = sid(t0.feeOf);
           if (t0.type === "expense" && t0.feeId) t.feeId = sid(t0.feeId); // a purchase's charge
           const p = str(t0.payee); // who was paid, or who paid: kept as written, only when there is one (not an add-on)
@@ -690,8 +708,14 @@ function homeAccounts() {
 const CHARGES = "_charges";
 /* the grey of the Charges part (Home's slice and its label's dot, Summary's): never a text colour, it passes 3:1 only */
 const CHARGES_C = "#7a8190";
-/* noSpend: pagamento de fatura sincronizado — a compra já contou no cartão (insights.js) */
-const isSpend = t => t.type === "expense" && !t.noSpend;
+/* consumo de fato (item 31, insights.js): retornável e transferência/
+   pagamento de fatura fora de todo total de gasto; noSpend legado continua
+   valendo p/ lançamento sem origem sincronizada */
+const isSpend = t =>
+  t.type === "expense" &&
+  (typeof classifyNature === "function"
+    ? (classifyNature(t, natureCatNameOf(t)) || {}).nature === "consumption"
+    : !t.noSpend);
 /* the part expense t counts in: a category, or CHARGES */
 function spendCat(t) {
   if (!t.feeOf) return t.cat;
@@ -808,11 +832,23 @@ function spendItems(cur) {
 const gotIn = (cur, s, e) =>
   rnd(
     S.txns
-      .filter(t => t.type === "income" && t.date >= s && t.date <= e && inCur(t, cur))
-      .reduce((q, t) => q + t.amount, 0) +
-      loanParts()
-        .filter(p => p.as === "income" && p.cur === cur && p.date >= s && p.date <= e)
-        .reduce((q, p) => q + p.amount, 0)
+      .filter(
+        t =>
+          t.type === "income" &&
+          t.date >= s &&
+          t.date <= e &&
+          inCur(t, cur) &&
+          /* retorno de cliente (principal+juros) não é receita pessoal (item 31) */
+          !(
+            typeof classifyNature === "function" &&
+            (classifyNature(t, natureCatNameOf(t)) || {}).nature === "returnable"
+          )
+      )
+      .reduce((q, t) => q + t.amount, 0)
+    /* retorno de cliente principal+juros fora da receita pessoal (item 31,
+       paridade CapitalFlow): juros de empréstimo concedido (loanParts
+       "income") contam no "já voltou", não como receita; o Histórico
+       continua mostrando os extras como movimento próprio */
   );
 /* what was spent on day d in currency cur (the widget, the morning check), and the active accounts' total in it
    (b: balances()) */

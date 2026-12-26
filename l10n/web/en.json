@@ -1333,6 +1333,7 @@
     "dirIncome": "Receipt",
     "classExpense": "Expense",
     "classIncome": "Income",
-    "classLoan": "Loan granted"
+    "classLoan": "Loan granted",
+    "classTransfer": "Transfer"
   }
 }

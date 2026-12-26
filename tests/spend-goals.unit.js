@@ -25,6 +25,11 @@ const {
   reflectionVerdict,
   goalProgress,
   goalApply,
+  spendRangeOf,
+  classifyNature,
+  natureTotals,
+  capSettings,
+  capLevel,
 } = require("../app/src/main/assets/js/insights.js");
 
 let checks = 0;
@@ -40,8 +45,9 @@ eq(
     ["week", 7],
     ["d15", 15],
     ["d30", 30],
+    ["month", 0],
   ],
-  "janelas dia/semana/15/30"
+  "janelas dia/semana/15/30/mês"
 );
 eq(spendWindowOf("d15").days, 15, "janela conhecida");
 eq(spendWindowOf("lixo").key, "week", "janela desconhecida cai na semana");
@@ -259,6 +265,273 @@ eq(
   ).includes("(+<0,1%)"),
   true,
   "alta de 1 centavo mostra <0,1%, não 0%"
+);
+
+/* ---- item 31: consumo × retornável × transferência (paridade CF) ---- */
+eq(spendRangeOf({ key: "month" }, "2026-12-25"), ["2026-12-01", "2026-12-25"], "mês = mês-calendário até hoje");
+const natureTxns = [
+  { id: "c1", type: "expense", amount: 460, date: "2026-12-25", account: "bank", catName: "Alimentação" },
+  { id: "c2", type: "expense", amount: 300, date: "2026-12-25", account: "card", catName: "Empréstimos" }, // ambíguo
+  {
+    id: "r1",
+    type: "expense",
+    amount: 1000,
+    date: "2026-12-25",
+    account: "bank",
+    cfType: "LOAN_DISBURSEMENT",
+    cfContract: "ct1",
+  },
+  {
+    id: "r2",
+    type: "expense",
+    amount: 900,
+    date: "2026-12-25",
+    account: "card",
+    cfCard: true,
+    cfContract: "ct2",
+    cfCat: "Empréstimo concedido",
+  },
+  {
+    id: "r2b",
+    type: "expense",
+    amount: 900,
+    date: "2026-12-25",
+    account: "bank",
+    cfType: "LOAN_DISBURSEMENT",
+    cfContract: "ct2",
+  }, // legado financiado: não duplica
+  { id: "r3", type: "expense", amount: 2000, date: "2026-12-25", account: "bank", catName: "Empréstimo concedido" }, // manual/radar
+  { id: "in1", type: "income", amount: 650, date: "2026-12-25", account: "bank", cfType: "INCOME", cfContract: "ct1" }, // retorno INCOME (lição Codex)
+  {
+    id: "in2",
+    type: "income",
+    amount: 100,
+    date: "2026-12-25",
+    account: "bank",
+    cfType: "RECEIPT",
+    cfCat: "Parcela recebida",
+  },
+  {
+    id: "in3",
+    type: "income",
+    amount: 50,
+    date: "2026-12-25",
+    account: "bank",
+    cfType: "LOAN_REPAYMENT",
+    cfContract: "ct2",
+  },
+  {
+    id: "in4",
+    type: "income",
+    amount: 6441.78,
+    date: "2026-12-25",
+    account: "bank",
+    cfType: "INCOME",
+    cfCat: "Salário",
+  }, // receita pessoal
+  { id: "t1", type: "transfer", amount: 1500, date: "2026-12-25", account: "bank", to: "savings" },
+  {
+    id: "t2",
+    type: "expense",
+    amount: 900,
+    date: "2026-12-25",
+    account: "bank",
+    cfType: "PAYMENT",
+    cfCat: "Pagamento de fatura",
+  },
+  { id: "p1", type: "expense", amount: 200, date: "2026-12-25", account: "bank", cfType: "PAYMENT", cfCat: "Outros" }, // consumo sinalizado (lição Codex)
+  { id: "p2", type: "expense", amount: 60, date: "2026-12-25", account: "bank", cfType: "PAYMENT", cfCat: "" },
+  {
+    id: "p3",
+    type: "expense",
+    amount: 120,
+    date: "2026-12-25",
+    account: "bank",
+    cfType: "PAYMENT",
+    cfCat: "Contas a pagar",
+  },
+  {
+    id: "ld1",
+    type: "loan",
+    dir: "out",
+    principal: true,
+    amount: 1000,
+    date: "2026-12-20",
+    account: "bank",
+    loan: "cf-loan-ct1",
+  }, // âncora sintética: operação real já conta
+  {
+    id: "lp1",
+    type: "loan",
+    dir: "in",
+    principal: false,
+    amount: 650,
+    date: "2026-12-20",
+    account: "bank",
+    loan: "cf-loan-ct1",
+  },
+  {
+    id: "ld2",
+    type: "loan",
+    dir: "out",
+    principal: true,
+    amount: 500,
+    date: "2026-12-25",
+    account: "bank",
+    loan: "local1",
+  }, // empréstimo local
+  {
+    id: "lp2",
+    type: "loan",
+    dir: "in",
+    principal: false,
+    amount: 200,
+    date: "2026-12-25",
+    account: "bank",
+    loan: "local1",
+  },
+];
+const nt = natureTotals(natureTxns, [], {
+  start: "2026-12-25",
+  end: "2026-12-25",
+  catNameOf: t => t.catName || "",
+  loanKind: id => (id === "local1" || String(id).startsWith("cf-loan-") ? "lend" : ""),
+});
+eq(nt.consumption, 1140, "consumo: 460+300 ambíguo+200+60 PAYMENT sem prova+120 contas a pagar");
+eq(nt.returnableOut, 4400, "retornável saiu sem duplicar financiado nem âncora sintética");
+eq(nt.returnableIn, 1000, "já voltou: INCOME/RECEIPT/LOAN_REPAYMENT de cliente + retorno local");
+eq(nt.transfer, 2400, "transferência + pagamento de fatura fora do consumo");
+eq(nt.ambiguous, 560, "ambíguo sinalizado dentro do consumo");
+eq(nt.unclassified, 260, "PAYMENT Outros/vazio sinalizado, dentro do gasto e do teto");
+eq(nt.returnableDiff, 3400, "diferença saiu − voltou");
+eq(
+  spendTotal(natureTxns, [], { days: 1, today: "2026-12-25", catNameOf: t => t.catName || "", loanKind: () => "lend" }),
+  1140,
+  "gasto do período é só consumo"
+);
+eq(
+  isSpendEntry({ type: "expense", cfType: "LOAN_DISBURSEMENT", cfContract: "x" }),
+  false,
+  "empréstimo concedido não é gasto"
+);
+eq(isSpendEntry({ type: "expense", cfType: "PAYMENT", cfCat: "Outros" }), true, "PAYMENT Outros continua no consumo");
+eq(isSpendEntry({ type: "expense", noSpend: true, catName: "Contas" }), false, "legado noSpend segue fatura");
+eq(
+  classifyNature({ type: "income", cfType: "INCOME", cfContract: "x" }, "").nature,
+  "returnable",
+  "retorno INCOME vinculado"
+);
+eq(classifyNature({ type: "income", cfType: "INCOME", cfCat: "Salário" }, ""), null, "salário é receita pessoal");
+eq(classifyNature({ type: "expense", cfType: "CAPITAL_SYNC" }, "").nature, "transfer", "capital é transferência");
+eq(capSettings({}), { on: true, day: 150, week: 700 }, "teto padrão CF ligado 150/700");
+eq(
+  capSettings({ capOn: false, capDay: 200, capWeek: "lixo" }),
+  { on: false, day: 200, week: 700 },
+  "teto desligável e saneado"
+);
+eq(capLevel(119, 150).level, "ok", "abaixo de 80% ok");
+eq(capLevel(120, 150).level, "warn", "80% alerta");
+eq(capLevel(150, 150).level, "over", "100% estourado");
+
+/* deduplicação por valor (revisão independente): excedente conta, resíduo conta */
+const residual = natureTotals(
+  [
+    { id: "a", type: "expense", amount: 400, date: "2026-12-25", account: "card", cfCard: true, cfContract: "ct9" },
+    {
+      id: "b",
+      type: "expense",
+      amount: 1000,
+      date: "2026-12-25",
+      account: "bank",
+      cfType: "LOAN_DISBURSEMENT",
+      cfContract: "ct9",
+    },
+    { id: "c", type: "income", amount: 200, date: "2026-12-25", account: "bank", cfType: "INCOME", cfContract: "ct9" },
+    {
+      id: "d",
+      type: "loan",
+      dir: "out",
+      principal: true,
+      amount: 1200,
+      date: "2026-12-01",
+      account: "bank",
+      loan: "cf-loan-ct9",
+    },
+    {
+      id: "e",
+      type: "loan",
+      dir: "in",
+      principal: false,
+      amount: 500,
+      date: "2026-12-01",
+      account: "bank",
+      loan: "cf-loan-ct9",
+    },
+  ],
+  [],
+  { start: "2026-12-01", end: "2026-12-25", loanKind: () => "lend" }
+);
+eq(residual.returnableOut, 1200, "financiado 400 + excedente 600 + resíduo da âncora 200");
+eq(residual.returnableIn, 200, "período: só retorno real datado; resíduo da âncora é só posição");
+
+eq(
+  natureTotals(
+    [
+      {
+        id: "c",
+        type: "income",
+        amount: 200,
+        date: "2026-12-25",
+        account: "bank",
+        cfType: "INCOME",
+        cfContract: "ct9",
+      },
+      {
+        id: "e",
+        type: "loan",
+        dir: "in",
+        principal: false,
+        amount: 500,
+        date: "2026-12-01",
+        account: "bank",
+        loan: "cf-loan-ct9",
+      },
+    ],
+    [],
+    { start: "2026-12-01", end: "2026-12-01", loanKind: () => "lend" }
+  ).returnableIn,
+  0,
+  "resíduo de retorno sem data conhecida fora do período"
+);
+
+eq(
+  natureTotals(
+    [
+      {
+        id: "c",
+        type: "income",
+        amount: 200,
+        date: "2026-12-25",
+        account: "bank",
+        cfType: "INCOME",
+        cfContract: "ct9",
+      },
+      {
+        id: "e",
+        type: "loan",
+        dir: "in",
+        principal: false,
+        amount: 500,
+        date: "2026-12-01",
+        account: "bank",
+        loan: "cf-loan-ct9",
+      },
+    ],
+    [],
+    { start: "2026-12-01", end: "2026-12-25", loanKind: () => "lend", includePositionOnly: true }
+  ).returnableIn,
+  500,
+  "resíduo de retorno entra na posição histórica"
 );
 
 console.log("spend-goals.unit: " + checks + " checks passed");

@@ -13,6 +13,18 @@
  * Encargo de empréstimo/dívida já pago conta como gasto, como na rosca
  * (loanParts), porque é dinheiro que saiu de verdade.
  *
+ * Item 31 (25/12/2026, paridade CapitalFlow 1.0.1126): três naturezas de
+ * saída derivadas da origem, sem migration e sem tocar valor/data/saldo —
+ * consumo (gasto de fato), retornável (empréstimo concedido/contract_id:
+ * fora de gasto pessoal/diário/reflexão/teto/relatórios, linha própria +
+ * posição saiu/voltou/diferença) e transferência/pagamento de fatura (não
+ * é gasto novo). Retorno de cliente (LOAN_REPAYMENT/INCOME/RECEIPT com
+ * contract_id ou categoria de retorno) conta no "já voltou", nunca como
+ * receita pessoal. PAYMENT categoria Outros/vazia continua no consumo e
+ * no teto, sinalizado p/ conferência — pagamento que saiu não some só
+ * por falta de categoria. Categoria genérica Empréstimo(s)/Financiamento
+ * é ambígua: consumo sinalizado, nunca reclassifica em silêncio.
+ *
  * Cofrinho: meta é reserva sobre uma conta existente, não saldo novo. Guardar
  * só marca parte do saldo da conta como reservada para a meta; retirar
  * desmarca. Nenhum lançamento é criado, o saldo da carteira não muda, guardar
@@ -25,10 +37,11 @@
 "use strict";
 
 const SPEND_WINDOWS = [
-  { key: "day", days: 1, label: "Hoje" },
-  { key: "week", days: 7, label: "7 dias" },
-  { key: "d15", days: 15, label: "15 dias" },
-  { key: "d30", days: 30, label: "30 dias" },
+  { key: "day", days: 1, label: "Hoje", short: "Hoje" },
+  { key: "week", days: 7, label: "7 dias", short: "7d" },
+  { key: "d15", days: 15, label: "15 dias", short: "15d" },
+  { key: "d30", days: 30, label: "30 dias", short: "30d" },
+  { key: "month", days: 0, label: "Mês", short: "Mês" },
 ];
 const spendWindowOf = key => SPEND_WINDOWS.find(w => w.key === key) || SPEND_WINDOWS[1];
 
@@ -42,31 +55,264 @@ function spendWindowRange(days, todayKey) {
   return [d.toISOString().slice(0, 10), end];
 }
 
-/* o que conta como gasto: despesa efetivada, nunca transferência, receita,
-   ajuste, movimento de empréstimo nem pagamento de fatura (noSpend) */
-const isSpendEntry = t => !!t && t.type === "expense" && !t.noSpend;
+/* janela [início, fim] da janela escolhida: Mês = mês-calendário até hoje */
+function spendRangeOf(win, todayKey) {
+  const end = String(todayKey || "").slice(0, 10);
+  if (win && win.key === "month") return [end.slice(0, 7) + "-01", end];
+  return spendWindowRange(win ? win.days : 7, end);
+}
+
+/* ---- naturezas (item 31): classificação derivada da origem ---- */
+const normCatName = v =>
+  String(v || "")
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase()
+    .trim();
+const RETURNABLE_CAT = /^(emprestimo concedido|emprestimo a cliente|capital emprestado|aporte a cliente)$/;
+const TRANSFER_CAT =
+  /^(transferencia( interna| entre contas)?|pagamento de fatura|cartao de credito|cofrinho|movimentacao de capital|transferencia de capital)$/;
+const AMBIGUOUS_CAT = /^(emprestimos?|financiamentos?)$/;
+const RETURN_IN_CAT =
+  /^(parcela recebida|recebimento de cliente|recebimento de contrato|pagamento de contrato|retorno de emprestimo)$/;
+
+function natureFromCategory(name) {
+  const key = normCatName(name);
+  if (RETURNABLE_CAT.test(key)) return { nature: "returnable", ambiguous: false };
+  if (TRANSFER_CAT.test(key)) return { nature: "transfer", ambiguous: false };
+  if (AMBIGUOUS_CAT.test(key)) return { nature: "consumption", ambiguous: true };
+  return { nature: "consumption", ambiguous: false };
+}
 
 /*
- * Total gasto na janela. txns: lançamentos {type, amount, date, account,
- * noSpend}; extra: partes de empréstimo que contam como gasto (loanParts),
- * já como {date, amount, account}. accountId vazio/null = todas as contas;
- * currencyOf(accountId) filtra a moeda quando informado (a inicial soma só a
- * moeda em vista, como a rosca; dentro da conta é a moeda dela).
+ * Natureza de um lançamento {type, cfType, cfCat, cfContract, noSpend, feeOf}
+ * + nome da categoria local. Devolve {nature, direction, ambiguous,
+ * unclassified} ou null (receita pessoal, ajuste, movimento de empréstimo
+ * local — este último entra pela lista de empréstimos em natureEntries).
+ * Vínculo com contrato/cliente vence categoria e tipo de saída, igual ao CF.
  */
-function spendTotal(txns, extra, opts) {
+function classifyNature(t, catLabel) {
+  if (!t) return null;
+  const cfType = String(t.cfType || "").toUpperCase(),
+    contract = String(t.cfContract || ""),
+    name = t.cfCat != null && String(t.cfCat).trim() !== "" ? String(t.cfCat) : String(catLabel || "");
+  if (t.type === "transfer") {
+    if (contract || RETURNABLE_CAT.test(normCatName(name)))
+      return { nature: "returnable", direction: "out", ambiguous: false };
+    return { nature: "transfer", direction: "out", ambiguous: false };
+  }
+  if (t.type === "income") {
+    if (cfType === "LOAN_REPAYMENT" || contract || RETURN_IN_CAT.test(normCatName(name)))
+      return { nature: "returnable", direction: "in", ambiguous: false };
+    return null;
+  }
+  if (t.type !== "expense") return null;
+  if (t.feeOf) return { nature: "consumption", direction: "out", ambiguous: false }; // encargo: custo de fato
+  if (cfType === "LOAN_DISBURSEMENT" || contract) return { nature: "returnable", direction: "out", ambiguous: false };
+  if (["TRANSFER", "CAPITAL_TRANSFER", "CAPITAL_SYNC", "SAVINGS_DEPOSIT"].includes(cfType))
+    return { nature: "transfer", direction: "out", ambiguous: false };
+  if (cfType === "PAYMENT") {
+    if (normCatName(name) === "contas a pagar") return { nature: "consumption", direction: "out", ambiguous: false };
+    const n = natureFromCategory(name);
+    if (n.nature !== "consumption") return { nature: n.nature, direction: "out", ambiguous: false };
+    /* PAYMENT Outros/vazio/outra categoria sem prova de fatura: consumo
+       sinalizado DENTRO do gasto e do teto (lição da revisão do CF) */
+    return {
+      nature: "consumption",
+      direction: "out",
+      ambiguous: true,
+      unclassified: /^(|sem categoria|outros)$/.test(normCatName(name)),
+    };
+  }
+  const n = natureFromCategory(name);
+  /* legado sem origem sincronizada: noSpend marcava pagamento de fatura */
+  if (t.noSpend && n.nature === "consumption" && !cfType)
+    return { nature: "transfer", direction: "out", ambiguous: false };
+  return { nature: n.nature, direction: "out", ambiguous: n.ambiguous };
+}
+
+/*
+ * Lançamentos classificados e deduplicados p/ os totais de natureza.
+ * Deduplicação (nunca contar o mesmo dinheiro duas vezes):
+ * - empréstimo financiado no cartão (despesa de cartão com contract_id) +
+ *   LOAN_DISBURSEMENT legado do mesmo contrato: conta a despesa do cartão;
+ * - âncora sintética do contrato sincronizado (cf-ld-/cf-lp-) + operação
+ *   real do mesmo contrato: conta a operação (a âncora só ancora o saldo
+ *   local e a data dela é a do contrato, não a de cada retorno).
+ * A sincronização aborta inteira se qualquer leitura falha (supabase.js),
+ * então falha de leitura não gera uma lista parcial que duplique em
+ * silêncio: ficam os dados anteriores, sem número novo inventado.
+ * opts: {catNameOf(t)->nome, loanKind(loanId)->"lend"|"borrow"|""}
+ */
+function natureEntries(txns, opts) {
   const o = opts || {},
-    [start, end] = spendWindowRange(o.days, o.today);
-  let total = 0;
-  const take = x => {
-    if (!x || x.date < start || x.date > end) return;
+    catNameOf = o.catNameOf || (() => ""),
+    loanKind = o.loanKind || (() => ""),
+    list = txns || [],
+    /* deduplicação por VALOR, não só por contrato (revisão independente).
+       Despesa de cartão com contract_id é, no modelo do CapitalFlow, o
+       vínculo de financiamento do empréstimo (cardFundedLoanIds lá): o
+       LOAN_DISBURSEMENT do mesmo contrato é o mesmo dinheiro, e a
+       atribuição de período/conta segue a despesa do cartão, igual ao CF.
+       despesa de cartão financiado abate o LOAN_DISBURSEMENT legado até o
+       valor dela — desembolso maior que o financiado conta o excedente;
+       âncora sintética conta só o resíduo que as operações reais do
+       contrato ainda não representam */
+    fundedCredit = new Map(),
+    realOutSum = new Map(),
+    realInSum = new Map(),
+    addTo = (map, key, v) => map.set(key, Math.round(((map.get(key) || 0) + v) * 100) / 100);
+  list.forEach(t => {
+    if (!t || !t.cfContract || !t.cfCard) return;
+    const n = classifyNature(t, catNameOf(t));
+    if (n && n.nature === "returnable" && n.direction === "out" && Number(t.amount) > 0)
+      addTo(fundedCredit, String(t.cfContract), Number(t.amount));
+  });
+  const out = [],
+    counted = [];
+  list.forEach(t => {
+    if (!t || t.type === "loan") return;
+    const amount = Number(t.amount);
+    if (!Number.isFinite(amount) || amount <= 0 || !t.date) return;
+    const n = classifyNature(t, catNameOf(t));
+    if (!n) return;
+    let value = amount;
+    if (
+      String(t.cfType || "").toUpperCase() === "LOAN_DISBURSEMENT" &&
+      t.cfContract &&
+      !t.cfCard &&
+      fundedCredit.get(String(t.cfContract)) > 0
+    ) {
+      const credit = Math.min(value, fundedCredit.get(String(t.cfContract)));
+      fundedCredit.set(String(t.cfContract), Math.round((fundedCredit.get(String(t.cfContract)) - credit) * 100) / 100);
+      value = Math.round((value - credit) * 100) / 100;
+      if (value <= 0) return; // financiado no cartão já contou esse valor
+    }
+    const countedEntry = {
+      id: t.id,
+      date: t.date,
+      amount: value,
+      account: t.account,
+      nature: n.nature,
+      direction: n.direction,
+      ambiguous: !!n.ambiguous,
+      unclassified: !!n.unclassified,
+    };
+    counted.push(countedEntry);
+    if (n.nature === "returnable" && t.cfContract) {
+      addTo(n.direction === "in" ? realInSum : realOutSum, String(t.cfContract), value);
+    }
+  });
+  list.forEach(t => {
+    if (!t || t.type !== "loan") return;
+    const amount = Number(t.amount);
+    if (!Number.isFinite(amount) || amount <= 0 || !t.date) return;
+    /* empréstimo concedido local/sincronizado: principal que sai é
+       retornável, pagamento que volta é retorno (principal+juros) */
+    if (loanKind(t.loan) !== "lend") return;
+    const contract = String(t.loan || "").startsWith("cf-loan-") ? String(t.loan).slice(8) : "";
+    if (t.dir === "out" && t.principal) {
+      const residual = contract ? Math.round((amount - (realOutSum.get(contract) || 0)) * 100) / 100 : amount;
+      if (residual > 0)
+        out.push({
+          id: t.id,
+          date: t.date,
+          amount: residual,
+          account: t.account,
+          nature: "returnable",
+          direction: "out",
+        });
+    } else if (t.dir === "in" && !t.principal) {
+      const residual = contract ? Math.round((amount - (realInSum.get(contract) || 0)) * 100) / 100 : amount;
+      /* resíduo de retorno sem operação própria: o agregado da âncora não
+         tem data de pagamento conhecida — entra só na posição histórica,
+         nunca num período com data inventada */
+      if (residual > 0)
+        out.push({
+          id: t.id,
+          date: t.date,
+          ...(contract ? { positionOnly: true } : {}),
+          amount: residual,
+          account: t.account,
+          nature: "returnable",
+          direction: "in",
+        });
+    }
+  });
+  return counted.concat(out);
+}
+
+/*
+ * Totais por natureza numa janela [start, end] (inclusive, sem futuro além
+ * de end). extra: encargos de empréstimo que são consumo (loanParts).
+ * ambiguous/unclassified são subconjuntos sinalizados do consumo.
+ */
+function natureTotals(txns, extra, opts) {
+  const o = opts || {},
+    totals = { consumption: 0, returnableOut: 0, returnableIn: 0, transfer: 0, ambiguous: 0, unclassified: 0 };
+  const take = (x, nature, direction, ambiguous, unclassified) => {
+    if (!x) return;
+    /* sem data de pagamento conhecida: fora de qualquer período; na
+       posição histórica entra sem depender da data da âncora */
+    if (x.positionOnly) {
+      if (!o.includePositionOnly) return;
+    } else if (x.date < o.start || x.date > o.end) return;
     if (o.accountId && x.account !== o.accountId) return;
     if (o.currency && o.currencyOf && o.currencyOf(x.account) !== o.currency) return;
     const v = Number(x.amount);
-    if (Number.isFinite(v) && v > 0) total += v;
+    if (!Number.isFinite(v) || v <= 0) return;
+    if (nature === "consumption") {
+      totals.consumption += v;
+      if (ambiguous) totals.ambiguous += v;
+      if (unclassified) totals.unclassified += v;
+    } else if (nature === "returnable") {
+      if (direction === "in") totals.returnableIn += v;
+      else totals.returnableOut += v;
+    } else if (nature === "transfer") totals.transfer += v;
   };
-  (txns || []).forEach(t => isSpendEntry(t) && take(t));
-  (extra || []).forEach(take);
-  return Math.round(total * 100) / 100;
+  natureEntries(txns, o).forEach(x => take(x, x.nature, x.direction, x.ambiguous, x.unclassified));
+  (extra || []).forEach(x => take(x, "consumption", "out", false, false));
+  Object.keys(totals).forEach(k => (totals[k] = Math.round(totals[k] * 100) / 100));
+  totals.returnableDiff = Math.round((totals.returnableOut - totals.returnableIn) * 100) / 100;
+  return totals;
+}
+
+/* teto de consumo (paridade CF): padrão ligado R$ 150/dia e R$ 700/7 dias,
+   configurável e desligável; valor inválido volta ao padrão, nunca a zero */
+const CAP_DEFAULTS = { on: true, day: 150, week: 700 };
+function capSettings(settings) {
+  const s = settings || {},
+    sane = (v, d) => {
+      const n = Number(v);
+      return Number.isFinite(n) && n > 0 ? Math.min(1000000, Math.round(n * 100) / 100) : d;
+    };
+  return { on: s.capOn !== false, day: sane(s.capDay, CAP_DEFAULTS.day), week: sane(s.capWeek, CAP_DEFAULTS.week) };
+}
+/* nível do teto: ok < 80% <= alerta < 100% <= estourado (não bloqueia nada) */
+function capLevel(spent, cap) {
+  const pct = cap > 0 ? (Number(spent) / cap) * 100 : 0;
+  return { pct, level: pct >= 100 ? "over" : pct >= 80 ? "warn" : "ok" };
+}
+
+/* o que conta como gasto: despesa efetivada, nunca transferência, receita,
+   ajuste, movimento de empréstimo nem pagamento de fatura (noSpend) */
+const isSpendEntry = (t, catLabel) => {
+  if (!t || t.type !== "expense") return false;
+  const n = classifyNature(t, catLabel != null ? catLabel : t.catName || "");
+  return !!n && n.nature === "consumption";
+};
+
+/*
+ * Total de consumo na janela (gasto de fato; retornável e transferência
+ * fora). txns: lançamentos; extra: encargos de empréstimo (loanParts) já
+ * como {date, amount, account}. opts: {days|win|start+end, today,
+ * accountId, currency, currencyOf, catNameOf, loanKind}.
+ */
+function spendTotal(txns, extra, opts) {
+  const o = opts || {},
+    winRange =
+      o.start && o.end ? [o.start, o.end] : o.win ? spendRangeOf(o.win, o.today) : spendWindowRange(o.days, o.today);
+  return natureTotals(txns, extra, { ...o, start: winRange[0], end: winRange[1] }).consumption;
 }
 
 /*
@@ -267,6 +513,15 @@ if (typeof module !== "undefined" && module.exports) {
     SPEND_WINDOWS,
     spendWindowOf,
     spendWindowRange,
+    spendRangeOf,
+    normCatName,
+    natureFromCategory,
+    classifyNature,
+    natureEntries,
+    natureTotals,
+    CAP_DEFAULTS,
+    capSettings,
+    capLevel,
     isSpendEntry,
     spendTotal,
     REFLECT_PERIODS,
@@ -287,65 +542,130 @@ function spendWinKey() {
   return spendWindowOf(S.settings.spendWin).key;
 }
 
-/* partes de empréstimo que contam como gasto, com a conta de origem */
+/* partes de empréstimo que contam como consumo, com a conta de origem */
 function spendExtraParts() {
   return loanParts()
     .filter(p => p.as === "spend")
     .map(p => ({ date: p.date, amount: p.amount, account: (entry(p.of) || {}).account || "" }));
 }
 
+/* nome da categoria local p/ a classificação por natureza (item 31) */
+const natureCatNameOf = t => {
+  const c = t && t.cat ? (S.cats || []).find(x => x.id === t.cat) : null;
+  return c ? catName(c) : "";
+};
+const natureOpts = (accountId, cur) => ({
+  accountId: accountId || "",
+  currency: cur,
+  currencyOf: id => (acc(id) || {}).currency,
+  catNameOf: natureCatNameOf,
+  loanKind: id => (loan(id) || {}).kind || "",
+});
+/* totais de natureza da janela escolhida (ou de [start,end] explícito) */
+function natureTotalsFor(accountId, winRange, includePositionOnly) {
+  const a = accountId ? acc(accountId) : null,
+    cur = a ? a.currency : viewCur(),
+    todayKey = cfTodayManaus(),
+    [start, end] = winRange || spendRangeOf(spendWindowOf(spendWinKey()), todayKey);
+  return {
+    cur,
+    today: todayKey,
+    range: [start, end],
+    totals: natureTotals(S.txns, spendExtraParts(), {
+      ...natureOpts(accountId, cur),
+      start,
+      end,
+      includePositionOnly: !!includePositionOnly,
+    }),
+  };
+}
+/* consumo de hoje e dos últimos 7 dias p/ o teto (só moeda em vista) */
+function capConsumption() {
+  /* teto é da moeda principal: vendo outra moeda, não compara consumo
+     dela com um limite pensado em outra (sem conversão inventada) */
+  const cur = S.settings.cur || viewCur(),
+    todayKey = cfTodayManaus(),
+    opts = natureOpts("", cur);
+  return {
+    cur,
+    day: natureTotals(S.txns, spendExtraParts(), { ...opts, start: todayKey, end: todayKey }).consumption,
+    week: natureTotals(S.txns, spendExtraParts(), {
+      ...opts,
+      start: spendWindowRange(7, todayKey)[0],
+      end: todayKey,
+    }).consumption,
+  };
+}
+/* pior nível do teto (dia × semana) p/ o alerta da linha de naturezas */
+function capAlert() {
+  const cap = capSettings(S.settings);
+  if (!cap.on || (S.settings.cur && viewCur() !== S.settings.cur)) return null;
+  const spent = capConsumption(),
+    d = capLevel(spent.day, cap.day),
+    w = capLevel(spent.week, cap.week),
+    rank = { ok: 0, warn: 1, over: 2 },
+    worst =
+      rank[d.level] >= rank[w.level]
+        ? { ...d, label: "dia", spent: spent.day, cap: cap.day }
+        : { ...w, label: "7 dias", spent: spent.week, cap: cap.week };
+  return { cap, spent, day: d, week: w, worst };
+}
+
 /*
- * Filtro de gasto: chips Hoje|7 dias|15 dias|30 dias e o total da janela.
- * Sem accountId abrange tudo (na moeda em vista); com accountId, só aquela
- * conta ou cartão. Na inicial leva também o atalho do Cofrinho.
+ * Consumo por período: chips Hoje|7|15|30 dias|Mês, consumo em destaque e,
+ * em linha própria logo abaixo, retornável separado (saiu/voltou),
+ * transferência/fatura e o alerta do teto. Sem accountId abrange tudo (na
+ * moeda em vista); com accountId, só aquela conta ou cartão. Tocar na
+ * linha de naturezas abre a folha com posição e teto configurável.
+ * Todos os valores via figHTML: privacidade cobre consumo, retornável,
+ * transferência e ambíguo, sem exceção.
  */
 function spendBarHtml(accountId) {
   const win = spendWindowOf(spendWinKey()),
-    a = accountId ? acc(accountId) : null,
-    cur = a ? a.currency : viewCur(),
-    total = spendTotal(S.txns, spendExtraParts(), {
-      days: win.days,
-      today: cfTodayManaus(),
-      accountId: accountId || "",
-      currency: cur,
-      currencyOf: id => (acc(id) || {}).currency,
-    }),
+    { cur, totals } = natureTotalsFor(accountId),
     chips = SPEND_WINDOWS.map(
       w =>
         '<button class="spchip" data-act="spend-win" data-v="' +
         w.key +
         '" aria-pressed="' +
         (w.key === win.key) +
-        '">' +
+        '" aria-label="' +
         esc(w.label) +
+        '">' +
+        esc(w.short || w.label) +
         "</button>"
     ).join("");
-  /* Na inicial o total segue os chips (Hoje/7/15/30 dias) e a rosca de
-     categorias segue o período do topo — janelas diferentes de propósito,
-     mas nunca sem aviso: quando elas não coincidem, o rótulo acessível e o
-     title dizem qual janela é de quem, sem acrescentar linha à home fixa. */
-  let note = "Gasto por período: total de " + win.label.toLowerCase(),
+  /* Na inicial o total segue os chips e a rosca de categorias segue o
+     período do topo — janelas diferentes de propósito, mas nunca sem
+     aviso: quando elas não coincidem, o ≠ explica qual janela é de quem. */
+  let note = "Consumo por período: total de " + win.label.toLowerCase(),
     differs = false;
   if (!accountId) {
-    /* sem limitar o período do topo a hoje: a rosca conta o período inteiro,
-       inclusive lançamento futuro dentro dele — se as janelas não são a
-       mesma, o aviso aparece */
-    const chip = spendWindowRange(win.days, cfTodayManaus()),
+    const chip = spendRangeOf(win, cfTodayManaus()),
       [hs, he] = range();
     differs = chip[0] !== hs || chip[1] !== he;
     if (differs) note += "; as categorias da rosca seguem o período do topo (" + periodLabel() + ")";
   }
-  /* linha fina integrada ao resumo, sem cartão próprio: a inicial continua
-     sendo a de sempre (faixa, rosca, resumo, botões) */
+  const alert = accountId ? null : capAlert(),
+    capHtml =
+      alert && alert.worst.level !== "ok"
+        ? '<span class="naturecap ' +
+          alert.worst.level +
+          '">' +
+          (alert.worst.level === "over"
+            ? "Teto estourado"
+            : hidden()
+              ? "Perto do teto"
+              : "Teto em " + Math.floor(alert.worst.pct) + "%") +
+          "</span>"
+        : "";
   return (
-    '<div class="spendbar" data-spendbar="' +
+    '<div class="spendwrap" data-spendbar="' +
     esc(accountId || "all") +
-    '" role="group" aria-label="Gasto por período"><span class="spendlbl">Gasto</span>' +
+    '"><div class="spendbar" role="group" aria-label="Consumo por período"><span class="spendlbl">Consumo</span>' +
     '<span class="spendtot">' +
-    figHTML(money(total, cur)) +
+    figHTML(money(totals.consumption, cur)) +
     "</span>" +
-    /* aviso visual curto, na mesma linha fina: este total não é o da rosca;
-       tocar no ≠ explica as duas janelas (snack), sem altura nova na home */
     (differs
       ? '<button class="spendnote" data-act="spend-note" aria-label="' +
         esc(note) +
@@ -353,15 +673,166 @@ function spendBarHtml(accountId) {
         esc(note) +
         '">≠</button>'
       : "") +
-    '<span class="spendchips" role="group" aria-label="Período do gasto">' +
+    '<span class="spendchips" role="group" aria-label="Período do consumo">' +
     chips +
     "</span>" +
+    '</div><div class="naturebar"><button class="naturemain" data-act="nature-open" data-v="' +
+    esc(accountId || "") +
+    '" aria-label="Retornável, transferência e teto de consumo: abrir detalhes">' +
+    '<span class="natureitem"><span class="naturelbl">Retornável</span> saiu ' +
+    figHTML(money(totals.returnableOut, cur)) +
+    " · voltou " +
+    figHTML(money(totals.returnableIn, cur)) +
+    '</span><span class="natureitem"><span class="naturelbl">Transf./fatura</span> ' +
+    figHTML(money(totals.transfer, cur)) +
+    "</span>" +
+    capHtml +
+    "</button>" +
     (accountId
       ? ""
       : '<button class="spendgoal" data-act="goals-open" aria-label="Cofrinho: metas de poupança" title="Cofrinho">' +
         emblem({ i: "savings", c: "#15a06f" }, "sm") +
         "</button>") +
-    "</div>"
+    "</div></div>"
+  );
+}
+
+/* linha de valor da folha de naturezas (privacidade via figHTML) */
+const natureRow = (label, value, cur, cls) =>
+  '<div class="naturerow' +
+  (cls ? " " + cls : "") +
+  '"><span>' +
+  esc(label) +
+  "</span><b>" +
+  figHTML(money(value, cur)) +
+  "</b></div>";
+
+/* configuração do teto (folha de naturezas e Configurações): ligar/desligar
+   + valores do dia e dos 7 dias; salvar saneia (capSettings) */
+function capConfigHtml(prefix) {
+  const cap = capSettings(S.settings),
+    cur = S.settings.cur || viewCur();
+  return (
+    '<div class="capcfg"><div class="setrow"><span class="mid"><div>Teto de consumo</div>' +
+    '<div class="s">Alerta ao chegar a 80% e ao estourar. Não bloqueia lançamento.</div></span>' +
+    '<button class="sw" role="switch" data-act="cap-toggle" aria-checked="' +
+    cap.on +
+    '" aria-label="Teto de consumo"></button></div>' +
+    '<div class="row"><label class="field"><span>Por dia (' +
+    esc(cur) +
+    ')</span><input id="' +
+    prefix +
+    'cap-day" inputmode="decimal" value="' +
+    esc(String(cap.day).replace(".", ",")) +
+    '"></label><label class="field"><span>Em 7 dias (' +
+    esc(cur) +
+    ')</span><input id="' +
+    prefix +
+    'cap-week" inputmode="decimal" value="' +
+    esc(String(cap.week).replace(".", ",")) +
+    '"></label></div>' +
+    '<button class="btn tonal" data-act="cap-save" data-v="' +
+    prefix +
+    '">Salvar teto</button></div>'
+  );
+}
+function capToggle() {
+  S.settings.capOn = !capSettings(S.settings).on;
+  save();
+  if ($("#sheet .nature-sheet-body")) openNatureSheet(F && F.natureAccount);
+  else render();
+}
+function capSave(prefix) {
+  const dayEl = /** @type {HTMLInputElement} */ (document.getElementById(prefix + "cap-day")),
+    weekEl = /** @type {HTMLInputElement} */ (document.getElementById(prefix + "cap-week")),
+    day = dayEl ? evalAmt(dayEl.value.trim()) : null,
+    week = weekEl ? evalAmt(weekEl.value.trim()) : null;
+  if (!(day > 0) || !(week > 0)) return snack("Digite valores válidos para o teto (maiores que zero).");
+  S.settings.capDay = Math.round(day * 100) / 100;
+  S.settings.capWeek = Math.round(week * 100) / 100;
+  save();
+  snack("Teto de consumo salvo.");
+  if ($("#sheet .nature-sheet-body")) openNatureSheet(F && F.natureAccount);
+  else render();
+}
+
+/*
+ * Folha Consumo × retornável × transferência: período escolhido, posição
+ * histórica do retornável (saiu/já voltou principal+juros/diferença — a
+ * diferença não é "a receber" exato porque o retorno mistura juros) e o
+ * teto de consumo com alerta e configuração.
+ */
+function openNatureSheet(accountId) {
+  const win = spendWindowOf(spendWinKey()),
+    { cur, today: todayKey, totals } = natureTotalsFor(accountId),
+    position = natureTotalsFor(accountId, ["0001-01-01", todayKey], true).totals,
+    alert = accountId ? null : capAlert(),
+    chips = SPEND_WINDOWS.map(
+      w =>
+        '<button class="spchip" data-act="nature-win" data-v="' +
+        w.key +
+        '" aria-pressed="' +
+        (w.key === win.key) +
+        '">' +
+        esc(w.label) +
+        "</button>"
+    ).join(""),
+    capRow = (label, spent, cap, lvl) =>
+      '<div class="naturerow caprow ' +
+      lvl.level +
+      '"><span>' +
+      esc(label) +
+      (hidden() ? "" : " · " + Math.floor(lvl.pct) + "%") +
+      "</span><b>" +
+      figHTML(money(spent, cur)) +
+      " de " +
+      figHTML(money(cap, cur)) +
+      "</b></div>" +
+      (hidden()
+        ? '<div class="goalbar capbar" aria-hidden="true"><span style="width:0%"></span></div>'
+        : '<div class="goalbar capbar ' +
+          lvl.level +
+          '" role="progressbar" aria-valuenow="' +
+          Math.min(100, Math.floor(lvl.pct)) +
+          '" aria-valuemin="0" aria-valuemax="100" aria-label="' +
+          esc(label) +
+          '"><span style="width:' +
+          Math.min(100, lvl.pct) +
+          '%"></span></div>');
+  F = { kind: "nature", natureAccount: accountId || "" };
+  if (accountId && typeof accOpen === "function") BACKTO = { screen: V.screen, open: () => accOpen(accountId) };
+  openSheet(
+    "Consumo × retornável",
+    '<div class="nature-sheet-body"><div class="spendchips naturechips" role="group" aria-label="Período">' +
+      chips +
+      '</div><div class="sec">No período (' +
+      esc(win.label.toLowerCase()) +
+      ")</div>" +
+      natureRow("Consumo (gasto de fato)", totals.consumption, cur, "strong") +
+      (totals.ambiguous > 0 ? natureRow("…a conferir dentro do consumo", totals.ambiguous, cur, "mutedrow") : "") +
+      natureRow("Retornável — saiu", totals.returnableOut, cur) +
+      natureRow("Retornável — já voltou", totals.returnableIn, cur) +
+      natureRow("Transferência/pagamento de fatura", totals.transfer, cur) +
+      '<p class="hint">Empréstimo concedido volta com juros: não entra no consumo, na reflexão nem no teto. ' +
+      "Pagamento de fatura também não é gasto novo — a compra já contou no cartão.</p>" +
+      '<div class="sec">Posição do retornável (histórico)</div>' +
+      natureRow("Saiu", position.returnableOut, cur) +
+      natureRow("Já voltou (principal + juros)", position.returnableIn, cur) +
+      natureRow("Diferença (saiu − voltou)", position.returnableDiff, cur, "strong") +
+      (accountId
+        ? ""
+        : '<div class="sec">Teto de consumo</div>' +
+          (alert
+            ? capRow("Hoje", alert.spent.day, alert.cap.day, alert.day) +
+              capRow("Últimos 7 dias", alert.spent.week, alert.cap.week, alert.week) +
+              (alert.worst.level === "over"
+                ? '<p class="hint capwarn">Teto estourado no período de ' + alert.worst.label + ".</p>"
+                : alert.worst.level === "warn"
+                  ? '<p class="hint capwarn">Perto do teto no período de ' + alert.worst.label + ".</p>"
+                  : "")
+            : '<p class="hint">Teto desligado.</p>') +
+          capConfigHtml("nature-")) +
+      "</div>"
   );
 }
 

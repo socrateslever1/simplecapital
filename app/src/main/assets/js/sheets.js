@@ -416,6 +416,11 @@ function txSheet(id, type, catId, draft) {
       (!inc && !(done && done.how === "loan")
         ? classChip("bank-notif-class-loan", TH("bankNotif.classLoan"), false)
         : "") +
+      /* transferência entre contas próprias: natureza corrigível na
+         conferência (item 31), ao lado de consumo/retornável/fatura */
+      (!inc && !(done && ["transfer", "launched", "linked"].includes(done.how))
+        ? classChip("bank-notif-class-transfer", TH("bankNotif.classTransfer"), false)
+        : "") +
       "</div></div>";
   }
   h +=
@@ -906,8 +911,9 @@ function formPreview() {
   else if (F && F.kind === "loanf") loanFormPreview();
   else if (F && F.kind === "tx") txPreview();
 }
-/* transfer between own accounts, with optional fee */
-function trSheet(id) {
+/* transfer between own accounts, with optional fee; draft (radar, item 31)
+   pré-preenche valor/conta de origem/data/nota e marca a sugestão ao salvar */
+function trSheet(id, draft) {
   const act = activeAccounts();
   if (!id && act.length < 2) {
     snack(T("transfer.needTwo"));
@@ -916,9 +922,9 @@ function trSheet(id) {
   }
   const t = id ? entry(id) : null;
   const fee = addOnOf(t);
-  const f = t ? t.account : (act[0] || {}).id;
+  const f = t ? t.account : draft && acc(draft.from) ? draft.from : (act[0] || {}).id;
   const to = t ? t.to : (act.find(a => a.id !== f) || {}).id;
-  F = { kind: "tr", id, from: f, to };
+  F = { kind: "tr", id, from: f, to, notifKey: (draft && draft.notifKey) || "" };
   const list = accChoices(f, to);
   let h =
     '<div class="lbl" style="margin-top:4px">' +
@@ -932,7 +938,7 @@ function trSheet(id) {
     ic("swapv") +
     "</button></div>";
   h += '<div class="lbl">' + TH("transfer.to") + "</div>" + accChips("tr-to", F.to, F.from, list);
-  h += amtField("f-amt", "", t ? amtPre(t.amount, (acc(t.account) || {}).currency) : "", {
+  h += amtField("f-amt", "", t ? amtPre(t.amount, (acc(t.account) || {}).currency) : draft ? draft.amt : "", {
     curId: "tr-cur",
     label: T("transfer.sent"),
   });
@@ -950,11 +956,14 @@ function trSheet(id) {
     '<div class="row notedate"><input id="f-note" placeholder="' +
     TH("entry.notePh") +
     '" maxlength="80" value="' +
-    esc(t ? t.note : "") +
+    esc(t ? t.note : draft ? draft.note || "" : "") +
     '" aria-label="' +
     TH("common.note") +
     '"><div class="nd-date">' +
-    dateField("f-date", t ? t.date : entryDate(), { max: today(), now: !t }) +
+    dateField("f-date", t ? t.date : draft && draft.date ? draft.date : entryDate(), {
+      max: today(),
+      now: !t && !(draft && draft.date),
+    }) +
     "</div></div>" +
     FIXOPT_BOX;
   h +=
@@ -1562,6 +1571,8 @@ function saveTr() {
     () => entry(id || nid),
     id ? T("common.saved") : T("transfer.done", { amount: money(amt, fa.currency), account: ta.name })
   );
+  if (F.notifKey && typeof markBankNotifHandled === "function")
+    markBankNotifHandled(F.notifKey, { how: "transfer", txId: id || nid });
   saveChecked(m, x.date, said, { row: id || nid });
 }
 /* a transfer's change: x ({amount, account, to, date, note, toAmount between two currencies}) as entry id (an edit

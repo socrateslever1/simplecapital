@@ -172,7 +172,16 @@ function histLines(list, kind, span) {
       return add("extras", cur, t.amount);
     }
     if (isSpend(t)) add("spent", cur, t.amount);
-    else if (t.type === "income") add("received", cur, t.amount);
+    else if (t.type === "income")
+      /* retorno de cliente não é receita pessoal (item 31): volta como
+         gotBack, fora do "received" do diário */
+      add(
+        typeof classifyNature === "function" && (classifyNature(t, natureCatNameOf(t)) || {}).nature === "returnable"
+          ? "gotBack"
+          : "received",
+        cur,
+        t.amount
+      );
     else if (t.type === "transfer") add("moved", cur, t.amount);
     else if (t.type === "adjust") add(t.amount < 0 ? "takenOff" : "added", cur, Math.abs(t.amount));
     else if (t.type === "loan") {
@@ -187,7 +196,9 @@ function histLines(list, kind, span) {
         p.date <= span[1] &&
         (only
           ? p.as === only[1] && add(kind, p.cur, p.amount)
-          : add(p.as === "spend" ? (words ? "charges" : "spent") : words ? "extras" : "received", p.cur, p.amount))
+          : /* juros de empréstimo concedido: retornável (gotBack/extras),
+               nunca receita pessoal no diário (item 31) */
+            add(p.as === "spend" ? (words ? "charges" : "spent") : words ? "extras" : "gotBack", p.cur, p.amount))
     );
   const order = {
     "": ["received", "spent"],

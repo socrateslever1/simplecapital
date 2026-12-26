@@ -7,6 +7,12 @@ SimpleCapital is an independent evolution of the original open-source work by [I
 
 ## [Unreleased]
 
+## [1.5.45] — 2026-12-25
+
+### Changed
+
+- Consumo × retornável × transferência (item 31, paridade CapitalFlow 1.0.1126): três naturezas de saída derivadas da origem, sem migration e sem tocar valor/data/saldo. Consumo é o gasto de fato; empréstimo concedido/contract_id é retornável — fora do gasto pessoal, do diário de gasto, da reflexão, do teto e dos relatórios, com linha própria (saiu/voltou) e posição histórica saiu/já voltou (principal+juros)/diferença; transferência entre contas e pagamento de fatura não são gasto novo. A barra da inicial vira "Consumo" em destaque nos períodos Hoje/7/15/30 dias/Mês, com retornável e transferência/fatura separados logo abaixo; tocar abre a folha com posição, ambíguo sinalizado e teto de consumo diário/semanal configurável (padrão ligado R$ 150/dia e R$ 700/7 dias, desligável, alerta a partir de 80% e ao estourar, sem bloquear lançamento; também em Configurações). Retorno de cliente (LOAN_REPAYMENT/INCOME/RECEIPT vinculado ou categorizado) conta no "já voltou" e sai da receita pessoal; PAYMENT categoria Outros/vazia continua no consumo e no teto, sinalizado para conferência; categoria genérica Empréstimo(s) é consumo ambíguo sinalizado. A sincronização passa a guardar tipo/categoria/contrato da operação e da despesa de cartão, deduplicando empréstimo financiado no cartão e a âncora sintética do contrato contra a operação real. Conferência do radar ganha classificação Transferência corrigível ao lado de consumo/retornável/fatura/cliente. Privacidade cobre todos os valores novos. Nenhuma fatura real baixada.
+
 ## [1.5.44] — 2026-12-25
 
 ### Changed

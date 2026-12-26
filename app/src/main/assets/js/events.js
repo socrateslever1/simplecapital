@@ -137,7 +137,7 @@ document.addEventListener(
         save();
         /* na folha da conta, só a barra troca (o resto da folha fica); na inicial, redesenha */
         if (el.closest("#sheet")) {
-          const bar = /** @type {HTMLElement} */ (el.closest(".spendbar"));
+          const bar = /** @type {HTMLElement} */ (el.closest(".spendwrap"));
           if (bar) {
             bar.outerHTML = spendBarHtml(bar.dataset.spendbar === "all" ? "" : bar.dataset.spendbar);
             fitFigures($("#sheet"));
@@ -147,6 +147,20 @@ document.addEventListener(
       case "spend-note":
         /* o ≠ da barra de gasto: explica total dos chips x categorias da rosca */
         snack(el.getAttribute("aria-label") || "");
+        break;
+      case "nature-open":
+        openNatureSheet(v || "");
+        break;
+      case "nature-win":
+        S.settings.spendWin = spendWindowOf(v).key;
+        save();
+        openNatureSheet(F && F.natureAccount);
+        break;
+      case "cap-toggle":
+        capToggle();
+        break;
+      case "cap-save":
+        capSave(v || "");
         break;
       case "goals-open":
         openGoalsSheet();
@@ -629,6 +643,9 @@ document.addEventListener(
         break;
       case "bank-notif-class-loan":
         if (F && F.notifItem) bankNotifLoanItem(F.notifItem);
+        break;
+      case "bank-notif-class-transfer":
+        if (F && F.notifItem) bankNotifTransferItem(F.notifItem);
         break;
       case "bank-notif-auto-toggle":
         bankNotifToggleAuto();

@@ -62,6 +62,16 @@ declare function capitalView(): string;
 declare function spendWindowOf(key: string): { key: string; days: number; label: string };
 declare function spendWinKey(): string;
 declare function spendBarHtml(accountId: string): string;
+declare function classifyNature(t: any, catLabel: string): any;
+declare function natureTotals(txns: any[], extra: any[], opts: any): any;
+declare function natureOpts(accountId: string, cur: string): any;
+declare function natureCatNameOf(t: any): string;
+declare function natureRow(label: string, value: number, cur: string, cls?: string): string;
+declare function openNatureSheet(accountId?: string): void;
+declare function capConfigHtml(prefix: string): string;
+declare function capToggle(): void;
+declare function capSave(prefix: string): void;
+declare function spendExtraParts(): { date: string; amount: number; account: string }[];
 declare const REFLECT_PERIODS: { key: string; label: string }[];
 declare function reflectPeriodOf(key: string): { key: string; label: string };
 declare function spendReflection(

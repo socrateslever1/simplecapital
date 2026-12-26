@@ -962,7 +962,10 @@ function bankNotifVerdict(item) {
   const handled = bankNotifHandledInfo(bankNotifKey(item));
   let best = null;
   for (const t of S.txns) {
-    if (t.type !== (income ? "income" : "expense") || t.feeOf || t.noSpend) continue;
+    /* transferência já lançada também casa com a sugestão de saída
+       (classificação corrigível do item 31 não duplica) */
+    if ((income ? t.type !== "income" : t.type !== "expense" && t.type !== "transfer") || t.feeOf || t.noSpend)
+      continue;
     if (Math.round(Number(t.amount) * 100) !== cents || t.date !== day) continue;
     const a = acc(t.account);
     if (a && a.currency && a.currency !== "BRL") continue;
@@ -1289,6 +1292,23 @@ function bankNotifLoanItem(item) {
     amt: amtPre(Number(item.cents) / 100, "BRL"),
     person: bankNotifMerchant(item).slice(0, 40),
     account: bankNotifAccount({ ...item, _dir: "out" }),
+    date: bankNotifDay(item) > today() ? today() : bankNotifDay(item),
+    note: bankNotifBrand(item).name + " · " + String(item.kind || "") + " (notificação bancária)",
+    notifKey: bankNotifKey(item),
+  });
+}
+/* transferência entre contas próprias a partir da sugestão (classificação
+   corrigível, item 31): abre a folha de transferência com valor/conta/
+   data do aviso; salvar marca a sugestão tratada, sem virar consumo */
+function bankNotifTransferItem(item) {
+  if (!item || typeof trSheet !== "function") return;
+  const done = bankNotifHandledInfo(bankNotifKey(item));
+  if (done && done.how === "transfer") return; // já transferido: de novo duplicaria
+  BANK_NOTIF_AUTO = false;
+  BANK_NOTIF_AUTO_KEYS = [];
+  trSheet(null, {
+    amt: amtPre(Number(item.cents) / 100, "BRL"),
+    from: bankNotifAccount({ ...item, _dir: "out" }),
     date: bankNotifDay(item) > today() ? today() : bankNotifDay(item),
     note: bankNotifBrand(item).name + " · " + String(item.kind || "") + " (notificação bancária)",
     notifKey: bankNotifKey(item),
@@ -3442,6 +3462,8 @@ function settingsView() {
             "</div>"
           : "")
     );
+  /* teto de consumo (item 31): mesma configuração da folha de naturezas */
+  h += sec("Consumo × retornável") + '<div class="list">' + capConfigHtml("settings-") + "</div>";
   const noData =
     !S.accounts.length && !S.txns.length && !S.loans.length && !(S.plans && S.plans.length) && !S.assets.length;
   /* with auto backup on, Back up now replaces Save backup */

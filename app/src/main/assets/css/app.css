@@ -4317,7 +4317,101 @@ body.homefix.hasnav main .spchip {
   min-height: 22px;
 }
 body.homefix.hasnav main .spchip::after {
-  inset: -13px 0; /* alvo de 48px (padrão da casa); a borda da faixa de saldo continua dela (z-index) */
+  inset: -13px -8px; /* alvo de 48px (padrão da casa); a borda da faixa de saldo continua dela (z-index) */
+}
+/* naturezas (item 31): linha própria sob o consumo — retornável separado,
+   transferência/fatura e alerta do teto; tocar abre a folha de detalhes.
+   Alvo de 48px pelo ::after, sem altura de cartão na home fixa. */
+.naturebar {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0 4px;
+  font-size: 0.7rem;
+  line-height: 1.25;
+  color: var(--on-surface-variant);
+  font-variant-numeric: tabular-nums;
+}
+.naturemain {
+  position: relative;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px 10px;
+  flex: 1;
+  min-width: 0;
+  min-height: 48px;
+  padding: 1px 0;
+  font: inherit;
+  color: inherit;
+  text-align: start;
+}
+.naturemain::after {
+  content: "";
+  position: absolute;
+  inset: -12px 0;
+}
+.natureitem {
+  white-space: nowrap;
+}
+.naturelbl {
+  font-weight: 600;
+}
+.naturecap {
+  font-weight: 700;
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: var(--spent-container);
+  color: var(--on-spent-container);
+}
+.naturecap.over {
+  background: var(--spent);
+  color: #fff;
+}
+.naturechips {
+  margin: 4px 0 8px;
+}
+.naturerow {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 7px 4px;
+  border-bottom: 1px solid var(--outline-variant);
+  font-size: 0.9rem;
+  font-variant-numeric: tabular-nums;
+}
+.naturerow b {
+  white-space: nowrap;
+}
+.naturerow.strong {
+  font-weight: 700;
+}
+.naturerow.mutedrow {
+  color: var(--on-surface-variant);
+  font-size: 0.82rem;
+}
+.caprow.warn,
+.caprow.over {
+  font-weight: 600;
+}
+.capbar.warn span {
+  background: #d97706;
+}
+.capbar.over span {
+  background: var(--spent);
+}
+.capwarn {
+  font-weight: 600;
+}
+.capcfg {
+  padding: 4px;
+}
+.capcfg .btn {
+  width: 100%;
+}
+.smnature {
+  margin-top: 8px;
 }
 body.homefix.hasnav main .spendgoal {
   width: 26px;
@@ -6880,10 +6974,11 @@ body.land .hmon .hcol {
 }
 .spchip {
   position: relative;
+  overflow: visible; /* o ::after do alvo de 48px não é cortado */
   flex: none;
-  min-width: 48px;
+  min-width: 40px;
   min-height: 24px;
-  padding: 2px 8px;
+  padding: 2px 6px;
   border-radius: 999px;
   font-size: 0.68rem;
   font-weight: 600;
@@ -6894,7 +6989,7 @@ body.land .hmon .hcol {
 .spchip::after {
   content: "";
   position: absolute;
-  inset: -12px 0;
+  inset: -12px -8px; /* alvo de 48px também na largura (chip desenhado curto) */
 }
 .spendgoal {
   position: relative;
@@ -6918,9 +7013,23 @@ body.land .hmon .hcol {
 body.homefix .spendbar {
   margin-top: 4px;
 }
+/* Consumo em destaque também no celular: chips curtos (7d/15d/30d) abrem
+   espaço p/ o rótulo caber na mesma linha fina */
 @media (max-width: 430px) {
+  .spendbar {
+    gap: 4px;
+    flex-wrap: nowrap;
+  }
   .spendlbl {
-    display: none;
+    font-size: 0.72rem;
+  }
+  .spendtot {
+    font-size: 0.88rem;
+  }
+  .spendbar .spchip {
+    min-width: 32px;
+    padding: 2px 4px;
+    font-size: 0.64rem;
   }
 }
 /* Cofrinho (insights.js): meta, progresso e guardar/retirar */

@@ -1353,6 +1353,7 @@
     "dirIncome": "Recebimento",
     "classExpense": "Despesa",
     "classIncome": "Receita",
-    "classLoan": "Empréstimo concedido"
+    "classLoan": "Empréstimo concedido",
+    "classTransfer": "Transferência"
   }
 }

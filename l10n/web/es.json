@@ -1353,6 +1353,7 @@
     "dirIncome": "Ingreso",
     "classExpense": "Gasto",
     "classIncome": "Ingreso",
-    "classLoan": "Préstamo concedido"
+    "classLoan": "Préstamo concedido",
+    "classTransfer": "Transferencia"
   }
 }
