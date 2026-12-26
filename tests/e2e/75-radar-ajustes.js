@@ -119,7 +119,10 @@ const settle = page => page.waitForTimeout(300);
   text = await page.textContent("#sheet");
   ok(text.indexOf("Para conferir") < text.indexOf("Configuração das notificações"), "notificações primeiro");
   ok(!text.includes("Pendente") && !text.includes("Novo"), "sem selo NOVO/PENDENTE redundante");
-  ok((await page.locator('#sheet [data-act-change="bank-notif-source"]').count()) === 12, "checkboxes das 12 fontes");
+  ok(
+    (await page.locator('#sheet [data-act-change="bank-notif-source"]').count()) === 31,
+    "checkboxes do catálogo amplo (31 fontes, item 37)"
+  );
   ok(
     (await page.locator('#sheet [data-act="bank-notif-auto-toggle"][aria-checked="true"]').count()) === 1,
     "toggle da folha automática ligado"

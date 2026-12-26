@@ -586,7 +586,7 @@ const ok = (c, m) => {
   });
   ok(
     (await state()).txns.find(x => x.id === "d1").date === d10 &&
-      /comes before that/.test(await page.textContent("#snack")),
+      /comes before that/.test(await page.textContent(".field-error-msg")),
     "moving it after the payment: refused"
   );
   await page.evaluate(() => closeSheet());

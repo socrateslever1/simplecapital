@@ -173,7 +173,7 @@ const daysFromNow = n => {
   await page.click('#sheet2 [data-act="loandraw-save"]');
   await settle();
   ok(
-    (await page.textContent("#snack")).includes("before the loan itself"),
+    (await page.textContent(".field-error-msg")).includes("before the loan itself"),
     "moving the date past the due date is refused"
   );
   S = await state();

@@ -408,7 +408,13 @@ const ok = (c, m) => {
       $("#f-charge").value = v;
       const n = S.txns.length;
       saveTr();
-      out.push([v, ($("#snack") || {}).textContent || "", S.txns.length - n]);
+      out.push([
+        v,
+        (($("#snack") || {}).textContent || "") +
+          " " +
+          [...document.querySelectorAll(".field-error-msg")].map(e => e.textContent).join(" "),
+        S.txns.length - n,
+      ]);
       closeSheet();
     };
     ["5×", "−5", "0", "", "0.001"].forEach(tryIt);

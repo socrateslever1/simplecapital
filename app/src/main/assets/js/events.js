@@ -648,6 +648,15 @@ document.addEventListener(
       case "bank-notif-auto-toggle":
         bankNotifToggleAuto();
         break;
+      case "bank-notif-enable-all":
+        bankNotifEnableInstalled(false);
+        break;
+      case "bank-notif-new-enable":
+        bankNotifEnableInstalled(true);
+        break;
+      case "bank-notif-new-dismiss":
+        bankNotifDismissNew();
+        break;
       case "check-close":
         closeBalanceCheck(false);
         break;

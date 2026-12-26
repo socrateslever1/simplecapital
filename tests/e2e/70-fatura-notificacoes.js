@@ -285,8 +285,8 @@ async function mockSupabase(page) {
     "conta 99Pay pré-selecionada"
   );
   ok((await page.evaluate(() => S.txns.length)) === txnsBefore, "abrir a sugestão ainda não grava");
-  await page.click('#sheet [data-act="f-cat"][data-v="food"]');
-  await settle(page);
+  /* categoria provável (item 37): Padaria já abre em Restaurante */
+  ok((await page.evaluate(() => F.cat)) === "food", "categoria provável pré-selecionada (Padaria)");
   await page.click('#sheet [data-act="tx-save"]');
   await settle(page);
   const saved = await page.evaluate(() => S.txns.filter(t => t.account === "acc99"));

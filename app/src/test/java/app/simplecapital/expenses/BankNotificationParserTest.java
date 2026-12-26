@@ -234,30 +234,16 @@ public class BankNotificationParserTest {
     }
 
     @Test
-    public void ignoresOtpReversalBalanceAndBillNotices() {
+    public void ignoresOtpBalanceAndLimitNotices() {
         // OTP / security code, even when it mentions the purchase it would confirm
         assertNull(parse(
                 "com.nu.production",
                 "Seu código de verificação é 123456 para confirmar a compra de R$ 35,00 aprovada em LOJA"
         ));
-        // Reversal of an approved purchase is not a new purchase
-        assertNull(parse(
-                "com.nu.production",
-                "Estorno realizado: compra aprovada de R$ 35,00 em VIVO LITE foi estornada"
-                        + " para o cartão com final 1073."
-        ));
-        // Balance and bill information on their own
+        // Balance information on its own is not a movement
         assertNull(parse(
                 "br.com.intermedium",
                 "Seu saldo atual é de R$ 1.000,00"
-        ));
-        assertNull(parse(
-                "com.bradesco",
-                "Sua fatura fechada é de R$ 3.740,20, com vencimento em 10/01"
-        ));
-        assertNull(parse(
-                "com.c6bank.app",
-                "Fatura disponível: pagamento de R$ 500,00"
         ));
         // Approved limit/credit is not a purchase
         assertNull(parse(
@@ -313,11 +299,98 @@ public class BankNotificationParserTest {
         assertEquals("Pagamento de fatura", partial.kind);
         assertEquals(20000L, partial.cents);
 
-        // Bill information alone is still not a payment that happened.
-        assertNull(parse(
+        // Bill information alone is a bill notice, never a payment (item 37).
+        BankNotificationParser.Parsed notice = parse(
                 "com.bradesco",
                 "Sua fatura fechou em R$ 1.234,56 com vencimento em 03/01"
-        ));
+        );
+        assertEquals("Aviso de fatura", notice.kind);
+        assertEquals(123456L, notice.cents);
+        assertEquals("card", notice.mode);
+        assertTrue(notice.modeKnown);
+    }
+
+    @Test
+    public void recognizesKindsCounterpartyAndMode() {
+        // Aviso de fatura × pagamento de fatura × gasto × recebimento.
+        assertEquals("Aviso de fatura", parse("com.bradesco",
+                "Sua fatura fechada é de R$ 3.740,20, com vencimento em 10/01").kind);
+        assertEquals("Aviso de fatura", parse("com.c6bank.app",
+                "Fatura disponível: pagamento mínimo de R$ 500,00").kind);
+        assertEquals("Pagamento de fatura", parse("com.bradesco",
+                "Fatura do cartão paga: R$ 900,00").kind);
+
+        // Estorno de compra aprovada é recebimento, não compra nova; sem
+        // pista de conta/cartão, o modo é chute sinalizado.
+        BankNotificationParser.Parsed refund = parse("com.nu.production",
+                "Estorno realizado: compra aprovada de R$ 35,00 em VIVO LITE foi estornada"
+                        + " para o cartão com final 1073.");
+        assertEquals("Estorno/reembolso", refund.kind);
+        assertEquals("1073", refund.cardLast4);
+        BankNotificationParser.Parsed refundBare = parse("com.nu.production",
+                "Estorno de R$ 35,00 da compra em LOJA");
+        assertEquals("Estorno/reembolso", refundBare.kind);
+        assertFalse(refundBare.modeKnown);
+
+        // Salário, boleto, saque, tarifa e recarga nomeados.
+        assertEquals("Salário/benefício", parse("com.bradesco",
+                "Salário creditado de R$ 6.441,78 na sua conta").kind);
+        assertEquals("Boleto pago", parse("com.itau",
+                "Boleto pago no valor de R$ 180,00").kind);
+        assertEquals("Saque", parse("br.com.bb.android",
+                "Saque realizado de R$ 500,00").kind);
+        assertEquals("Tarifa/encargo", parse("com.santander.app",
+                "Tarifa cobrada de R$ 12,90").kind);
+        assertEquals("Recarga", parse("com.picpay",
+                "Recarga realizada de R$ 20,00").kind);
+
+        // Quem mandou/recebeu rotulado, nos dois sentidos.
+        BankNotificationParser.Parsed pixOut = parse("br.com.neon",
+                "Pix enviado de R$ 150,00. Destinatário: João Pedro");
+        assertEquals("Pix enviado", pixOut.kind);
+        assertEquals("João Pedro", pixOut.merchant);
+        assertEquals("account", pixOut.mode);
+        assertTrue(pixOut.modeKnown);
+        BankNotificationParser.Parsed pixIn = parse("br.com.sicoobnet",
+                "Pix recebido de R$ 200,00. Pagador: Marina Alves");
+        assertEquals("Pix recebido", pixIn.kind);
+        assertEquals("Marina Alves", pixIn.merchant);
+
+        // Conta × cartão explícito ou chute sinalizado.
+        BankNotificationParser.Parsed card = parse("com.itau",
+                "Compra no crédito aprovada de R$ 80,00 em LOJA");
+        assertEquals("card", card.mode);
+        assertTrue(card.modeKnown);
+        BankNotificationParser.Parsed debit = parse("com.nu.production",
+                "Compra no débito aprovada de R$ 42,50 em PADARIA para o cartão com final 1073.");
+        assertEquals("account", debit.mode);
+        assertTrue(debit.modeKnown);
+        BankNotificationParser.Parsed bare = parse("com.nu.production",
+                "Compra aprovada R$ 25,00");
+        assertEquals("card", bare.mode);
+        assertFalse(bare.modeKnown);
+        // Carteira: cartão de banco desconhecido, sempre a conferir.
+        BankNotificationParser.Parsed wallet = parse("com.google.android.apps.walletnfcrel",
+                "Compra aprovada de R$ 50,00 em PADARIA com o cartão final 4321");
+        assertEquals("googlewallet", wallet.bank);
+        assertEquals("card", wallet.mode);
+        assertFalse(wallet.modeKnown);
+    }
+
+    @Test
+    public void catalogCoversInstalledDetectionPackages() {
+        // Catálogo amplo (item 37): todo pacote da lista tem fonte, e as
+        // fontes novas resolvem p/ o id que a tela conhece.
+        assertEquals(33, BankNotificationParser.PACKAGES.length);
+        for (String pkg : BankNotificationParser.PACKAGES) {
+            assertFalse(pkg, BankNotificationParser.bankForPackage(pkg).isEmpty());
+        }
+        assertEquals("itau", BankNotificationParser.bankForPackage("com.itau"));
+        assertEquals("bb", BankNotificationParser.bankForPackage("br.com.bb.android"));
+        assertEquals("caixatem", BankNotificationParser.bankForPackage("br.gov.caixa.tem"));
+        assertEquals("pagbank", BankNotificationParser.bankForPackage("br.com.uol.ps.myaccount"));
+        assertEquals("samsungpay", BankNotificationParser.bankForPackage("com.samsung.android.spayfw"));
+        assertEquals("stone", BankNotificationParser.bankForPackage("co.stone.banking.mobile.flagship"));
     }
 
     @Test

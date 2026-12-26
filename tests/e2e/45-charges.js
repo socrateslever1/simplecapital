@@ -3062,7 +3062,15 @@ function variedV7() {
     const raw = sel => page.evaluate(s => (document.querySelector(s) || {}).textContent || "", sel);
     /* a figure exactly as the page writes it, its own spaces kept: an amount and its word must hold on one line */
     const mr = n => page.evaluate(n => money(n, "BDT"), n);
-    const snackText = () => txt("#snack");
+    const snackText = () =>
+      page
+        .evaluate(
+          () =>
+            document.querySelector("#snack").textContent +
+            " " +
+            [...document.querySelectorAll(".field-error-msg")].map(e => e.textContent).join(" ")
+        )
+        .then(cl);
     const db = () => page.evaluate(() => JSON.parse(JSON.stringify({ txns: S.txns, loans: S.loans, bal: balances() })));
     const info = id =>
       page.evaluate(id => {
@@ -3594,7 +3602,15 @@ function variedV7() {
           cl(t).replace(/1,234\.50/, Number(n).toLocaleString("en-US", { minimumFractionDigits: 2 }))
       );
     const txt = sel => page.evaluate(s => (document.querySelector(s) || {}).textContent || "", sel).then(cl);
-    const snackText = () => txt("#snack");
+    const snackText = () =>
+      page
+        .evaluate(
+          () =>
+            document.querySelector("#snack").textContent +
+            " " +
+            [...document.querySelectorAll(".field-error-msg")].map(e => e.textContent).join(" ")
+        )
+        .then(cl);
     const db = () => page.evaluate(() => JSON.parse(JSON.stringify({ txns: S.txns, loans: S.loans, bal: balances() })));
     const typeIn = async (sel, v) => {
       await page.fill(sel, v);
@@ -4029,7 +4045,15 @@ function variedV7() {
           cl(t).replace(/1,234\.50/, Number(n).toLocaleString("en-US", { minimumFractionDigits: 2 }))
       );
     const txt = sel => page.evaluate(s => (document.querySelector(s) || {}).textContent || "", sel).then(cl);
-    const snackText = () => txt("#snack");
+    const snackText = () =>
+      page
+        .evaluate(
+          () =>
+            document.querySelector("#snack").textContent +
+            " " +
+            [...document.querySelectorAll(".field-error-msg")].map(e => e.textContent).join(" ")
+        )
+        .then(cl);
     const db = () => page.evaluate(() => JSON.parse(JSON.stringify({ txns: S.txns, bal: balances() })));
     const typeIn = async (sel, v) => {
       await page.fill(sel, v);
@@ -4266,7 +4290,7 @@ function variedV7() {
       await tap('#sheet [data-act="tx-save"]');
       d = await db();
       ok(
-        d.txns.length === 0 && (await snackText()).startsWith(said) && !!(await page.$("#sheet #f-charge")),
+        d.txns.length === 0 && (await snackText()).includes(said) && !!(await page.$("#sheet #f-charge")),
         v + ": “" + said + "”, nothing saved " + (await snackText())
       );
     }
@@ -4461,7 +4485,15 @@ function variedV7() {
           cl(t).replace(/1,234\.50/, Number(n).toLocaleString("en-US", { minimumFractionDigits: 2 }))
       );
     const txt = sel => page.evaluate(s => (document.querySelector(s) || {}).textContent || "", sel).then(cl);
-    const snackText = () => txt("#snack");
+    const snackText = () =>
+      page
+        .evaluate(
+          () =>
+            document.querySelector("#snack").textContent +
+            " " +
+            [...document.querySelectorAll(".field-error-msg")].map(e => e.textContent).join(" ")
+        )
+        .then(cl);
     const db = () => page.evaluate(() => JSON.parse(JSON.stringify({ txns: S.txns, loans: S.loans, bal: balances() })));
     const typeIn = async (sel, v) => {
       await page.fill(sel, v);
