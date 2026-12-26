@@ -612,13 +612,14 @@ function capAlert() {
 }
 
 /*
- * Consumo por período: chips Hoje|7|15|30 dias|Mês, consumo em destaque e,
- * em linha própria logo abaixo, retornável separado (saiu/voltou),
- * transferência/fatura e o alerta do teto. Sem accountId abrange tudo (na
- * moeda em vista); com accountId, só aquela conta ou cartão. Tocar na
- * linha de naturezas abre a folha com posição e teto configurável.
- * Todos os valores via figHTML: privacidade cobre consumo, retornável,
- * transferência e ambíguo, sem exceção.
+ * Consumo por período da conta/cartão (folha da conta): chips
+ * Hoje|7|15|30 dias|Mês, consumo em destaque e, em linha própria logo
+ * abaixo, retornável separado (saiu/voltou) e transferência/fatura.
+ * Tocar na linha de naturezas abre a folha com a posição. Na inicial
+ * esse bloco não aparece mais (25/12/2026: espremia o círculo de
+ * categorias) — o total de tudo e o teto vivem na folha Consumo ×
+ * retornável, aberta de Configurações. Todos os valores via figHTML:
+ * privacidade cobre consumo, retornável, transferência e ambíguo.
  */
 function spendBarHtml(accountId) {
   const win = spendWindowOf(spendWinKey()),
@@ -635,65 +636,26 @@ function spendBarHtml(accountId) {
         esc(w.short || w.label) +
         "</button>"
     ).join("");
-  /* Na inicial o total segue os chips e a rosca de categorias segue o
-     período do topo — janelas diferentes de propósito, mas nunca sem
-     aviso: quando elas não coincidem, o ≠ explica qual janela é de quem. */
-  let note = "Consumo por período: total de " + win.label.toLowerCase(),
-    differs = false;
-  if (!accountId) {
-    const chip = spendRangeOf(win, cfTodayManaus()),
-      [hs, he] = range();
-    differs = chip[0] !== hs || chip[1] !== he;
-    if (differs) note += "; as categorias da rosca seguem o período do topo (" + periodLabel() + ")";
-  }
-  const alert = accountId ? null : capAlert(),
-    capHtml =
-      alert && alert.worst.level !== "ok"
-        ? '<span class="naturecap ' +
-          alert.worst.level +
-          '">' +
-          (alert.worst.level === "over"
-            ? "Teto estourado"
-            : hidden()
-              ? "Perto do teto"
-              : "Teto em " + Math.floor(alert.worst.pct) + "%") +
-          "</span>"
-        : "";
   return (
     '<div class="spendwrap" data-spendbar="' +
-    esc(accountId || "all") +
+    esc(accountId) +
     '"><div class="spendbar" role="group" aria-label="Consumo por período"><span class="spendlbl">Consumo</span>' +
     '<span class="spendtot">' +
     figHTML(money(totals.consumption, cur)) +
     "</span>" +
-    (differs
-      ? '<button class="spendnote" data-act="spend-note" aria-label="' +
-        esc(note) +
-        '" title="' +
-        esc(note) +
-        '">≠</button>'
-      : "") +
     '<span class="spendchips" role="group" aria-label="Período do consumo">' +
     chips +
     "</span>" +
     '</div><div class="naturebar"><button class="naturemain" data-act="nature-open" data-v="' +
-    esc(accountId || "") +
-    '" aria-label="Retornável, transferência e teto de consumo: abrir detalhes">' +
+    esc(accountId) +
+    '" aria-label="Retornável e transferência: abrir detalhes">' +
     '<span class="natureitem"><span class="naturelbl">Retornável</span> saiu ' +
     figHTML(money(totals.returnableOut, cur)) +
     " · voltou " +
     figHTML(money(totals.returnableIn, cur)) +
     '</span><span class="natureitem"><span class="naturelbl">Transf./fatura</span> ' +
     figHTML(money(totals.transfer, cur)) +
-    "</span>" +
-    capHtml +
-    "</button>" +
-    (accountId
-      ? ""
-      : '<button class="spendgoal" data-act="goals-open" aria-label="Cofrinho: metas de poupança" title="Cofrinho">' +
-        emblem({ i: "savings", c: "#15a06f" }, "sm") +
-        "</button>") +
-    "</div></div>"
+    "</span></button></div></div>"
   );
 }
 
@@ -901,11 +863,6 @@ function goalsSectionHtml() {
   );
 }
 
-function openGoalsSheet() {
-  F = { kind: "goals" };
-  openSheet("Cofrinho", '<div id="goals-body">' + goalsSectionHtml() + "</div>");
-}
-
 /* contas que podem guardar: ativas e sem ser cartão (cartão é dívida, não poupança) */
 const goalAccounts = () => activeAccounts().filter(a => a.type !== "card");
 
@@ -914,7 +871,6 @@ function goalForm(id) {
     accounts = goalAccounts();
   if (!accounts.length) return snack("Adicione uma conta primeiro (cartão não guarda meta).");
   if (id && !g) return;
-  if ($("#goals-body")) BACKTO = { screen: V.screen, open: openGoalsSheet };
   F = { kind: "goal", id: id || "" };
   openSheet(
     g ? "Editar meta" : "Nova meta",
@@ -964,13 +920,11 @@ function goalSave() {
   if (!name) return snack("Dê um nome à meta.");
   if (target == null || target <= 0) return snack("Digite o valor alvo da meta.");
   if (!acc(account)) return snack("Escolha a conta da meta.");
-  const back = BACKTO;
   if (id) {
     const g = (S.goals || []).find(x => x.id === id);
     if (!g) return;
     closeSheet();
     withUndo("Meta salva", () => Object.assign(g, { name, target, account }));
-    if (back && back.open === openGoalsSheet) openGoalsSheet();
     return;
   }
   const savedRaw = $("#g-saved").value.trim(),
@@ -986,7 +940,6 @@ function goalSave() {
   withUndo("Meta criada", () => {
     S.goals = (S.goals || []).concat(goal);
   });
-  if (back && back.open === openGoalsSheet) openGoalsSheet();
 }
 
 /* guardar/retirar: folha simples com valor; a reserva muda, o saldo não */
@@ -996,7 +949,6 @@ function goalMoveForm(id, dir) {
   const a = acc(g.account),
     cur = a ? a.currency : S.settings.cur || "BRL";
   if (dir < 0 && !(Number(g.saved) > 0)) return snack("Essa meta ainda não tem nada guardado.");
-  if ($("#goals-body")) BACKTO = { screen: V.screen, open: openGoalsSheet };
   F = { kind: "goal-move", id, dir };
   openSheet(
     (dir > 0 ? "Guardar em " : "Retirar de ") + g.name,
@@ -1040,7 +992,6 @@ function goalMoveSave() {
         ? "A conta só tem " + money(room, cur) + " livres para guardar agora."
         : "Só dá para retirar o que está guardado: " + money(g.saved, cur) + "."
     );
-  const back = BACKTO;
   closeSheet();
   withUndo(
     dir > 0 ? "Guardado " + money(amt, cur) + " em " + g.name : "Retirado " + money(amt, cur) + " de " + g.name,
@@ -1048,7 +999,6 @@ function goalMoveSave() {
       g.saved = res.saved;
     }
   );
-  if (back && back.open === openGoalsSheet) openGoalsSheet();
 }
 
 function goalDelete(id) {
@@ -1061,12 +1011,10 @@ function goalDelete(id) {
       " volta a ser saldo livre da conta. Nenhum lançamento muda.",
     "Excluir meta",
     () => {
-      const back = BACKTO;
       closeSheet();
       withUndo("Meta excluída", () => {
         S.goals = (S.goals || []).filter(x => x.id !== id);
       });
-      if (back && back.open === openGoalsSheet) openGoalsSheet();
     },
     { danger: true }
   );

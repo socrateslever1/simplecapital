@@ -1,7 +1,9 @@
-/* Item 31 (25/12/2026): consumo × retornável × transferência na inicial,
-   teto de consumo configurável com alerta, folha com posição
-   saiu/voltou/diferença, privacidade cobrindo todos os valores e
-   classificação Transferência corrigível na conferência do radar. */
+/* Item 31 (25/12/2026): consumo × retornável × transferência, teto de
+   consumo configurável com alerta, folha com posição saiu/voltou/diferença,
+   privacidade cobrindo todos os valores e classificação Transferência
+   corrigível na conferência do radar. Ajuste da noite de 25/12: o bloco
+   saiu da inicial (espremia o círculo de categorias) — a folha abre de
+   Configurações e a barra por conta continua na folha da conta. */
 const { chromium, appUrl, launchOptions, outDir } = require("./harness");
 outDir("79-consumo-retornavel");
 let fails = 0;
@@ -131,42 +133,52 @@ const ok = (c, m) => {
     );
   });
   await page.reload();
-  await page.waitForSelector("#app .spendbar");
+  await page.waitForSelector("#ring");
 
-  const barText = await page.textContent("#app .spendwrap");
-  ok(barText.includes("Consumo"), "barra rotula Consumo: " + barText);
+  /* inicial sem o bloco (25/12 noite): nada de consumo/retornável/transf./teto
+     espremendo o círculo — e a rosca ocupa a largura útil */
+  const homeText = await page.textContent("#app");
+  ok((await page.locator("#app .spendwrap").count()) === 0, "sem bloco de naturezas na inicial");
   ok(
-    (await page.textContent("#app .spendtot")).includes("330"),
-    "consumo 130+200 PAYMENT Outros, sem retornável/fatura"
+    !homeText.includes("Retornável") && !homeText.includes("Transf./fatura") && !homeText.includes("Teto estourado"),
+    "inicial não mostra retornável/transferência/teto"
   );
+  const ringBox = await page.locator("#ring").boundingBox();
   ok(
-    barText.includes("Retornável") && barText.includes("1.000") && barText.includes("650"),
-    "retornável saiu/voltou separado"
+    ringBox && ringBox.width >= 380,
+    "rosca respira na largura útil em 393px: " + (ringBox && Math.round(ringBox.width))
   );
-  ok(barText.includes("Transf./fatura") && barText.includes("2.400"), "transferência+fatura separados");
-  ok(barText.includes("Teto estourado"), "teto padrão R$ 150/dia estourado com consumo 330 alerta na linha");
-  for (const w of ["day", "week", "d15", "d30", "month"])
-    ok((await page.locator('#app [data-act="spend-win"][data-v="' + w + '"]').count()) === 1, "chip " + w);
-  await page.click('#app [data-act="spend-win"][data-v="month"]');
-  ok((await page.textContent("#app .spendtot")).includes("330"), "mês mostra o mesmo consumo");
   await page.screenshot({ path: "output/79-consumo-retornavel/home-393.png" });
-  const capBox = await page.locator("#app .naturecap").boundingBox();
-  ok(
-    capBox && capBox.height > 0 && capBox.y + capBox.height < 650,
-    "selo do teto visível na home: " + JSON.stringify(capBox)
-  );
 
-  /* folha de naturezas: posição + teto configurável */
+  /* folha de naturezas de Configurações: consumo de tudo, posição + teto */
+  await page.click('#app [data-act="go"][data-v="settings"]');
   await page.click('#app [data-act="nature-open"]');
   await page.waitForSelector("#sheet .nature-sheet-body");
   let sheet = await page.textContent("#sheet");
+  ok(
+    sheet.includes("Consumo (gasto de fato)") && sheet.includes("330"),
+    "consumo 130+200 PAYMENT Outros, sem retornável/fatura"
+  );
+  ok(
+    sheet.includes("Retornável — saiu") && sheet.includes("1.000") && sheet.includes("650"),
+    "retornável saiu/voltou separado"
+  );
+  ok(sheet.includes("Transferência/pagamento de fatura") && sheet.includes("2.400"), "transferência+fatura separados");
+  for (const w of ["day", "week", "d15", "d30", "month"])
+    ok(
+      (await page.locator('#sheet [data-act="nature-win"][data-v="' + w + '"]').count()) === 1,
+      "chip " + w + " na folha"
+    );
+  await page.click('#sheet [data-act="nature-win"][data-v="month"]');
+  sheet = await page.textContent("#sheet");
+  ok(sheet.includes("330"), "mês mostra o mesmo consumo na folha");
   ok(sheet.includes("Posição do retornável"), "folha mostra a posição");
   ok(
     sheet.includes("Diferença (saiu − voltou)") && sheet.includes("350"),
     "diferença 1000−650 rotulada como diferença"
   );
   ok(sheet.includes("A conferir dentro do consumo") || sheet.includes("a conferir"), "ambíguo sinalizado na folha");
-  ok(sheet.includes("Teto estourado"), "folha avisa teto estourado");
+  ok(sheet.includes("Teto estourado"), "folha avisa teto estourado (padrão R$ 150/dia, consumo 330)");
   await page.fill("#nature-cap-day", "500");
   await page.fill("#nature-cap-week", "2000");
   await page.click('#sheet [data-act="cap-save"]');
@@ -182,6 +194,27 @@ const ok = (c, m) => {
   await page.click('#sheet [data-act="cap-toggle"]');
   await page.click('#sheet [data-act="close"]');
 
+  /* barra por conta continua na folha da conta, com a linha de naturezas */
+  await page.evaluate(() => {
+    V.screen = "home";
+    render();
+  });
+  await page.click('.strip [data-act="acc-open"][data-v="bank"]');
+  await page.waitForSelector("#sheet .spendwrap");
+  const barText = await page.textContent("#sheet .spendwrap");
+  ok(
+    barText.includes("Consumo") && barText.includes("330"),
+    "barra da conta rotula Consumo com o total dela: " + barText
+  );
+  ok(barText.includes("Retornável") && barText.includes("Transf./fatura"), "naturezas separadas na folha da conta");
+  await page.click('#sheet [data-act="nature-open"]');
+  await page.waitForSelector("#sheet .nature-sheet-body");
+  sheet = await page.textContent("#sheet");
+  ok(sheet.includes("Posição do retornável"), "folha da conta abre a posição");
+  await page.click('#sheet [data-act="close"]'); // volta p/ a folha da conta (BACKTO)
+  await page.waitForSelector('#sheet [data-act="acc-form"], #sheet .spendwrap');
+  await page.click('#sheet [data-act="close"]');
+
   /* privacidade cobre consumo, retornável, transferência e ambíguo */
   await page.evaluate(() => {
     const s = JSON.parse(localStorage.getItem("simplecapital:v1"));
@@ -189,24 +222,29 @@ const ok = (c, m) => {
     localStorage.setItem("simplecapital:v1", JSON.stringify(s));
   });
   await page.reload();
-  await page.waitForSelector("#app .spendbar");
-  const hiddenBar = await page.textContent("#app .spendwrap");
-  ok(
-    !hiddenBar.includes("330") && !hiddenBar.includes("1.000") && !hiddenBar.includes("2.400"),
-    "privacidade esconde todos os valores da barra"
-  );
+  await page.waitForSelector("#ring");
+  /* privacidade ligada: Configurações mora no menu ⋮ do topo */
+  await page.click('#app [data-act="more"]');
+  await page.click('#pop [data-act="go"][data-v="settings"]');
   await page.click('#app [data-act="nature-open"]');
   await page.waitForSelector("#sheet .nature-sheet-body");
   sheet = await page.textContent("#sheet");
-  ok(!sheet.includes("350") && !sheet.includes("650"), "privacidade esconde posição e retorno na folha");
+  ok(
+    !sheet.includes("330") &&
+      !sheet.includes("1.000") &&
+      !sheet.includes("2.400") &&
+      !sheet.includes("350") &&
+      !sheet.includes("650"),
+    "privacidade esconde todos os valores da folha"
+  );
   await page.click('#sheet [data-act="close"]');
   await page.evaluate(() => {
     const s = JSON.parse(localStorage.getItem("simplecapital:v1"));
     s.settings.hide = false;
     localStorage.setItem("simplecapital:v1", JSON.stringify(s));
+    V.screen = "home";
+    render();
   });
-  await page.reload();
-  await page.waitForSelector("#app .spendbar");
 
   /* radar: classificação Transferência corrigível na conferência */
   await page.evaluate(() => openBankNotifInbox());

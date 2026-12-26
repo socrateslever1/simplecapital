@@ -4268,7 +4268,7 @@ body.homefix main > * {
 body.homefix.hasnav .fabs {
   margin-top: auto;
   padding-top: 8px;
-  position: relative; /* acima do ::after dos chips Hoje/7/15/30: a borda do −/transferência/+ é deles */
+  position: relative;
   z-index: 1;
 }
 body.homefix .strip {
@@ -4298,8 +4298,7 @@ body.homefix.hasnav .strip .acc {
   padding-top: 7px;
   padding-bottom: 7px;
 }
-/* acima do ::after dos chips Hoje/7/15/30: a borda da faixa de saldo é dela (no embrulho, para o
-   botão de próximo painel continuar por cima da faixa) */
+/* a borda da faixa de saldo é dela (no embrulho, para o botão de próximo painel continuar por cima da faixa) */
 body.homefix.hasnav .balance-flip {
   z-index: 1;
 }
@@ -4309,19 +4308,9 @@ body.homefix.hasnav .balbar {
   padding-bottom: 7px;
   min-height: 50px;
 }
-body.homefix.hasnav main .spendbar {
-  margin-top: 4px;
-  min-height: 26px;
-}
-body.homefix.hasnav main .spchip {
-  min-height: 22px;
-}
-body.homefix.hasnav main .spchip::after {
-  inset: -13px -8px; /* alvo de 48px (padrão da casa); a borda da faixa de saldo continua dela (z-index) */
-}
-/* naturezas (item 31): linha própria sob o consumo — retornável separado,
-   transferência/fatura e alerta do teto; tocar abre a folha de detalhes.
-   Alvo de 48px pelo ::after, sem altura de cartão na home fixa. */
+/* naturezas (item 31, folha da conta): linha própria sob o consumo —
+   retornável separado e transferência/fatura; tocar abre a folha de
+   detalhes. Alvo de 48px pelo ::after. Na inicial não aparece (25/12/2026). */
 .naturebar {
   display: flex;
   align-items: center;
@@ -4356,17 +4345,6 @@ body.homefix.hasnav main .spchip::after {
 }
 .naturelbl {
   font-weight: 600;
-}
-.naturecap {
-  font-weight: 700;
-  padding: 1px 7px;
-  border-radius: 999px;
-  background: var(--spent-container);
-  color: var(--on-spent-container);
-}
-.naturecap.over {
-  background: var(--spent);
-  color: #fff;
 }
 .naturechips {
   margin: 4px 0 8px;
@@ -4412,13 +4390,6 @@ body.homefix.hasnav main .spchip::after {
 }
 .smnature {
   margin-top: 8px;
-}
-body.homefix.hasnav main .spendgoal {
-  width: 26px;
-  height: 26px;
-}
-body.homefix.hasnav main .spendgoal::after {
-  inset: -11px; /* alvo de 48px */
 }
 body.homefix.hasnav .fab {
   width: 66px;
@@ -4499,22 +4470,6 @@ body.homefix.homecompact.hasnav .loanbtns .fbtn {
   body.homefix.hasnav .loanbtns .fbtn {
     min-height: 48px;
   }
-  body.homefix.hasnav main .spendbar {
-    margin-top: 2px;
-    padding: 2px 10px;
-  }
-  body.homefix.hasnav main .spchip {
-    min-height: 22px;
-    font-size: 0.7rem;
-  }
-  body.homefix.hasnav main .spendgoal {
-    width: 24px;
-    height: 24px;
-  }
-  body.homefix .spendtot {
-    font-size: 1rem;
-  }
-  /* com a barra de gasto, a tela curta aperta o resto para Dívida/Emprestar não entrar na navegação */
   body.homefix.hasnav .balbar {
     /* sem padding-inline-end: o fim continua reservado ao botão de próximo painel */
     padding-block: 6px;
@@ -4563,25 +4518,11 @@ body.homefix.homecompact.hasnav .loanbtns .fbtn {
     padding-top: 2px;
     padding-bottom: 2px;
   }
-  body.homefix.hasnav main .spendbar {
-    padding-top: 0;
-    padding-bottom: 0;
-  }
-  body.homefix .spendchips {
-    margin-top: 2px;
-  }
   body.homefix .balbar .bcap {
     font-size: 0.72rem;
   }
-  body.homefix .spendgoal .emb {
-    transform: scale(0.75);
-  }
   body.homefix.homecompact .appbar {
     height: 40px;
-  }
-  body.homefix.hasnav main .spchip {
-    padding: 2px;
-    line-height: 1.1;
   }
 }
 body.hasnav .snack {
@@ -6922,9 +6863,8 @@ body.land .hmon .hcol {
   padding: 6px 10px;
 }
 
-/* Gasto por janela (insights.js): linha fina integrada ao resumo existente,
-   sem cartão próprio — a inicial continua a de sempre. Chips pequenos
-   Hoje|7|15|30 dias ao lado do total; atalho do Cofrinho no fim da linha */
+/* Consumo por janela (insights.js, folha da conta): linha fina sem cartão
+   próprio. Chips pequenos Hoje|7|15|30 dias/Mês ao lado do total. */
 .spendbar {
   display: flex;
   flex-wrap: wrap;
@@ -6937,25 +6877,6 @@ body.land .hmon .hcol {
   font-size: 0.8rem;
   font-weight: 600;
   color: var(--on-surface-variant);
-}
-/* "≠": o total dos chips está em outra janela que as categorias da rosca
-   (período do topo) — aviso na mesma linha fina, sem altura nova; tocar
-   explica as duas janelas. Alvo de 48px pelo ::after, como os chips. */
-.spendnote {
-  position: relative;
-  flex: none;
-  overflow: visible; /* o ::after do alvo de 48px não pode ser cortado pelo overflow:hidden do button */
-  padding: 2px;
-  font-size: 0.85rem;
-  font-weight: 700;
-  line-height: 1;
-  white-space: nowrap;
-  color: var(--on-surface-variant);
-}
-.spendnote::after {
-  content: "";
-  position: absolute;
-  inset: -17px -19px;
 }
 .spendtot {
   font-size: 0.95rem;
@@ -6991,27 +6912,9 @@ body.land .hmon .hcol {
   position: absolute;
   inset: -12px -8px; /* alvo de 48px também na largura (chip desenhado curto) */
 }
-.spendgoal {
-  position: relative;
-  flex: none;
-  width: 28px;
-  height: 28px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  border-radius: 10px;
-}
-.spendgoal::after {
-  content: "";
-  position: absolute;
-  inset: -10px;
-}
 .spchip[aria-pressed="true"] {
   background: var(--primary);
   color: var(--on-primary);
-}
-body.homefix .spendbar {
-  margin-top: 4px;
 }
 /* Consumo em destaque também no celular: chips curtos (7d/15d/30d) abrem
    espaço p/ o rótulo caber na mesma linha fina */

@@ -6,8 +6,9 @@ const ok = (condition, message) => {
   if (!condition) fails++;
 };
 
-/* Gasto por janela (Hoje|7 dias|15 dias|30 dias) na inicial e dentro de cada
-   conta/cartão + Cofrinho com metas: guardar/retirar é reserva sobre a conta,
+/* Consumo por janela (Hoje|7 dias|15 dias|30 dias/Mês) dentro de cada
+   conta/cartão — na inicial o bloco saiu (25/12/2026: espremia o círculo de
+   categorias) e o Cofrinho foi para a Carteira. Guardar/retirar é reserva,
    sem lançamento novo e sem mudar saldo. Pagamento de fatura (noSpend) e
    transferência entre contas próprias não contam como gasto. */
 (async () => {
@@ -85,46 +86,35 @@ const ok = (condition, message) => {
   const state = () => page.evaluate(() => JSON.parse(localStorage.getItem("simplecapital:v1")));
   const spendTotal = scope => page.textContent((scope === "sheet" ? "#sheet " : "#app ") + ".spendbar .spendtot");
 
-  ok(await page.locator("#app .spendbar").count(), "filtro de gasto aparece na inicial");
-  const barBox = await page.locator("#app .spendbar").boundingBox();
-  ok(barBox && barBox.height <= 36, "gasto é linha fina integrada, sem cartão grande: " + (barBox && barBox.height));
-  ok(
-    (await spendTotal()).includes("70"),
-    "semana (padrão) soma conta+cartão, sem fatura/transferência: " + (await spendTotal())
-  );
-  await page.click('#app [data-act="spend-win"][data-v="day"]');
-  ok((await spendTotal()).includes("50"), "hoje só a despesa de hoje: " + (await spendTotal()));
-  await page.click('#app [data-act="spend-win"][data-v="d30"]');
-  ok((await spendTotal()).includes("80"), "30 dias inclui a de 20 dias atrás: " + (await spendTotal()));
-  await page.click('#app [data-act="spend-win"][data-v="week"]');
+  ok((await page.locator("#app .spendwrap").count()) === 0, "consumo/naturezas não aparecem na inicial");
 
-  /* Cofrinho: criar meta já guardando, guardar mais, retirar */
-  await page.click('#app [data-act="goals-open"]');
-  ok((await page.textContent("#sheet")).includes("Cofrinho"), "atalho abre o Cofrinho");
-  await page.click('#sheet [data-act="goal-new"]');
+  /* Cofrinho na Carteira: criar meta já guardando, guardar mais, retirar */
+  await page.click('#nav [data-act="tab"][data-v="liabs"]');
+  ok((await page.textContent("#app")).includes("Cofrinho"), "Cofrinho mora na Carteira");
+  await page.click('#app [data-act="goal-new"]');
   await page.fill("#g-name", "Viagem");
   await page.fill("#g-target", "1000");
   await page.fill("#g-saved", "200");
   await page.click('#sheet [data-act="goal-save"]');
-  await page.waitForSelector('#sheet [data-act="goal-add"]');
+  await page.waitForSelector('#app [data-act="goal-add"]');
   let saved = await state();
   ok(saved.goals.length === 1 && saved.goals[0].saved === 200, "meta criada com guardado inicial");
-  ok((await page.textContent("#sheet")).includes("20%"), "progresso de 20% na meta");
+  ok((await page.textContent("#app")).includes("20%"), "progresso de 20% na meta");
   ok(saved.txns.length === 5, "guardar não cria lançamento (não é gasto)");
-  await page.click('#sheet [data-act="goal-add"]');
+  await page.click('#app [data-act="goal-add"]');
   await page.fill("#g-amt", "100");
   await page.click('#sheet [data-act="goal-move-save"]');
-  await page.waitForSelector('#sheet [data-act="goal-take"]');
+  await page.waitForSelector('#app [data-act="goal-take"]');
   saved = await state();
   ok(saved.goals[0].saved === 300, "guardar soma na reserva");
-  await page.click('#sheet [data-act="goal-take"]');
+  await page.click('#app [data-act="goal-take"]');
   await page.fill("#g-amt", "50");
   await page.click('#sheet [data-act="goal-move-save"]');
-  await page.waitForSelector('#sheet [data-act="goal-add"]');
+  await page.waitForSelector('#app [data-act="goal-add"]');
   saved = await state();
   ok(saved.goals[0].saved === 250 && saved.txns.length === 5, "retirar libera reserva sem virar receita");
   ok(saved.accounts[0].opening === 2000, "saldo da conta intacto pelo cofrinho");
-  await page.click('#sheet [data-act="close"]');
+  await page.click('#nav [data-act="tab"][data-v="home"]');
 
   /* dentro da conta e do cartão: mesmo filtro, só aquela conta/cartão */
   await page.click('.strip [data-act="acc-open"][data-v="bank"]');
@@ -133,6 +123,12 @@ const ok = (condition, message) => {
     "na conta, semana é só a conta (fatura fora): " + (await spendTotal("sheet"))
   );
   ok((await page.textContent("#sheet")).includes("Cofrinho"), "conta mostra a reserva do cofrinho");
+  await page.click('#sheet [data-act="spend-win"][data-v="d30"]');
+  ok(
+    (await spendTotal("sheet")).includes("60"),
+    "30 dias na conta inclui a de 20 dias atrás: " + (await spendTotal("sheet"))
+  );
+  await page.click('#sheet [data-act="spend-win"][data-v="week"]');
   await page.click('#sheet [data-act="close"]');
   await page.click('.strip [data-act="acc-open"][data-v="card"]');
   ok((await spendTotal("sheet")).includes("20"), "no cartão, semana é só o cartão: " + (await spendTotal("sheet")));

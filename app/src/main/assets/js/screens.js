@@ -509,7 +509,12 @@ function homeView() {
 
   const n = histRows(periodTxns()).length; // a fee is part of its entry
   h += balBar(b, n);
-  h += spendBarHtml(""); // gasto de tudo: Hoje | Semana | 15 dias | 30 dias (insights.js)
+  /* Sem bloco de consumo/naturezas/teto na inicial (25/12/2026, print do Sócrates na 1.5.45:
+     "essas informações não precisam aparecer aqui no SC, por causa do círculo que fica
+     espremido"): a altura devolvida é da rosca de categorias. A separação consumo ×
+     retornável × transferência continua na folha da conta (spendBarHtml), na folha
+     Consumo × retornável (Configurações), na reflexão/relatórios e no radar; o Cofrinho,
+     que morava no fim daquela linha, foi para a Carteira (liabsView). */
   h +=
     '<div class="fabs"><button class="fab minus" data-act="add-out" aria-label="' +
     TH("home.addOut") +
@@ -2484,6 +2489,9 @@ function liabsView() {
   left +=
     dropBox("arch", T("assets.dropArchive"), icArchive()) +
     (arch.length && V.showArchived ? zoneList("arch", arch.map(a => accRow(a, b, true)).join("")) + dragTip() : "");
+  /* Cofrinho na Carteira (insights.js): saiu da inicial junto com o bloco de
+     consumo/naturezas (25/12/2026), que espremia o círculo de categorias */
+  left += goalsSectionHtml();
   let right = '<div class="sumcard soft"><div class="t">' + TH("liabs.owe") + "</div>" + curLines(owed) + "</div>";
   right += payableSection();
   right += '<div class="sec">' + TH("liabs.cards") + "</div>" + cardsBlock(cards, b);
@@ -3462,8 +3470,15 @@ function settingsView() {
             "</div>"
           : "")
     );
-  /* teto de consumo (item 31): mesma configuração da folha de naturezas */
-  h += sec("Consumo × retornável") + '<div class="list">' + capConfigHtml("settings-") + "</div>";
+  /* teto de consumo (item 31): mesma configuração da folha de naturezas, e a
+     folha completa (consumo de tudo, retornável saiu/voltou, transferência,
+     posição e teto) abre daqui — na inicial esse bloco saiu p/ o círculo
+     de categorias respirar (25/12/2026) */
+  h +=
+    sec("Consumo × retornável") +
+    '<div class="list">' +
+    capConfigHtml("settings-") +
+    '<button class="btn tonal" data-act="nature-open" data-v="">Ver consumo, retornável e posição</button></div>';
   const noData =
     !S.accounts.length && !S.txns.length && !S.loans.length && !(S.plans && S.plans.length) && !S.assets.length;
   /* with auto backup on, Back up now replaces Save backup */

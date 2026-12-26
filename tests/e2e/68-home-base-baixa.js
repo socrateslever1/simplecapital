@@ -63,23 +63,10 @@ const ok = (condition, message) => {
           const r = e.getBoundingClientRect();
           return { h: r.height, w: r.width, top: r.top, bottom: r.bottom, left: r.left, right: r.right };
         };
-        const chip = document.querySelector(".spchip");
-        const chipAfter = chip ? getComputedStyle(chip, "::after") : null;
-        const chipBox = chip ? chip.getBoundingClientRect() : null;
-        const balBox = document.querySelector(".balbar").getBoundingClientRect();
-        const fabBox = document.querySelector(".fab.plus, .fabs .fab:last-child").getBoundingClientRect();
-        const at = (x, y) => {
-          const e = document.elementFromPoint(x, y);
-          return e ? (e.className && e.className.baseVal !== undefined ? "" : String(e.className)) : "";
-        };
         return {
           homefix: document.body.classList.contains("homefix"),
           fabHs: [...document.querySelectorAll(".fab")].map(e => e.getBoundingClientRect().height),
           fbtnHs: [...document.querySelectorAll(".loanbtns .fbtn")].map(e => e.getBoundingClientRect().height),
-          chipTarget: chipAfter ? chipBox.height - parseFloat(chipAfter.top) - parseFloat(chipAfter.bottom) : 0,
-          /* a borda inferior da faixa de saldo e a superior do + são delas, não do chip Hoje/7/15/30 */
-          balEdge: at(chipBox.left + chipBox.width / 2, balBox.bottom - 2),
-          fabEdge: at(fabBox.left + fabBox.width / 2, fabBox.top + 2),
           docH: document.documentElement.scrollHeight,
           appOver: document.querySelector("#app").scrollHeight - document.querySelector("#app").clientHeight,
           vh: innerHeight,
@@ -98,7 +85,7 @@ const ok = (condition, message) => {
               .map(e => e.getBoundingClientRect().bottom)
           ),
           balbar: box(".balbar"),
-          spendbar: box(".spendbar"),
+          spendwrap: box(".spendwrap"),
           fab: box(".fab"),
           fbtn: box(".loanbtns .fbtn"),
           loanbtns: box(".loanbtns"),
@@ -113,10 +100,11 @@ const ok = (condition, message) => {
       ok(m.acc.h >= 44 && m.acc.h <= 56, label + ": chip de conta 44–56px (" + Math.round(m.acc.h) + ")");
       /* em 360px a faixa e o seletor quebram em duas linhas com estes valores (como antes);
          o aperto vale onde cabem numa linha, como no aparelho do print */
-      if (width >= 393) {
+      if (width >= 393)
         ok(m.balbar.h <= 58, label + ": faixa lançamentos/saldo ≤58px (" + Math.round(m.balbar.h) + ")");
-        ok(m.spendbar.h <= 30, label + ": gasto por janela ≤30px (" + Math.round(m.spendbar.h) + ")");
-      }
+      /* sem bloco de consumo/naturezas/teto na inicial (25/12/2026, print na
+         1.5.45: espremia o círculo) — a altura é da rosca */
+      ok(m.spendwrap === null, label + ": sem bloco de consumo/naturezas na inicial");
       ok(m.fab.h >= 44 && m.fab.h <= 52, label + ": −/transferência/+ 44–52px (" + Math.round(m.fab.h) + ")");
       ok(m.fbtn.h >= 44 && m.fbtn.h <= 52, label + ": Dívida/Emprestar 44–52px (" + Math.round(m.fbtn.h) + ")");
       ok(m.ring.left >= 0 && m.ring.right <= m.vw, label + ": rosca inteira na tela");
@@ -129,8 +117,9 @@ const ok = (condition, message) => {
       ok(m.donut.w >= m.ring.w * 0.5, label + ": donut ocupa a rosca (" + Math.round(m.donut.w) + "px)");
       ok(m.iconL >= 0 && m.iconR <= m.vw, label + ": ícones das categorias inteiros na tela");
       ok(m.pctB <= m.balbar.top + 1, label + ": % das categorias sem invadir a faixa de saldo");
-      /* ganho absoluto medido contra a 1.5.27 (194/184/149px no mesmo cenário) */
-      const donutMin = { "412x915": 210, "393x852": 200, "360x800": 160 }[label];
+      /* ganho absoluto: 1.5.27 media 194/184/149px; sem o bloco de consumo/
+         naturezas na inicial (25/12/2026) mede 216/206/189px neste cenário */
+      const donutMin = { "412x915": 214, "393x852": 204, "360x800": 185 }[label];
       if (donutMin) ok(m.donut.w >= donutMin, label + ": donut ≥" + donutMin + "px (" + Math.round(m.donut.w) + ")");
       ok(
         m.fabHs.length === 3 && m.fabHs.every(h => h >= 44 && h <= 52),
@@ -140,9 +129,6 @@ const ok = (condition, message) => {
         m.fbtnHs.length === 2 && m.fbtnHs.every(h => h >= 44 && h <= 52),
         label + ": Dívida e Emprestar 44–52px (" + m.fbtnHs.map(Math.round).join("/") + ")"
       );
-      ok(m.chipTarget >= 48, label + ": alvo do chip Hoje/7/15/30 ≥48px (" + Math.round(m.chipTarget) + ")");
-      ok(!/spchip|spendgoal/.test(m.balEdge), label + ": borda da faixa de saldo não é do chip (" + m.balEdge + ")");
-      ok(!/spchip|spendgoal/.test(m.fabEdge), label + ": borda do + não é do chip (" + m.fabEdge + ")");
       ok(m.loanbtns.bottom <= m.nav.top + 1, label + ": Dívida/Emprestar acima da navegação");
       /* barra inferior mais baixa (21/12/2026, print do Sócrates): 76→60px, botão inteiro
          segue alvo ≥48px e os rótulos continuam inteiros */

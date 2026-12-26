@@ -68,19 +68,9 @@ const ok = (condition, message) => {
   });
   await page.reload();
 
-  /* home: nada novo, mas a barra avisa que total (7 dias) e rosca (período do
-     topo) estão em janelas diferentes */
-  const barLabel = await page.getAttribute("#app .spendbar .spendnote", "aria-label");
-  ok(
-    barLabel && barLabel.includes("7 dias") && barLabel.includes("categorias da rosca"),
-    "barra da inicial avisa as duas janelas: " + barLabel
-  );
-  ok(
-    (await page.textContent("#app .spendbar .spendnote")).includes("≠"),
-    "aviso visual na linha do total, sem bloco novo"
-  );
-  await page.click("#app .spendbar .spendnote");
-  ok((await page.textContent(".snack")).includes("categorias da rosca"), "tocar no ≠ explica as duas janelas");
+  /* home sem bloco de consumo/naturezas (25/12/2026: espremia o círculo) e
+     sem reflexão — os dois vivem nas folhas */
+  ok((await page.locator("#app .spendwrap").count()) === 0, "consumo/naturezas não aparecem na home");
   ok((await page.locator("#app .smref").count()) === 0, "reflexão não aparece na home");
 
   await page.evaluate(() => summarySheet());

@@ -135,18 +135,14 @@ document.addEventListener(
       case "spend-win":
         S.settings.spendWin = spendWindowOf(v).key;
         save();
-        /* na folha da conta, só a barra troca (o resto da folha fica); na inicial, redesenha */
+        /* na folha da conta, só a barra troca (o resto da folha fica) */
         if (el.closest("#sheet")) {
           const bar = /** @type {HTMLElement} */ (el.closest(".spendwrap"));
           if (bar) {
-            bar.outerHTML = spendBarHtml(bar.dataset.spendbar === "all" ? "" : bar.dataset.spendbar);
+            bar.outerHTML = spendBarHtml(bar.dataset.spendbar);
             fitFigures($("#sheet"));
           }
         } else render();
-        break;
-      case "spend-note":
-        /* o ≠ da barra de gasto: explica total dos chips x categorias da rosca */
-        snack(el.getAttribute("aria-label") || "");
         break;
       case "nature-open":
         openNatureSheet(v || "");
@@ -161,9 +157,6 @@ document.addEventListener(
         break;
       case "cap-save":
         capSave(v || "");
-        break;
-      case "goals-open":
-        openGoalsSheet();
         break;
       case "goal-new":
         goalForm("");

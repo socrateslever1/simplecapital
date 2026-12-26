@@ -7,6 +7,12 @@ SimpleCapital is an independent evolution of the original open-source work by [I
 
 ## [Unreleased]
 
+## [1.5.47] — 2026-12-25
+
+### Changed
+
+- Inicial sem o bloco de consumo/naturezas/teto (print do Sócrates na 1.5.45, 25/12/2026 à noite: "essas informações não precisam aparecer aqui no SC, por causa do círculo que fica espremido"): saem da home o total de consumo com os chips Hoje/7/15/30 dias/Mês, a linha Retornável saiu/voltou, Transf./fatura e o selo do teto, e a rosca de categorias volta a ocupar a largura útil (medido em 393px: rosca 359→385px, donut 192→206px; em 360px: 307→352px e 164→189px; em 412px já estava no teto da largura e ganha respiro). A lógica do item 31 não muda: a separação consumo × retornável × transferência continua na folha Consumo × retornável (agora aberta de Configurações, com consumo de tudo, posição saiu/voltou/diferença e o teto configurável), na barra da folha de cada conta/cartão, na reflexão/relatórios de gastos e na classificação do radar. O Cofrinho, que morava no fim daquela linha, foi para a Carteira (metas, progresso, guardar/retirar no mesmo lugar das contas).
+
 ## [1.5.46] — 2026-12-25
 
 ### Changed
