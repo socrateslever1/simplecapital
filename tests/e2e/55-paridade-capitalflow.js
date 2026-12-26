@@ -202,9 +202,15 @@ const ok = (condition, message) => {
   });
   await page.click("#rc-go");
   await page
-    .waitForFunction(() => (window.__snacks || []).some(t => t.includes("válida até")), null, { timeout: 5000 })
+    .waitForFunction(
+      () => [...document.querySelectorAll(".field-error-msg")].some(e => e.textContent.includes("válida até")),
+      null,
+      { timeout: 5000 }
+    )
     .catch(() => {});
-  const snackText = await page.evaluate(() => (window.__snacks || []).join(" | "));
+  const snackText = await page.evaluate(() =>
+    [...document.querySelectorAll(".field-error-msg")].map(e => e.textContent).join(" | ")
+  );
   ok(snackText.includes("válida até"), "data depois da validade é bloqueada: " + snackText);
   ok((await page.textContent("#sheet")).includes("Confirmar recebimento"), "folha continua aberta após o bloqueio");
   ok(errors.length === 0, "sem erros de página: " + JSON.stringify(errors));

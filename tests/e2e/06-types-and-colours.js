@@ -217,7 +217,10 @@ const ok = (c, m) => {
   await tap('#sheet [data-act="col-new"]');
   await page.fill("#hx-in", "zzz");
   await tap('[data-act="hx-ok"]');
-  ok((await page.isVisible("#hx-in")) && (await page.textContent("#hx-err")).includes("hex"), "invalid code rejected");
+  ok(
+    (await page.isVisible("#hx-in")) && (await page.textContent(".field-error-msg")).includes("hex"),
+    "invalid code rejected"
+  );
   await page.fill("#hx-in", "#12a");
   await page.waitForTimeout(50);
   ok(

@@ -3928,8 +3928,7 @@ body.light .loanbtns .emb.emb-duo {
 .sheet .p .btn[data-act="ai-create-submit"],
 .sheet .p .btn[data-act="sb-login-submit"],
 .sheet .p .btn[data-act="dn-submit"],
-.sheet .p .btn[data-act="ic-emo-ok"],
-.sheet .p .btn[data-act="check-ok"] {
+.sheet .p .btn[data-act="ic-emo-ok"] {
   position: sticky;
   bottom: calc(4px + env(safe-area-inset-bottom, 0px));
   z-index: 2;
@@ -3964,8 +3963,7 @@ body.calcopen .sheet .p .btn[data-act="cf-payable-save"],
 body.calcopen .sheet .p .btn[data-act="ai-create-submit"],
 body.calcopen .sheet .p .btn[data-act="sb-login-submit"],
 body.calcopen .sheet .p .btn[data-act="dn-submit"],
-body.calcopen .sheet .p .btn[data-act="ic-emo-ok"],
-body.calcopen .sheet .p .btn[data-act="check-ok"] {
+body.calcopen .sheet .p .btn[data-act="ic-emo-ok"] {
   position: static;
   box-shadow: none;
 }

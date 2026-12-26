@@ -575,7 +575,8 @@ const ok = (c, m) => {
     deleteLoanEntry("d1");
   });
   ok(
-    (await state()).txns.some(x => x.id === "d1") && /comes before the rest/.test(await page.textContent("#snack")),
+    (await state()).txns.some(x => x.id === "d1") &&
+      /comes before the rest/.test(await page.textContent("#snack")),
     "deleting the first draw would put a payment before the loan: refused"
   );
   await page.evaluate(() => {
@@ -586,7 +587,7 @@ const ok = (c, m) => {
   });
   ok(
     (await state()).txns.find(x => x.id === "d1").date === d10 &&
-      /comes before that/.test(await page.textContent("#snack")),
+      /comes before that/.test(await page.textContent(".field-error-msg")),
     "moving it after the payment: refused"
   );
   await page.evaluate(() => closeSheet());

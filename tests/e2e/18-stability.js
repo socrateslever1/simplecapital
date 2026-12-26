@@ -52,7 +52,14 @@ const ago = n => {
   const act = (a, v) => page.click(v === undefined ? `[data-act="${a}"]` : `[data-act="${a}"][data-v="${v}"]`);
   const settle = () => page.waitForTimeout(150);
   const state = () => page.evaluate(() => JSON.parse(localStorage.getItem("simplecapital:v1")));
-  const snackText = () => page.textContent("#snack");
+  /* o motivo da recusa mora no campo (item 36); o snack guarda os sucessos */
+  const snackText = () =>
+    page.evaluate(
+      () =>
+        document.querySelector("#snack").textContent +
+        " " +
+        [...document.querySelectorAll(".field-error-msg")].map(e => e.textContent).join(" ")
+    );
   const seed = async o => {
     await page.evaluate(s => localStorage.setItem("simplecapital:v1", s), JSON.stringify(o));
     await page.reload();
