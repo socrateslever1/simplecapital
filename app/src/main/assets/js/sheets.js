@@ -662,6 +662,34 @@ function txSheet(id, type, catId, draft) {
         ? classChip("bank-notif-class-transfer", TH("bankNotif.classTransfer"), false)
         : "") +
       "</div></div>";
+    /* reconhecimento (item 37): tipo, quem mandou/recebeu, categoria
+       provável com motivo trocável e conta×cartão a conferir — antes da
+       origem, p/ ele reconhecer o aviso de relance */
+    if (typeof bankNotifKindLabel === "function") {
+      const who = typeof bankNotifMerchant === "function" ? bankNotifMerchant(item) : "";
+      const brandName = bankNotifBrand(item) ? bankNotifBrand(item).name : "";
+      const probable = typeof bankNotifProbableCat === "function" ? bankNotifProbableCat(item) : null;
+      const recog = [T("bankNotif.recognized", { kind: bankNotifKindLabel(item) })];
+      if (who && who !== brandName) recog.push(T(inc ? "bankNotif.fromWho" : "bankNotif.toWho", { name: who }));
+      if (probable)
+        recog.push(
+          T("bankNotif.probableCatReason", {
+            category: probable.name,
+            reason: T(probable.reasonKey, probable.reasonParams),
+          })
+        );
+      if (item.mode && item.modeKnown === false && String(item.kind || "") !== "Aviso de fatura")
+        recog.push(
+          T(
+            typeof bankNotifIsWallet === "function" && bankNotifIsWallet(item.bank)
+              ? "bankNotif.walletCheck"
+              : "bankNotif.modeCheck"
+          )
+        );
+      h += '<p class="bn-recog" id="bn-recog">' + esc(recog.join(" · ")) + "</p>";
+      if (String(item.kind || "") === "Aviso de fatura")
+        h += '<p class="bn-recog warn">' + TH("bankNotif.invoiceNoticeWarn") + "</p>";
+    }
     /* origem identificada (banco/cartão final) e pré-seleção sinalizada:
        certeza escreve "pré-selecionada", chute escreve que é sugestão */
     if (typeof bankNotifAccountInfo === "function") {

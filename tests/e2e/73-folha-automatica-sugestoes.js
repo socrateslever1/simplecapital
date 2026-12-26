@@ -172,8 +172,7 @@ const manausToday = new Intl.DateTimeFormat("en-CA", { timeZone: "America/Manaus
   await settle(page);
   ok((await page.inputValue("#f-amt")) === "89.90", "confirmar abre pré-preenchido");
   ok((await page.evaluate(() => S.txns.length)) === 1, "confirmar ainda não grava");
-  await page.click('#sheet [data-act="f-cat"][data-v="shopping"]');
-  await settle(page);
+  ok((await page.evaluate(() => F.cat)) === "shopping", "categoria provável pré-selecionada (Mercado Livre)");
   await page.click('#sheet [data-act="tx-save"]');
   await settle(page);
   ok((await page.evaluate(() => S.txns.length)) === 2, "salvar grava uma vez");

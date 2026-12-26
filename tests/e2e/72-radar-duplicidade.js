@@ -152,8 +152,7 @@ const manausToday = new Intl.DateTimeFormat("en-CA", { timeZone: "America/Manaus
     "cartão casado pelo final 5555"
   );
   ok((await page.evaluate(() => S.txns.length)) === txns0, "abrir a sugestão ainda não grava");
-  await page.click('#sheet [data-act="f-cat"][data-v="shopping"]');
-  await settle(page);
+  ok((await page.evaluate(() => F.cat)) === "shopping", "categoria provável pré-selecionada (Mercado Livre)");
   await page.click('#sheet [data-act="tx-save"]');
   await settle(page);
   ok((await page.evaluate(() => S.txns.length)) === txns0 + 1, "salvar grava a despesa revisada uma vez");
@@ -166,8 +165,7 @@ const manausToday = new Intl.DateTimeFormat("en-CA", { timeZone: "America/Manaus
   await settle(page);
   await page.click('#sheet [data-act="bank-notif-launch"][data-v="3"]');
   await settle(page);
-  await page.click('#sheet [data-act="f-cat"][data-v="shopping"]');
-  await settle(page);
+  ok((await page.evaluate(() => F.cat)) === "shopping", "categoria provável pré-selecionada de novo");
   await page.click('#sheet [data-act="tx-save"]');
   await settle(page);
   const dialog = await page.textContent("#pop");

@@ -80,7 +80,7 @@ const settle = page => page.waitForTimeout(300);
       "__items",
       JSON.stringify([
         { bank: "nubank", kind: "Pix recebido", cents: 5000, merchant: "Loja", cardLast4: "", at: now - 60000 },
-        { bank: "uber", kind: "Compra", cents: 2500, merchant: "Uber", cardLast4: "", at: now - 120000 },
+        { bank: "uber", kind: "Compra", cents: 2500, merchant: "Loja Central", cardLast4: "", at: now - 120000 },
         { bank: "bradesco", kind: "Pagamento", cents: 10000, merchant: "Boleto", cardLast4: "", at: now - 180000 },
         { bank: "bradesco", kind: "Compra", cents: 7000, merchant: "Mercado", cardLast4: "5555", at: now - 240000 },
         { bank: "samsungpay", kind: "Compra", cents: 9000, merchant: "Farmácia", cardLast4: "9999", at: now - 300000 },

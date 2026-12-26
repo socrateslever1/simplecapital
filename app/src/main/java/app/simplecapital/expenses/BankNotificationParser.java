@@ -10,14 +10,16 @@ final class BankNotificationParser {
     private static final Pattern AMOUNT = Pattern.compile(
             "R\\$\\s*([0-9]{1,3}(?:\\.[0-9]{3})*,[0-9]{2}|[0-9]+,[0-9]{2})",
             Pattern.CASE_INSENSITIVE);
-    // OTP/declined/reversed/scheduled/bill-and-limit notices never become a preview row, even when
-    // they also mention an approved purchase or payment ("compra não aprovada", "estorno da compra
-    // aprovada", "código para confirmar a compra"). Balance/bill information on its own ("seu saldo
-    // atual é…", "sua fatura fechou em…") has no purchase/payment/Pix verb below, so it is rejected
-    // by type() without also dropping a real purchase that merely footnotes the balance.
+    // OTP/declined/scheduled/limit notices never become a preview row, even when
+    // they also mention an approved purchase or payment ("compra não aprovada",
+    // "código para confirmar a compra"). Item 37 (paridade CapitalFlow 1.0.1130):
+    // estorno/reembolso vira recebimento próprio e aviso de fatura (fechou/vence)
+    // vira sugestão própria — nenhum dos dois é gasto, e nenhum lança sozinho.
+    // Balance information on its own ("seu saldo atual é…") has no verb below,
+    // so type() rejects it without dropping a purchase that footnotes the balance.
     private static final Pattern EXCLUDED = Pattern.compile(
-            "negad|recusad|cancelad|estorn|reembols|tentativa|codigo|senha|\\botp\\b|limite"
-                    + "|fatura fechada|fatura disponivel|fechamento da fatura|vencimento|agendad"
+            "negad|recusad|tentativa|codigo|senha|\\botp\\b|limite (aprovado|aumentou)"
+                    + "|agendad|parcela venc|emprestimo (aprovado|pre-aprovado)"
                     + "|nao (foi )?(aprovad|realizad|confirmad|efetuad)"
                     // Ride/wallet noise that also carries an amount: coupons, discounts,
                     // fare estimates and credit promos are not a charge that happened.
@@ -31,9 +33,13 @@ final class BankNotificationParser {
     private static final String NAME_END =
             "(?=\\s+(?:para o cart[aã]o|no cart[aã]o|com o cart[aã]o|cart[aã]o final|final\\s*:?\\s*\\d{4}"
                     + "|no valor|via pix|pelo pix|em\\s+\\d{1,2}/|em\\s+\\d{1,2}\\s*(?:x|vezes|parcelas?)\\b"
-                    + "|parcelad[oa]\\b|parcela\\s+\\d|[aà]s\\s+\\d|[-\\u2013]\\s*cart[aã]o)\\b"
+                    + "|parcelad[oa]\\b|parcela\\s+\\d|[aà]s\\s+\\d|[-\\u2013]\\s*cart[aã]o|foi\\s+estornad[oa])\\b"
                     + "|\\s*[.,;]|$)";
     private static final Pattern[] MERCHANT = {
+            // Quem mandou/recebeu rotulado (item 37): "Destinatário: João Pedro",
+            // "Favorecido Maria Silva", "Pagador: Empresa X" — nos dois sentidos.
+            Pattern.compile("(?i)\\b(?:destinat[aá]rio|favorecido|recebedor|benefici[aá]rio|pagador|remetente)"
+                    + "\\s*:?\\s+(.+?)" + NAME_END),
             // Nubank today: "Compra de R$ 35,00 APROVADA em VIVO LITE*VIVO EASY para o cartão com final 1073."
             Pattern.compile("(?i)\\b(?:aprovada|realizada|confirmada|efetuada)\\s+em\\s+(.+?)" + NAME_END),
             // "Compra em MERCADO LIVRE aprovada" / "compra no crédito em LOJA realizada"
@@ -47,8 +53,15 @@ final class BankNotificationParser {
             Pattern.compile("(?i)R\\$\\s*[0-9.,]+\\s+de\\s+(.+?)" + NAME_END),
     };
     private static final Pattern MERCHANT_REJECT = Pattern.compile(
-            "(?i)^(seu|sua|seus|suas|o|a|os|as|um|uma|conta|cart[aã]o|cr[eé]dito|d[eé]bito|pix|valor|dia|data|total|fatura|boleto)\\b"
+            "(?i)^(seu|sua|seus|suas|o|a|os|as|um|uma|conta|cart[aã]o|cr[eé]dito|d[eé]bito|pix|valor|dia|data|total|fatura|boleto|voc[eê])\\b"
                     + "|R\\$|\\bfinal\\s*:?\\s*\\d{4}\\b");
+    // Conta × cartão explícito no texto (item 37); sem pista, o modo é chute
+    // sinalizado (modeKnown=false, "a conferir"), nunca certeza silenciosa.
+    // Carteira (Samsung Pay/Google Carteira) é cartão de banco desconhecido.
+    private static final Pattern CARD_EXPLICIT = Pattern.compile(
+            "cartao de credito|no credito|compra no cartao|final\\s*:?\\s*\\d{4}");
+    private static final Pattern ACCOUNT_EXPLICIT = Pattern.compile(
+            "pix|transferencia|debito|conta corrente|conta digital|boleto|saque|tarifa|salario|beneficio|recarga");
     // Compra parcelada reconhecida no texto (item 32, paridade CapitalFlow
     // 1.0.1128): só número/total e o sentido do valor atravessam para a
     // conferência, nunca o texto bruto. Padrão explícito reconhece; padrão
@@ -83,14 +96,18 @@ final class BankNotificationParser {
         final int installmentTotal;
         final String installmentKind;
         final boolean installmentAmbiguous;
+        // Conta × cartão (item 37): "card"/"account"; modeKnown=false é chute
+        // sinalizado ("a conferir"), nunca certeza silenciosa.
+        final String mode;
+        final boolean modeKnown;
 
         Parsed(String bank, String kind, long cents, String merchant, String cardLast4) {
-            this(bank, kind, cents, merchant, cardLast4, 0, 0, "", false);
+            this(bank, kind, cents, merchant, cardLast4, 0, 0, "", false, "", false);
         }
 
         Parsed(String bank, String kind, long cents, String merchant, String cardLast4,
                int installmentNumber, int installmentTotal, String installmentKind,
-               boolean installmentAmbiguous) {
+               boolean installmentAmbiguous, String mode, boolean modeKnown) {
             this.bank = bank;
             this.kind = kind;
             this.cents = cents;
@@ -100,6 +117,8 @@ final class BankNotificationParser {
             this.installmentTotal = installmentTotal;
             this.installmentKind = installmentKind;
             this.installmentAmbiguous = installmentAmbiguous;
+            this.mode = mode;
+            this.modeKnown = modeKnown;
         }
     }
 
@@ -128,10 +147,65 @@ final class BankNotificationParser {
         // Parcela só em compra (saída no cartão): recebimento/fatura/corrida
         // nunca viram compra parcelada por um "10x" qualquer no texto.
         Installment inst = "Compra".equals(kind) ? installment(source, cents) : null;
-        if (inst == null) return new Parsed(bank, kind, cents, merchant, cardLast4(source));
+        // Compra parcelada é no cartão: modo conhecido mesmo sem "cartão"
+        // explícito no texto (carteira continua banco desconhecido).
+        String[] mode = inst != null && !"samsungpay".equals(bank) && !"googlewallet".equals(bank)
+                ? new String[]{"card", "true"}
+                : mode(bank, kind, text);
+        if (inst == null)
+            return new Parsed(bank, kind, cents, merchant, cardLast4(source),
+                    0, 0, "", false, mode[0], Boolean.parseBoolean(mode[1]));
         return new Parsed(bank, kind, cents, merchant, cardLast4(source),
-                inst.number, inst.total, inst.kind, inst.ambiguous);
+                inst.number, inst.total, inst.kind, inst.ambiguous,
+                mode[0], Boolean.parseBoolean(mode[1]));
     }
+
+    /* Conta × cartão (item 37, mesma regra do CapitalFlow): pista explícita
+       vence; carteira é cartão de banco desconhecido (chute sinalizado);
+       aviso de fatura é do cartão; pagamento de fatura sai da conta;
+       estorno sem pista pode voltar p/ conta ou p/ limite do cartão;
+       compra/pagamento sem pista é chute de cartão "a conferir". */
+    private static String[] mode(String bank, String kind, String text) {
+        if ("samsungpay".equals(bank) || "googlewallet".equals(bank))
+            return new String[]{"card", "false"};
+        if ("Aviso de fatura".equals(kind)) return new String[]{"card", "true"};
+        if ("Pagamento de fatura".equals(kind)) return new String[]{"account", "true"};
+        boolean card = CARD_EXPLICIT.matcher(text).find();
+        boolean account = ACCOUNT_EXPLICIT.matcher(text).find();
+        if (card && !account) return new String[]{"card", "true"};
+        if (account && !card) return new String[]{"account", "true"};
+        if (card && account) {
+            // Débito com final é o cartão de débito da conta, não crédito.
+            if (text.contains("debito")) return new String[]{"account", "true"};
+            return new String[]{"card", "false"};
+        }
+        boolean income = kind.endsWith("recebido") || kind.endsWith("recebida")
+                || "Estorno/reembolso".equals(kind) || "Salário/benefício".equals(kind);
+        if (income)
+            return new String[]{"account", "Estorno/reembolso".equals(kind) ? "false" : "true"};
+        return new String[]{"card", "false"};
+    }
+
+    /* Catálogo de fontes financeiras reconhecíveis (item 37, mesmo do
+       CapitalFlow 1.0.1130): 33 pacotes conferidos nas listagens oficiais
+       da Play Store em 26/12/2026. Estar no catálogo NÃO liga leitura
+       nenhuma: captura exige permissão do Android + fonte marcada por
+       ele; instalada e não marcada é sinalizada, nunca lida em silêncio.
+       O <queries> do manifesto espelha esta lista p/ a detecção de
+       instalados funcionar no Android 11+. */
+    static final String[] PACKAGES = {
+            "com.bradesco", "com.nu.production", "com.c6bank.app", "br.com.intermedium",
+            "com.picpay", "com.mercadopago.wallet", "com.pay99.wallet",
+            "io.cloudwalk.infinitepaydash", "com.recarga.recarga", "br.com.bradesco.cartoes",
+            "com.samsung.android.spay", "com.samsung.android.spayfw", "com.ubercab", "com.taxis99",
+            "com.itau", "br.com.bb.android", "br.com.gabba.Caixa", "br.gov.caixa.tem",
+            "com.santander.app", "br.com.uol.ps.myaccount", "br.com.sicoobnet",
+            "br.com.sicredimobi.smart", "br.com.banrisul", "br.com.neon",
+            "br.com.bradesco.next", "br.com.digio", "br.livetouch.safra.net",
+            "br.com.bancopan.cartoes", "br.com.bancobmg.bancodigital",
+            "com.btg.pactual.digital.mobile", "br.com.xp.carteira",
+            "co.stone.banking.mobile.flagship", "com.google.android.apps.walletnfcrel"
+    };
 
     static String bankForPackage(String packageName) {
         switch (packageName == null ? "" : packageName) {
@@ -143,6 +217,26 @@ final class BankNotificationParser {
             case "com.recarga.recarga": return "recargapay";
             case "com.bradesco":
             case "br.com.bradesco.cartoes": return "bradesco";
+            // Catálogo amplo (item 37): bancos/financeiras detectáveis.
+            case "com.itau": return "itau";
+            case "br.com.bb.android": return "bb";
+            case "br.com.gabba.Caixa": return "caixa";
+            case "br.gov.caixa.tem": return "caixatem";
+            case "com.santander.app": return "santander";
+            case "br.com.uol.ps.myaccount": return "pagbank";
+            case "br.com.sicoobnet": return "sicoob";
+            case "br.com.sicredimobi.smart": return "sicredi";
+            case "br.com.banrisul": return "banrisul";
+            case "br.com.neon": return "neon";
+            case "br.com.bradesco.next": return "next";
+            case "br.com.digio": return "digio";
+            case "br.livetouch.safra.net": return "safra";
+            case "br.com.bancopan.cartoes": return "pan";
+            case "br.com.bancobmg.bancodigital": return "bmg";
+            case "com.btg.pactual.digital.mobile": return "btg";
+            case "br.com.xp.carteira": return "xp";
+            case "co.stone.banking.mobile.flagship": return "stone";
+            case "com.google.android.apps.walletnfcrel": return "googlewallet";
             // 99Pay standalone app (Google Play: com.pay99.wallet, 99 Tecnologia).
             case "com.pay99.wallet": return "99pay";
             // Radar parity (23/12/2026): Samsung Pay (Samsung Wallet, Google Play:
@@ -151,7 +245,8 @@ final class BankNotificationParser {
             // Tecnologia). Packages checked against the store listings; the
             // notification wordings below are presumed, not yet validated on a
             // real device.
-            case "com.samsung.android.spay": return "samsungpay";
+            case "com.samsung.android.spay":
+            case "com.samsung.android.spayfw": return "samsungpay";
             case "com.ubercab": return "uber";
             case "com.taxis99": return "99";
             // InfinitePay (Google Play: io.cloudwalk.infinitepaydash, CloudWalk).
@@ -177,6 +272,15 @@ final class BankNotificationParser {
         if (text.matches("(?s).*(pix recebido|recebeu (um )?pix|pix de r\\$ [0-9.,]+ recebido"
                 + "|recebeu r\\$ [0-9.,]+ via pix).*")) return "Pix recebido";
         if (text.matches("(?s).*(transferencia recebida).*")) return "Transferência recebida";
+        // Salário/benefício e estorno/reembolso são recebimento (item 37),
+        // antes de qualquer verbo de compra que o texto também cite
+        // ("estorno da compra aprovada" não é compra nova).
+        if (text.matches("(?s).*(salario (creditado|depositado|recebido|caiu)|proventos (creditados|depositados)"
+                + "|beneficio (creditado|depositado|liberado)|recebeu (o |seu )?salario).*"))
+            return "Salário/benefício";
+        if (text.matches("(?s).*(estorno (recebido|realizado|de|do|da)|estornad[oa]"
+                + "|reembolso (recebido|realizado|de)|devolucao (recebida|de|do|da)).*"))
+            return "Estorno/reembolso";
         if (text.matches("(?s).*(pagamento recebido|recebeu um pagamento).*")) return "Pagamento recebido";
         // InfinitePay card sales: money in, like a received payment.
         if (text.matches("(?s).*(\\bvenda\\b(?:[^.]|\\.(?=\\d)){0,40}?\\b(aprovada|realizada|confirmada|efetuada)\\b"
@@ -200,8 +304,22 @@ final class BankNotificationParser {
         if (text.matches("(?s).*(pagamento|pagou)(?:[^.]|\\.(?=\\d)){0,60}?\\bfatura\\b.*")
                 || text.matches("(?s).*\\bfatura\\b(?:[^.]|\\.(?=\\d)){0,60}?\\b(paga|pago|quitada|baixada)\\b.*"))
             return "Pagamento de fatura";
+        // Saídas nomeadas (item 37): boleto/saque/tarifa/recarga quando o
+        // texto diz — antes do pagamento genérico p/ não perder o tipo.
+        if (text.matches("(?s).*(boleto (pago|quitado)|pagamento do boleto|pagou (o |um )?boleto).*"))
+            return "Boleto pago";
+        if (text.matches("(?s).*(saque (realizado|efetuado|de r\\$)|voce sacou).*")) return "Saque";
+        if (text.matches("(?s).*(tarifa (cobrada|de)|juros (cobrados|do rotativo)|iof (cobrado|de)"
+                + "|encargos? (cobrados?|de)).*")) return "Tarifa/encargo";
         if (text.matches("(?s).*\\bpagamento\\b(?:[^.]|\\.(?=\\d)){0,80}?\\b(aprovado|realizado|confirmado|efetuado|com sucesso)\\b.*")
-                || text.matches("(?s).*(voce pagou|fez um pagamento).*")) return "Pagamento";
+                || text.matches("(?s).*(voce pagou|fez um pagamento|conta paga).*")) return "Pagamento";
+        if (text.matches("(?s).*(recarga (realizada|efetuada|de celular)|recarregou).*")) return "Recarga";
+        // Aviso de fatura (fechou/vence/disponível) NÃO é gasto nem
+        // pagamento: sugestão própria p/ conferir/pagar (item 37). Só
+        // chega aqui sem verbo de compra/pagamento/Pix acima.
+        if (text.matches("(?s).*(fatura (fechada|fechou|disponivel|vence|vencendo|em aberto)"
+                + "|sua fatura|vencimento da fatura|pagamento minimo"
+                + "|fatura do cartao (fecha|vence)).*")) return "Aviso de fatura";
         return "";
     }
 
