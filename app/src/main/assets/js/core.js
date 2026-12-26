@@ -556,6 +556,45 @@ function dropUndo() {
   const b = $('#snack [data-act="undo"]');
   if (b) b.remove();
 }
+/* erro de validação visível no campo (paridade CF 1.0.1127): destaca o campo
+   (borda + aria-invalid), escreve o motivo logo abaixo dele, rola até ele e
+   foca — nunca só um aviso passageiro. clearFieldError desfaz ao corrigir. */
+function clearFieldError(el) {
+  if (!el) return;
+  el.classList.remove("field-error");
+  el.removeAttribute("aria-invalid");
+  const msg =
+    el.parentElement && el.parentElement.querySelector(':scope > .field-error-msg[data-for="' + (el.id || "") + '"]');
+  if (msg) msg.remove();
+  if (el.id) {
+    const loose = document.querySelector('.field-error-msg[data-for="' + el.id + '"]');
+    if (loose) loose.remove();
+  }
+}
+function fieldError(el, msg, focusIt, showNote) {
+  if (!el) {
+    snack(msg);
+    return;
+  }
+  clearFieldError(el);
+  el.classList.add("field-error");
+  el.setAttribute("aria-invalid", "true");
+  if (showNote !== false) {
+    const note = document.createElement("p");
+    note.className = "field-error-msg";
+    note.setAttribute("role", "alert");
+    if (el.id) note.dataset.for = el.id;
+    note.textContent = msg;
+    el.insertAdjacentElement("afterend", note);
+  }
+  /* vários campos faltantes: rola/foca só o primeiro, os demais só destacam */
+  if (focusIt !== false) el.scrollIntoView({ block: "center", behavior: "smooth" });
+  if (focusIt !== false) {
+    const target = el.matches("input, select, textarea, button") ? el : el.querySelector("button, input, select");
+    if (target) target.focus({ preventScroll: true });
+  }
+  /* sem snackbar por cima do botão/campos: o motivo já está no campo */
+}
 function snack(msg, undo) {
   undoFn = undo || null;
   SNACK_AT = Date.now();

@@ -626,8 +626,6 @@ document.addEventListener(
       case "bank-notif-dir":
         if (F && F.notifItem && (v === "in") !== bankNotifIncome(F.notifItem)) bankNotifFlipDraft();
         break;
-      case "bank-notif-class-entry":
-        break; // já é a classificação atual da janela
       case "bank-notif-class-invoice":
         if (F && F.notifItem) bankNotifPayInvoiceItem(F.notifItem, v);
         break;
@@ -785,6 +783,7 @@ document.addEventListener(
         break;
       case "tr-to":
         F.to = v;
+        clearFieldError($("#tr-to-box"));
         trSync();
         break;
       case "tr-swap": {
@@ -1233,6 +1232,7 @@ document.addEventListener(
   /** @param {InputEvent & {target: HTMLInputElement}} ev */ ev => {
     const id = ev.target.id,
       op = ev.inputType === "insertText" && ev.target.dataset.fill && HINT_OPS[ev.data];
+    clearFieldError(ev.target); // corrigir o campo apaga o destaque do erro
     /* an operator typed first starts from the hint's number (hintFill), else it stays as typed */
     if (op && ev.target.value === ev.data) {
       ev.target.value = "";

@@ -109,7 +109,9 @@ const accChips = (act, sel, disabled, list, addAct) => {
   /* a selector mixing accounts and cards tags every chip Conta/Cartão, like every mixed list */
   const mixed = accounts.some(a => a.type === "card") && accounts.some(a => a.type !== "card");
   return (
-    '<div class="chips accstrip">' +
+    '<div class="chips accstrip" id="' +
+    act +
+    '-box">' +
     accounts
       .map(
         a =>
@@ -327,6 +329,7 @@ function txSheet(id, type, catId, draft) {
   if (d && d.notifItem) {
     F.notifItem = d.notifItem; // o aviso em si, p/ reconferir duplicidade ao salvar
     F.notifAckTxId = d.notifAckTxId || ""; // casamento já visto ("lançar mesmo assim")
+    F.notifPicked = !!d.notifPicked; // conta já escolhida por ele (não é mais chute)
   }
   const k = F.cat ? cat(F.cat) : null,
     a = acc(F.account),
@@ -381,7 +384,6 @@ function txSheet(id, type, catId, draft) {
       '">' +
       TH("bankNotif.dirIncome") +
       '</button></div><div class="bn-class-chips">' +
-      classChip("bank-notif-class-entry", TH(inc ? "bankNotif.classIncome" : "bankNotif.classExpense"), true) +
       (invoices.length && !(done && done.how === "invoice")
         ? invoices.length > 1
           ? invoices
@@ -422,7 +424,36 @@ function txSheet(id, type, catId, draft) {
         ? classChip("bank-notif-class-transfer", TH("bankNotif.classTransfer"), false)
         : "") +
       "</div></div>";
+    /* origem identificada (banco/cartão final) e pré-seleção sinalizada:
+       certeza escreve "pré-selecionada", chute escreve que é sugestão */
+    if (typeof bankNotifAccountInfo === "function") {
+      const info = bankNotifAccountInfo(item);
+      F.notifInfo = info;
+      const guess = !info.certain && !F.notifPicked;
+      h +=
+        '<p class="bn-origin' +
+        (guess ? " guess" : "") +
+        '" id="bn-origin">' +
+        esc(bankNotifOriginText(info, F.account, F.notifPicked)) +
+        "</p>";
+    }
   }
+  const noteDate =
+    '<div class="row notedate"><input id="f-note" placeholder="' +
+    TH("entry.notePh") +
+    '" maxlength="80" value="' +
+    esc(d ? d.note : t ? t.note : "") +
+    '" aria-label="' +
+    TH("common.note") +
+    '"><div class="nd-date">' +
+    dateField("f-date", d ? (d.now ? entryDate() : d.date) : t ? t.date : entryDate(), {
+      max: today(),
+      now: d ? d.now : !t,
+    }) +
+    "</div></div>";
+  /* conferência de notificação: descrição (e data) em cima, antes das
+     categorias — é o que ele lê primeiro p/ reconhecer o aviso */
+  if (!id && d && d.notifItem) h += noteDate;
   h +=
     /* the picked category and who was paid, side by side (the box wraps below when the row is too narrow) */
     '<div class="row catrow" id="f-catrow"' +
@@ -461,20 +492,7 @@ function txSheet(id, type, catId, draft) {
       ],
       a ? a.currency : ""
     );
-  h +=
-    '<div class="row notedate"><input id="f-note" placeholder="' +
-    TH("entry.notePh") +
-    '" maxlength="80" value="' +
-    esc(d ? d.note : t ? t.note : "") +
-    '" aria-label="' +
-    TH("common.note") +
-    '"><div class="nd-date">' +
-    dateField("f-date", d ? (d.now ? entryDate() : d.date) : t ? t.date : entryDate(), {
-      max: today(),
-      now: d ? d.now : !t,
-    }) +
-    "</div></div>" +
-    FIXOPT_BOX;
+  h += (id || !(d && d.notifItem) ? noteDate : "") + FIXOPT_BOX;
   h +=
     '<div class="gap"></div><div class="gap"></div><button class="btn" data-act="tx-save">' +
     ic("check") +
@@ -485,6 +503,16 @@ function txSheet(id, type, catId, draft) {
   openSheet(T(id ? (inc ? "entry.editIn" : "entry.editOut") : inc ? "entry.newIn" : "entry.newOut"), h);
   const entryLayer = $("#sheet").firstElementChild;
   if (entryLayer) entryLayer.classList.add("entry-sheet");
+  if (F.notifInfo && !F.notifInfo.certain && !F.notifPicked) {
+    const chip = document.querySelector('[data-act="f-acc"][data-v="' + F.account + '"]');
+    if (chip) chip.classList.add("bn-guess");
+  }
+  /* a conta pré-selecionada aparece na faixa rolável, não escondida à direita */
+  {
+    const box = $("#f-acc-box"),
+      chip = box && box.querySelector('[aria-pressed="true"]');
+    if (box && chip) box.scrollLeft = Math.max(0, chip.offsetLeft - (box.clientWidth - chip.clientWidth) / 2);
+  }
   if (d) $("#f-amt").value = d.amt; // as it was shown (grouped the phone's way, or a sum like 12+3)
   txPreview();
   /* anti-fechar: a base é o formulário como abriu — recolocado de um rascunho (Add categoria/conta), a base
@@ -646,6 +674,7 @@ function txDraft() {
     notifKey: F.notifKey,
     notifItem: F.notifItem,
     notifAckTxId: F.notifAckTxId,
+    notifPicked: F.notifPicked,
     base: SHEET_BASE["#sheet"], // anti-fechar: a base do "sujo" sobrevive à ida e volta
     back: BACKTO,
   };
@@ -693,6 +722,7 @@ function openEntry(id) {
 }
 function pickCat(id) {
   F.cat = id;
+  clearFieldError($("#f-catgrid"));
   setPressed("f-cat", id);
   const chip = $("#f-catchip");
   chip.innerHTML = catChipInner(cat(id));
@@ -706,6 +736,16 @@ function pickCat(id) {
 function pickAccount(id) {
   F.account = id;
   setPressed("f-acc", id);
+  clearFieldError($("#f-acc-box"));
+  if (F.notifItem && F.notifInfo) {
+    F.notifPicked = true;
+    const line = $("#bn-origin");
+    if (line) {
+      line.classList.remove("guess");
+      line.textContent = bankNotifOriginText(F.notifInfo, id, true);
+    }
+    document.querySelectorAll(".bn-guess").forEach(c => c.classList.remove("bn-guess"));
+  }
   const c = $("#amt-cur");
   if (c) c.textContent = acc(id).currency;
   if (F.kind === "loanf") {
@@ -983,6 +1023,7 @@ function trSheet(id, draft) {
 /* reflect From/To in the open transfer sheet: chips, currencies, received-amount field, preview */
 function trPickFrom(id) {
   F.from = id;
+  clearFieldError($("#tr-from-box"));
   if (F.to === id)
     F.to = [...$("#sheet").querySelectorAll('[data-act="tr-to"]')].map(b => b.dataset.v).find(x => x !== id);
   trSync();
@@ -1415,16 +1456,14 @@ function entriesSheet(at, was) {
 function saveTx() {
   const v = readVals(),
     amt = evalAmt(v.amount);
-  if (!F.cat) {
-    snack(T("entry.pickCat"));
-    return;
-  }
-  if (!(shown(amt, (acc(F.account) || {}).currency) > 0)) {
-    snack(T("common.enterAmount"));
-    return;
-  }
-  if (!acc(F.account)) {
-    snack(T("common.pickAccount"));
+  /* salvar sem categoria/valor/conta: cada campo faltante fica destacado
+     com o motivo embaixo (não só aviso passageiro), foco no primeiro */
+  const missing = [];
+  if (!F.cat) missing.push([$("#f-catgrid"), T("entry.pickCat")]);
+  if (!(shown(amt, (acc(F.account) || {}).currency) > 0)) missing.push([$("#f-amt"), T("common.enterAmount")]);
+  if (!acc(F.account)) missing.push([$("#f-acc-box"), T("common.pickAccount")]);
+  if (missing.length) {
+    missing.forEach(([el, msg], i) => fieldError(el, msg, i === 0));
     return;
   }
   /* a purchase's charge: an empty card, or one that shows as 0, saves none (and an edit's goes) */
@@ -1433,7 +1472,7 @@ function saveTx() {
   if (!ao) return;
   const fee = ao.charge || 0;
   if (!v.date) {
-    snack(T("common.pickDate"));
+    fieldError($("#f-date"), T("common.pickDate"));
     return;
   }
   if (F.id && !S.txns.some(x => x.id === F.id)) {
@@ -1526,17 +1565,15 @@ function saveTr() {
   const v = readVals(),
     fa = acc(F.from),
     ta = acc(F.to);
-  if (!fa || !ta) {
-    snack(T("transfer.pickBoth"));
-    return;
-  }
-  if (F.from === F.to) {
-    snack(T("transfer.pickTwo"));
-    return;
-  }
   const amt = evalAmt(v.amount);
-  if (!(shown(amt, fa.currency) > 0)) {
-    snack(T("transfer.enterSent"));
+  const missing = [];
+  if (!fa) missing.push([$("#tr-from-box"), T("transfer.pickBoth")]);
+  if (!ta) missing.push([$("#tr-to-box"), T("transfer.pickBoth")]);
+  else if (fa && F.from === F.to) missing.push([$("#tr-to-box"), T("transfer.pickTwo")]);
+  if (!(shown(amt, fa ? fa.currency : "") > 0)) missing.push([$("#f-amt"), T("transfer.enterSent")]);
+  if (!v.date) missing.push([$("#f-date"), T("common.pickDate")]);
+  if (missing.length) {
+    missing.forEach(([el, msg], i) => fieldError(el, msg, i === 0));
     return;
   }
   const diff = fa.currency !== ta.currency;
@@ -1544,7 +1581,7 @@ function saveTr() {
   if (diff) {
     got = evalAmt(v.toAmount);
     if (!(shown(got, ta.currency) > 0)) {
-      snack(T("transfer.enterArrived", { cur: ta.currency }));
+      fieldError($("#f-toamt"), T("transfer.enterArrived", { cur: ta.currency }));
       return;
     }
   }
@@ -1552,10 +1589,6 @@ function saveTr() {
   const ao = addOnAmounts($("#sheet"), fa.currency);
   if (!ao) return;
   const fee = ao.xcharge || 0;
-  if (!v.date) {
-    snack(T("common.pickDate"));
-    return;
-  }
   const id = F.id,
     nid = newId(),
     x = { amount: amt, account: F.from, to: F.to, date: v.date, note: (v.note || "").trim() };

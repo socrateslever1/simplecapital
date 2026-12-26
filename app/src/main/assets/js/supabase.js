@@ -2913,10 +2913,10 @@ function sbReceiveBreakdown(row) {
   );
 }
 
-function sbReceiveDestinationChips(list, selected, required) {
+function sbReceiveDestinationChips(list, selected, required, guess) {
   const choices = list.filter(a => a.type !== "card" && String(a.id).startsWith("cf-acc-"));
   return (
-    '<div class="chips cf-recv-chips" role="group" aria-label="Conta de destino">' +
+    '<div class="chips cf-recv-chips" id="rc-dest-box" role="group" aria-label="Conta de destino">' +
     (required
       ? ""
       : '<button class="chip" data-act="cf-recv-dest" data-v="" aria-pressed="' +
@@ -2925,7 +2925,9 @@ function sbReceiveDestinationChips(list, selected, required) {
     choices
       .map(
         a =>
-          '<button class="chip lead acchip" data-act="cf-recv-dest" data-v="' +
+          '<button class="chip lead acchip' +
+          (guess && a.id.slice("cf-acc-".length) === selected ? " bn-guess" : "") +
+          '" data-act="cf-recv-dest" data-v="' +
           esc(a.id.slice("cf-acc-".length)) +
           '" aria-pressed="' +
           (a.id.slice("cf-acc-".length) === selected) +
@@ -3086,6 +3088,9 @@ function sbOpenReceiveSheet(loanId, preselectInstId, preset) {
       preset && preset.date && cfIsoDate(preset.date) && preset.date <= cfTodayManaus() ? preset.date : cfTodayManaus(),
     /* destino é o id sem prefixo; aceita também com cf-acc- e normaliza */
     destAcc: preset && preset.destAcc ? String(preset.destAcc).replace(/^cf-acc-/, "") : "",
+    originHint: (preset && preset.originHint) || "",
+    originGuess: !!(preset && preset.originGuess),
+    originInfo: (preset && preset.originInfo) || null,
     notifKey: (preset && preset.notifKey) || "",
     frozen: !!(info.extraActive && info.extraTerm && info.extraTerm.freeze),
     method: "PIX",
@@ -3124,7 +3129,14 @@ function sbOpenReceiveSheet(loanId, preselectInstId, preset) {
       '<div class="lbl cf-recv-label">Conta de destino' +
       (agreementActive ? " <span>(obrigatória no acordo)</span>" : " <span>(opcional)</span>") +
       "</div>" +
-      sbReceiveDestinationChips(activeAccounts(), CF_RECV.destAcc, agreementActive) +
+      (CF_RECV.originHint
+        ? '<p class="bn-origin' +
+          (CF_RECV.originGuess ? " guess" : "") +
+          '" id="rc-origin">' +
+          esc(CF_RECV.originHint) +
+          "</p>"
+        : "") +
+      sbReceiveDestinationChips(activeAccounts(), CF_RECV.destAcc, agreementActive, CF_RECV.originGuess) +
       '<div id="rc-forgiveness-controls"' +
       (!first || first.offer.active ? " hidden" : "") +
       ">" +
@@ -3286,6 +3298,18 @@ function sbPickReceiveInstallment(id) {
 function sbPickReceiveDestination(id) {
   if (!CF_RECV) return;
   CF_RECV.destAcc = id || "";
+  CF_RECV.originGuess = false;
+  clearFieldError($("#rc-dest-box"));
+  document.querySelectorAll("#rc-dest-box .bn-guess").forEach(c => c.classList.remove("bn-guess"));
+  const line = $("#rc-origin");
+  if (line) {
+    line.classList.remove("guess");
+    /* a linha passa a dizer a conta que ele escolheu, sem o aviso velho */
+    if (id && CF_RECV.originInfo && typeof bankNotifOriginText === "function") {
+      line.hidden = false;
+      line.textContent = bankNotifOriginText(CF_RECV.originInfo, "cf-acc-" + id, true);
+    } else if (!id) line.hidden = true;
+  }
   CF_RECV.editVersion++;
   sbResetReceivePreview();
   document
@@ -3332,7 +3356,7 @@ async function sbSubmitReceive() {
   const payDate = cfIsoDate($("#rc-date") ? $("#rc-date").value : r.date);
   const destAcc = r.destAcc || "";
   if (!payDate) {
-    snack("Informe uma data de recebimento válida.");
+    fieldError($("#rc-date"), "Informe uma data de recebimento válida.");
     return;
   }
   if (!instId) {
@@ -3340,7 +3364,7 @@ async function sbSubmitReceive() {
     return;
   }
   if (!(paid > 0) || !Number.isFinite(rawAmount)) {
-    snack(T("capitalflow.positiveAmount"));
+    fieldError($("#rc-amt"), T("capitalflow.positiveAmount"));
     return;
   }
   if (Math.abs(rawAmount * 100 - Math.round(rawAmount * 100)) > 0.000001) {
@@ -3379,7 +3403,7 @@ async function sbSubmitReceive() {
     return;
   }
   if (r.agreement && !destAcc) {
-    snack("Selecione a conta de destino do recebimento do acordo.");
+    fieldError($("#rc-dest-box"), "Selecione a conta de destino do recebimento do acordo.");
     return;
   }
   if (!cfOfferAllowsDate(row.offer, payDate)) {
@@ -3399,7 +3423,7 @@ async function sbSubmitReceive() {
     return;
   }
   if (destAcc && !activeAccounts().some(a => a.id === "cf-acc-" + destAcc && a.type !== "card")) {
-    snack("Conta de destino indisponível. Selecione outra conta.");
+    fieldError($("#rc-dest-box"), "Conta de destino indisponível. Selecione outra conta.");
     return;
   }
   const v4 = !r.agreement && !row.offer.active;
@@ -4368,7 +4392,7 @@ function sbPayAccountChips(selected, includeCards) {
   const accSection = accounts.length
     ? '<div class="lbl cf-recv-label">' +
       esc(T("capitalflow.payFromAccount")) +
-      '</div><div class="chips cf-recv-chips" role="group" aria-label="' +
+      '</div><div class="chips cf-recv-chips" id="pg-acc-box" role="group" aria-label="' +
       esc(T("capitalflow.payFromAccount")) +
       '">' +
       accounts.map(a => chip(a, money(bals[a.id] || 0, a.currency))).join("") +
@@ -4377,7 +4401,7 @@ function sbPayAccountChips(selected, includeCards) {
   const cardSection = cards.length
     ? '<div class="lbl cf-recv-label">' +
       esc(T("liabs.cards")) +
-      '</div><div class="chips cf-recv-chips" role="group" aria-label="' +
+      '</div><div class="chips cf-recv-chips" id="pg-card-box" role="group" aria-label="' +
       esc(T("liabs.cards")) +
       '">' +
       cards
@@ -4588,6 +4612,8 @@ function sbOpenPayInvoiceSheet(accId, preset) {
         : preset && preset.date && preset.date <= todayManaus()
           ? preset.date
           : todayManaus(),
+    /* sem correspondência (preset local, sem conta vinculada) NÃO chuta a
+       primeira cadastrada: fica sem seleção e a folha pede a conta */
     account:
       attemptCycle && accounts.some(x => x.id === attempt.account)
         ? attempt.account
@@ -4595,13 +4621,14 @@ function sbOpenPayInvoiceSheet(accId, preset) {
           ? preset.account
           : meta.linkedAccount && accounts.some(x => x.id === meta.linkedAccount)
             ? meta.linkedAccount
-            : accounts[0].id,
+            : "",
     requestId: attemptCycle ? attempt.requestId : sbUuid(),
     attemptedSig: attemptCycle ? attempt.sig : "",
     attemptPending: !!attemptCycle,
     sending: false,
     error: presetOver,
   };
+  if (!CF_PAY.account && !CF_PAY.error) CF_PAY.error = T("capitalflow.payPickAccount");
   sbDrawPaySheet();
 }
 
@@ -4684,11 +4711,14 @@ function sbOnPayChange(id, val) {
 function sbPickPayAccount(id) {
   if (!CF_PAY || CF_PAY.sending) return;
   CF_PAY.account = id;
+  clearFieldError($("#pg-acc-box"));
+  clearFieldError($("#pg-card-box"));
+  if (CF_PAY.error === T("capitalflow.payPickAccount")) sbPayError("");
   document
     .querySelectorAll('[data-act="cf-pay-acc"]')
     .forEach(b => b.setAttribute("aria-pressed", String(b.getAttribute("data-v") === id)));
 }
-function sbPayError(message) {
+function sbPayError(message, fieldEl) {
   if (!CF_PAY) return;
   CF_PAY.error = message;
   const el = $("#pg-error");
@@ -4696,7 +4726,10 @@ function sbPayError(message) {
     el.textContent = message;
     el.hidden = !message;
   }
-  if (message) snack(message);
+  /* além do texto vermelho, o campo faltante fica destacado e focado */
+  if (message && fieldEl)
+    fieldError(fieldEl, message, true, false); // motivo já está no #pg-error
+  else if (message) snack(message);
 }
 
 function sbPaySessionError() {
@@ -4722,14 +4755,14 @@ function sbSubmitPay() {
   d.amount = amtText;
   d.date = date;
   if (!(rawAmount > 0) || Math.abs(rawAmount * 100 - Math.round(rawAmount * 100)) > 0.000001)
-    return sbPayError(T("capitalflow.payAmountInvalid"));
+    return sbPayError(T("capitalflow.payAmountInvalid"), $("#pg-amt"));
   if (amount > d.ceiling + 0.000001)
-    return sbPayError(T("capitalflow.payAmountOver", { amount: money(d.ceiling, "BRL") }));
+    return sbPayError(T("capitalflow.payAmountOver", { amount: money(d.ceiling, "BRL") }), $("#pg-amt"));
   const validSource =
     d.account &&
     acc(d.account) &&
     (String(d.account).startsWith("cf-acc-") || (d.kind === "payable" && String(d.account).startsWith("cf-card-")));
-  if (!validSource) return sbPayError(T("capitalflow.payPickAccount"));
+  if (!validSource) return sbPayError(T("capitalflow.payPickAccount"), $("#pg-acc-box") || $("#pg-card-box"));
   {
     const parsed = new Date(date + "T00:00:00Z");
     if (
@@ -4738,7 +4771,7 @@ function sbSubmitPay() {
       parsed.toISOString().slice(0, 10) !== date
     )
       return sbPayError(T("capitalflow.payDateInvalid"));
-    if (date > todayManaus()) return sbPayError(T("capitalflow.payDateFuture"));
+    if (date > todayManaus()) return sbPayError(T("capitalflow.payDateFuture"), $("#pg-date"));
   }
   let sources = null;
   if (d.kind === "payable") {

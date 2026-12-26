@@ -1311,9 +1311,14 @@
     "dirLabel": "方向",
     "dirPayment": "付款",
     "dirIncome": "收款",
-    "classExpense": "支出",
-    "classIncome": "收入",
     "classLoan": "已发放贷款",
-    "classTransfer": "转账"
+    "classTransfer": "转账",
+    "origin": "通知来源：{{origin}}",
+    "originPicked": "已预选账户：{{account}}",
+    "originGuessBalance": "未能识别账户——建议使用 {{account}}（余额最高）；确认前请核对",
+    "originGuessAmbiguous": "该银行有多个账户——建议使用 {{account}}；确认前请核对",
+    "originGuessFinal": "未找到尾号 {{last4}} 的卡——建议使用 {{account}}（余额最高）；确认前请核对",
+    "originDestLocal": "识别到的账户不在这里——请在下方选择目的地或保留默认",
+    "originDestCard": "识别到的来源是卡——请在下方选择目的地账户或保留默认"
   }
 }

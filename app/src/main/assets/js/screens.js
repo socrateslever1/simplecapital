@@ -1039,48 +1039,82 @@ function bankNotifEntryLabel(t) {
   const name = (t.payee || t.note || "").trim();
   return [name, money(t.amount, "BRL"), t.date, a ? a.name : ""].filter(Boolean).join(" · ");
 }
-function bankNotifAccount(item) {
-  /* Pré-seleção da sugestão (Sócrates, 23/12/2026): a conta do banco do aviso
-     (recebimento do Nubank nunca cai na 99Pay); sem conta daquele banco, a
-     ativa de maior saldo — nunca a primeira cadastrada nem a última usada.
-     Samsung Pay paga com um cartão de outro banco: casa pelo final. */
+/* Origem identificada + pré-seleção sinalizada (paridade CF 1.0.1127): diz de
+   qual banco/cartão veio o aviso e se a conta pré-selecionada é certeza
+   (banco/final casados) ou chute (maior saldo / várias contas do mesmo
+   banco) — chute nunca parece certeza na folha. */
+function bankNotifAccountInfo(item) {
+  const brand = bankNotifBrand(item);
   const last4 = /^\d{4}$/.test(String(item.cardLast4 || "")) ? String(item.cardLast4) : "";
+  const origin = (brand ? brand.name : String(item.bank || "")) + (last4 ? " · final " + last4 : "");
   const income = bankNotifIncome(item);
   const byBalance = sortMixedAccounts(activeAccounts(), balances());
   const fallback = () => {
     const pool = income ? byBalance.filter(a => a.type !== "card") : byBalance;
     return (pool[0] || byBalance[0] || {}).id || "";
   };
-  if (item.bank === "samsungpay") {
-    if (!last4) return fallback();
+  const byFinal = list => {
+    if (!last4) return [];
     const meta = typeof sbLoadCardMeta === "function" ? sbLoadCardMeta() : {};
-    const byFinal = activeAccounts().find(
-      a =>
-        a.type === "card" &&
-        ((meta[a.id] && meta[a.id].last4 === last4) ||
-          new RegExp("final\\s*:?\\s*" + last4 + "\\b", "i").test(a.name || ""))
-    );
-    return byFinal ? byFinal.id : fallback();
-  }
-  if (BANK_NOTIF_EXTRA_BRANDS[item.bank]) return fallback();
-  const candidates = byBalance.filter(a => {
-    const brand = bankLogo(accEmb(a).i);
-    return brand && brand.id === item.bank;
-  });
-  if (!candidates.length) return fallback();
-  if (last4) {
-    const meta = typeof sbLoadCardMeta === "function" ? sbLoadCardMeta() : {};
-    const byFinal = candidates.find(
+    return list.filter(
       a =>
         (meta[a.id] && meta[a.id].last4 === last4) ||
         new RegExp("final\\s*:?\\s*" + last4 + "\\b", "i").test(a.name || "")
     );
-    if (byFinal) return byFinal.id;
+  };
+  const guess = kind => ({ id: fallback(), certain: false, guess: kind, origin, last4 });
+  if (item.bank === "samsungpay") {
+    /* Samsung Pay paga com cartão de outro banco: só o final identifica */
+    const hits = byFinal(activeAccounts().filter(a => a.type === "card"));
+    if (hits.length === 1) return { id: hits[0].id, certain: true, guess: "", origin, last4 };
+    if (hits.length > 1) return { id: hits[0].id, certain: false, guess: "ambiguous", origin, last4 };
+    return guess(last4 ? "final" : "balance");
   }
-  if (candidates.length === 1) return candidates[0].id;
-  const wantCard = String(item.kind || "") === "Compra";
-  const preferred = candidates.find(a => (a.type === "card") === wantCard);
-  return (preferred || candidates[0]).id;
+  if (BANK_NOTIF_EXTRA_BRANDS[item.bank]) return guess("balance"); // Uber/99: corrida não diz a conta
+  const candidates = byBalance.filter(a => {
+    const b = bankLogo(accEmb(a).i);
+    return b && b.id === item.bank;
+  });
+  if (!candidates.length) return guess(last4 ? "final" : "balance");
+  const hits = byFinal(candidates);
+  if (hits.length === 1) return { id: hits[0].id, certain: true, guess: "", origin, last4 };
+  if (hits.length > 1) return { id: hits[0].id, certain: false, guess: "ambiguous", origin, last4 };
+  /* final informado mas nenhuma conta/cartão dele: sugestão sinalizada,
+     nunca certeza — mesmo havendo um candidato só do banco */
+  if (last4) {
+    const wantCardF = /compra|cart/i.test(String(item.kind || ""));
+    const poolF = candidates.filter(a => (a.type === "card") === wantCardF);
+    return { id: (poolF[0] || candidates[0]).id, certain: false, guess: "final", origin, last4 };
+  }
+  if (candidates.length === 1)
+    return {
+      id: candidates[0].id,
+      certain: !(income && candidates[0].type === "card"),
+      guess: income && candidates[0].type === "card" ? "ambiguous" : "",
+      origin,
+      last4,
+    };
+  /* várias contas do mesmo banco: compra sugere cartão; Pix/débito/
+     pagamento/recebimento sugere conta — mas é sugestão sinalizada,
+     nunca certeza (certeza só com final casado ou conta única do banco) */
+  const wantCard = /compra|cart/i.test(String(item.kind || ""));
+  const pool = candidates.filter(a => (a.type === "card") === wantCard);
+  const pick = (pool[0] || candidates[0]).id;
+  return { id: pick, certain: false, guess: "ambiguous", origin, last4 };
+}
+function bankNotifAccount(item) {
+  return bankNotifAccountInfo(item).id;
+}
+/* linha da origem p/ a folha: certeza e chute escritos por extenso */
+function bankNotifOriginText(info, accountId, picked) {
+  const a = acc(accountId);
+  const name = a ? a.name : "";
+  const head = T("bankNotif.origin", { origin: info.origin });
+  if (picked || info.certain) return head + " · " + T("bankNotif.originPicked", { account: name });
+  if (info.guess === "ambiguous") return head + " · " + T("bankNotif.originGuessAmbiguous", { account: name });
+  if (info.guess === "final")
+    return head + " · " + T("bankNotif.originGuessFinal", { last4: info.last4, account: name });
+  return head + " · " + T("bankNotif.originGuessBalance", { account: name });
 }
 /* Pagamento de fatura (paridade CF): saída cujo valor casa com uma fatura
    aberta/fechada de cartão do mesmo banco, ou cujo aviso diz "fatura", ganha
@@ -1275,10 +1309,20 @@ function bankNotifReceiveClientItem(item, loanId, index) {
   }
   BANK_NOTIF_AUTO = false;
   BANK_NOTIF_AUTO_KEYS = [];
+  const info = bankNotifAccountInfo(item);
+  const destIsCf = String(info.id).startsWith("cf-acc-");
   sbOpenReceiveSheet(match.id, null, {
     amount: Number(item.cents) / 100,
-    /* a folha de recebimento espera o id SEM o prefixo cf-acc- (chips/validação) */
-    destAcc: String(bankNotifAccount(item)).startsWith("cf-acc-") ? bankNotifAccount(item).slice("cf-acc-".length) : "",
+    /* a folha de recebimento espera o id SEM o prefixo cf-acc- (chips/validação);
+       conta local identificada não vira "Padrão" em silêncio: a folha avisa */
+    destAcc: destIsCf ? info.id.slice("cf-acc-".length) : "",
+    originGuess: !info.certain,
+    originInfo: info,
+    originHint: destIsCf
+      ? bankNotifOriginText(info, info.id)
+      : T("bankNotif.origin", { origin: info.origin }) +
+        " · " +
+        T(String(info.id).startsWith("cf-card-") ? "bankNotif.originDestCard" : "bankNotif.originDestLocal"),
     /* data do recebimento pré-preenchida com o dia do aviso (editável na folha) */
     date: bankNotifDay(item) > today() ? today() : bankNotifDay(item),
     notifKey: bankNotifKey(item),

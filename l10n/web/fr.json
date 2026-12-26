@@ -1351,9 +1351,14 @@
     "dirLabel": "Direction",
     "dirPayment": "Paiement",
     "dirIncome": "Encaissement",
-    "classExpense": "Dépense",
-    "classIncome": "Revenu",
     "classLoan": "Prêt accordé",
-    "classTransfer": "Virement"
+    "classTransfer": "Virement",
+    "origin": "Origine de l'avis : {{origin}}",
+    "originPicked": "compte présélectionné : {{account}}",
+    "originGuessBalance": "compte non identifié — {{account}} suggéré (solde le plus élevé) ; vérifiez avant de confirmer",
+    "originGuessAmbiguous": "plusieurs comptes dans cette banque — {{account}} suggéré ; vérifiez avant de confirmer",
+    "originGuessFinal": "carte se terminant par {{last4}} introuvable — {{account}} suggéré (solde le plus élevé) ; vérifiez avant de confirmer",
+    "originDestLocal": "le compte identifié n'est pas ici — choisissez la destination ci-dessous ou laissez Par défaut",
+    "originDestCard": "l'origine identifiée est une carte — choisissez le compte de destination ci-dessous ou laissez Par défaut"
   }
 }

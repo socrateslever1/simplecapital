@@ -1173,20 +1173,13 @@ function saveLoan() {
     amt = evalAmt(v.amount),
     due = $("#f-due").dataset.v,
     lend = F.lk === "lend";
-  if (!person) {
-    snack(T(lend ? "loan.whoLend" : "loan.whoBorrow"));
-    return;
-  }
-  if (!(shown(amt, (acc(F.account) || {}).currency) > 0)) {
-    snack(T("common.enterAmount"));
-    return;
-  }
-  if (!acc(F.account)) {
-    snack(T("common.pickAccount"));
-    return;
-  }
-  if (!v.date) {
-    snack(T("common.pickDate"));
+  const missing = [];
+  if (!person) missing.push([$("#f-person"), T(lend ? "loan.whoLend" : "loan.whoBorrow")]);
+  if (!(shown(amt, (acc(F.account) || {}).currency) > 0)) missing.push([$("#f-amt"), T("common.enterAmount")]);
+  if (!acc(F.account)) missing.push([$("#f-acc-box"), T("common.pickAccount")]);
+  if (!v.date) missing.push([$("#f-date"), T("common.pickDate")]);
+  if (missing.length) {
+    missing.forEach(([el, msg], i) => fieldError(el, msg, i === 0));
     return;
   }
   if (due && due < v.date) {

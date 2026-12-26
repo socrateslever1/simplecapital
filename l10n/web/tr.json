@@ -1331,9 +1331,14 @@
     "dirLabel": "Yön",
     "dirPayment": "Ödeme",
     "dirIncome": "Tahsilat",
-    "classExpense": "Gider",
-    "classIncome": "Gelir",
     "classLoan": "Verilen borç",
-    "classTransfer": "Transfer"
+    "classTransfer": "Transfer",
+    "origin": "Bildirimin kaynağı: {{origin}}",
+    "originPicked": "hesap önceden seçildi: {{account}}",
+    "originGuessBalance": "hesap tanımlanamadı — {{account}} önerildi (en yüksek bakiye); onaylamadan önce kontrol edin",
+    "originGuessAmbiguous": "bu bankada birden fazla hesap var — {{account}} önerildi; onaylamadan önce kontrol edin",
+    "originGuessFinal": "{{last4}} ile biten kart bulunamadı — {{account}} önerildi (en yüksek bakiye); onaylamadan önce kontrol edin",
+    "originDestLocal": "tanımlanan hesap burada yok — aşağıdan hedefi seçin veya Varsayılan bırakın",
+    "originDestCard": "tanımlanan kaynak bir kart — aşağıdan hedef hesabı seçin veya Varsayılan bırakın"
   }
 }

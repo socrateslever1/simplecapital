@@ -7,6 +7,12 @@ SimpleCapital is an independent evolution of the original open-source work by [I
 
 ## [Unreleased]
 
+## [1.5.48] — 2026-12-26
+
+### Changed
+
+- Folha de conferência de notificação em paridade com o CapitalFlow 1.0.1127 (pedidos do Sócrates em 25/12/2026): sai o chip morto Despesa/Receita que só repetia a direção; a descrição (e a data) sobe para o topo, antes das categorias; a origem do aviso é identificada na folha (banco e final do cartão) com a conta correspondente pré-selecionada — e quando a pré-seleção é chute (maior saldo, várias contas do mesmo banco ou cartão final não encontrado) a folha escreve isso e marca o chip sugerido com contorno tracejado, nunca parecendo certeza; compra desempata para o cartão e Pix/débito/pagamento para a conta quando há várias do mesmo banco. Salvar sem categoria/valor/conta (e nas folhas irmãs: transferência, empréstimo, pagar fatura/dívida e recebimento de cliente) destaca cada campo faltante com o motivo logo abaixo, rola até ele e foca, em vez de só um aviso passageiro; pagar fatura sem conta correspondente não chuta mais a primeira cadastrada, pede a conta; recebimento de cliente avisa quando a conta identificada não é do CapitalFlow em vez de cair em "Padrão" em silêncio. Um botão de confirmar só, fixo sem rolar com a página, também nas folhas de pagar fatura/dívida, unificar contratos e recuperar recebimento. Ícones de categoria conferidos: temáticos e distintos por direção. Janela única, radar denso, classificação Transferência, home sem bloco de naturezas, sino visível e persistência/idempotência preservados; nenhuma fatura real baixada.
+
 ## [1.5.47] — 2026-12-25
 
 ### Changed

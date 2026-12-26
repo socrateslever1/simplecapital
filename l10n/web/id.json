@@ -1311,9 +1311,14 @@
     "dirLabel": "Arah",
     "dirPayment": "Pembayaran",
     "dirIncome": "Penerimaan",
-    "classExpense": "Pengeluaran",
-    "classIncome": "Pendapatan",
     "classLoan": "Pinjaman diberikan",
-    "classTransfer": "Transfer"
+    "classTransfer": "Transfer",
+    "origin": "Asal pemberitahuan: {{origin}}",
+    "originPicked": "akun terpilih: {{account}}",
+    "originGuessBalance": "akun tidak teridentifikasi — disarankan {{account}} (saldo terbesar); periksa sebelum konfirmasi",
+    "originGuessAmbiguous": "lebih dari satu akun di bank ini — disarankan {{account}}; periksa sebelum konfirmasi",
+    "originGuessFinal": "kartu berakhiran {{last4}} tidak ditemukan — disarankan {{account}} (saldo terbesar); periksa sebelum konfirmasi",
+    "originDestLocal": "akun yang teridentifikasi tidak ada di sini — pilih tujuan di bawah atau biarkan Default",
+    "originDestCard": "asal yang teridentifikasi adalah kartu — pilih akun tujuan di bawah atau biarkan Default"
   }
 }

@@ -1351,9 +1351,14 @@
     "dirLabel": "Dirección",
     "dirPayment": "Pago",
     "dirIncome": "Ingreso",
-    "classExpense": "Gasto",
-    "classIncome": "Ingreso",
     "classLoan": "Préstamo concedido",
-    "classTransfer": "Transferencia"
+    "classTransfer": "Transferencia",
+    "origin": "Origen del aviso: {{origin}}",
+    "originPicked": "cuenta preseleccionada: {{account}}",
+    "originGuessBalance": "no identifiqué la cuenta — sugerí {{account}} (mayor saldo); revisa antes de confirmar",
+    "originGuessAmbiguous": "más de una cuenta en este banco — sugerí {{account}}; revisa antes de confirmar",
+    "originGuessFinal": "no encontré la tarjeta terminada en {{last4}} — sugerí {{account}} (mayor saldo); revisa antes de confirmar",
+    "originDestLocal": "la cuenta identificada no está aquí — elige el destino abajo o deja Predeterminado",
+    "originDestCard": "el origen identificado es una tarjeta — elige la cuenta de destino abajo o deja Predeterminado"
   }
 }

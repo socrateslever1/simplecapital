@@ -1331,9 +1331,14 @@
     "dirLabel": "Direction",
     "dirPayment": "Payment",
     "dirIncome": "Receipt",
-    "classExpense": "Expense",
-    "classIncome": "Income",
     "classLoan": "Loan granted",
-    "classTransfer": "Transfer"
+    "classTransfer": "Transfer",
+    "origin": "Notice origin: {{origin}}",
+    "originPicked": "account preselected: {{account}}",
+    "originGuessBalance": "could not identify the account — suggested {{account}} (largest balance); check before confirming",
+    "originGuessAmbiguous": "more than one account at this bank — suggested {{account}}; check before confirming",
+    "originGuessFinal": "could not find the card ending {{last4}} — suggested {{account}} (largest balance); check before confirming",
+    "originDestLocal": "the identified account is not here — pick the destination below or leave Default",
+    "originDestCard": "the identified origin is a card — pick the destination account below or leave Default"
   }
 }

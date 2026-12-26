@@ -3759,6 +3759,33 @@ body.light .loanbtns .emb.emb-duo {
 .bn-class-chips .chip {
   min-height: 48px;
 }
+/* origem do aviso identificada; chute sinalizado, nunca certeza disfarçada */
+.bn-origin {
+  margin: 0 0 8px;
+  font-size: 0.85rem;
+  color: var(--on-surface-variant);
+  overflow-wrap: anywhere;
+}
+.bn-origin.guess {
+  color: var(--error, #b3261e);
+  font-weight: 600;
+}
+.chip.bn-guess {
+  outline: 2px dashed var(--error, #b3261e);
+  outline-offset: 2px;
+}
+/* erro de validação no campo: borda + motivo logo abaixo */
+.field-error {
+  outline: 2px solid var(--error, #b3261e) !important;
+  outline-offset: 2px;
+  border-radius: 12px;
+}
+.field-error-msg {
+  margin: 6px 0 0;
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--error, #b3261e);
+}
 /* rótulo de categoria nunca cortado: quebra em vez de reticências */
 .catgrid .cat .cn {
   overflow-wrap: anywhere;
@@ -3842,6 +3869,9 @@ body.light .loanbtns .emb.emb-duo {
 .sheet .p .btn[data-act="asset-save"],
 .sheet .p .btn[data-act="cat-save"],
 .sheet .p .btn[data-act="capital-save"],
+.sheet .p .btn[data-act="cf-pay-submit"],
+.sheet .p .btn[data-act="cf-unify-submit"],
+.sheet .p .btn[data-act="cf-recv-recover"],
 .sheet .p .btn[data-act="fix-save"] {
   position: sticky;
   bottom: calc(4px + env(safe-area-inset-bottom, 0px));
@@ -3864,6 +3894,9 @@ body.calcopen .sheet .p .btn[data-act="acc-save"],
 body.calcopen .sheet .p .btn[data-act="asset-save"],
 body.calcopen .sheet .p .btn[data-act="cat-save"],
 body.calcopen .sheet .p .btn[data-act="capital-save"],
+body.calcopen .sheet .p .btn[data-act="cf-pay-submit"],
+body.calcopen .sheet .p .btn[data-act="cf-unify-submit"],
+body.calcopen .sheet .p .btn[data-act="cf-recv-recover"],
 body.calcopen .sheet .p .btn[data-act="fix-save"] {
   position: static;
   box-shadow: none;

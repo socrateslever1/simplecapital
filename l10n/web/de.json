@@ -1331,9 +1331,14 @@
     "dirLabel": "Richtung",
     "dirPayment": "Zahlung",
     "dirIncome": "Eingang",
-    "classExpense": "Ausgabe",
-    "classIncome": "Einnahme",
     "classLoan": "Darlehen vergeben",
-    "classTransfer": "Überweisung"
+    "classTransfer": "Überweisung",
+    "origin": "Herkunft der Meldung: {{origin}}",
+    "originPicked": "Konto vorausgewählt: {{account}}",
+    "originGuessBalance": "Konto nicht erkannt — {{account}} vorgeschlagen (höchstes Guthaben); vor dem Bestätigen prüfen",
+    "originGuessAmbiguous": "mehr als ein Konto bei dieser Bank — {{account}} vorgeschlagen; vor dem Bestätigen prüfen",
+    "originGuessFinal": "Karte mit Endung {{last4}} nicht gefunden — {{account}} vorgeschlagen (höchstes Guthaben); vor dem Bestätigen prüfen",
+    "originDestLocal": "das erkannte Konto ist hier nicht vorhanden — Ziel unten wählen oder Standard lassen",
+    "originDestCard": "die erkannte Herkunft ist eine Karte — Zielkonto unten wählen oder Standard lassen"
   }
 }
