@@ -1458,27 +1458,19 @@ async function sbSubmitContract() {
   const fine = Number(($("#cf-fine") && $("#cf-fine").value) || d.fine || 0);
   const dailyInt = Number(($("#cf-daily") && $("#cf-daily").value) || d.dailyInt || 0);
   const originRaw = ($("#cf-origin") && $("#cf-origin").value) || d.originVal || "DEFAULT:";
-  if (!name) {
-    snack(T("capitalflow.contractDebtor"));
-    return;
-  }
-  if (!Number.isFinite(principal) || !(principal > 0)) {
-    snack(T("capitalflow.contractAmount"));
-    return;
-  }
-  if (
-    !Number.isFinite(rate) ||
-    rate < 0 ||
-    !Number.isFinite(fine) ||
-    fine < 0 ||
-    !Number.isFinite(dailyInt) ||
-    dailyInt < 0
-  ) {
-    snack("Informe taxas válidas (maiores ou iguais a zero).");
-    return;
-  }
-  if (firstDue < startDate) {
-    snack("O primeiro vencimento não pode ser anterior à data do empréstimo.");
+  const missing = [];
+  if (!name) missing.push([$("#cf-name"), T("capitalflow.contractDebtor")]);
+  if (!Number.isFinite(principal) || !(principal > 0)) missing.push([$("#cf-prin"), T("capitalflow.contractAmount")]);
+  if (!Number.isFinite(rate) || rate < 0)
+    missing.push([$("#cf-rate"), "Informe uma taxa de juros válida (maior ou igual a zero)."]);
+  if (!Number.isFinite(fine) || fine < 0)
+    missing.push([$("#cf-fine"), "Informe uma multa válida (maior ou igual a zero)."]);
+  if (!Number.isFinite(dailyInt) || dailyInt < 0)
+    missing.push([$("#cf-daily"), "Informe uma mora diária válida (maior ou igual a zero)."]);
+  if (firstDue < startDate)
+    missing.push([$("#cf-due"), "O primeiro vencimento não pode ser anterior à data do empréstimo."]);
+  if (missing.length) {
+    missing.forEach(([el, msg], i) => fieldError(el, msg, i === 0));
     return;
   }
   const phoneClean = (($("#cf-phone") && $("#cf-phone").value) || d.phone || "").replace(/\D/g, "");
@@ -2510,7 +2502,7 @@ async function sbSubmitDonate() {
   const amt = DONATE_CUSTOM ? rnd(Number(($("#dn-val") && $("#dn-val").value) || 0)) : DONATE_AMT;
   const handle = SB_DONATE_HANDLE;
   if (!(amt >= 1)) {
-    snack(T("capitalflow.donationMin"));
+    fieldError($("#dn-val"), T("capitalflow.donationMin"));
     return;
   }
   const btn = $("#dn-go");
@@ -2844,7 +2836,7 @@ function sbOfferChange(id) {
     $("#of-mode").value = "NONE";
     $("#of-value").value = "0";
     $("#of-waive").value = "NONE";
-    $("#of-note").value = "";
+    /* a observação digitada não some ao trocar de parcela (item 36) */
   }
   const mode = $("#of-mode").value;
   $("#of-value-field").hidden = mode === "NONE";
@@ -2856,6 +2848,7 @@ function sbOfferChange(id) {
   try {
     const terms = sbSettlementOfferTerms(o.contract, row, mode, $("#of-value").value, $("#of-waive").value);
     $("#of-error").textContent = "";
+    clearFieldError($("#of-value"));
     $("#of-preview").innerHTML =
       '<div class="cf-schedule-metrics">' +
       [
@@ -2878,6 +2871,9 @@ function sbOfferChange(id) {
     $("#of-preview").innerHTML = "";
     $("#of-error").textContent = String(e.message || e);
     $("#of-go").disabled = true;
+    /* o motivo também fica no campo que o causou, sem roubar o foco da digitação */
+    const valueEl = $("#of-value");
+    if (valueEl && !$("#of-value-field").hidden) fieldError(valueEl, String(e.message || e), false);
   }
 }
 
@@ -2893,8 +2889,11 @@ async function sbSubmitOffer(cancel) {
   try {
     if (cancel) args = { p_loan_id: o.cfId, p_installment_id: row.inst.id, p_reason: "Cancelada pelo operador" };
     else {
-      if (!agreedDate || !until || agreedDate > until || until < cfTodayManaus())
-        throw new Error("Confira a data combinada e a validade.");
+      if (!agreedDate || !until || agreedDate > until || until < cfTodayManaus()) {
+        const badEl = !agreedDate || agreedDate > until ? $("#of-date") : $("#of-until");
+        fieldError(badEl, "Confira a data combinada e a validade: a validade precisa ser hoje ou depois dela.");
+        return;
+      }
       const terms = sbSettlementOfferTerms(
         o.contract,
         row,
@@ -3227,7 +3226,12 @@ function sbOpenReceiveSheet(loanId, preselectInstId, preset) {
       '<label class="field"><span>Meio de pagamento</span><select id="rc-method"><option value="PIX">PIX</option><option value="CASH">Dinheiro</option><option value="BANK_TRANSFER">Transferência</option><option value="CREDIT_CARD">Cartão</option><option value="BOLETO">Boleto</option><option value="OTHER">Outro</option></select></label>' +
       '<label class="field" id="rc-action-field" hidden><span>Como tratar os juros restantes?</span><select id="rc-action"><option value="">Escolha uma opção</option><option value="CAPITALIZE_REMAINDER">Renovar capitalizando o saldo</option><option value="KEEP_REMAINDER_PENDING">Manter saldo pendente</option><option value="RENEW_WITH_DISCOUNT">Renovar com desconto</option></select></label>' +
       '<label class="field" id="rc-renew-date-field" hidden><span>Novo vencimento (opcional)</span><input id="rc-renew-date" type="date"></label>' +
-      '</div><div id="rc-preview-host"></div><div class="gap"></div>' +
+      '</div><div id="rc-preview-host"></div>' +
+      /* Confirmar apagado diz o porquê logo acima dele (item 36) */
+      (rows.length
+        ? ""
+        : '<p class="muted small" id="rc-none" style="margin:8px 0 0">Nenhuma parcela aberta para receber. Sincronize e confira o contrato.</p>') +
+      '<div class="gap"></div>' +
       '<button class="btn" id="rc-go" data-act="cf-recv-submit"' +
       (rows.length ? "" : " disabled") +
       ">Confirmar recebimento</button>"
@@ -3434,7 +3438,7 @@ async function sbSubmitReceive() {
     return;
   }
   if (!instId) {
-    snack(T("capitalflow.installmentPick"));
+    fieldError($(".cf-recv-picker") || $("#rc-amt"), T("capitalflow.installmentPick"));
     return;
   }
   if (!(paid > 0) || !Number.isFinite(rawAmount)) {
@@ -3442,7 +3446,7 @@ async function sbSubmitReceive() {
     return;
   }
   if (Math.abs(rawAmount * 100 - Math.round(rawAmount * 100)) > 0.000001) {
-    snack("Informe um valor com até duas casas decimais.");
+    fieldError($("#rc-amt"), "Informe um valor com até duas casas decimais.");
     return;
   }
   const cachedRow = r.rows.find(x => x.inst.id === instId);
@@ -3451,11 +3455,12 @@ async function sbSubmitReceive() {
   try {
     if (row) terms = sbReceiptTerms(row, r.forgiveness, r.customForgiveness, r.settlement === "settle");
   } catch (e) {
-    snack(String(e.message || e));
+    fieldError($("#rc-discount"), String(e.message || e));
     return;
   }
   if (!row || paid > terms.cap + 0.001) {
-    snack(
+    fieldError(
+      $("#rc-amt"),
       row && row.offer.active && r.frozen
         ? "Valor acima do congelado: restam " +
             money(row.cap, "BRL") +
@@ -3481,7 +3486,8 @@ async function sbSubmitReceive() {
     return;
   }
   if (!cfOfferAllowsDate(row.offer, payDate)) {
-    snack(
+    fieldError(
+      $("#rc-date"),
       "A condição especial é válida até " +
         dayLabel(row.offer.validUntil) +
         ". A data do recebimento está depois da validade — ajuste a data do recebimento."
@@ -3489,11 +3495,11 @@ async function sbSubmitReceive() {
     return;
   }
   if (row.offer.active && sbOfferRequiresFull(row.inst) && paid < row.cap - CF_ZERO) {
-    snack("Esta condição exige o pagamento integral do valor combinado.");
+    fieldError($("#rc-amt"), "Esta condição exige o pagamento integral do valor combinado.");
     return;
   }
   if (payDate > cfTodayManaus()) {
-    snack("A data do recebimento não pode ser futura.");
+    fieldError($("#rc-date"), "A data do recebimento não pode ser futura.");
     return;
   }
   if (destAcc && !activeAccounts().some(a => a.id === "cf-acc-" + destAcc && a.type !== "card")) {
@@ -3511,7 +3517,7 @@ async function sbSubmitReceive() {
     baseDecision.needsBusinessChoice &&
     !["CAPITALIZE_REMAINDER", "KEEP_REMAINDER_PENDING", "RENEW_WITH_DISCOUNT"].includes(action)
   ) {
-    snack("Escolha como tratar os juros restantes antes de continuar.");
+    fieldError($("#rc-action"), "Escolha como tratar os juros restantes antes de continuar.");
     return;
   }
   const decision = terms.settle ? { operationType: "SETTLE" } : cfReceiptDecision(paid, debt, cycle, action);
@@ -3520,7 +3526,7 @@ async function sbSubmitReceive() {
     ? r.renewalDate || null
     : null;
   if (renewalDate && (!cfIsoDate(renewalDate) || renewalDate < payDate)) {
-    snack("Informe um novo vencimento igual ou posterior à data do recebimento.");
+    fieldError($("#rc-renew-date"), "Informe um novo vencimento igual ou posterior à data do recebimento.");
     return;
   }
   const v4Args = {
@@ -4385,17 +4391,28 @@ async function sbRevisePayable(lid, action) {
           total_amount: Number(/** @type {HTMLInputElement} */ ($("#pd-total")).value),
           due_date: /** @type {HTMLInputElement} */ ($("#pd-due")).value || null,
         };
-  if (
-    action === "EDIT" &&
-    (!patch.creditor_name ||
-      !patch.description ||
-      !patch.category ||
+  if (action === "EDIT") {
+    const missing = [];
+    if (!patch.creditor_name) missing.push([$("#pd-name"), "Informe o credor."]);
+    if (!patch.description) missing.push([$("#pd-note"), "Informe a descrição da dívida."]);
+    if (!patch.category) missing.push([$("#pd-cat"), "Informe a categoria."]);
+    if (
       !Number.isFinite(patch.total_amount) ||
       patch.total_amount <= loanInfo(l).paid ||
-      Math.abs(patch.total_amount * 100 - Math.round(patch.total_amount * 100)) > 0.000001)
-  ) {
-    snack("Confira os campos e o valor total.");
-    return;
+      Math.abs(patch.total_amount * 100 - Math.round(patch.total_amount * 100)) > 0.000001
+    )
+      missing.push([
+        $("#pd-total"),
+        loanInfo(l).paid > 0
+          ? "O valor total precisa ser maior que o já pago (" +
+            money(loanInfo(l).paid, "BRL") +
+            "), com até duas casas decimais."
+          : "Informe um valor total válido, com até duas casas decimais.",
+      ]);
+    if (missing.length) {
+      missing.forEach(([el, msg], i) => fieldError(el, msg, i === 0));
+      return;
+    }
   }
   const requestId = sbUuid();
   const apply = async () => {
@@ -4850,7 +4867,7 @@ function sbSubmitPay() {
       Number.isNaN(parsed.getTime()) ||
       parsed.toISOString().slice(0, 10) !== date
     )
-      return sbPayError(T("capitalflow.payDateInvalid"));
+      return sbPayError(T("capitalflow.payDateInvalid"), $("#pg-date"));
     if (date > todayManaus()) return sbPayError(T("capitalflow.payDateFuture"), $("#pg-date"));
   }
   let sources = null;
@@ -4869,7 +4886,11 @@ function sbSubmitPay() {
       sbCfPaySources().map(a => a.id),
       d.primaryInterest
     );
-    if (!sources) return sbPayError("Confira as origens, valores e juros. Não repita a mesma conta ou cartão.");
+    if (!sources)
+      return sbPayError(
+        "Confira as origens, valores e juros. Não repita a mesma conta ou cartão.",
+        document.querySelector(".payable-split")
+      );
   }
   sbPayError("");
   const accountName = acc(d.account).name;
@@ -5185,7 +5206,7 @@ async function sbSubmitExtraTerm() {
   const until = ($("#px-until") && $("#px-until").value) || d.until || "";
   const note = String(($("#px-note") && $("#px-note").value) || d.note || "").trim();
   if (!/^\d{4}-\d{2}-\d{2}$/.test(until) || until < todayManaus()) {
-    snack("Escolha uma data de hoje em diante para o prazo extra.");
+    fieldError($("#px-until"), "Escolha uma data de hoje em diante para o prazo extra.");
     return;
   }
   d.until = until;
@@ -5299,8 +5320,11 @@ async function sbSubmitLogin() {
   if (sbBusy) return;
   const email = ($("#sb-email") && $("#sb-email").value) || "";
   const pass = ($("#sb-pass") && $("#sb-pass").value) || "";
-  if (!email.trim() || !pass) {
-    snack(T("capitalflow.emailPassword"));
+  const missing = [];
+  if (!email.trim()) missing.push([$("#sb-email"), T("capitalflow.emailPassword")]);
+  if (!pass) missing.push([$("#sb-pass"), T("capitalflow.emailPassword")]);
+  if (missing.length) {
+    missing.forEach(([el, msg], i) => fieldError(el, msg, i === 0));
     return;
   }
   sbBusy = true;
@@ -5512,11 +5536,15 @@ function sbRenderUnifySheet() {
 
 function sbPickUnifyMain(id) {
   if (!CF_UNIFY || CF_UNIFY.sending) return;
+  const dueEl = $("#unify-due");
+  if (dueEl && dueEl.value) CF_UNIFY.firstDue = dueEl.value; // o digitado não some ao redesenhar
   CF_UNIFY.mainId = id;
   sbRenderUnifySheet();
 }
 function sbPickUnifyMode(mode) {
   if (!CF_UNIFY || CF_UNIFY.sending) return;
+  const dueEl = $("#unify-due");
+  if (dueEl && dueEl.value) CF_UNIFY.firstDue = dueEl.value;
   CF_UNIFY.mode = mode === "keep" && CF_UNIFY.monthly ? "keep" : "frozen";
   sbRenderUnifySheet();
 }
@@ -5527,7 +5555,7 @@ async function sbSubmitUnify() {
   const dueEl = $("#unify-due");
   if (u.mode === "keep" && dueEl) u.firstDue = dueEl.value || u.firstDue;
   if (u.mode === "keep" && (!u.firstDue || u.firstDue < cfTodayManaus())) {
-    snack("O primeiro vencimento não pode estar no passado.");
+    fieldError($("#unify-due"), "O primeiro vencimento não pode estar no passado.");
     return;
   }
   const main = u.candidates.find(c => c.contract.id === u.mainId);
@@ -5537,7 +5565,9 @@ async function sbSubmitUnify() {
     inst => !cfIsPaidInstallment(inst, main.contract.status)
   );
   if (!mainInst) {
-    snack("O contrato principal não tem parcela aberta para consolidar. Sincronize e confira.");
+    const err = $("#unify-error");
+    if (err) err.textContent = "O contrato principal não tem parcela aberta para consolidar. Sincronize e confira.";
+    else snack("O contrato principal não tem parcela aberta para consolidar. Sincronize e confira.");
     return;
   }
   const totals = sbUnifyTotals(u.candidates);

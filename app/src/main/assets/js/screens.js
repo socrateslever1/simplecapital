@@ -3713,7 +3713,9 @@ function settingsView() {
     (noData ? " disabled" : "") +
     ">" +
     TH("settings.wipe") +
-    "</button>";
+    "</button>" +
+    /* botão apagado diz o porquê (item 36) */
+    (noData ? '<p class="muted small" style="margin:6px 4px 0">' + TH("settings.wipeNone") + "</p>" : "");
   const ver =
     window.Android && Android.getVersion
       ? (() => {

@@ -626,7 +626,7 @@ function addType() {
   if (!el) return;
   const name = el.value.trim().replace(/\s+/g, " ");
   if (!name) {
-    $("#nt-err").textContent = T("common.nameIt");
+    fieldError(el, T("common.nameIt"));
     return;
   }
   const same = Object.keys(TYPES)
@@ -720,7 +720,7 @@ function hexPreview() {
 function useHex() {
   const c = normHex($("#hx-in") && $("#hx-in").value);
   if (!c) {
-    $("#hx-err").textContent = T("color.hexHint", { example: "#1E88E5" });
+    fieldError($("#hx-in"), T("color.hexHint", { example: "#1E88E5" }));
     return;
   }
   closePop();

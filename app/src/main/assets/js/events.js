@@ -896,7 +896,7 @@ document.addEventListener(
       case "ic-emo-ok": {
         const e = $("#ic-emo").value.trim();
         if (!e) {
-          snack(T("icon.emoji"));
+          fieldError($("#ic-emo"), T("icon.emoji"));
           return;
         }
         const f = ICPICK && ICPICK.onPick;
@@ -1272,6 +1272,11 @@ document.addEventListener(
     else if (id === "loan-q") {
       V.loanQ = ev.target.value;
       renderLoansPane();
+    } else if (id && (id.endsWith("cap-day") || id.endsWith("cap-week"))) {
+      const prefix = id.slice(0, id.length - (id.endsWith("cap-day") ? 7 : 8));
+      const dayEl = /** @type {HTMLInputElement|null} */ (document.getElementById(prefix + "cap-day")),
+        weekEl = /** @type {HTMLInputElement|null} */ (document.getElementById(prefix + "cap-week"));
+      CAP_TYPED = { prefix, day: dayEl ? dayEl.value : "", week: weekEl ? weekEl.value : "" };
     } else if (id === "dn-val") sbUpdateDonateSum();
     else if (id && id.startsWith("rc-")) sbOnRecvChange(id, ev.target.value);
     else if (id && id.startsWith("of-")) sbOfferChange(id);

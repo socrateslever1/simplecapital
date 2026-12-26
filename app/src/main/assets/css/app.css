@@ -3899,8 +3899,9 @@ body.light .loanbtns .emb.emb-duo {
 .check-sheet .p {
   max-height: 76dvh;
 }
-/* o botão de confirmar das folhas de valores (lançamento, transferência, recebimento, empréstimo,
-   conta, categoria, planejamento…) fica grudado embaixo do painel enquanto o conteúdo rola por trás:
+/* o botão de confirmar de TODA folha de formulário (lançamento, transferência, recebimento, empréstimo,
+   conta, categoria, planejamento, meta, teto, condição, prazo extra, dívida, IA, login, doação, emoji…)
+   fica grudado embaixo do painel enquanto o conteúdo rola por trás:
    com o teclado aberto a janela encolhe (adjustResize / interactive-widget) e ele continua visível
    acima do teclado, sem precisar rolar até o fim. A sombra espalhada é o fundo do rodapé. */
 .sheet .p .btn[data-act="tx-save"],
@@ -3917,7 +3918,18 @@ body.light .loanbtns .emb.emb-duo {
 .sheet .p .btn[data-act="cf-pay-submit"],
 .sheet .p .btn[data-act="cf-unify-submit"],
 .sheet .p .btn[data-act="cf-recv-recover"],
-.sheet .p .btn[data-act="fix-save"] {
+.sheet .p .btn[data-act="fix-save"],
+.sheet .p .btn[data-act="goal-save"],
+.sheet .p .btn[data-act="goal-move-save"],
+.sheet .p .btn[data-act="cap-save"],
+.sheet .p .btn[data-act="cf-offer-submit"],
+.sheet .p .btn[data-act="cf-extra-submit"],
+.sheet .p .btn[data-act="cf-payable-save"],
+.sheet .p .btn[data-act="ai-create-submit"],
+.sheet .p .btn[data-act="sb-login-submit"],
+.sheet .p .btn[data-act="dn-submit"],
+.sheet .p .btn[data-act="ic-emo-ok"],
+.sheet .p .btn[data-act="check-ok"] {
   position: sticky;
   bottom: calc(4px + env(safe-area-inset-bottom, 0px));
   z-index: 2;
@@ -3942,9 +3954,44 @@ body.calcopen .sheet .p .btn[data-act="capital-save"],
 body.calcopen .sheet .p .btn[data-act="cf-pay-submit"],
 body.calcopen .sheet .p .btn[data-act="cf-unify-submit"],
 body.calcopen .sheet .p .btn[data-act="cf-recv-recover"],
-body.calcopen .sheet .p .btn[data-act="fix-save"] {
+body.calcopen .sheet .p .btn[data-act="fix-save"],
+body.calcopen .sheet .p .btn[data-act="goal-save"],
+body.calcopen .sheet .p .btn[data-act="goal-move-save"],
+body.calcopen .sheet .p .btn[data-act="cap-save"],
+body.calcopen .sheet .p .btn[data-act="cf-offer-submit"],
+body.calcopen .sheet .p .btn[data-act="cf-extra-submit"],
+body.calcopen .sheet .p .btn[data-act="cf-payable-save"],
+body.calcopen .sheet .p .btn[data-act="ai-create-submit"],
+body.calcopen .sheet .p .btn[data-act="sb-login-submit"],
+body.calcopen .sheet .p .btn[data-act="dn-submit"],
+body.calcopen .sheet .p .btn[data-act="ic-emo-ok"],
+body.calcopen .sheet .p .btn[data-act="check-ok"] {
   position: static;
   box-shadow: none;
+}
+/* O motivo do Confirmar apagado/recusado gruda logo acima dele; senão o
+   botão grudado cobre o texto que explica o bloqueio (item 36). */
+.sheet .p #rc-none,
+.sheet .p #of-error,
+.sheet .p #pg-error,
+.sheet .p #unify-error {
+  position: sticky;
+  bottom: 62px;
+  z-index: 4;
+  background: var(--surface-low);
+  padding: 6px 2px;
+}
+body.calcopen .sheet .p #rc-none,
+body.calcopen .sheet .p #of-error,
+body.calcopen .sheet .p #pg-error,
+body.calcopen .sheet .p #unify-error {
+  position: static;
+}
+/* o Salvar teto e o Usar emoji moram num invólucro curto: sem isto o sticky
+   fica preso nele e não sobe acima do teclado (item 36) */
+.sheet .capcfg,
+#ic-emo-box:not([hidden]) {
+  display: contents;
 }
 .sheet .handle {
   width: 32px;
@@ -5463,6 +5510,41 @@ html.lock {
   flex-wrap: wrap;
   gap: 0 4px;
   margin-top: 12px;
+}
+/* rodapé do diálogo fixo acima do teclado (item 36, paridade CF 1.0.1129):
+   Cancelar/Confirmar (e as respostas empilhadas) grudam embaixo do diálogo
+   enquanto o corpo rola por trás — nunca cortados nem cobertos */
+.dialog > .dlg-act,
+.dialog > .cd-btns {
+  position: sticky;
+  bottom: -16px;
+  z-index: 2;
+  margin: 12px -16px -16px;
+  padding: 10px 16px 16px;
+  background: var(--surface-high);
+}
+.dialog > .cd-btns {
+  margin-top: 20px;
+}
+@media (max-width: 359px) {
+  .dialog > .dlg-act,
+  .dialog > .cd-btns {
+    bottom: -12px;
+    margin-right: -12px;
+    margin-bottom: -12px;
+    margin-left: -12px;
+    padding-right: 12px;
+    padding-bottom: 12px;
+    padding-left: 12px;
+  }
+}
+/* deitado, data/período são grade com o rodapé na própria célula */
+body.land #dp > .dlg-act,
+body.land #pd > .dlg-act {
+  position: static;
+  margin: 0;
+  padding: 0;
+  background: none;
 }
 .dlg-act .btn {
   width: auto;

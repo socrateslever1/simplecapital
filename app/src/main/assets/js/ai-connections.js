@@ -366,7 +366,9 @@ function aiSettingsHtml() {
     ">" +
     ic("add") +
     TH("ai.newConnection") +
-    "</button></div>";
+    "</button></div>" +
+    /* botão apagado diz o porquê: limite de conexões ativas atingido */
+    (active >= AI_MAX_ACTIVE ? '<p class="muted small" style="margin:8px 0 0">' + TH("ai.maxActive") + "</p>" : "");
   if (AI_CONN.error)
     h += '<p class="small ai-warn" style="margin:12px 0 0">' + TH("ai.loadError") + " " + esc(AI_CONN.error) + "</p>";
   h += visible.length
@@ -478,7 +480,7 @@ function aiToggleScope(scope) {
 async function aiSubmitCreate() {
   const name = (($("#ai-name") && $("#ai-name").value) || "").trim();
   if (!name) {
-    snack(T("ai.nameRequired"));
+    fieldError($("#ai-name"), T("ai.nameRequired"));
     return;
   }
   const scopes = AI_SCOPES.filter(s => AI_FORM_SCOPES.includes(s));

@@ -71,6 +71,7 @@ declare function openNatureSheet(accountId?: string): void;
 declare function capConfigHtml(prefix: string): string;
 declare function capToggle(): void;
 declare function capSave(prefix: string): void;
+declare var CAP_TYPED: { prefix: string; day: string; week: string } | null;
 declare function spendExtraParts(): { date: string; amount: number; account: string }[];
 declare const REFLECT_PERIODS: { key: string; label: string }[];
 declare function reflectPeriodOf(key: string): { key: string; label: string };

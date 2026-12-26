@@ -73,12 +73,11 @@ function saveAsset() {
   const name = $("#f-aname").value.trim(),
     raw = $("#f-aval").value.trim(),
     val = raw ? evalAmt(raw) : 0;
-  if (!name) {
-    snack(T("common.nameIt"));
-    return;
-  }
-  if (val == null) {
-    snack(T("asset.notNumber"));
+  const missing = [];
+  if (!name) missing.push([$("#f-aname"), T("common.nameIt")]);
+  if (val == null) missing.push([$("#f-aval"), T("asset.notNumber")]);
+  if (missing.length) {
+    missing.forEach(([el, msg], i) => fieldError(el, msg, i === 0));
     return;
   }
   /* its value was hidden and nothing typed: it stays as it was, never 0 */
@@ -1135,7 +1134,11 @@ function addOnAmounts(sc, cur) {
     const n = texts[k] ? evalAmt(texts[k]) : 0,
       ex = k === "extra";
     if (n == null || n < 0) {
-      snack(n == null ? T(ex ? "extra.notNumber" : "charge.notNumber") : T(ex ? "extra.negative" : "charge.negative"));
+      const row = addOnRow(sc, k);
+      fieldError(
+        row && row.querySelector("input"),
+        n == null ? T(ex ? "extra.notNumber" : "charge.notNumber") : T(ex ? "extra.negative" : "charge.negative")
+      );
       return null;
     }
     out[k] = keptAmt(n, cur);
@@ -1396,9 +1399,11 @@ function accOpen(id) {
       placeholder: hidden(own) ? "" : groupDigits(amtPre(bal, a.currency)),
       fill: hidden(own) ? "" : amtPre(bal, a.currency), // a swipe or an operator starts from it (hintFill)
     }) +
-    '<div class="preview" id="fix-prev"></div><div class="gap"></div><button class="btn" data-act="fix-save">' +
+    '<div class="preview" id="fix-prev"></div></div>' +
+    /* fora do card: dentro dele o sticky não sobe acima do teclado (item 36) */
+    '<div class="gap"></div><button class="btn" data-act="fix-save">' +
     TH("account.update") +
-    "</button></div>";
+    "</button>";
   h +=
     '<div class="gap"></div><div class="row">' +
     (a.archived
@@ -1425,12 +1430,12 @@ function saveFix() {
   const a = acc(F.id),
     val = evalAmt($("#f-actual").value);
   if (val == null) {
-    snack(T("account.typeNow"));
+    fieldError($("#f-actual"), T("account.typeNow"));
     return;
   }
   const d = rnd(val - balances()[F.id]);
   if (shown(d, a.currency) === 0) {
-    snack(T("account.matches"));
+    fieldError($("#f-actual"), T("account.matches"));
     return;
   }
   const id = F.id,
@@ -1551,15 +1556,14 @@ function accForm(id, then, presetType) {
 }
 function saveAccount() {
   const name = $("#f-name").value.trim();
-  if (!name) {
-    snack(T("account.nameIt"));
-    return;
-  }
   /* its starting balance was hidden and nothing typed: it stays as it was, never 0 (every balance would move) */
   const raw = $("#f-open").value.trim(),
     o = raw ? evalAmt(raw) : F.keep ? acc(F.id).opening : 0;
-  if (o == null) {
-    snack(T("account.notNumber"));
+  const missing = [];
+  if (!name) missing.push([$("#f-name"), T("account.nameIt")]);
+  if (o == null) missing.push([$("#f-open"), T("account.notNumber")]);
+  if (missing.length) {
+    missing.forEach(([el, msg], i) => fieldError(el, msg, i === 0));
     return;
   }
   const data = {
@@ -1650,7 +1654,7 @@ function saveCat() {
     then = F.then; // read before closeSheet() clears F
   let added = null;
   if (!name) {
-    snack(T("common.nameIt"));
+    fieldError($("#f-cname"), T("common.nameIt"));
     return;
   }
   if (F.id) {

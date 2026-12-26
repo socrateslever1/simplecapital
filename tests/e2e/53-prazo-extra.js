@@ -560,10 +560,10 @@ const ok = (c, m) => {
   await page.fill("#rc-amt", "900");
   await page.click("#rc-go");
   await settle();
-  const snackAbove = await page.textContent("#snack");
+  const snackAbove = await page.textContent('.field-error-msg[data-for="rc-amt"]');
   ok(
     snackAbove.includes("acima do congelado") && rpcCalls.length === before,
-    "acima do congelado: recusa sem RPC " + snackAbove.trim()
+    "acima do congelado: recusa sem RPC, motivo no campo " + snackAbove.trim()
   );
   await page.fill("#rc-amt", "800");
   await page.click("#rc-go");

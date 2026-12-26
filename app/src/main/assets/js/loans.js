@@ -927,10 +927,12 @@ function loanOpen(id, focusPay) {
         "</div>" +
         addOnLine() +
         loanAddOnCard(l, null, i.cur, "f") +
+        "</div>" +
+        /* fora do card: dentro dele o sticky não sobe acima do teclado (item 36) */
         '<div class="gap"></div><button class="btn" data-act="loan-pay">' +
         ic("check") +
         TH("loan.record") +
-        "</button></div>";
+        "</button>";
   }
   /* a lend's transfer charge is part of its draw: on the draw's line, never a line of its own */
   const hist = S.txns.filter(t => t.type === "loan" && t.loan === l.id && !isAddOn(t)).sort(byNewest);
@@ -1084,26 +1086,19 @@ function saveLoanDraw() {
   const i = loanInfo(l),
     lend = l.kind === "lend";
   const amt = evalAmt(($("#ed-amt") || {}).value);
-  if (!(shown(amt, i.cur) > 0)) {
-    snack(T("common.enterAmount"));
-    return;
-  }
   const acc2 = F.editAcc;
-  if (!acc(acc2)) {
-    snack(T("common.pickAccount"));
-    return;
-  }
   const dateEl = $("#ed-date"),
     date2 = dateEl ? dateEl.dataset.v : "";
-  if (!date2) {
-    snack(T("common.pickDate"));
-    return;
-  }
   const dueEl = $("#ed-due"),
     setDue = !!dueEl,
     due2 = dueEl ? dueEl.dataset.v || "" : "";
-  if (setDue && due2 && due2 < date2) {
-    snack(T("loan.dueBefore"));
+  const missing = [];
+  if (!(shown(amt, i.cur) > 0)) missing.push([$("#ed-amt"), T("common.enterAmount")]);
+  if (!acc(acc2)) missing.push([$("#ed-acc-box"), T("common.pickAccount")]);
+  if (!date2) missing.push([dateEl, T("common.pickDate")]);
+  else if (setDue && due2 && due2 < date2) missing.push([dueEl, T("loan.dueBefore")]);
+  if (missing.length) {
+    missing.forEach(([el, msg], k) => fieldError(el, msg, k === 0));
     return;
   }
   const ao = addOnAmounts($("#sheet2 .p"), i.cur);
@@ -1114,7 +1109,7 @@ function saveLoanDraw() {
   /* no payment before the first draw */
   const firstPay = i.pays.map(t => t.date).sort()[0];
   if (t0.principal && firstPay && firstPay < i.draws.map(t => (t.id === txnId ? date2 : t.date)).sort()[0]) {
-    snack(T("loan.payBefore", { date: dayLabel(firstPay) }));
+    fieldError(dateEl, T("loan.payBefore", { date: dayLabel(firstPay) }));
     return;
   }
   /* the entry, then its add-ons as its form has them: a draw's transfer charge (a lend's) and what it owes on top; a
@@ -1150,11 +1145,13 @@ function saveLoanDraw() {
     after = loanInfo(loan(l.id));
   });
   if (!ok) {
-    snack(T(refused || "charge.notNumber"));
+    const row = document.querySelector("#sheet2 .aorow:not([hidden]) input");
+    fieldError(row, T(refused || "charge.notNumber"));
     return;
   }
   if (after.paid - after.total > Math.max(0, i.paid - i.total) + 0.0005) {
-    snack(
+    fieldError(
+      $("#ed-amt"),
       t0.principal
         ? T("loan.alreadyPaid", { amount: hideFig(money(i.paid, i.cur), "loan:" + l.id) })
         : T("loan.onlyLeft", { amount: hideFig(money(rnd(i.unpaid + t0.amount), i.cur)) })
@@ -1183,7 +1180,7 @@ function saveLoan() {
     return;
   }
   if (due && due < v.date) {
-    snack(T("loan.dueBefore"));
+    fieldError($("#f-due"), T("loan.dueBefore"));
     return;
   }
   /* the card: a lend's transfer charge and extra, a borrow's charges */
@@ -1235,7 +1232,9 @@ function saveLoan() {
     return !refused;
   };
   if (!tryChange(mutate)) {
-    snack(T(refused)); // never saved without the add-on it was given
+    // never saved without the add-on it was given: o motivo fica no campo dele
+    const row = document.querySelector("#sheet .aorow:not([hidden]) input");
+    fieldError(row, T(refused));
     return;
   }
   /* with an add-on, what is owed after it: the tab's, as the preview says */
@@ -1429,14 +1428,17 @@ function payLoan() {
     v = readVals(),
     amt = evalAmt(v.amount),
     lend = l.kind === "lend";
-  if (!(shown(amt, i.cur) > 0)) {
-    snack(T("common.enterAmount"));
-    return;
-  }
-  if (!acc(F.account)) {
-    snack(
-      activeAccounts().some(a => a.currency === i.cur) ? T("common.pickAccount") : T("loan.noAccountIn", { cur: i.cur })
-    );
+  const missing = [];
+  if (!(shown(amt, i.cur) > 0)) missing.push([$("#f-amt"), T("common.enterAmount")]);
+  if (!acc(F.account))
+    missing.push([
+      $("#f-acc-box"),
+      activeAccounts().some(a => a.currency === i.cur)
+        ? T("common.pickAccount")
+        : T("loan.noAccountIn", { cur: i.cur }),
+    ]);
+  if (missing.length) {
+    missing.forEach(([el, msg], k) => fieldError(el, msg, k === 0));
     return;
   }
   /* the card: a loan's transfer charge, or a lending's extra (a tip on top) */
@@ -1457,7 +1459,8 @@ function payLoan() {
     ts = Date.now();
   const mutate = () => addPayment(l, pid, ts, amt, account, date, add);
   if (!tryChange(mutate)) {
-    snack(T(lend ? "extra.notNumber" : "charge.notNumber")); // never saved without the add-on it was given
+    const row = document.querySelector("#sheet .aorow:not([hidden]) input");
+    fieldError(row, T(lend ? "extra.notNumber" : "charge.notNumber")); // never saved without the add-on it was given
     return;
   }
   saveChecked(mutate, date, payMsg(l, i.cur, amt, payCovers(l, amt, date, null), add, done), { row: id });
