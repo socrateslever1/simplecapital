@@ -212,7 +212,7 @@ const ok = (condition, message) => {
     [...document.querySelectorAll(".field-error-msg")].map(e => e.textContent).join(" | ")
   );
   ok(snackText.includes("válida até"), "data depois da validade é bloqueada: " + snackText);
-  ok((await page.textContent("#sheet")).includes("Confirmar recebimento"), "folha continua aberta após o bloqueio");
+  ok((await page.textContent("#sheet")).includes("Registrar recebimento"), "folha continua aberta após o bloqueio");
   ok(errors.length === 0, "sem erros de página: " + JSON.stringify(errors));
   await browser.close();
   console.log(fails ? fails + " FAILED" : "ALL PASSED");

@@ -466,4 +466,25 @@ public class BankNotificationParserTest {
         );
         assertEquals(0, dated.installmentTotal);
     }
+
+    @Test
+    public void extractsPayerFromMoreWordings() {
+        // Item 39: quem mandou já sugere o cliente — rótulo, "recebeu de",
+        // "Pix de", "NOME enviou" e nome em minúsculas.
+        assertEquals("Cliente Exemplo", parse("com.recarga.recarga",
+                "Pix recebido de R$ 400,00. Remetente: Cliente Exemplo").merchant);
+        assertEquals("Cliente Exemplo", parse("com.recarga.recarga",
+                "Pix recebido de R$ 400,00. Origem: Cliente Exemplo").merchant);
+        assertEquals("Cliente Exemplo", parse("com.picpay",
+                "Pix recebido: você recebeu de Cliente Exemplo R$ 400,00 via Pix").merchant);
+        assertEquals("Cliente Exemplo", parse("com.picpay",
+                "Pix recebido de Cliente Exemplo no valor de R$ 400,00").merchant);
+        assertEquals("Cliente Exemplo", parse("com.picpay",
+                "Cliente Exemplo enviou R$ 400,00 para você. Pix recebido.").merchant);
+        assertEquals("cliente exemplo", parse("com.picpay",
+                "Você recebeu um pix de R$ 400,00 de cliente exemplo").merchant);
+        // Genérico nunca vira nome de cliente.
+        assertEquals("", parse("com.picpay",
+                "Você recebeu um Pix de R$ 400,00").merchant);
+    }
 }

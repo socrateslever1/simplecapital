@@ -3788,6 +3788,53 @@ body.light .loanbtns .emb.emb-duo {
   color: var(--error, #b3261e);
   font-weight: 600;
 }
+/* folha simples de conferir (item 39): quem mandou + valor no topo,
+   veredito só no alerta, resto recolhido */
+.bn-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 12px;
+  margin: 2px 0 4px;
+}
+.bn-head-who {
+  font-weight: 700;
+  font-size: 1.05rem;
+  overflow-wrap: anywhere;
+  min-width: 0;
+}
+.bn-head-amt {
+  font-weight: 700;
+  font-size: 1.05rem;
+  white-space: nowrap;
+}
+.bn-alert-line {
+  margin: 0 0 8px;
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--error, #b3261e);
+  overflow-wrap: anywhere;
+}
+.bn-client-signal {
+  margin: 0 0 8px;
+  font-size: 0.85rem;
+  color: var(--on-surface-variant);
+}
+.bn-more {
+  margin: 8px 0;
+}
+.bn-more > summary {
+  min-height: 48px;
+  display: flex;
+  align-items: center;
+  font-weight: 600;
+  color: var(--primary);
+  cursor: pointer;
+}
+.sheet .p .btn#rc-go {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
 /* fonte nova detectada + selo de instalado (item 37) */
 .bn-newsrc {
   border: 2px solid var(--primary);
@@ -7618,7 +7665,7 @@ body {
   font-size: 0.9rem;
   text-align: end;
   max-width: 45%;
-  overflow-wrap: anywhere;
+  white-space: nowrap;
 }
 .cf-recv-picker-action {
   color: var(--primary);

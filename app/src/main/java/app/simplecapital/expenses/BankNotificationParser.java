@@ -52,6 +52,22 @@ final class BankNotificationParser {
             // "Você recebeu um Pix de R$ 25,00 de Maria Silva" — the payer, after the amount
             Pattern.compile("(?i)R\\$\\s*[0-9.,]+\\s+de\\s+(.+?)" + NAME_END),
     };
+    // Quem mandou (item 39, paridade CapitalFlow 1.0.1132): mais redações
+    // p/ o nome já sugerir o cliente; só o nome curto fica, texto bruto nunca.
+    private static final Pattern PAYER_LABEL = Pattern.compile(
+            "(?i)\\b(?:pagador|remetente|origem|enviado por|transferido por|quem enviou)\\s*:?\\s+(.+?)" + NAME_END);
+    private static final Pattern PAYER_AFTER_DE = Pattern.compile(
+            "(?:recebeu|recebido|recebimento)[^.]{0,60}?\\bde\\s+([A-ZÀ-ÖØ-Þ][A-Za-zÀ-ÖØ-öø-ÿ' .-]{2,47}?)(?:\\.|,|;| via| pelo| no | na | em sua| -| R\\$|$)",
+            Pattern.UNICODE_CASE);
+    private static final Pattern PAYER_PIX_DE = Pattern.compile(
+            "(?:pix|transfer[eê]ncia|pagamento|recebimento)\\s+(?:recebid[oa]\\s+)?de\\s+([A-ZÀ-ÖØ-Þ][A-Za-zÀ-ÖØ-öø-ÿ' .-]{2,47}?)(?:\\.|,|;| via| pelo| no | na | em sua| -| R\\$|$)",
+            Pattern.CASE_INSENSITIVE | Pattern.UNICODE_CASE);
+    private static final Pattern PAYER_SENT = Pattern.compile(
+            "^\\s*([A-ZÀ-ÖØ-Þ][A-Za-zÀ-ÖØ-öø-ÿ' .-]{2,47}?)\\s+(?:enviou|transferiu|pagou|mandou|fez um pix)\\b",
+            Pattern.UNICODE_CASE);
+    private static final Pattern PAYER_AFTER_DE_LOWER = Pattern.compile(
+            "(?:recebeu|recebido)[^.]{0,40}?\\bde\\s+([a-zà-öø-ÿ][a-zà-öø-ÿ' .-]{4,47}?)(?:\\.|,|;| via| pelo| no | na | em sua| -| R\\$|$)",
+            Pattern.UNICODE_CASE);
     private static final Pattern MERCHANT_REJECT = Pattern.compile(
             "(?i)^(seu|sua|seus|suas|o|a|os|as|um|uma|conta|cart[aã]o|cr[eé]dito|d[eé]bito|pix|valor|dia|data|total|fatura|boleto|voc[eê])\\b"
                     + "|R\\$|\\bfinal\\s*:?\\s*\\d{4}\\b");
@@ -143,7 +159,7 @@ final class BankNotificationParser {
         if (cents <= 0 || cents > MAX_CENTS) return null;
         // A ride notice names streets/driver, not a merchant: the suggestion's
         // payee is the ride brand itself (filled in by the inbox).
-        String merchant = "Corrida".equals(kind) ? "" : merchant(source);
+        String merchant = "Corrida".equals(kind) ? "" : merchant(source, kind);
         // Parcela só em compra (saída no cartão): recebimento/fatura/corrida
         // nunca viram compra parcelada por um "10x" qualquer no texto.
         Installment inst = "Compra".equals(kind) ? installment(source, cents) : null;
@@ -323,7 +339,32 @@ final class BankNotificationParser {
         return "";
     }
 
-    private static String merchant(String raw) {
+    private static String cleanPayer(String value) {
+        String clean = value.trim().replaceAll("[\\s.,;:!-]+$", "")
+                .replaceAll("(?i)\\s+(via|pelo|por)\\s+(pix|transferência|transferencia).*$", "")
+                .replaceAll("\\s*[-–]\\s*(banco|pix).*$", "")
+                .replaceAll("[*•xX]{2,}.*$", "")
+                .replaceAll("\\s+", " ").trim();
+        if (clean.length() < 3 || clean.length() > 64) return "";
+        String lower = normalized(clean);
+        if (lower.startsWith("voce") || lower.startsWith("sua conta") || lower.startsWith("conta")
+                || lower.startsWith("pix") || lower.startsWith("transfer")
+                || lower.startsWith("pagamento") || lower.startsWith("recebimento")
+                || lower.contains("r$") || MERCHANT_REJECT.matcher(clean).find()) return "";
+        return clean;
+    }
+
+    private static String merchant(String raw, String kind) {
+        boolean income = kind.endsWith("recebido") || kind.endsWith("recebida");
+        if (income) {
+            for (Pattern pattern : new Pattern[]{PAYER_LABEL, PAYER_AFTER_DE, PAYER_PIX_DE, PAYER_SENT,
+                    PAYER_AFTER_DE_LOWER}) {
+                Matcher match = pattern.matcher(raw);
+                if (!match.find()) continue;
+                String name = cleanPayer(match.group(1));
+                if (!name.isEmpty()) return name;
+            }
+        }
         for (Pattern pattern : MERCHANT) {
             Matcher match = pattern.matcher(raw);
             if (!match.find()) continue;

@@ -179,7 +179,6 @@ const settle = page => page.waitForTimeout(300);
   await settle(page);
   await page.click('#sheet [data-act="bank-notif-launch"][data-v="4"]'); // Pix da cliente
   await settle(page);
-  await page.click('#sheet [data-act="bank-notif-class-client"]');
   await settle(page);
   const rcDate = await page.inputValue("#rc-date");
   const twoDays = await page.evaluate(() =>

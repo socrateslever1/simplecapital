@@ -265,6 +265,9 @@ document.addEventListener(
       case "cf-recv-dest":
         sbPickReceiveDestination(v);
         break;
+      case "cf-recv-modality":
+        sbChooseReceiveModality(v);
+        break;
       case "loan-save":
         saveLoan();
         break;
@@ -659,20 +662,18 @@ document.addEventListener(
       case "bank-notif-ignore":
         bankNotifIgnore(Number(v));
         break;
-      case "bank-notif-client-pick": {
-        const parts = String(v).split("|");
-        if (parts[0] === "sheet" && F && F.notifItem) bankNotifReceiveClientItem(F.notifItem, parts.slice(1).join("|"));
-        else bankNotifReceiveClient(Number(parts[0]), parts.slice(1).join("|"));
-        break;
-      }
       case "bank-notif-dir":
         if (F && F.notifItem && (v === "in") !== bankNotifIncome(F.notifItem)) bankNotifFlipDraft();
         break;
       case "bank-notif-class-invoice":
         if (F && F.notifItem) bankNotifPayInvoiceItem(F.notifItem, v);
         break;
-      case "bank-notif-class-client":
-        if (F && F.notifItem) bankNotifReceiveClientItem(F.notifItem);
+      case "bank-notif-mode":
+        if (v === "client" && F && F.notifItem) bankNotifReceiveClientItem(F.notifItem, F.notifLoanId);
+        else bankNotifSwitchMode(v);
+        break;
+      case "bank-notif-client-choose":
+        bankNotifSwitchMode("client", v);
         break;
       case "bank-notif-class-loan":
         if (F && F.notifItem) bankNotifLoanItem(F.notifItem);
