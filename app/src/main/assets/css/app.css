@@ -5923,7 +5923,7 @@ body.rail.hasnav .snack {
   margin-top: 2px;
 }
 .lstat.late .v {
-  color: var(--error);
+  color: var(--error, #b3261e);
 }
 .lstat.soon .v {
   color: #e5a93c;
@@ -6069,7 +6069,7 @@ body.rail.hasnav .snack {
   letter-spacing: 0.02em;
 }
 .ct-due.late {
-  color: var(--error);
+  color: var(--error, #b3261e);
 }
 .cardsub-sum {
   display: flex;
@@ -6940,6 +6940,54 @@ body.land .hmon .hcol {
 }
 .update-dot[hidden] {
   display: none;
+}
+/* the bell's events (js/bridge.js bellListHtml): one 56px row each, the urgent ones (overdue, due today,
+   backup that can't run) in the error colour */
+.bell-list {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin-bottom: 12px;
+}
+.bell-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 56px;
+  width: 100%;
+  padding: 8px 12px;
+  border: 0;
+  border-radius: 16px;
+  background: var(--surface-container);
+  color: var(--on-surface);
+  text-align: left;
+  font: inherit;
+}
+.bell-row > .ic {
+  flex: none;
+  width: 24px;
+  height: 24px;
+  fill: var(--on-surface-variant);
+}
+.bell-row.warn > .ic:first-child {
+  fill: var(--spent);
+}
+.bell-mid {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  flex: 1;
+}
+.bell-t {
+  font-weight: 600;
+}
+.bell-row.warn .bell-t {
+  color: var(--spent);
+}
+.bell-s {
+  font-size: 13px;
+  color: var(--on-surface-variant);
+  overflow-wrap: anywhere;
 }
 
 /* Settings → AI connections (js/ai-connections.js): the CapitalFlow connections, their scopes and the

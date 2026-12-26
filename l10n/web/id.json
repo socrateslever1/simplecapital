@@ -1274,6 +1274,24 @@
     "errorInterrupted": "Unduhan terputus sebelum selesai. Ketuk Coba lagi untuk mengunduhnya lagi.",
     "errorVersion": "Versi {{version}} belum dipasang."
   },
+  "bell": {
+    "title": "Notifikasi",
+    "ariaCount": "Notifikasi: {{count}}",
+    "empty": "Tidak ada yang perlu diurus sekarang.",
+    "lendLate": "Cicilan piutang terlambat",
+    "lendToday": "Cicilan piutang jatuh tempo hari ini",
+    "lendSoon_other": "Cicilan piutang jatuh tempo dalam {{count}} hari",
+    "payLate": "Pembayaran terlambat",
+    "payToday": "Pembayaran jatuh tempo hari ini",
+    "paySoon_other": "Pembayaran jatuh tempo dalam {{count}} hari",
+    "invLate": "Tagihan kartu terlambat",
+    "invToday": "Tagihan kartu jatuh tempo hari ini",
+    "invSoon_other": "Tagihan kartu jatuh tempo dalam {{count}} hari",
+    "radar_other": "{{count}} notifikasi untuk diperiksa",
+    "checkLine": "Pemeriksaan hari ini masih terbuka",
+    "planned_other": "{{count}} catatan terencana untuk dikonfirmasi",
+    "backupFail": "Cadangan otomatis gagal"
+  },
   "bankNotif": {
     "launch": "Catat",
     "ignore": "Abaikan",
