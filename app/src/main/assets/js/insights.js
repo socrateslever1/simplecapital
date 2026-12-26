@@ -705,9 +705,13 @@ const natureRow = (label, value, cur, cls) =>
 
 /* configuração do teto (folha de naturezas e Configurações): ligar/desligar
    + valores do dia e dos 7 dias; salvar saneia (capSettings) */
+/* teto digitado e ainda não salvo: alternar o interruptor ou redesenhar a
+   tela não apaga o que ele escreveu (item 36) */
+let CAP_TYPED = null;
 function capConfigHtml(prefix) {
   const cap = capSettings(S.settings),
-    cur = S.settings.cur || viewCur();
+    cur = S.settings.cur || viewCur(),
+    typed = CAP_TYPED && CAP_TYPED.prefix === prefix ? CAP_TYPED : null;
   return (
     '<div class="capcfg"><div class="setrow"><span class="mid"><div>Teto de consumo</div>' +
     '<div class="s">Alerta ao chegar a 80% e ao estourar. Não bloqueia lançamento.</div></span>' +
@@ -719,13 +723,13 @@ function capConfigHtml(prefix) {
     ')</span><input id="' +
     prefix +
     'cap-day" inputmode="decimal" value="' +
-    esc(String(cap.day).replace(".", ",")) +
+    esc(typed ? typed.day : String(cap.day).replace(".", ",")) +
     '"></label><label class="field"><span>Em 7 dias (' +
     esc(cur) +
     ')</span><input id="' +
     prefix +
     'cap-week" inputmode="decimal" value="' +
-    esc(String(cap.week).replace(".", ",")) +
+    esc(typed ? typed.week : String(cap.week).replace(".", ",")) +
     '"></label></div>' +
     '<button class="btn tonal" data-act="cap-save" data-v="' +
     prefix +
@@ -743,7 +747,14 @@ function capSave(prefix) {
     weekEl = /** @type {HTMLInputElement} */ (document.getElementById(prefix + "cap-week")),
     day = dayEl ? evalAmt(dayEl.value.trim()) : null,
     week = weekEl ? evalAmt(weekEl.value.trim()) : null;
-  if (!(day > 0) || !(week > 0)) return snack("Digite valores válidos para o teto (maiores que zero).");
+  const missing = [];
+  if (!(day > 0)) missing.push([dayEl, "Digite um teto por dia válido (maior que zero)."]);
+  if (!(week > 0)) missing.push([weekEl, "Digite um teto em 7 dias válido (maior que zero)."]);
+  if (missing.length) {
+    missing.forEach(([el, msg], i) => fieldError(el, msg, i === 0));
+    return;
+  }
+  CAP_TYPED = null;
   S.settings.capDay = Math.round(day * 100) / 100;
   S.settings.capWeek = Math.round(week * 100) / 100;
   save();
@@ -951,9 +962,14 @@ function goalSave() {
     target = evalAmt($("#g-target").value.trim()),
     account = $("#g-account").value,
     id = F.id;
-  if (!name) return snack("Dê um nome à meta.");
-  if (target == null || target <= 0) return snack("Digite o valor alvo da meta.");
-  if (!acc(account)) return snack("Escolha a conta da meta.");
+  const missing = [];
+  if (!name) missing.push([$("#g-name"), "Dê um nome à meta."]);
+  if (target == null || target <= 0) missing.push([$("#g-target"), "Digite o valor alvo da meta."]);
+  if (!acc(account)) missing.push([$("#g-account"), "Escolha a conta da meta."]);
+  if (missing.length) {
+    missing.forEach(([el, msg], i) => fieldError(el, msg, i === 0));
+    return;
+  }
   if (id) {
     const g = (S.goals || []).find(x => x.id === id);
     if (!g) return;
@@ -963,12 +979,15 @@ function goalSave() {
   }
   const savedRaw = $("#g-saved").value.trim(),
     saved = savedRaw ? evalAmt(savedRaw) : 0;
-  if (saved == null || saved < 0) return snack("O já guardado precisa ser um valor válido.");
+  if (saved == null || saved < 0) return fieldError($("#g-saved"), "O já guardado precisa ser um valor válido.");
   const goal = { id: "goal-" + newId(), name, target, saved: 0, account };
   const room = goalRoom(goal),
     applied = saved > 0 ? goalApply(goal, saved, room) : null;
   if (saved > 0 && (!applied || applied.applied < saved))
-    return snack("A conta só tem " + money(room, acc(account).currency) + " livres para guardar agora.");
+    return fieldError(
+      $("#g-saved"),
+      "A conta só tem " + money(room, acc(account).currency) + " livres para guardar agora."
+    );
   goal.saved = applied ? applied.saved : 0;
   closeSheet();
   withUndo("Meta criada", () => {
@@ -1009,19 +1028,21 @@ function goalMoveSave() {
     g = (S.goals || []).find(x => x.id === F.id),
     amt = evalAmt($("#g-amt").value.trim());
   if (!g) return;
-  if (amt == null || amt <= 0) return snack("Digite um valor válido.");
+  if (amt == null || amt <= 0) return fieldError($("#g-amt"), "Digite um valor válido.");
   const a = acc(g.account),
     cur = a ? a.currency : S.settings.cur || "BRL",
     room = dir > 0 ? goalRoom(g) : null,
     res = goalApply(g, dir * amt, room);
   if (!res)
-    return snack(
+    return fieldError(
+      $("#g-amt"),
       dir > 0
         ? "A conta não tem saldo livre para guardar agora."
         : "Só dá para retirar o que está guardado: " + money(g.saved, cur) + "."
     );
   if (res.applied !== dir * amt)
-    return snack(
+    return fieldError(
+      $("#g-amt"),
       dir > 0
         ? "A conta só tem " + money(room, cur) + " livres para guardar agora."
         : "Só dá para retirar o que está guardado: " + money(g.saved, cur) + "."

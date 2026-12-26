@@ -7,6 +7,12 @@ SimpleCapital is an independent evolution of the original open-source work by [I
 
 ## [Unreleased]
 
+## [1.5.51] — 2026-12-26
+
+### Changed
+
+- Janela de confirmação e varredura da classe em paridade com o CapitalFlow 1.0.1129 (item 36 da fila; pedido do Sócrates em 26/12/2026: teclado cobrindo botões, salvar/confirmar apagado sem dizer o que falta, obrigatório sem erro visível, corte em largura real). No SimpleCapital não há arquivamento de contrato com justificativa (isso é só do CapitalFlow); a paridade é a classe inteira, tela a tela: o botão de confirmar de toda folha de formulário (lançamento, transferência, empréstimo, conta, categoria, bem, saldo real, pagar empréstimo, meta, guardar/retirar, planejamento, teto, contrato, condição de recebimento, prazo extra, editar dívida, unificar, recebimento, pagar fatura/dívida, conexão com IA, login, doação e emoji) fica fixo acima do teclado, e o rodapé dos diálogos (Cancelar/Confirmar e respostas empilhadas, inclusive data/período/hora) também — antes meta, IA, condição e o diálogo de data cortavam com o teclado aberto, e saldo real/pagar empréstimo ficavam presos dentro do card. Salvar sem preencher destaca cada campo faltante com o motivo logo abaixo, rola até ele e foca, em vez de só um aviso passageiro (bem, conta, categoria, saldo real, encargo/extra, empréstimo e sua edição/pagamento, meta, teto, planejamento, contrato, doação, condição, recebimento, editar dívida, pagar, prazo extra, login, unificar, IA, tipo novo, cor e emoji). Confirmar apagado diz o porquê: recebimento sem parcela aberta, Nova conexão com IA no limite de 10 e Excluir todos os dados sem dados. O digitado não some ao redesenhar: data do unificar ao trocar principal/modo, observação da condição ao trocar de parcela e teto digitado ao alternar o interruptor; meta, guardar/retirar e unificar entraram na guarda anti-fechar acidental. Conferido em 360/393/412px com teclado simulado (janela de 430px): confirmar visível e corte horizontal zero em todas as folhas e diálogos; suíte nova 82 trava a classe (139 checks). Sem migration; nenhuma fatura real baixada.
+
 ## [1.5.50] — 2026-12-26
 
 ### Added

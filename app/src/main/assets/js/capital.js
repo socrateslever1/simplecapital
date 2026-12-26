@@ -136,8 +136,17 @@ function capitalSavePlan() {
     start = $("#cp-start").value,
     cadence = $("#cp-cad").value,
     count = Math.max(0, Math.min(120, Math.floor(Number($("#cp-count").value) || 0)));
-  if (!title || amount == null || amount <= 0 || !account || !start || (kind === "transfer" && account === to))
-    return snack("Preencha descrição, valor, vencimento e contas válidas.");
+  const missing = [];
+  if (!title) missing.push([$("#cp-title"), "Dê uma descrição ao planejamento."]);
+  if (amount == null || amount <= 0) missing.push([$("#cp-amount"), "Digite um valor válido."]);
+  if (!account) missing.push([$("#cp-account"), "Escolha a conta ou cartão."]);
+  if (kind === "transfer" && account && account === to)
+    missing.push([$("#cp-to"), "O destino precisa ser outra conta."]);
+  if (!start) missing.push([$("#cp-start"), "Escolha o primeiro vencimento."]);
+  if (missing.length) {
+    missing.forEach(([el, msg], i) => fieldError(el, msg, i === 0));
+    return;
+  }
   closeSheet();
   withUndo("Planejamento salvo", () => {
     S.plans.push({
