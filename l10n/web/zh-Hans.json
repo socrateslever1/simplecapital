@@ -1272,6 +1272,24 @@
     "errorInterrupted": "下载在完成前被中断。点按“重试”重新下载。",
     "errorVersion": "版本 {{version}} 尚未安装。"
   },
+  "bell": {
+    "title": "通知",
+    "ariaCount": "通知：{{count}}",
+    "empty": "目前没有待处理的事项。",
+    "lendLate": "应收分期已逾期",
+    "lendToday": "应收分期今天到期",
+    "lendSoon_other": "应收分期 {{count}} 天后到期",
+    "payLate": "付款已逾期",
+    "payToday": "付款今天到期",
+    "paySoon_other": "付款 {{count}} 天后到期",
+    "invLate": "信用卡账单已逾期",
+    "invToday": "信用卡账单今天到期",
+    "invSoon_other": "信用卡账单 {{count}} 天后到期",
+    "radar_other": "{{count}} 条通知待核对",
+    "checkLine": "今天的核对尚未完成",
+    "planned_other": "{{count}} 笔计划记录待确认",
+    "backupFail": "自动备份失败"
+  },
   "bankNotif": {
     "launch": "记一笔",
     "ignore": "忽略",

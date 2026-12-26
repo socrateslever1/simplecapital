@@ -7,6 +7,10 @@ SimpleCapital is an independent evolution of the original open-source work by [I
 
 ## [Unreleased]
 
+### Added
+
+- Sino com todos os eventos, não só a atualização (pedido do Sócrates em 26/12/2026, paridade com o sino do CapitalFlow): o painel passa a se chamar Notificações e lista, do mais urgente para o menos, parcelas a receber e a pagar (empréstimos locais, contratos e dívidas do CapitalFlow) que vencem em até 2 dias, vencem hoje ou estão vencidas — nunca com prazo extra vigente —, faturas de cartão do CapitalFlow que vencem em até 3 dias ou estão vencidas (some depois de paga aqui, à espera da sincronização), sugestões de notificação ainda por conferir (radar, últimos 7 dias), a conferência de saldos de hoje em aberto, lançamentos planejados a confirmar e o backup automático sem acesso à pasta ou com erro. Vencidas, de hoje e o backup aparecem em destaque; tocar numa linha abre a ficha, a caixa de sugestões, a conferência, o planejamento ou a configuração do backup. O número no sino soma os eventos e a atualização (que continua acesa da detecção até instalar e vem primeiro no painel enquanto espera); o nome falado diz quantos são. Valores seguem o Ocultar saldos. Tudo calculado do que o app já tem, nada gravado nem enviado. Textos nos 9 idiomas; suíte e2e 82.
+
 ## [1.5.50] — 2026-12-26
 
 ### Added

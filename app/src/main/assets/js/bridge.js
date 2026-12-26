@@ -697,14 +697,100 @@ function backupNudge() {
 
 /* Automatic updates (UpdateJob.java): the shell checks on opening and every 12 hours, downloads a newer
    build by itself after verifying package, signature and hash, and notifies; installing always ends on
-   Android's own confirmation screen. The same card shows in the bell panel and in Settings → About. */
+   Android's own confirmation screen. The same card shows in the bell panel (with the app's other events) and in
+   Settings → About. */
 function updateStatus() {
   try {
     if (window.Android && Android.updateStatus) return JSON.parse(Android.updateStatus());
   } catch (e) {}
   return null;
 }
+/* The bell (app bar, Android shell): everything that waits on the user, not only updates — parity with the
+   CapitalFlow bell (hooks/useAppNotifications.ts): installments two days ahead, due today or overdue, and card
+   bills due within three days or overdue; plus SimpleCapital's own events: notification suggestions still to review
+   (the radar, last 7 days), today's balance check, planned entries to confirm and an automatic backup that can't
+   run. Worked out from what the page already holds on each render (never stored, nothing sent anywhere); the
+   2-second update poll only repaints the badge. */
+const BELL_LOAN_DAYS = 2,
+  BELL_INVOICE_DAYS = 3,
+  BELL_RADAR_MS = 7 * 24 * 60 * 60 * 1000;
+let BELL_EVENTS = [];
+const bellDays = date => Math.round((+parseISO(date) - +parseISO(today())) / 86400000);
+/* [{key, icon, title, line, warn, rank, days}], most urgent first */
+function bellEvents() {
+  const out = [];
+  const add = (rank, days, key, icon, title, line, warn) => out.push({ rank, days, key, icon, title, line, warn });
+  S.loans.forEach(l => {
+    const i = loanInfo(l);
+    if (!i.open || i.extraActive || !i.nextDue) return; // prazo extra vigente: sem alerta, como nos lembretes
+    const d = bellDays(i.nextDue);
+    if (d > BELL_LOAN_DAYS) return;
+    const lend = l.kind === "lend",
+      cfData = String(l.id).startsWith("cf-loan-") && typeof cfCollectData === "function" ? cfCollectData(l.id) : null,
+      who = (cfData && cfData.person) || loanWho(l),
+      amount = hideFig(money(i.dueAmt > 0 ? i.dueAmt : i.left, i.cur), "loan:" + l.id),
+      line = [who, amount].concat(d < 0 ? [T("loan.daysLate", { count: -d })] : []).join(" · ");
+    const title =
+      d < 0
+        ? T(lend ? "bell.lendLate" : "bell.payLate")
+        : d === 0
+          ? T(lend ? "bell.lendToday" : "bell.payToday")
+          : lend
+            ? T("bell.lendSoon", { count: d })
+            : T("bell.paySoon", { count: d });
+    add(d < 0 ? 0 : d === 0 ? 1 : 2, d, "loan:" + l.id, "event", title, line, d <= 0);
+  });
+  const meta = typeof sbLoadCardMeta === "function" ? sbLoadCardMeta() : {};
+  activeAccounts()
+    .filter(a => a.type === "card")
+    .forEach(a => {
+      const inv = meta[a.id] && meta[a.id].invoice;
+      if (!inv || !(inv.amount > 0) || !inv.dueDate) return;
+      const attempt =
+        typeof sbPayAttemptFor === "function"
+          ? sbPayAttemptFor("invoice", String(a.id).slice("cf-card-".length), inv.dueMonth)
+          : null;
+      if (attempt && attempt.state === "paid") return; // paga aqui, esperando a sincronização
+      const d = bellDays(inv.dueDate);
+      if (d > BELL_INVOICE_DAYS) return;
+      const title = d < 0 ? T("bell.invLate") : d === 0 ? T("bell.invToday") : T("bell.invSoon", { count: d }),
+        line = a.name + " · " + hideFig(money(inv.amount, a.currency), "acc:" + a.id);
+      add(d < 0 ? 0 : d === 0 ? 1 : 2, d, "card:" + a.id, "card", title, line, d <= 0);
+    });
+  const hist = bankNotifHistory(),
+    selected = bankNotifSourcesSelected(),
+    since = Date.now() - BELL_RADAR_MS,
+    radar = Object.entries(hist).filter(
+      ([key, e]) =>
+        e &&
+        e.item &&
+        selected.includes(e.item.bank) &&
+        bankNotifBrand(e.item) &&
+        (Number(e.item.at) || 0) >= since &&
+        !bankNotifHandledInfo(key)
+    ).length;
+  if (radar) add(3, 0, "radar", "list", T("bell.radar", { count: radar }), T("bankNotif.inboxTitle"), false);
+  if (checkDue() && checkRows(balances()).length)
+    add(4, 0, "check", "checklist", T("remind.check"), T("bell.checkLine"), false);
+  const planned = capitalPendingCount();
+  if (planned) add(5, 0, "planned", "schedule", T("bell.planned", { count: planned }), T("assets.planning"), false);
+  const bs = canBackup() && S.settings.backup.on ? backupStatus() : null;
+  if (bs && !bs.usable) add(6, 0, "backup", "history", T("backup.lostAsk.title"), T("backup.lost"), true);
+  else if (bs && bs.error) add(6, 0, "backup", "history", T("bell.backupFail"), nativeErr(bs.error), true);
+  return out.sort((x, y) => x.rank - y.rank || x.days - y.days);
+}
+/* the update counts as an event from detection until it is installed (every visible error included) */
+const updateLit = state =>
+  !!state &&
+  (["available", "downloading", "verifying", "ready", "permission", "signature", "error"].includes(state.stage) ||
+    ((state.stage === "checking" || state.stage === "unavailable") && !!state.version));
+/* on each render: the events again, then the badge */
 function updateBell() {
+  if (!updateStatus() || !$("#app .appbar")) return;
+  BELL_EVENTS = bellEvents();
+  bellPaint();
+}
+function bellPaint() {
   const state = updateStatus();
   const bar = $("#app .appbar");
   if (!state || !bar) return;
@@ -713,17 +799,70 @@ function updateBell() {
     bell = document.createElement("button");
     bell.className = "icon update-bell";
     bell.setAttribute("data-act", "update-panel");
-    bell.setAttribute("aria-label", T("update.title"));
     bell.innerHTML =
-      '<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4"/></svg><span class="update-dot" hidden>1</span>';
+      '<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4"/></svg><span class="update-dot" hidden></span>';
     bar.appendChild(bell);
   }
   /* the bell lights at detection — before the download — and stays lit through progress,
-     verification, readiness and every visible error until the update is installed */
-  const lit =
-    ["available", "downloading", "verifying", "ready", "permission", "signature", "error"].includes(state.stage) ||
-    ((state.stage === "checking" || state.stage === "unavailable") && !!state.version);
-  bell.querySelector(".update-dot").toggleAttribute("hidden", !lit);
+     verification, readiness and every visible error until the update is installed; every other
+     event waiting on the user adds to the count */
+  const count = BELL_EVENTS.length + (updateLit(state) ? 1 : 0),
+    dot = bell.querySelector(".update-dot");
+  dot.textContent = count > 9 ? "9+" : String(count);
+  dot.toggleAttribute("hidden", !count);
+  bell.setAttribute("aria-label", count ? T("bell.ariaCount", { count }) : T("bell.title"));
+}
+function bellListHtml() {
+  if (!BELL_EVENTS.length) return '<p class="hint">' + TH("bell.empty") + "</p>";
+  return (
+    '<div class="bell-list">' +
+    BELL_EVENTS.map(
+      e =>
+        '<button class="bell-row' +
+        (e.warn ? " warn" : "") +
+        '" data-act="bell-go" data-v="' +
+        esc(e.key) +
+        '">' +
+        ic(e.icon) +
+        '<span class="bell-mid"><span class="bell-t">' +
+        esc(e.title) +
+        '</span><span class="bell-s">' +
+        esc(e.line) +
+        "</span></span>" +
+        ic("right") +
+        "</button>"
+    ).join("") +
+    "</div>"
+  );
+}
+/* a tap on an event: the bell closes and the screen or sheet that event belongs to opens */
+function bellGo(key) {
+  const at = key.indexOf(":"),
+    kind = at < 0 ? key : key.slice(0, at),
+    id = at < 0 ? "" : key.slice(at + 1);
+  BACKTO = null;
+  closeSheet();
+  if (kind === "loan") {
+    PEEK = "loan:" + id; // tapped: its own figures show (core.js)
+    loanOpen(id);
+  } else if (kind === "card") {
+    PEEK = "acc:" + id;
+    accOpen(id);
+  } else if (kind === "radar") openBankNotifInbox();
+  else if (kind === "check") {
+    checkAsked = today();
+    V.screen = "home";
+    V.period = "day";
+    V.anchor = today();
+    render();
+    openBalanceCheck();
+  } else if (kind === "planned") openCapitalListSheet();
+  else if (kind === "backup") {
+    V.screen = "settings";
+    render();
+    const el = $("#bk");
+    if (el) el.scrollIntoView({ block: "center" });
+  }
 }
 /* real bytes, in the phone's number format: "0,5 MB" */
 function updateBytes(n) {
@@ -835,11 +974,18 @@ function openUpdatePanel() {
   try {
     if (window.Android && Android.checkUpdate) Android.checkUpdate();
   } catch (e) {}
-  openSheet(T("update.title"), '<div id="update-content">' + updatePanelHtml(updateStatus()) + "</div>");
+  const state = updateStatus();
+  BELL_EVENTS = bellEvents();
+  bellPaint();
+  /* the update first while it waits on the user; otherwise the other events lead and the update card closes */
+  const upd =
+      '<div class="sec">' + TH("update.title") + '</div><div id="update-content">' + updatePanelHtml(state) + "</div>",
+    list = '<div id="bell-events">' + bellListHtml() + "</div>";
+  openSheet(T("bell.title"), updateLit(state) ? upd + list : list + upd);
   setTimeout(updateRefresh, 600);
 }
 function updateRefresh() {
-  updateBell();
+  bellPaint();
   const state = updateStatus();
   if (!state) return;
   const html = updatePanelHtml(state);
