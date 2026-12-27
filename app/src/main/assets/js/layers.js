@@ -671,6 +671,9 @@ function closeSheet() {
       if (!$("#sheet").innerHTML && V.screen === b.screen) b.open();
     }, 0);
   }
+  /* a sheet that resolved an event (suggestion ignored or linked, balance check closed) without a full render:
+     the bell counts again */
+  if (typeof updateBell === "function") updateBell();
 }
 /* second layer, for pickers opened from inside a sheet */
 const openSheet2 = (title, body) => showSheet("#sheet2", "sheet s2", "sheet2-bg", "close2", title, body);
