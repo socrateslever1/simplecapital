@@ -42,7 +42,6 @@ let HOME_FULL_H = innerHeight;
 let drawnScreen = "";
 function render() {
   if (V.screen !== "home" || drawnScreen !== "home") homeBalanceIndex = 0;
-  if (V.screen !== "home") SPEND_DETAIL_OPEN = false; // detalhe do consumo só existe na inicial, fechado ao sair
   const a = V.screen === drawnScreen && !FIND_BACK ? rowAnchor($("#app")) : null, // not around search's list (findBack)
     f = V.find ? findKeep() : null, // search mode: the caret in the field comes back too
     on = document.activeElement,
@@ -509,15 +508,12 @@ function homeView() {
   const ring = presHTML(outCats(), { mode: "home", by, spent, got, cur, items, ps, pe });
 
   const n = histRows(periodTxns()).length; // a fee is part of its entry
-  /* Gastos na inicial sem espremer (26/12/2026 14:51, print do Sócrates:
-     "Tá espremido... so deixe ele aparecer se [clicar] no hoje ou no 7
-     dias etc, clica ai a informação desce suavemente, clicou fora some"):
-     aqui só a linha enxuta Consumo + chips de período; o detalhe
-     (consumo/retornável/transf./fatura/teto) desce em cartão sobre a
-     tela ao tocar num período e some ao tocar fora (insights.js). O
-     círculo — principalmente os ícones de baixo — respira. O Cofrinho
-     continua na Carteira (liabsView). */
-  h += spendBarHtml("");
+  /* Sem seção Consumo na inicial (27/12/2026 08:15, print do Sócrates:
+     a barra vazava por cima da folha "Pegar dinheiro emprestado";
+     "remova da frente toda essa sessão, deixe dentro de alguma tela
+     onde não atrapalhe"): o bloco consumo/retornável/transf./fatura/
+     teto vive dentro da Carteira (liabsView), no fluxo da página.
+     Aqui o círculo — principalmente os ícones de baixo — respira. */
   h += balBar(b, n);
   h +=
     '<div class="fabs"><button class="fab minus" data-act="add-out" aria-label="' +
@@ -3070,8 +3066,10 @@ function liabsView() {
   left +=
     dropBox("arch", T("assets.dropArchive"), icArchive()) +
     (arch.length && V.showArchived ? zoneList("arch", arch.map(a => accRow(a, b, true)).join("")) + dragTip() : "");
-  /* Cofrinho na Carteira (insights.js): saiu da inicial junto com o bloco de
-     consumo/naturezas (25/12/2026), que espremia o círculo de categorias */
+  /* Consumo/naturezas dentro da Carteira (27/12/2026): fora da inicial e
+     de qualquer camada sobreposta, no fluxo da página, onde não
+     atrapalha folha nenhuma. Cofrinho idem (25/12/2026). */
+  left += '<div class="sec">Gastos</div>' + spendBarHtml("");
   left += goalsSectionHtml();
   let right = '<div class="sumcard soft"><div class="t">' + TH("liabs.owe") + "</div>" + curLines(owed) + "</div>";
   right += payableSection();

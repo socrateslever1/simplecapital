@@ -7,6 +7,12 @@ SimpleCapital is an independent evolution of the original open-source work by [I
 
 ## [Unreleased]
 
+## [1.5.55] — 2026-12-27
+
+### Fixed
+
+- Seção Consumo fora da frente (item 40 da fila; print do Sócrates em 27/12/2026 08:15 da folha "Pegar dinheiro emprestado": "Identifica o bug. Quero q remova da frente toda essa sessão, deixe dentro de alguma tela onde n atrapalhe"). O bug: a barra Consumo + chips Hoje/7d/15d/30d/Mês da inicial estava numa camada acima da folha e vazava por cima dela, sobrepondo "+ Adicionar taxas". A seção saiu da inicial e de qualquer overlay: o bloco inteiro (Consumo do período, Retornável saiu/voltou, Transf./fatura e alerta do teto, com os chips de período) vive agora dentro da Carteira, no fluxo da página, onde não atrapalha; a folha da conta mantém o bloco como antes e tocar na linha de naturezas segue abrindo posição e teto. Causa corrigida na raiz: folha/modal (e folha sobre folha, pop, calculadora, menu e aviso) ficam acima de qualquer elemento da tela de trás — inclusive a faixa sazonal, que também estava acima da folha. Auditoria em 360/393/412px (suíte 84 reescrita, 38 checks): inicial sem a seção e com o círculo respirando, folha de empréstimo sem nenhum vazamento da tela de trás (grade de pontos sobre o painel), Carteira com a separação completa e troca de período no lugar; suítes vizinhas 24/67/68/69/79 verdes, snapshot EN regenerado (só o bloco Consumo muda de lugar), lint/unit verdes. Sem migration; nenhuma fatura real baixada.
+
 ## [1.5.54] — 2026-12-26
 
 ### Changed
