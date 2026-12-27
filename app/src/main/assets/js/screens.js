@@ -477,9 +477,9 @@ function homeView() {
             esc(accInstLabel(a)) +
             '</span></span><span class="b"><span class="acc-figure">' +
             figHTML(mixedFigureOf(a, b)) +
-            "</span></span>" +
+            "</span>" +
             kindTag(a) +
-            "</button>"
+            "</span></button>"
         )
         .join("") +
       '<button class="acc add" data-act="acc-form" aria-label="' +

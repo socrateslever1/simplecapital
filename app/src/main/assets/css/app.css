@@ -382,20 +382,13 @@ html[dir="rtl"] .strip.fade {
    its longest line: fitWrapped) and the balance below it, starting together, the pair in the middle of the chip */
 .acc:not(.add) {
   display: grid;
-  grid-template-columns: auto auto auto;
+  grid-template-columns: auto auto;
   grid-template-rows: auto auto;
   column-gap: 10px;
   row-gap: 2px;
   align-content: center;
   justify-content: start;
   padding: 10px 14px 10px 12px;
-}
-/* Conta/Cartão tag beside the name/value pair, spanning both lines
-   (27/12/2026: nome em cima, valor embaixo, botão menor) */
-.acc:not(.add) > .kindtag {
-  grid-column: 3;
-  grid-row: 1 / span 2;
-  align-self: center;
 }
 .acc .n {
   display: contents;
@@ -1603,7 +1596,8 @@ body.rail:not(.land) .balance-flip .balbar {
   align-self: end;
   padding: 0;
   line-height: 1.15;
-  white-space: nowrap;
+  /* a long name wraps whole inside the screen (28-hunt-fixes), never cut */
+  min-width: 0;
 }
 .chip.acchip.acstack > .chbal {
   grid-column: 2;
