@@ -102,13 +102,9 @@ const ok = (condition, message) => {
          o aperto vale onde cabem numa linha, como no aparelho do print */
       if (width >= 393)
         ok(m.balbar.h <= 58, label + ": faixa lançamentos/saldo ≤58px (" + Math.round(m.balbar.h) + ")");
-      /* bloco de gastos de volta na inicial (correção 26/12/2026: "eu nao
-         pedi pra remover os gastos"), compacto entre o círculo e o
-         indicador, fechando o vão entre eles */
-      ok(
-        m.spendwrap !== null && m.spendwrap.top >= m.ring.bottom - 1 && m.spendwrap.bottom <= m.balbar.top + 1,
-        label + ": bloco de gastos entre o círculo e o indicador"
-      );
+      /* bloco de gastos fora da inicial (27/12/2026: vazava por cima da
+         folha; mora dentro da Carteira), círculo respirando */
+      ok(m.spendwrap === null, label + ": inicial sem bloco de gastos na frente");
       ok(
         m.balbar.top - m.ring.bottom <= 72,
         label + ": sem vão círculo→indicador (" + Math.round(m.balbar.top - m.ring.bottom) + "px)"

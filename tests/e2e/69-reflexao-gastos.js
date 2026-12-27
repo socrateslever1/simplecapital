@@ -68,9 +68,9 @@ const ok = (condition, message) => {
   });
   await page.reload();
 
-  /* home com bloco de gastos de volta (26/12/2026) e sem reflexão —
-     a reflexão vive na folha */
-  ok((await page.locator("#app .spendwrap").count()) === 1, "bloco de gastos na home");
+  /* home sem bloco de gastos na frente (27/12/2026; mora na Carteira)
+     e sem reflexão — a reflexão vive na folha */
+  ok((await page.locator("#app .spendwrap").count()) === 0, "bloco de gastos fora da home");
   ok((await page.locator("#app .smref").count()) === 0, "reflexão não aparece na home");
 
   await page.evaluate(() => summarySheet());

@@ -135,15 +135,17 @@ const ok = (c, m) => {
   await page.reload();
   await page.waitForSelector("#ring");
 
-  /* inicial com o bloco de gastos de volta (correção 26/12/2026): consumo,
-     retornável, transf./fatura e teto compactos abaixo do círculo, sem
-     espremer a rosca */
-  const homeText = await page.textContent("#app");
-  ok((await page.locator("#app .spendwrap").count()) === 1, "bloco de gastos na inicial");
+  /* inicial sem o bloco de gastos na frente (27/12/2026: vazava por
+     cima da folha de empréstimo); a separação mora dentro da Carteira */
+  ok((await page.locator("#app .spendwrap").count()) === 0, "bloco de gastos fora da inicial");
+  await page.click('#nav [data-act="tab"][data-v="liabs"]');
+  const walletText = await page.textContent("#app .spendwrap");
   ok(
-    homeText.includes("Consumo") && homeText.includes("Retornável") && homeText.includes("Transf./fatura"),
-    "inicial mostra consumo/retornável/transferência"
+    walletText.includes("Consumo") && walletText.includes("Retornável") && walletText.includes("Transf./fatura"),
+    "Carteira mostra consumo/retornável/transferência"
   );
+  await page.click('#nav [data-act="tab"][data-v="home"]');
+  await page.waitForSelector("#ring");
   const ringBox = await page.locator("#ring").boundingBox();
   ok(
     ringBox && ringBox.width >= 370,

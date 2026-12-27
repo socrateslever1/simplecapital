@@ -614,32 +614,17 @@ function capAlert() {
 /*
  * Consumo por período: chips Hoje|7|15|30 dias|Mês, consumo em destaque e
  * retornável separado (saiu/voltou), transferência/fatura e o alerta do
- * teto. Com accountId, só aquela conta ou cartão (folha da conta, bloco
- * inteiro visível). Sem accountId é a inicial — e lá o detalhe NÃO fica
- * fixo espremendo o círculo (pedido do Sócrates em 26/12/2026 14:51:
- * "so deixe ele aparecer se [clicar] no hoje ou no 7 dias etc, clica ai a
- * informação desce suavemente, clicou fora some, sem expremer a tela",
- * com os ícones de baixo do círculo colados no bloco): na inicial ficam
- * só o rótulo Consumo e os chips; tocar num período faz o detalhe descer
- * suavemente num cartão sobre a tela (sem empurrar círculo nem botões),
- * tocar fora (ou Esc, ou no mesmo período) fecha suavemente e a home
- * volta a respirar. Tocar na linha de naturezas do detalhe abre a folha
- * com posição e teto configurável. Todos os valores via figHTML:
+ * teto. A seção NÃO fica na inicial nem sobreposta a tela nenhuma (print
+ * do Sócrates em 27/12/2026 08:15: a barra da home vazava por cima da
+ * folha "Pegar dinheiro emprestado", sobrepondo "+ Adicionar taxas" —
+ * a camada da home estava acima da folha; "remova da frente toda essa
+ * sessão, deixe dentro de alguma tela onde não atrapalhe"): o bloco
+ * inteiro vive dentro da Carteira (liabsView), no fluxo da página, sem
+ * overlay e sem z-index próprio. Com accountId, só aquela conta ou
+ * cartão (folha da conta), mesmo bloco. Tocar na linha de naturezas abre
+ * a folha com posição e teto configurável. Todos os valores via figHTML:
  * privacidade cobre consumo, retornável, transferência e ambíguo.
  */
-let SPEND_DETAIL_OPEN = false;
-function spendDetailSet(open) {
-  SPEND_DETAIL_OPEN = !!open;
-  const wrap = $("#app .spendwrap.spendhome");
-  if (!wrap) return;
-  wrap.classList.toggle("open", SPEND_DETAIL_OPEN);
-  const detail = wrap.querySelector(".spenddetail");
-  if (detail) {
-    detail.toggleAttribute("inert", !SPEND_DETAIL_OPEN);
-    detail.setAttribute("aria-hidden", String(!SPEND_DETAIL_OPEN));
-  }
-  wrap.querySelectorAll(".spchip").forEach(c => c.setAttribute("aria-expanded", String(SPEND_DETAIL_OPEN)));
-}
 function spendBarHtml(accountId) {
   const win = spendWindowOf(spendWinKey()),
     { cur, totals } = natureTotalsFor(accountId),
@@ -651,23 +636,10 @@ function spendBarHtml(accountId) {
         (w.key === win.key) +
         '" aria-label="' +
         esc(w.label) +
-        '"' +
-        (accountId ? "" : ' aria-expanded="' + SPEND_DETAIL_OPEN + '" aria-controls="spend-detail"') +
-        ">" +
+        '">' +
         esc(w.short || w.label) +
         "</button>"
     ).join("");
-  /* Na inicial o total segue os chips e a rosca de categorias segue o
-     período do topo — janelas diferentes de propósito, mas nunca sem
-     aviso: quando elas não coincidem, o ≠ explica qual janela é de quem. */
-  let note = "Consumo por período: total de " + win.label.toLowerCase(),
-    differs = false;
-  if (!accountId) {
-    const chip = spendRangeOf(win, cfTodayManaus()),
-      [hs, he] = range();
-    differs = chip[0] !== hs || chip[1] !== he;
-    if (differs) note += "; as categorias da rosca seguem o período do topo (" + periodLabel() + ")";
-  }
   const alert = accountId ? null : capAlert(),
     capHtml =
       alert && alert.worst.level !== "ok"
@@ -694,52 +666,19 @@ function spendBarHtml(accountId) {
     "</span>" +
     capHtml +
     "</button>";
-  if (accountId)
-    return (
-      '<div class="spendwrap" data-spendbar="' +
-      esc(accountId) +
-      '"><div class="spendbar" role="group" aria-label="Consumo por período"><span class="spendlbl">Consumo</span>' +
-      '<span class="spendtot">' +
-      figHTML(money(totals.consumption, cur)) +
-      "</span>" +
-      '<span class="spendchips" role="group" aria-label="Período do consumo">' +
-      chips +
-      "</span>" +
-      '</div><div class="naturebar">' +
-      natureBtn +
-      "</div></div>"
-    );
-  /* inicial: só rótulo + chips no fluxo; o detalhe desce em cartão sobre
-     a tela (.spenddetail), sem ocupar altura nem espremer o círculo */
   return (
-    '<div class="spendwrap spendhome' +
-    (SPEND_DETAIL_OPEN ? " open" : "") +
-    '" data-spendbar="all"><div class="spendbar" role="group" aria-label="Consumo por período"><span class="spendlbl">Consumo</span>' +
-    '<span class="spendchev" aria-hidden="true">' +
-    ic("down") +
+    '<div class="spendwrap" data-spendbar="' +
+    esc(accountId || "all") +
+    '"><div class="spendbar" role="group" aria-label="Consumo por período"><span class="spendlbl">Consumo</span>' +
+    '<span class="spendtot">' +
+    figHTML(money(totals.consumption, cur)) +
     "</span>" +
     '<span class="spendchips" role="group" aria-label="Período do consumo">' +
     chips +
-    "</span></div>" +
-    '<div class="spenddetail" id="spend-detail" aria-hidden="' +
-    !SPEND_DETAIL_OPEN +
-    '"' +
-    (SPEND_DETAIL_OPEN ? "" : " inert") +
-    '><div class="spenddetail-top"><span class="spendlbl">Consumo · ' +
-    esc(win.label.toLowerCase()) +
-    '</span><span class="spendtot">' +
-    figHTML(money(totals.consumption, cur)) +
     "</span>" +
-    (differs
-      ? '<button class="spendnote" data-act="spend-note" aria-label="' +
-        esc(note) +
-        '" title="' +
-        esc(note) +
-        '">≠</button>'
-      : "") +
     '</div><div class="naturebar">' +
     natureBtn +
-    "</div></div></div>"
+    "</div></div>"
   );
 }
 

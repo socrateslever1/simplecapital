@@ -86,11 +86,12 @@ const ok = (condition, message) => {
   const state = () => page.evaluate(() => JSON.parse(localStorage.getItem("simplecapital:v1")));
   const spendTotal = scope => page.textContent((scope === "sheet" ? "#sheet " : "#app ") + ".spendbar .spendtot");
 
-  ok((await page.locator("#app .spendwrap").count()) === 1, "bloco de gastos de volta na inicial (26/12/2026)");
+  ok((await page.locator("#app .spendwrap").count()) === 0, "inicial sem bloco de gastos na frente (27/12/2026)");
 
   /* Cofrinho na Carteira: criar meta já guardando, guardar mais, retirar */
   await page.click('#nav [data-act="tab"][data-v="liabs"]');
   ok((await page.textContent("#app")).includes("Cofrinho"), "Cofrinho mora na Carteira");
+  ok((await page.locator("#app .spendwrap").count()) === 1, "bloco de gastos dentro da Carteira (27/12/2026)");
   await page.click('#app [data-act="goal-new"]');
   await page.fill("#g-name", "Viagem");
   await page.fill("#g-target", "1000");

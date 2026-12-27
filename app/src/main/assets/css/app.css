@@ -2353,7 +2353,7 @@ input:focus-visible {
   bottom: 0;
   max-width: 560px; /* as wide as the sheet it belongs to, centred on a tablet */
   margin: 0 auto;
-  z-index: 25;
+  z-index: 45; /* acima da folha (40), abaixo de pop/menu/snack */
   background: var(--surface-low);
   display: grid;
   grid-template-columns: repeat(4, 1fr);
@@ -3986,7 +3986,7 @@ body.light .loanbtns .emb.emb-duo {
   position: fixed;
   inset: 0;
   background: rgba(0, 0, 0, 0.32);
-  z-index: 10;
+  z-index: 40; /* folha/modal sempre acima de qualquer elemento da tela de trás (27/12/2026: barra Consumo e faixa sazonal vazavam por cima) */
   display: flex;
   align-items: flex-end;
   justify-content: center;
@@ -4145,7 +4145,7 @@ body.calcopen .sheet .p #unify-error {
 .pop {
   position: fixed;
   inset: 0;
-  z-index: 15;
+  z-index: 50;
 }
 .snack {
   position: fixed;
@@ -4158,7 +4158,7 @@ body.calcopen .sheet .p #unify-error {
   padding: 6px 8px 6px 16px;
   border-radius: 8px;
   font-size: 0.9rem;
-  z-index: 20;
+  z-index: 60;
   width: calc(100% - 32px);
   max-width: 480px;
   display: flex;
@@ -5189,7 +5189,7 @@ input[data-fill] {
   position: relative;
 }
 .sheet.s2 {
-  z-index: 12;
+  z-index: 42;
 }
 .s2 .p {
   height: 88%;
@@ -5326,7 +5326,7 @@ input[data-fill] {
 }
 .ghost {
   position: fixed;
-  z-index: 30;
+  z-index: 70;
   pointer-events: none;
   transition: none;
   transform: scale(1.1);
@@ -6885,7 +6885,7 @@ body.land .hmon .hcol {
 }
 .hmenu {
   position: fixed;
-  z-index: 16;
+  z-index: 55;
   min-width: 200px;
   max-width: calc(100% - 16px);
   overflow: auto;
@@ -7213,7 +7213,7 @@ body.land .hmon .hcol {
 }
 
 /* Consumo por janela (insights.js): linha fina sem cartão próprio, na
-   inicial e na folha da conta. Chips Hoje|7|15|30 dias/Mês ao lado do total. */
+   Carteira e na folha da conta. Chips Hoje|7|15|30 dias/Mês ao lado do total. */
 .spendbar {
   display: flex;
   flex-wrap: wrap;
@@ -7227,23 +7227,6 @@ body.land .hmon .hcol {
   font-weight: 600;
   color: var(--on-surface-variant);
 }
-/* "≠": total dos chips em outra janela que as categorias da rosca */
-.spendnote {
-  position: relative;
-  flex: none;
-  overflow: visible;
-  padding: 2px;
-  font-size: 0.85rem;
-  font-weight: 700;
-  line-height: 1;
-  white-space: nowrap;
-  color: var(--on-surface-variant);
-}
-.spendnote::after {
-  content: "";
-  position: absolute;
-  inset: -17px -19px;
-}
 .spendtot {
   font-size: 0.95rem;
   font-weight: 700;
@@ -7253,6 +7236,9 @@ body.land .hmon .hcol {
 }
 .spendchips {
   display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  min-width: 0;
   gap: 2px;
   margin-inline-start: auto;
   padding: 2px;
@@ -7282,85 +7268,16 @@ body.land .hmon .hcol {
   background: var(--primary);
   color: var(--on-primary);
 }
-/* Inicial sem espremer (26/12/2026): só Consumo + chips no fluxo; o
-   detalhe (consumo/retornável/transf./fatura/teto) desce suavemente num
-   cartão SOBRE a tela ao tocar num período — não ocupa altura, não
-   empurra o círculo (ícones de baixo respiram) nem os botões — e some
-   ao tocar fora. Fechado: invisível, sem toque e fora do foco (inert). */
-.spendwrap.spendhome {
-  position: relative;
-  z-index: 20;
-}
-.spendchev {
-  display: inline-flex;
-  color: var(--on-surface-variant);
-  transition: transform 0.28s ease;
-}
-.spendchev .ic {
-  width: 16px;
-  height: 16px;
-}
-.spendhome.open .spendchev {
-  transform: rotate(180deg);
-}
-.spenddetail {
-  position: absolute;
-  top: calc(100% + 6px);
-  left: 4px;
-  right: 4px;
-  z-index: 30;
-  padding: 10px 12px 8px;
-  border: 1px solid var(--outline-variant);
-  border-radius: 18px;
-  background: var(--surface-container);
-  box-shadow: 0 18px 40px rgb(0 0 0 / 0.35);
-  opacity: 0;
-  visibility: hidden;
-  transform: translateY(-10px) scale(0.985);
-  transform-origin: top center;
-  pointer-events: none;
-  transition:
-    opacity 0.26s ease,
-    transform 0.32s cubic-bezier(0.2, 0, 0, 1),
-    visibility 0s linear 0.32s;
-}
-.spendhome.open .spenddetail {
-  opacity: 1;
-  visibility: visible;
-  transform: none;
-  pointer-events: auto;
-  transition:
-    opacity 0.26s ease,
-    transform 0.32s cubic-bezier(0.2, 0, 0, 1),
-    visibility 0s;
-}
-.spenddetail-top {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  min-height: 26px;
-}
-.spenddetail .naturebar {
-  margin: 2px 0 0;
-  font-size: 0.74rem;
-}
-.spenddetail .naturemain {
-  min-height: 40px;
-}
-@media (prefers-reduced-motion: reduce) {
-  .spenddetail,
-  .spendhome.open .spenddetail,
-  .spendchev {
-    transition: none;
-    transform: none;
-  }
-}
+/* Consumo fora da inicial e de qualquer camada (27/12/2026): o bloco
+   vive no fluxo da Carteira/folha da conta, sem overlay nem z-index
+   próprio — nada da tela de trás vaza por cima de folha/modal. */
 /* Consumo em destaque também no celular: chips curtos (7d/15d/30d) abrem
    espaço p/ o rótulo caber na mesma linha fina */
 @media (max-width: 430px) {
   .spendbar {
     gap: 4px;
-    flex-wrap: nowrap;
+    /* quebra de linha em vez de vazar da tela (texto grande, Carteira) */
+    flex-wrap: wrap;
   }
   .spendlbl {
     font-size: 0.72rem;
