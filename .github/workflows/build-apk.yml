@@ -371,8 +371,34 @@ jobs:
             echo
             echo "Signing certificate SHA-256: \`$fp\`"
           } >> notes.md
+          # the in-app updater's manifest, generated from the validated APK itself (never by hand):
+          # the bell validates version, size, APK and certificate SHA-256 before downloading a byte
+          manifest="SimpleCapital-$TAG.json"
+          OUT="$out" MANIFEST="$manifest" python3 - <<'PYEOF'
+          import datetime, hashlib, json, os, pathlib
+          apk = pathlib.Path(os.environ["OUT"])
+          version = os.environ["VERSION"]
+          changelog = pathlib.Path(
+              "fastlane/metadata/android/en-US/changelogs/%s.txt" % os.environ["EXPECT_CODE"]
+          ).read_text().strip()
+          data = {
+              "versionName": version,
+              "versionCode": int(os.environ["EXPECT_CODE"]),
+              "applicationId": "app.simplecapital.expenses",
+              "url": "https://github.com/%s/releases/download/v%s/%s"
+              % (os.environ["GITHUB_REPOSITORY"], version, apk.name),
+              "size": apk.stat().st_size,
+              "sha256": hashlib.sha256(apk.read_bytes()).hexdigest(),
+              "certSha256": os.environ["RELEASE_CERT_SHA256"],
+              "commit": os.environ["GITHUB_SHA"],
+              "channel": "official",
+              "publishedAt": datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
+              "changelog": changelog,
+          }
+          pathlib.Path(os.environ["MANIFEST"]).write_text(json.dumps(data, indent=2) + "\n")
+          PYEOF
           # creates the tag at this commit when it doesn't exist yet
-          gh release create "$TAG" "$out" "$out.sha256" "$aab" --target "$GITHUB_SHA" --title "SimpleCapital $VERSION" --notes-file notes.md
+          gh release create "$TAG" "$out" "$out.sha256" "$aab" "$manifest" --target "$GITHUB_SHA" --title "SimpleCapital $VERSION" --notes-file notes.md
       # the preview for whoever ran this with preview_key (see the trigger above): encrypted to that key with a one-off
       # AES key, so nothing on the public previews branch can be installed by anyone else; releasing deletes the branch
       - name: Deliver the preview, encrypted

@@ -5,7 +5,7 @@ and versions follow [Semantic Versioning](https://semver.org/).
 
 SimpleCapital is an independent evolution of the original open-source work by [IamAndelib](https://github.com/IamAndelib).
 
-## [Unreleased]
+## [1.5.56] — 2026-12-27
 
 ### Added
 
