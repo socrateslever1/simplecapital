@@ -2988,6 +2988,7 @@ function sbReceiveBreakdown(row) {
 }
 
 function sbReceiveDestinationChips(list, selected, required, guess) {
+  const bals = balances();
   const choices = list.filter(a => a.type !== "card" && String(a.id).startsWith("cf-acc-"));
   return (
     '<div class="chips cf-recv-chips" id="rc-dest-box" role="group" aria-label="Conta de destino">' +
@@ -2999,7 +3000,7 @@ function sbReceiveDestinationChips(list, selected, required, guess) {
     choices
       .map(
         a =>
-          '<button class="chip lead acchip' +
+          '<button class="chip lead acchip acstack' +
           (guess && a.id.slice("cf-acc-".length) === selected ? " bn-guess" : "") +
           '" data-act="cf-recv-dest" data-v="' +
           esc(a.id.slice("cf-acc-".length)) +
@@ -3011,6 +3012,8 @@ function sbReceiveDestinationChips(list, selected, required, guess) {
           chipEmb(accEmb(a)) +
           '<span class="chn" dir="auto">' +
           esc(a.name) +
+          '</span><span class="chbal">' +
+          figHTML(money(bals[a.id] || 0, a.currency)) +
           "</span></button>"
       )
       .join("") +
@@ -4662,7 +4665,7 @@ function sbPayAccountChips(selected, includeCards) {
   const accounts = sbCfPayAccounts();
   const cards = includeCards ? sbCfPayCards() : [];
   const chip = (a, sub) =>
-    '<button class="chip lead acchip" data-act="cf-pay-acc" data-v="' +
+    '<button class="chip lead acchip acstack" data-act="cf-pay-acc" data-v="' +
     esc(a.id) +
     '" aria-pressed="' +
     (a.id === selected) +
@@ -4672,8 +4675,8 @@ function sbPayAccountChips(selected, includeCards) {
     chipEmb(accEmb(a)) +
     '<span class="chn" dir="auto">' +
     esc(a.name) +
-    '</span><span class="muted small">' +
-    esc(sub) +
+    '</span><span class="chbal">' +
+    figHTML(sub) +
     "</span></button>";
   const accSection = accounts.length
     ? '<div class="lbl cf-recv-label">' +

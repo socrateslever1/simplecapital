@@ -5,6 +5,12 @@ and versions follow [Semantic Versioning](https://semver.org/).
 
 SimpleCapital is an independent evolution of the original open-source work by [IamAndelib](https://github.com/IamAndelib).
 
+## [1.5.57] — 2026-12-27
+
+### Changed
+
+- Chip de conta compacto (print do Sócrates em 27/12/2026 do chip "RecargaPay R$ 1.820,40" com nome e valor lado a lado: "dava pra ficar o nome em cima e o valor embaixo. Ai diminuia o tamanho do botão"). Nos chips/cartões de conta o nome fica em cima e o valor embaixo, com o emblema à esquerda nas duas linhas e a etiqueta Conta/Cartão à direita: seletor de conta das folhas (lançamento, transferência, empréstimo, pagamento e destino do recebimento — este último passa a mostrar o saldo, como os outros) e fileira de contas da inicial, onde a etiqueta saiu de ao lado do valor para a lateral do par nome/valor. O botão fica da largura da linha mais larga, não nome + valor somados (chip RecargaPay do seletor media 224px; a suíte trava o teto em 190px). Auditoria em 360/393/412px e texto 1.3x (suíte nova 91, 24 checks): nome acima do valor e sem corte de nome nem valor; suítes vizinhas 36/74/84/85 verdes, lint/unit verdes. Sem migration; nenhuma baixa real.
+
 ## [1.5.56] — 2026-12-27
 
 ### Added

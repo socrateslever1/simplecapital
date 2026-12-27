@@ -382,13 +382,20 @@ html[dir="rtl"] .strip.fade {
    its longest line: fitWrapped) and the balance below it, starting together, the pair in the middle of the chip */
 .acc:not(.add) {
   display: grid;
-  grid-template-columns: auto auto;
+  grid-template-columns: auto auto auto;
   grid-template-rows: auto auto;
   column-gap: 10px;
   row-gap: 2px;
   align-content: center;
   justify-content: start;
   padding: 10px 14px 10px 12px;
+}
+/* Conta/Cartão tag beside the name/value pair, spanning both lines
+   (27/12/2026: nome em cima, valor embaixo, botão menor) */
+.acc:not(.add) > .kindtag {
+  grid-column: 3;
+  grid-row: 1 / span 2;
+  align-self: center;
 }
 .acc .n {
   display: contents;
@@ -1567,6 +1574,47 @@ body.rail:not(.land) .balance-flip .balbar {
   color: var(--on-surface-variant, inherit);
   opacity: 0.75;
   white-space: nowrap;
+}
+/* account chip with a value (Sócrates, 27/12/2026, print do chip
+   "RecargaPay R$ 1.820,40": "dava pra ficar o nome em cima e o valor
+   embaixo. Ai diminuia o tamanho do botão"): emblem on the left spanning
+   both lines, name above, value below, Conta/Cartão tag on the right —
+   the button is as wide as its widest line, not name + value side by side */
+.chip.acchip.acstack {
+  display: grid;
+  grid-template-columns: auto auto auto;
+  grid-template-rows: auto auto;
+  column-gap: 8px;
+  row-gap: 1px;
+  align-content: center;
+  justify-content: start;
+  padding: 7px 12px;
+  min-height: 52px;
+}
+.chip.acchip.acstack > .emb {
+  grid-column: 1;
+  grid-row: 1 / span 2;
+  align-self: center;
+  margin: 0;
+}
+.chip.acchip.acstack > .chn {
+  grid-column: 2;
+  grid-row: 1;
+  align-self: end;
+  padding: 0;
+  line-height: 1.15;
+  white-space: nowrap;
+}
+.chip.acchip.acstack > .chbal {
+  grid-column: 2;
+  grid-row: 2;
+  align-self: start;
+  line-height: 1.15;
+}
+.chip.acchip.acstack > .kindtag {
+  grid-column: 3;
+  grid-row: 1 / span 2;
+  align-self: center;
 }
 #f-person-sug {
   margin-top: 8px;

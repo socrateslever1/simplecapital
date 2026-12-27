@@ -1,0 +1,1 @@
+Account chips are narrower: the name sits above the balance instead of beside it, in the account picker sheets and the home account strip, with the account/card tag beside the pair. The receive-destination chips now show the balance too.

@@ -114,7 +114,7 @@ const accChips = (act, sel, disabled, list, addAct) => {
     accounts
       .map(
         a =>
-          '<button class="chip lead acchip" data-act="' +
+          '<button class="chip lead acchip acstack" data-act="' +
           act +
           '" data-v="' +
           a.id +
