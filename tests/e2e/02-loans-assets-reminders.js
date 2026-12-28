@@ -69,7 +69,16 @@ const ok = (c, m) => {
     d
   );
   await page.reload();
-  const act = (a, v) => page.click(v === undefined ? `[data-act="${a}"]` : `[data-act="${a}"][data-v="${v}"]`);
+  const act = async (a, v) => {
+    await page.evaluate(() =>
+      document
+        .querySelectorAll(
+          "details.ssec-fold,details.wallet-more,details.pres-more,details.ai-more,details.contract-more,details.sm-more"
+        )
+        .forEach(d => (d.open = true))
+    );
+    return page.click(v === undefined ? `[data-act="${a}"]` : `[data-act="${a}"][data-v="${v}"]`);
+  };
   // after a tap in a sheet (it may close it): a tap where it was, sooner than 300 ms, counts as a double tap
   const sact = (a, v) =>
     page
@@ -336,6 +345,13 @@ const ok = (c, m) => {
   // delete loan + undo
   const nBefore = S.txns.length;
   await act("tab", "liabs");
+  await page.evaluate(() =>
+    document
+      .querySelectorAll(
+        "details.ssec-fold,details.wallet-more,details.pres-more,details.ai-more,details.contract-more,details.sm-more"
+      )
+      .forEach(d => (d.open = true))
+  );
   if (!(await page.isVisible(`[data-act="loan-open"][data-v="${L1.id}"]`))) await act("toggle-cleared");
   await act("loan-open", L1.id);
   await sact("loan-del");

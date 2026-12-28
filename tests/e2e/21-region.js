@@ -36,7 +36,16 @@ const ok = (c, m) => {
   page.on("pageerror", e => errors.push(e.message));
   await page.goto(appUrl);
   const settle = () => page.waitForTimeout(150);
-  const act = (a, v) => page.click(v === undefined ? `[data-act="${a}"]` : `[data-act="${a}"][data-v="${v}"]`);
+  const act = async (a, v) => {
+    await page.evaluate(() =>
+      document
+        .querySelectorAll(
+          "details.ssec-fold,details.wallet-more,details.pres-more,details.ai-more,details.contract-more,details.sm-more"
+        )
+        .forEach(d => (d.open = true))
+    );
+    return page.click(v === undefined ? `[data-act="${a}"]` : `[data-act="${a}"][data-v="${v}"]`);
+  };
   const state = () => page.evaluate(() => JSON.parse(localStorage.getItem("simplecapital:v1")));
   const t = await page.evaluate(() => today());
   const seed = async (settings, extra) => {

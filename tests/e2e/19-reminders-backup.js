@@ -98,7 +98,16 @@ const stub = () => {
   };
   const errors = [];
   let page = await newPage();
-  const act = (a, v) => page.click(v === undefined ? `[data-act="${a}"]` : `[data-act="${a}"][data-v="${v}"]`);
+  const act = async (a, v) => {
+    await page.evaluate(() =>
+      document
+        .querySelectorAll(
+          "details.ssec-fold,details.wallet-more,details.pres-more,details.ai-more,details.contract-more,details.sm-more"
+        )
+        .forEach(d => (d.open = true))
+    );
+    return page.click(v === undefined ? `[data-act="${a}"]` : `[data-act="${a}"][data-v="${v}"]`);
+  };
   const settle = (ms = 150) => page.waitForTimeout(ms);
   const state = () => page.evaluate(() => JSON.parse(localStorage.getItem("simplecapital:v1")));
   const calls = k => page.evaluate(k => window.__calls.filter(c => c[0] === k), k);
@@ -358,6 +367,13 @@ const stub = () => {
     window.__cfg.health = { notif: true, exact: false, battery: false };
     render();
   });
+  await page.evaluate(() =>
+    document
+      .querySelectorAll(
+        "details.ssec-fold,details.wallet-more,details.pres-more,details.ai-more,details.contract-more,details.sm-more"
+      )
+      .forEach(d => (d.open = true))
+  );
   const cardKinds = () => page.$$eval('.rhealth [data-act="rem-fix"]', b => b.map(x => x.dataset.v));
   ok(
     (await page.textContent(".rhealth")).includes("Permissions") &&
@@ -701,8 +717,13 @@ const stub = () => {
     "after Delete all data the auto backup brings everything back"
   );
   ok(S.settings.backup.on === true, "restoring keeps this phone's auto backup on (the file's own settings had it off)");
-  await act("restore");
+  await page.evaluate(() => {
+    document.querySelectorAll("details.ssec-fold").forEach(d => (d.open = true));
+    document.querySelector('[data-act="restore"]').scrollIntoView({ block: "center" });
+  });
   await settle();
+  await page.click('[data-act="restore"]');
+  await page.waitForSelector("#pop .cd-alt", { timeout: 5000 });
   await page.click("#pop .cd-alt");
   ok((await calls("pickRestore")).length === 1, "Choose another file opens the file picker");
   // the picked file's text comes back from the shell
@@ -985,6 +1006,13 @@ const stub = () => {
   ];
 
   // the backup folder: Restore green / Overwrite red / Cancel, each of the first two asks again
+  await page.evaluate(() =>
+    document
+      .querySelectorAll(
+        "details.ssec-fold,details.wallet-more,details.pres-more,details.ai-more,details.contract-more,details.sm-more"
+      )
+      .forEach(d => (d.open = true))
+  );
   await page.focus('[data-act="wipe"]');
   await folder(goodFile);
   await shape(
@@ -1170,6 +1198,13 @@ const stub = () => {
   await seed(base());
   await act("go", "settings");
   await settle();
+  await page.evaluate(() =>
+    document
+      .querySelectorAll(
+        "details.ssec-fold,details.wallet-more,details.pres-more,details.ai-more,details.contract-more,details.sm-more"
+      )
+      .forEach(d => (d.open = true))
+  );
   await page.focus('[data-act="wipe"]');
   await act("wipe");
   await settle();

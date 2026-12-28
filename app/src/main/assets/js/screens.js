@@ -630,11 +630,13 @@ function openBalanceCheck() {
    se nada interrompeu nesta abertura, senão fica no sino/caixa. Tocar no
    sino continua abrindo a conferência (openBalanceCheck direto). */
 let OPENING_INTERRUPTION = "";
-function maybeOpenBalanceCheck() {
-  if (OPENING_INTERRUPTION) return false;
+function maybeOpenBalanceCheck(fromOpening) {
+  /* só a sequência de abertura respeita a reivindicação: conferência
+     depois de um lançamento (commit) não é interrupção de abertura */
+  if (fromOpening && OPENING_INTERRUPTION) return false;
   if (V.screen !== "home" || $("#sheet").innerHTML || $("#pop").innerHTML || !checkDue()) return false;
   const opened = openBalanceCheck();
-  if (opened) OPENING_INTERRUPTION = "check";
+  if (opened && fromOpening) OPENING_INTERRUPTION = "check";
   return opened;
 }
 function closeBalanceCheck(accepted) {
@@ -947,7 +949,7 @@ function bankNotifAutoClosed() {
   BANK_NOTIF_AUTO = false;
   BANK_NOTIF_AUTO_KEYS = [];
   if (keys.length) bankNotifDismissAuto(keys);
-  if (!BACKTO) setTimeout(maybeOpenBalanceCheck, 0);
+  if (!BACKTO) setTimeout(() => maybeOpenBalanceCheck(true), 0);
 }
 const bankNotifKey = item =>
   [item.bank, item.kind, item.cents, item.merchant || "", item.cardLast4 || "", item.at || ""].join("|");
@@ -1919,7 +1921,7 @@ function bankNotifIgnoreAll() {
   BANK_NOTIF_AUTO_KEYS = [];
   closeSheet();
   snack(T("bankNotif.ignoredAll"));
-  setTimeout(maybeOpenBalanceCheck, 0);
+  setTimeout(() => maybeOpenBalanceCheck(true), 0);
 }
 /* ao abrir/voltar ao app, na inicial e sem folha/pop aberta: havendo sugestão
    nova (não tratada, não dispensada hoje), a folha automática sobe primeiro;
@@ -1980,7 +1982,7 @@ function maybeOpenBankNotifAuto(continuation) {
    primeiro; a conferência de saldos depois que ela fechar (ou já, se não
    houver sugestão nova) */
 function maybeOpenHomeSheets() {
-  return maybeOpenBankNotifAuto() || maybeOpenBalanceCheck();
+  return maybeOpenBankNotifAuto() || maybeOpenBalanceCheck(true);
 }
 /* caixa única: todas as fontes numa folha própria, sem passar pela
    conferência de saldos (a entrada de lá continua funcionando) */
@@ -2320,7 +2322,7 @@ function reviewBankNotifications(prefetched) {
       BANK_NOTIF_AUTO = false;
       BANK_NOTIF_AUTO_KEYS = [];
       closeSheet();
-      setTimeout(maybeOpenBalanceCheck, 0);
+      setTimeout(() => maybeOpenBalanceCheck(true), 0);
       return;
     }
     let banner = "";

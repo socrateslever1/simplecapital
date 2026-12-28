@@ -16,6 +16,16 @@ const layersUp = () => ["#sheet", "#sheet2", "#pop"].filter(id => $(id).innerHTM
    shrinks the sheet), and that must not close the form and lose what was typed */
 let tapFrom = null;
 ["pointerdown", "mousedown"].forEach(t => document.addEventListener(t, ev => (tapFrom = ev.target), true));
+/* seção recolhida de Ajustes ao abrir: o que se mede pela largura
+   (nomes dos dias) só cabe medir com ela aberta */
+document.addEventListener(
+  "toggle",
+  ev => {
+    const d = /** @type {HTMLDetailsElement} */ (ev.target);
+    if (d.classList && d.classList.contains("ssec-fold") && d.open) fitWeekSeg();
+  },
+  true
+);
 document.addEventListener(
   "wheel",
   ev => {

@@ -349,6 +349,13 @@ const schedule = loanId => [
   await page.waitForTimeout(200);
   const card = await page.textContent("#sheet");
   ok(card.includes("Cobrança rápida") && card.includes("Cobrar no WhatsApp"), "card de cobrança na ficha");
+  await page.evaluate(() =>
+    document
+      .querySelectorAll(
+        "details.ssec-fold,details.wallet-more,details.pres-more,details.ai-more,details.contract-more,details.sm-more"
+      )
+      .forEach(d => (d.open = true))
+  );
   await page.click('[data-act="cf-collect-wa"][data-v="cf-loan-c1"]');
   const opened = await page.evaluate(() => window.__opened);
   ok(opened.length === 1 && opened[0].startsWith("https://wa.me/5592999990000?text="), "wa.me com DDI: " + opened[0]);
@@ -412,6 +419,13 @@ const schedule = loanId => [
   await page.waitForTimeout(200);
   const card2 = await page.textContent("#sheet");
   ok(card2.includes("Prazo extra até " + br(D.p14)), "ficha avisa o prazo extra na cobrança: " + card2.slice(0, 300));
+  await page.evaluate(() =>
+    document
+      .querySelectorAll(
+        "details.ssec-fold,details.wallet-more,details.pres-more,details.ai-more,details.contract-more,details.sm-more"
+      )
+      .forEach(d => (d.open = true))
+  );
   await page.click('[data-act="cf-collect-wa"][data-v="cf-loan-c2"]');
   const opened2 = await page.evaluate(() => window.__opened);
   const msg2 = decodeURIComponent(opened2[opened2.length - 1].split("?text=")[1]);
@@ -436,6 +450,13 @@ const schedule = loanId => [
   await page.waitForTimeout(200);
   const waDisabled4 = await page.getAttribute('[data-act="cf-collect-wa"][data-v="cf-loan-c4"]', "disabled");
   ok(waDisabled4 === null, "WhatsApp habilitado pela reserva debtor_phone com clientes.phone inválido");
+  await page.evaluate(() =>
+    document
+      .querySelectorAll(
+        "details.ssec-fold,details.wallet-more,details.pres-more,details.ai-more,details.contract-more,details.sm-more"
+      )
+      .forEach(d => (d.open = true))
+  );
   await page.click('[data-act="cf-collect-wa"][data-v="cf-loan-c4"]');
   const opened4 = await page.evaluate(() => window.__opened);
   ok(

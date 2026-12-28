@@ -74,6 +74,13 @@ const ok = (c, m) => {
   const T = (type, x, y) =>
     cdp.send("Input.dispatchTouchEvent", { type, touchPoints: type === "touchEnd" ? [] : [{ x, y }] });
   const tap = async sel => {
+    await page.evaluate(() =>
+      document
+        .querySelectorAll(
+          "details.ssec-fold,details.wallet-more,details.pres-more,details.ai-more,details.contract-more,details.sm-more"
+        )
+        .forEach(d => (d.open = true))
+    );
     await page.tap(sel);
     await page.waitForTimeout(80);
   };

@@ -34,6 +34,7 @@ const ok = (c, m) => {
   /* the support button in the About card, with its label, height and primary-colour contrast */
   const info = page =>
     page.evaluate(() => {
+      document.querySelectorAll("details.ssec-fold").forEach(d => (d.open = true));
       const b = document.querySelector('#app [data-act="donate-open"]');
       if (!b) return null;
       const sec = [...document.querySelectorAll("#app .sec")].find(s => s.textContent.trim() === "About"),
@@ -48,7 +49,7 @@ const ok = (c, m) => {
         contrast: (l1 + 0.05) / (l2 + 0.05),
         text: b.textContent.trim(),
         h: b.getBoundingClientRect().height,
-        inAbout: !!sec && !!sec.nextElementSibling && sec.nextElementSibling.contains(b),
+        inAbout: !!sec && !!sec.closest(".ssec") && sec.closest(".ssec").contains(b),
       };
     });
   {
@@ -75,6 +76,13 @@ const ok = (c, m) => {
       window.__opened = [];
       window.open = url => window.__opened.push(url);
     });
+    await page.evaluate(() =>
+      document
+        .querySelectorAll(
+          "details.ssec-fold,details.wallet-more,details.pres-more,details.ai-more,details.contract-more,details.sm-more"
+        )
+        .forEach(d => (d.open = true))
+    );
     await page.click('#app [data-act="donate-open"]');
     await page.waitForTimeout(200);
     const sheet = await page.evaluate(() => ({
@@ -123,6 +131,7 @@ const ok = (c, m) => {
     /* the label follows SimpleCapital's language; the sheet's own texts are not asserted here */
     const { ctx, page } = await open({ uiLang: "de", locale: "de-DE" });
     const a = await page.evaluate(() => {
+      document.querySelectorAll("details.ssec-fold").forEach(d => (d.open = true));
       const b = document.querySelector('#app [data-act="donate-open"]');
       return b ? { text: b.textContent.trim(), h: b.getBoundingClientRect().height } : null;
     });

@@ -104,7 +104,7 @@ const ok = (c, m) => {
     S.settings.lastCheck = "";
     S.settings.remind.check = true;
     S.settings.remind.checkTime = "00:00";
-    return maybeOpenBalanceCheck();
+    return maybeOpenBalanceCheck(true);
   });
   ok(one === false, "uma interrupção só ao abrir (conferência fica no sino)");
   // carteira essencial primeiro

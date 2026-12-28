@@ -1305,6 +1305,13 @@ const seed = () => ({
     });
     /* the switch, tapped: saved, and said */
     await settingsRow();
+    await page.evaluate(() =>
+      document
+        .querySelectorAll(
+          "details.ssec-fold,details.wallet-more,details.pres-more,details.ai-more,details.contract-more,details.sm-more"
+        )
+        .forEach(d => (d.open = true))
+    );
     await page.click('#app [data-act="search-arch"]');
     await pause();
     const s1 = await page.evaluate(() => ({
@@ -1421,6 +1428,13 @@ const seed = () => ({
     ok(J(histOn) === J(histOff), "on: History without a search and its Filters counts are as before " + J(histOn));
     /* off again: hidden again */
     await settingsRow();
+    await page.evaluate(() =>
+      document
+        .querySelectorAll(
+          "details.ssec-fold,details.wallet-more,details.pres-more,details.ai-more,details.contract-more,details.sm-more"
+        )
+        .forEach(d => (d.open = true))
+    );
     await page.click('#app [data-act="search-arch"]');
     await pause();
     ok(!("searchArch" in (await page.evaluate(() => S.settings))), "off again: the setting is no longer stored");

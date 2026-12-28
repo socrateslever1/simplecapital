@@ -19,7 +19,16 @@ const ok = (c, m) => {
   page.on("pageerror", e => errors.push(e.message));
   page.on("dialog", d => d.accept());
   await page.goto(URL);
-  const act = (a, v) => page.click(v === undefined ? `[data-act="${a}"]` : `[data-act="${a}"][data-v="${v}"]`);
+  const act = async (a, v) => {
+    await page.evaluate(() =>
+      document
+        .querySelectorAll(
+          "details.ssec-fold,details.wallet-more,details.pres-more,details.ai-more,details.contract-more,details.sm-more"
+        )
+        .forEach(d => (d.open = true))
+    );
+    return page.click(v === undefined ? `[data-act="${a}"]` : `[data-act="${a}"][data-v="${v}"]`);
+  };
   // after a tap in a sheet (it may close it): a tap where it was, sooner than 300 ms, counts as a double tap
   const sact = (a, v) =>
     page
@@ -124,15 +133,12 @@ const ok = (c, m) => {
   ok((await page.inputValue("#f-amt")) === "10+2.5", "typed amount kept");
   await sact("tx-save");
   ok((await bal()).Bank === 487.5, "Bank 487.50 after groceries");
-  // save requires category
+  // save without category: neutral category, never blocked (28/12/2026)
   await act("add-out");
   await page.fill("#f-amt", "5");
   await sact("tx-save");
-  ok(await page.isVisible("#f-catgrid"), "save blocked without category");
-  await sact("close"); // amount typed: closing asks to discard (anti-fechar acidental)
-  await page.click('#pop [data-act="ask-ok"]');
   await page.waitForTimeout(300);
-  ok(!(await page.$("#sheet .p")), "discarding closes the blocked expense");
+  ok(!(await page.$("#sheet .p")) && (await bal()).Bank === 482.5, "save without category uses neutral, not blocked");
   // income sheet cycling
   await act("add-in");
   await tagSheet();
@@ -144,9 +150,6 @@ const ok = (c, m) => {
       (await page.textContent("#f-catlbl")).trim() === "What was it?",
     "Received opens on its category grid with nothing picked"
   );
-  await page.fill("#f-amt", "5");
-  await sact("tx-save");
-  ok(await page.isVisible("#f-catgrid"), "Received: save blocked without category");
   await sact("f-cat", "gift");
   await sact("f-showcats");
   await sact("f-cat", "income");
@@ -184,7 +187,7 @@ const ok = (c, m) => {
   ok((await page.textContent("#sheet .aocard .aoprev")).includes("62.00"), "preview includes the transfer charge");
   await sact("tr-save");
   let b = await bal();
-  ok(b.Bank === 525.5 && b.Wallet === 100, "after transfer+fee " + JSON.stringify(b));
+  ok(b.Bank === 520.5 && b.Wallet === 100, "after transfer+fee " + JSON.stringify(b));
   ok((await page.textContent("#snack")).includes("Transferred"), "snackbar says Transferred");
   await act("tr-new");
   await sact("tr-to", S.accounts[2].id);
@@ -194,7 +197,7 @@ const ok = (c, m) => {
   await page.fill("#f-toamt", "850");
   await sact("tr-save");
   b = await bal();
-  ok(b.bKash === 2850 && b.Bank === 515.5, "bKash 2850 " + JSON.stringify(b));
+  ok(b.bKash === 2850 && b.Bank === 510.5, "bKash 2850 " + JSON.stringify(b));
   // eating out and transport entries so the donut has 3 categories (the transfer's fee is spending in Charges, no tile)
   await act("add-cat", "food");
   await page.fill("#f-amt", "8");
@@ -203,8 +206,8 @@ const ok = (c, m) => {
   await page.fill("#f-amt", "3");
   await sact("tx-save");
   ok(
-    !(await page.$('#ring [data-v="fees"]')) && (await page.textContent("#ring .dcenter")).includes("25.5"),
-    "a new notebook has no Fees tile; the transfer's fee is in the ring's figure: 12.50 + 8 + 3 + 2 " +
+    !(await page.$('#ring [data-v="fees"]')) && (await page.textContent("#ring .dcenter")).includes("30.5"),
+    "a new notebook has no Fees tile; the transfer's fee is in the ring's figure: 12.50 + 8 + 3 + 2 + 5 neutral " +
       (await page.textContent("#ring .dcenter"))
   );
 

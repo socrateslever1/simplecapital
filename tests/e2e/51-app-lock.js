@@ -114,12 +114,26 @@ const src = fs.readFileSync(path.join(__dirname, "..", "media.js"), "utf8"),
     ok(w0.balance !== DOTS, "with both off, the widget shows the balance");
 
     await page.evaluate(() => (window.__cancel = true));
+    await page.evaluate(() =>
+      document
+        .querySelectorAll(
+          "details.ssec-fold,details.wallet-more,details.pres-more,details.ai-more,details.contract-more,details.sm-more"
+        )
+        .forEach(d => (d.open = true))
+    );
     await page.click('#app [data-act="lock"]');
     await page.waitForTimeout(250);
     r = await rows(page);
     ok(r.on === "false", "a cancelled prompt leaves the switch off");
     await page.evaluate(() => (window.__cancel = false));
 
+    await page.evaluate(() =>
+      document
+        .querySelectorAll(
+          "details.ssec-fold,details.wallet-more,details.pres-more,details.ai-more,details.contract-more,details.sm-more"
+        )
+        .forEach(d => (d.open = true))
+    );
     await page.click('#app [data-act="lock"]');
     await page.waitForTimeout(250);
     r = await rows(page);
@@ -131,6 +145,13 @@ const src = fs.readFileSync(path.join(__dirname, "..", "media.js"), "utf8"),
     const snack = await page.evaluate(() => document.querySelector("#snack").textContent);
     ok(!snack, "no message when it turned on");
 
+    await page.evaluate(() =>
+      document
+        .querySelectorAll(
+          "details.ssec-fold,details.wallet-more,details.pres-more,details.ai-more,details.contract-more,details.sm-more"
+        )
+        .forEach(d => (d.open = true))
+    );
     await page.click('#app [data-act="lock-after"][data-v="60"]');
     await page.waitForTimeout(150);
     r = await rows(page);
@@ -159,11 +180,25 @@ const src = fs.readFileSync(path.join(__dirname, "..", "media.js"), "utf8"),
     );
 
     /* Hide balances on top: dots in SimpleCapital too, the eye one tap */
+    await page.evaluate(() =>
+      document
+        .querySelectorAll(
+          "details.ssec-fold,details.wallet-more,details.pres-more,details.ai-more,details.contract-more,details.sm-more"
+        )
+        .forEach(d => (d.open = true))
+    );
     await page.click('#app [data-act="hide-bal"]');
     await page.waitForTimeout(150);
     ok(await page.evaluate(() => S.settings.hide === true && LOCK.on === true), "both switches on together");
 
     /* Hide balances off while the lock stays on: still private outside SimpleCapital (either switch keeps it so) */
+    await page.evaluate(() =>
+      document
+        .querySelectorAll(
+          "details.ssec-fold,details.wallet-more,details.pres-more,details.ai-more,details.contract-more,details.sm-more"
+        )
+        .forEach(d => (d.open = true))
+    );
     await page.click('#app [data-act="hide-bal"]');
     await page.waitForTimeout(150);
     const one = await page.evaluate(() => ({
@@ -176,6 +211,13 @@ const src = fs.readFileSync(path.join(__dirname, "..", "media.js"), "utf8"),
     );
 
     /* the lock off: everything back */
+    await page.evaluate(() =>
+      document
+        .querySelectorAll(
+          "details.ssec-fold,details.wallet-more,details.pres-more,details.ai-more,details.contract-more,details.sm-more"
+        )
+        .forEach(d => (d.open = true))
+    );
     await page.click('#app [data-act="lock"]');
     await page.waitForTimeout(250);
     r = await rows(page);
@@ -190,6 +232,13 @@ const src = fs.readFileSync(path.join(__dirname, "..", "media.js"), "utf8"),
     );
 
     /* Hide balances alone hides the amounts but keeps the name (only the lock says "Someone") */
+    await page.evaluate(() =>
+      document
+        .querySelectorAll(
+          "details.ssec-fold,details.wallet-more,details.pres-more,details.ai-more,details.contract-more,details.sm-more"
+        )
+        .forEach(d => (d.open = true))
+    );
     await page.click('#app [data-act="hide-bal"]');
     await page.waitForTimeout(150);
     const hb = await page.evaluate(() => window.__r[window.__r.length - 1]);
@@ -203,6 +252,13 @@ const src = fs.readFileSync(path.join(__dirname, "..", "media.js"), "utf8"),
   /* the phone's screen lock removed while the lock was on: the shell turns it off (AppLock.on), and SimpleCapital says so */
   {
     const { ctx, page } = await open(true, true);
+    await page.evaluate(() =>
+      document
+        .querySelectorAll(
+          "details.ssec-fold,details.wallet-more,details.pres-more,details.ai-more,details.contract-more,details.sm-more"
+        )
+        .forEach(d => (d.open = true))
+    );
     await page.click('#app [data-act="lock"]');
     await page.waitForTimeout(250);
     ok((await rows(page)).on === "true", "on, with a screen lock");
@@ -233,6 +289,13 @@ const src = fs.readFileSync(path.join(__dirname, "..", "media.js"), "utf8"),
         setTimeout(() => window.simplecapitalLock(Object.assign({}, window.__lock)), 0);
       };
     });
+    await page.evaluate(() =>
+      document
+        .querySelectorAll(
+          "details.ssec-fold,details.wallet-more,details.pres-more,details.ai-more,details.contract-more,details.sm-more"
+        )
+        .forEach(d => (d.open = true))
+    );
     await page.click('#app [data-act="lock"]');
     await page.waitForTimeout(250);
     ok(
@@ -261,6 +324,13 @@ const src = fs.readFileSync(path.join(__dirname, "..", "media.js"), "utf8"),
     ok(
       r.hint === "Set a screen lock in your phone's settings first",
       "its line says to set a screen lock first: " + r.hint
+    );
+    await page.evaluate(() =>
+      document
+        .querySelectorAll(
+          "details.ssec-fold,details.wallet-more,details.pres-more,details.ai-more,details.contract-more,details.sm-more"
+        )
+        .forEach(d => (d.open = true))
     );
     await page.click('#app [data-act="lock"]');
     await page.waitForTimeout(250);

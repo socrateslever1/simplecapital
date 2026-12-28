@@ -98,6 +98,13 @@ const ok = (c, m) => {
   const T = (type, x, y) =>
     cdp.send("Input.dispatchTouchEvent", { type, touchPoints: type === "touchEnd" ? [] : [{ x, y }] });
   const tap = async sel => {
+    await page.evaluate(() =>
+      document
+        .querySelectorAll(
+          "details.ssec-fold,details.wallet-more,details.pres-more,details.ai-more,details.contract-more,details.sm-more"
+        )
+        .forEach(d => (d.open = true))
+    );
     await page.tap(sel);
     await page.waitForTimeout(90);
   };
@@ -292,6 +299,13 @@ const ok = (c, m) => {
   await tap('[data-act="tab"][data-v="assets"]');
   const box = async sel => await (await page.$(sel)).boundingBox();
   async function drag(from, toSel) {
+    await page.evaluate(() =>
+      document
+        .querySelectorAll(
+          "details.ssec-fold,details.wallet-more,details.pres-more,details.ai-more,details.contract-more,details.sm-more"
+        )
+        .forEach(d => (d.open = true))
+    );
     await page.evaluate(s => document.querySelector(s).scrollIntoView({ block: "center" }), from);
     const b = await box(from),
       x = b.x + b.width / 2,

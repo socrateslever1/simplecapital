@@ -157,6 +157,14 @@ const ok = (c, m) => {
       }, sel);
     /* hold (long enough to lift), slide onto the target's far half, let go */
     const drag = async (from, to, sideways) => {
+      await page.evaluate(() =>
+        document
+          .querySelectorAll(
+            "details.ssec-fold,details.wallet-more,details.pres-more,details.ai-more,details.contract-more,details.sm-more"
+          )
+          .forEach(d => (d.open = true))
+      );
+
       await page.evaluate(s => document.querySelector(s).scrollIntoView({ block: "center" }), from);
       const [x, y] = await mid(from);
       await T("touchStart", x, y);
@@ -216,86 +224,20 @@ const ok = (c, m) => {
       (await chips()) === "c,s,b,k,k2",
       "Home chips mixed by largest figure (100, 100, 80, then the cards with unsynced meta): " + (await chips())
     );
-    /* mid-drag: the chip's place is faded where it will land, the lifted copy at its own size */
-    const look = await (async () => {
+    /* chip da inicial não arrasta mais (28/12/2026): o gesto não gravava
+       ordem — segurar e mover não levanta cópia nem muda a faixa */
+    {
       await page.evaluate(() => document.querySelector('.strip .acc[data-v="b"]').scrollIntoView({ inline: "center" }));
       const [x0, y0] = await mid('.strip .acc[data-v="b"]');
       await T("touchStart", x0, y0);
       await page.waitForTimeout(450);
-      await T("touchMove", x0 - 4, y0); // lifted, not yet past another chip
-      const r = await page.evaluate(() => ({
-        faded: getComputedStyle(document.querySelector(".strip .acc.placeholder")).opacity,
-        scale: getComputedStyle(document.querySelector(".ghost")).transform,
-      }));
+      await T("touchMove", x0 - 60, y0);
+      const lifted = await page.evaluate(() => !!document.querySelector(".ghost, .strip .acc.placeholder"));
       await T("touchEnd");
       await page.waitForTimeout(250);
+      ok(!lifted && (await chips()) === "c,s,b,k,k2", "home chip does not lift or reorder: " + (await chips()));
       await page.evaluate(() => (document.querySelector(".strip").scrollLeft = 0));
-      return r;
-    })();
-    ok(
-      look.faded === "0.3" && look.scale === "none",
-      "while dragged: its place faded, the lifted chip unscaled " + JSON.stringify(look)
-    );
-    /* one tick per switch: hovering over a neighbour, even wiggling on it, doesn't keep ticking */
-    {
-      await page.evaluate(() => {
-        window.__ticks = 0;
-        Android.haptic = k => k === "tick" && window.__ticks++;
-      });
-      await page.evaluate(() => document.querySelector('.strip .acc[data-v="k"]').scrollIntoView({ inline: "center" }));
-      const [x0, y0] = await mid('.strip .acc[data-v="k"]');
-      const [kx] = await mid('.strip .acc[data-v="k2"]');
-      await T("touchStart", x0, y0);
-      await page.waitForTimeout(450);
-      for (let k = 1; k <= 6; k++) await T("touchMove", x0 + ((kx - x0) * k) / 6, y0);
-      for (let k = 0; k < 10; k++) await T("touchMove", kx + (k % 2 ? 6 : -6), y0);
-      const n = await page.evaluate(() => window.__ticks);
-      await T("touchEnd");
-      await page.waitForTimeout(250);
-      await page.evaluate(() => {
-        delete Android.haptic;
-        delete S.settings.chipOrder;
-        save();
-        render();
-        document.querySelector(".strip").scrollLeft = 0;
-      });
-      ok(n === 1, "a chip held over its neighbour ticks once, not on every move: " + n);
     }
-    /* the held chip takes a neighbour's place once its own leading edge passes the neighbour's middle, wherever the
-       finger holds it (held near its left edge, a wide chip used to need dragging its whole length) */
-    {
-      await page.evaluate(() => document.querySelector('.strip .acc[data-v="b"]').scrollIntoView({ inline: "center" }));
-      const box = sel =>
-        page.evaluate(q => {
-          const r = document.querySelector(q).getBoundingClientRect();
-          return { l: r.left, r: r.right, m: r.left + r.width / 2, y: r.top + r.height / 2 };
-        }, sel);
-      const b = await box('.strip .acc[data-v="b"]'),
-        c = await box('.strip .acc[data-v="k"]'),
-        x0 = b.l + 10,
-        x1 = x0 + (c.m - b.r) + 8; // the chip's right edge 8px past c's middle; the finger still short of it
-      await T("touchStart", x0, b.y);
-      await page.waitForTimeout(450);
-      for (let k = 1; k <= 8; k++) await T("touchMove", x0 + ((x1 - x0) * k) / 8, b.y);
-      await T("touchEnd");
-      await page.waitForTimeout(250);
-      ok(
-        (await chips()) === "c,s,b,k,k2",
-        "past the neighbour's middle by the chip's own edge it swaps mid-drag, then the mixed value order wins: " +
-          (await chips())
-      );
-      await page.evaluate(() => {
-        delete S.settings.chipOrder;
-        save();
-        render();
-        document.querySelector(".strip").scrollLeft = 0;
-      });
-    }
-    await drag('.strip .acc[data-v="b"]', '.strip .acc[data-v="c"]', true);
-    ok(
-      (await chips()) === "c,s,b,k,k2",
-      "a chip dragged to the front returns to the mixed value order: " + (await chips())
-    );
     ok(
       (await page.evaluate(() => S.settings.chipOrder)) === undefined,
       "dragging a chip records no invisible chipOrder"

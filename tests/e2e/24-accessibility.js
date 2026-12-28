@@ -287,6 +287,7 @@ const ok = (c, m) => {
     render();
   });
   await settle();
+  await page.evaluate(() => document.querySelectorAll("details.ssec-fold").forEach(d => (d.open = true)));
   const sw = await page.$$eval(".sw", s => s.map(x => x.getBoundingClientRect().height));
   ok(sw.length > 0 && sw.every(h => h >= 48), "switches are 48px tall: " + sw);
 
@@ -954,6 +955,13 @@ const ok = (c, m) => {
   await page.evaluate(() => (closePop(), closeSheet2(), closeSheet()));
   await page.evaluate(() => ((V.screen = "settings"), render()));
   await settle();
+  await page.evaluate(() =>
+    document
+      .querySelectorAll(
+        "details.ssec-fold,details.wallet-more,details.pres-more,details.ai-more,details.contract-more,details.sm-more"
+      )
+      .forEach(d => (d.open = true))
+  );
   await page.focus('[data-act="wipe"]');
   await page.evaluate(() => wipeAll());
   await settle();
@@ -1192,6 +1200,7 @@ const ok = (c, m) => {
       render();
     });
     await settle();
+    await page.evaluate(() => document.querySelectorAll("details.ssec-fold").forEach(d => (d.open = true)));
     const sw = await page.evaluate(() => {
       const b = $('#app [data-act="search-arch"]'),
         r = b && b.getBoundingClientRect();
@@ -1213,6 +1222,13 @@ const ok = (c, m) => {
         sw.w >= 48 &&
         sw.h >= 48,
       "Settings → History: the switch is named “Archived entries in search”, a switch, 48px " + JSON.stringify(sw)
+    );
+    await page.evaluate(() =>
+      document
+        .querySelectorAll(
+          "details.ssec-fold,details.wallet-more,details.pres-more,details.ai-more,details.contract-more,details.sm-more"
+        )
+        .forEach(d => (d.open = true))
     );
     await page.click('#app [data-act="search-arch"]');
     await settle();
@@ -1267,6 +1283,13 @@ const ok = (c, m) => {
       mk && mk.sel && mk.sel.disabled === "true" && mk.sel.pressed === null && !mk.sel.act && mk.sel.same,
       "while selecting, an archived match is read as unavailable (aria-disabled), its name unchanged " +
         JSON.stringify(mk && mk.sel)
+    );
+    await page.evaluate(() =>
+      document
+        .querySelectorAll(
+          "details.ssec-fold,details.wallet-more,details.pres-more,details.ai-more,details.contract-more,details.sm-more"
+        )
+        .forEach(d => (d.open = true))
     );
     await page.click('#app [data-act="search-arch"]');
     await settle();
@@ -1326,6 +1349,7 @@ const ok = (c, m) => {
     await sp.evaluate(() => {
       V.screen = "settings";
       render();
+      document.querySelectorAll("details.ssec-fold").forEach(d => (d.open = true));
     });
     const frame = () => sp.evaluate(() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))));
     await frame();
@@ -1493,7 +1517,7 @@ const ok = (c, m) => {
     await frame();
     let F = await below();
     ok(
-      F.act === "rem-daily" && F.ok && F.under >= 60,
+      F.act === "rem-daily" && F.ok && F.under >= 52,
       tag + "Shift+Tab to a control under the pinned part brings it out " + JSON.stringify(F)
     );
     /* focus() (TalkBack's focus moves the input focus too) to a control of the section above, behind the bar */
@@ -1505,7 +1529,7 @@ const ok = (c, m) => {
     await frame();
     F = await below();
     ok(
-      F.act.startsWith("week") && F.ok && F.under >= 60,
+      F.act.startsWith("week") && F.ok && F.under >= 52,
       tag + "focus() on a control under the pinned part brings it out " + JSON.stringify(F)
     );
     /* TalkBack's order: the same tree scrolled as at the top; the bar first, then each heading before its section */

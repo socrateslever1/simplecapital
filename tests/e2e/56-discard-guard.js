@@ -59,6 +59,13 @@ const ok = (c, m) => {
   const val = (page, sel) => page.evaluate(s => ($(s) || {}).value, sel);
   /* a tap that closes a layer makes the next tap in the same place count as a double tap for 300 ms */
   const tap = async (page, sel) => {
+    await page.evaluate(() =>
+      document
+        .querySelectorAll(
+          "details.ssec-fold,details.wallet-more,details.pres-more,details.ai-more,details.contract-more,details.sm-more"
+        )
+        .forEach(d => (d.open = true))
+    );
     await page.click(sel);
     await page.waitForTimeout(330);
   };

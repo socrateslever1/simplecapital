@@ -262,6 +262,13 @@ const ok = (c, m) => {
       );
     });
     ok(row.join("|") === "Today|This month*|This year", "the Region row: " + row.join("|"));
+    await page.evaluate(() =>
+      document
+        .querySelectorAll(
+          "details.ssec-fold,details.wallet-more,details.pres-more,details.ai-more,details.contract-more,details.sm-more"
+        )
+        .forEach(d => (d.open = true))
+    );
     await page.click('#app [data-act="home-opens"][data-v="year"]');
     const saved = await page.evaluate(() => JSON.parse(localStorage.getItem("simplecapital:v1")).settings.home);
     ok(saved === "year", "saved: " + saved);

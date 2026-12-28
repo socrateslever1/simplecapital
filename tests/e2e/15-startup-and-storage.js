@@ -62,7 +62,16 @@ const daysFromNow = n => {
   page.on("request", r => {
     if (!r.url().startsWith(appUrl.replace(/index\.html$/, ""))) requests.push(r.url());
   });
-  const act = (a, v) => page.click(v === undefined ? `[data-act="${a}"]` : `[data-act="${a}"][data-v="${v}"]`);
+  const act = async (a, v) => {
+    await page.evaluate(() =>
+      document
+        .querySelectorAll(
+          "details.ssec-fold,details.wallet-more,details.pres-more,details.ai-more,details.contract-more,details.sm-more"
+        )
+        .forEach(d => (d.open = true))
+    );
+    return page.click(v === undefined ? `[data-act="${a}"]` : `[data-act="${a}"][data-v="${v}"]`);
+  };
   const settle = () => page.waitForTimeout(150);
   const seed = async o => {
     await page.evaluate(

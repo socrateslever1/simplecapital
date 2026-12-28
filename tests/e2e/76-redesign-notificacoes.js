@@ -194,7 +194,11 @@ const settle = page => page.waitForTimeout(300);
   await page.click('#sheet [data-act="bank-notif-launch"][data-v="1"]'); // Uber, despesa
   await settle(page);
   text = await page.textContent("#sheet");
-  ok(text.includes("Pagamento") && text.includes("Recebimento"), "direção trocável dentro da janela");
+  ok(
+    (await page.locator("#sheet .bn-dir-swap").count()) === 1 &&
+      text.includes("Não é pagamento? Registrar como recebimento"),
+    "direção reconhecida sem alternador, troca discreta na janela"
+  );
   ok(text.includes("Empréstimo concedido"), "classificação empréstimo concedido como saída");
   ok((await page.inputValue("#f-amt")) === "18.75", "valor pré-preenchido na janela");
   const outCats = await page.evaluate(() =>

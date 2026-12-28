@@ -478,6 +478,7 @@ const ok = (c, m) => {
     V.screen = "settings";
     render();
   });
+  await bp.evaluate(() => document.querySelectorAll("details.ssec-fold").forEach(d => (d.open = true)));
   ok(
     (await bp.isVisible('[data-act="kept-save"]')) && (await bp.isVisible('[data-act="kept-del"]')),
     "Settings offers the kept copy: save it, or delete it"
@@ -835,6 +836,7 @@ const ok = (c, m) => {
     localStorage.setItem("simplecapital:v1:unreadable", "{x");
     render();
   });
+  await bp.evaluate(() => document.querySelectorAll("details.ssec-fold").forEach(d => (d.open = true)));
   await bp.click('[data-act="kept-save"]');
   await bp.evaluate(() => window.simplecapitalSaved(true));
   ok(await bp.evaluate(() => keptKeys().length === 0), "a kept copy goes once it is saved as a file");
@@ -1619,9 +1621,13 @@ const ok = (c, m) => {
 
   /* Russian at 320px, large text: the long weekday names don't fit, so the short ones show (the long one read out) */
   const ru = await sized({ w: 320, h: 640, s: 1.3, locale: "ru-RU" }, book);
-  const week = await ru.evaluate(() => {
+  await ru.evaluate(() => {
     V.screen = "settings";
     render();
+    document.querySelectorAll("details.ssec-fold").forEach(d => (d.open = true));
+  });
+  await ru.waitForTimeout(200);
+  const week = await ru.evaluate(() => {
     return [...document.querySelectorAll('#app [data-act="week"]')].map(b => [
       b.textContent,
       b.getAttribute("aria-label"),

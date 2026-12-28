@@ -92,6 +92,13 @@ const ok = (condition, message) => {
   await page.click('#nav [data-act="tab"][data-v="liabs"]');
   ok((await page.textContent("#app")).includes("Cofrinho"), "Cofrinho mora na Carteira");
   ok((await page.locator("#app .spendwrap").count()) === 1, "bloco de gastos dentro da Carteira (27/12/2026)");
+  await page.evaluate(() =>
+    document
+      .querySelectorAll(
+        "details.ssec-fold,details.wallet-more,details.pres-more,details.ai-more,details.contract-more,details.sm-more"
+      )
+      .forEach(d => (d.open = true))
+  );
   await page.click('#app [data-act="goal-new"]');
   await page.fill("#g-name", "Viagem");
   await page.fill("#g-target", "1000");

@@ -34,6 +34,13 @@ const ok = (c, m) => {
   page.on("pageerror", e => errors.push(e.message));
   // while the calculator is open its own button is hidden; the keypad's keyboard button closes it (applying the result)
   const act = async (a, v) => {
+    await page.evaluate(() =>
+      document
+        .querySelectorAll(
+          "details.ssec-fold,details.wallet-more,details.pres-more,details.ai-more,details.contract-more,details.sm-more"
+        )
+        .forEach(d => (d.open = true))
+    );
     if (a === "calc-toggle" && (await page.isHidden(`[data-act="calc-toggle"][data-v="${v}"]`))) a = "calc-kbd";
     return page.click(v === undefined ? `[data-act="${a}"]` : `[data-act="${a}"][data-v="${v}"]`);
   };
@@ -127,7 +134,8 @@ const ok = (c, m) => {
   // ---- 3. About footer: version + links (the redesign made About a card under its heading)
   const about = await page.evaluate(() => {
     const sec = [...document.querySelectorAll(".sec")].find(s => s.textContent.trim() === "About");
-    const card = sec ? sec.nextElementSibling : null;
+    const body = sec ? sec.closest(".ssec").querySelector(".ssec-body") : null;
+    const card = body ? body.querySelector(".card") : null;
     return card && card.classList.contains("card")
       ? { text: card.textContent, hrefs: [...card.querySelectorAll("a")].map(a => a.getAttribute("href")) }
       : null;
