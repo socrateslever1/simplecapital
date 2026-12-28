@@ -107,6 +107,7 @@
   "transfer": {
     "untracked": "Transfer (izlenmedi)",
     "needTwo": "Transfer için ikinci bir hesap ekle",
+    "needTwoHint": "Transfer, parayı kendi hesapların arasında taşır. Başka bir hesap ekle, transfer için buraya döneceksin.",
     "from": "Nereden",
     "to": "Nereye",
     "swap": "Yönü değiştir",
@@ -778,6 +779,7 @@
     "spent": "{{amount}} harcandı",
     "received": "{{amount}} alındı",
     "field": "Geçmişte ara",
+    "hint": "Geçmişte aramak için bir ad, kategori, hesap veya tutar yaz.",
     "suggestions": "Öneriler",
     "entries": "Kayıtlar",
     "recent": "Son aramalar",

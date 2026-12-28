@@ -300,8 +300,6 @@ function calcKeepFieldVisible(inp, panel) {
     line = inp.closest(".aocard") || inp.closest(".amtwrap") || inp;
   if (document.body.classList.contains("land")) panel = null; // sideways phone: the keypad sits beside the form
   if (sheet) sheet.style.paddingBottom = panel ? panel.offsetHeight + 16 + "px" : "";
-  /* the snackbar rises above the keypad (css: body.calcopen .snack) */
-  document.body.style.setProperty("--calc-h", panel ? panel.offsetHeight + "px" : "0px");
   /* where the keypad will end up, from its layout: it is still sliding up (up to 40px lower) when this runs, so its
      bounding box would put the limit too low and leave the field half behind it */
   const r = line.getBoundingClientRect(),

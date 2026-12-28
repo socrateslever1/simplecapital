@@ -161,7 +161,8 @@ function presBars(cats, o, W) {
     h += presStats([
       [TH("pres.top3"), esc(presTopShare(parts, o.spent))],
       [TH("pres.cats"), String(parts.filter(p => p.v > 0).length)],
-      [TH("history.transactions"), String((o.items || []).length)],
+      /* o.items are the period's expenses only (the card below counts every entry, loans included): say so */
+      [TH("history.kind.out"), String((o.items || []).length)],
     ]);
   return h;
 }

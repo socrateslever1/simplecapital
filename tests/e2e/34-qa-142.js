@@ -461,18 +461,22 @@ const ok = (c, m) => {
       S.settings.cur = "USD";
       S.settings.remind.checkTime = "00:00";
       render();
-      trSheet(); // needs two accounts: the account form, then the transfer
-      const steps = [$("#sheet h2").textContent];
+      trSheet(); // needs two accounts: a dialog explains first, then the account form, then the transfer
+      const dlg = $("#pop .dialog") ? $("#pop .dialog").textContent : "";
+      $('#pop [data-act="ask-ok"]').click();
+      const steps = [$("#sheet h2").textContent, dlg];
       $("#f-name").value = "Bank";
       saveAccount();
       const check = !!$("#app .check");
+      // still one account: the dialog explains again before the second form
+      if ($('#pop [data-act="ask-ok"]')) $('#pop [data-act="ask-ok"]').click();
       steps.push($("#sheet h2") ? $("#sheet h2").textContent : "");
       return { steps, check };
     });
     ok(!r.check, "the first account doesn't bring the balance check");
     ok(
-      r.steps[0] === "New account" && r.steps[1] === "New account",
-      "one account isn't enough to transfer: " + r.steps
+      r.steps[0] === "New account" && r.steps[2] === "New account" && r.steps[1].includes("second account"),
+      "one account isn't enough to transfer, and a dialog says so first: " + r.steps
     );
     const t = await page.evaluate(() => {
       $("#f-name").value = "Cash";

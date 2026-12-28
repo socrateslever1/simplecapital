@@ -107,6 +107,7 @@
   "transfer": {
     "untracked": "Transfer (not tracked)",
     "needTwo": "Add a second account to transfer",
+    "needTwoHint": "A transfer moves money between your own accounts. Add another account and you will come back here to transfer.",
     "from": "From",
     "to": "To",
     "swap": "Swap from and to",
@@ -778,6 +779,7 @@
     "spent": "{{amount}} spent",
     "received": "{{amount}} received",
     "field": "Search History",
+    "hint": "Type a name, category, account or amount to search your history.",
     "suggestions": "Suggestions",
     "entries": "Entries",
     "recent": "Recent searches",

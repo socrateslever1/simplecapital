@@ -107,6 +107,7 @@
   "transfer": {
     "untracked": "Transfer (tidak dicatat)",
     "needTwo": "Tambah akun kedua untuk transfer",
+    "needTwoHint": "Transfer memindahkan uang antar akunmu sendiri. Tambah akun lain dan kamu akan kembali ke sini untuk transfer.",
     "from": "Dari",
     "to": "Ke",
     "swap": "Tukar asal dan tujuan",
@@ -769,6 +770,7 @@
     "spent": "{{amount}} keluar",
     "received": "{{amount}} masuk",
     "field": "Cari di riwayat",
+    "hint": "Ketik nama, kategori, akun, atau jumlah untuk mencari di riwayat.",
     "suggestions": "Saran",
     "entries": "Transaksi",
     "recent": "Pencarian terakhir",

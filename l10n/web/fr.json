@@ -107,6 +107,7 @@
   "transfer": {
     "untracked": "Virement (non suivi)",
     "needTwo": "Ajoutez un deuxième compte pour faire un virement",
+    "needTwoHint": "Un virement déplace de l’argent entre vos propres comptes. Ajoutez un autre compte et vous reviendrez ici pour faire le virement.",
     "from": "De",
     "to": "Vers",
     "swap": "Inverser De et Vers",
@@ -787,6 +788,7 @@
     "spent": "{{amount}} dépensés",
     "received": "{{amount}} reçus",
     "field": "Rechercher dans l’historique",
+    "hint": "Saisissez un nom, une catégorie, un compte ou un montant pour chercher dans l’historique.",
     "suggestions": "Suggestions",
     "entries": "Opérations",
     "recent": "Recherches récentes",

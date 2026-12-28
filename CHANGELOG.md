@@ -5,6 +5,13 @@ and versions follow [Semantic Versioning](https://semver.org/).
 
 SimpleCapital is an independent evolution of the original open-source work by [IamAndelib](https://github.com/IamAndelib).
 
+## [1.5.62] — 2026-12-28
+
+### Fixed
+
+- Seis defeitos leves do teste no navegador (28/12/2026), sem remover função: o aviso (snackbar) sai de baixo — onde cobria Dívida/Emprestar na inicial e os campos Moeda/Saldo da folha de conta nova — e vira pílula compacta no topo, sem roubar toque (Desfazer continua tocável); a busca vazia, sem buscas recentes, explica o que digitar em vez de tela em branco; o cartão 5/6 da inicial não repete mais "Patrimônio líquido" dos dois lados (à esquerda vai o destino, Carteira, como nos outros cartões); o teto de consumo antes de escolher moeda mostra "Por dia" / "Em 7 dias" sem parênteses vazios; "0 lançamentos" no plural (o CLDR agrupa o 0 do português com o singular) e a apresentação Barras rotula a contagem como Gastos — ela conta só despesas do período, enquanto o cartão conta todos os lançamentos, empréstimo incluído; Transferir com uma conta só explica antes, num diálogo que dá para fechar, em vez de jogar direto no cadastro de conta nova com só um aviso passageiro. Textos novos nos 9 idiomas; suíte nova 94 (360/393/412px e texto 1.3x) e 34 adaptada ao diálogo, sem enfraquecer checks.
+Six small fixes from the browser test pass: the message bar moves to a compact pill at the top so it never covers buttons or fields, empty search explains what to type, the net-worth card stops repeating its caption, cap labels drop empty parentheses before a currency exists, Portuguese counts read "0 lançamentos" and Bars labels its expense-only count as Expenses, and Transfer with one account explains first in a dialog you can leave.
+
 ## [1.5.60] — 2026-12-28
 
 ### Changed

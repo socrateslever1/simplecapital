@@ -54,7 +54,8 @@ function i18nText(key, vars, html) {
   let k = key;
   if (vars && typeof vars.count === "number" && i18nGet(key + "_other") != null) {
     PLURALS = PLURALS || new Intl.PluralRules(LOC.ui);
-    k = key + "_" + PLURALS.select(vars.count);
+    /* CLDR groups Portuguese 0 with 1 ("one"), but written Portuguese takes the plural: "0 lançamentos" */
+    k = key + "_" + (vars.count === 0 && LOC.ui === "pt-BR" ? "other" : PLURALS.select(vars.count));
     if (i18nGet(k) == null) k = key + "_other";
   }
   const s = i18nGet(k);

@@ -297,7 +297,7 @@ const ok = (c, m) => {
         JSON.stringify(bar)
     );
     ok(bar.ph === "Search History" && bar.label === "Search History", "the field is labelled Search History");
-    ok(bar.body === "", "nothing typed, no filter, all time: #hbody shows nothing");
+    ok(bar.body.includes("Type a name"), "nothing typed, no filter, all time: #hbody explains what to type");
 
     // typing: after a pause, only #hbody (and the bar) change; the field keeps its caret, focus and element
     await pg.evaluate(() => {
@@ -308,7 +308,10 @@ const ok = (c, m) => {
       i.value = "gr";
       i.dispatchEvent(new Event("input", { bubbles: true }));
     });
-    ok((await pg.evaluate(() => $("#hbody").innerHTML)) === "", "the list waits for a pause in typing");
+    ok(
+      (await pg.evaluate(() => $("#hbody").innerHTML)).includes("Type a name"),
+      "the list waits for a pause in typing"
+    );
     await pg.waitForTimeout(250);
     let list = await rows();
     ok(
@@ -355,7 +358,10 @@ const ok = (c, m) => {
     await pg.click('#app [data-act="find-clear"]');
     r = await st();
     ok(
-      r.find && r.val === "" && r.focus === "find-q" && (await pg.evaluate(() => $("#hbody").innerHTML)) === "",
+      r.find &&
+        r.val === "" &&
+        r.focus === "find-q" &&
+        (await pg.evaluate(() => $("#hbody").innerHTML)).includes("Type a name"),
       "the x empties the field, keeps search mode and the focus: " + JSON.stringify(r)
     );
 
@@ -1374,7 +1380,10 @@ const ok = (c, m) => {
       rec: !!$("#hbody .rec"),
       sec: !!$("#hbody .sec"),
     }));
-    ok(r.html === "" && !r.rec && !r.sec, "no recent searches: the space stays empty: " + r.html.slice(0, 60));
+    ok(
+      r.html.includes("Type a name") && !r.rec && !r.sec,
+      "no recent searches: the hint explains, no blank screen: " + r.html.slice(0, 60)
+    );
 
     // kept: search mode closed by leaving History another way (not Back)
     await type(p5, "bakery");
@@ -1509,8 +1518,8 @@ const ok = (c, m) => {
       html: $("#hbody").innerHTML.trim(),
     }));
     ok(
-      r.html === "" && r.f === "find-q" && (await p5.evaluate(() => window.__rec)) === "[]",
-      "the last forgotten: empty space, focus to the field: " + JSON.stringify(r)
+      r.html.includes("Type a name") && r.f === "find-q" && (await p5.evaluate(() => window.__rec)) === "[]",
+      "the last forgotten: the hint is back, focus to the field: " + JSON.stringify(r)
     );
 
     // never in saved data, localStorage, the shell's copy, a backup or CSV

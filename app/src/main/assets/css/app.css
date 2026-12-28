@@ -4234,24 +4234,30 @@ body.calcopen .sheet .p #unify-error {
   inset: 0;
   z-index: 50;
 }
+/* o aviso mora no topo, compacto e sem roubar toque: embaixo ele cobria Dívida/Emprestar
+   na inicial e os campos Moeda/Saldo da folha de conta nova enquanto aparecia */
 .snack {
   position: fixed;
   left: 50%;
   transform: translateX(-50%);
-  bottom: calc(16px + env(safe-area-inset-bottom, 0px));
+  top: calc(10px + env(safe-area-inset-top, 0px));
   background: var(--on-surface);
   color: var(--surface);
   min-height: 48px;
   padding: 6px 8px 6px 16px;
-  border-radius: 8px;
+  border-radius: 24px;
   font-size: 0.9rem;
   z-index: 60;
-  width: calc(100% - 32px);
-  max-width: 480px;
+  width: max-content; /* fit-content from left:50% would cap at half the screen and wrap short messages */
+  max-width: min(480px, calc(100% - 32px));
   display: flex;
   align-items: center;
   gap: 8px;
   box-shadow: 0 3px 8px rgba(0, 0, 0, 0.25);
+  pointer-events: none;
+}
+body.seasonal-lights-on .snack {
+  top: calc(42px + env(safe-area-inset-top, 0px));
 }
 .snack span {
   flex: 1;
@@ -4261,6 +4267,7 @@ body.calcopen .sheet .p #unify-error {
   font-weight: 600;
   padding: 8px 12px;
   border-radius: 20px;
+  pointer-events: auto; /* Desfazer continua tocável */
 }
 .vh {
   position: absolute;
@@ -4878,9 +4885,6 @@ body.homefix.homecompact.hasnav .loanbtns .fbtn {
     height: 40px;
   }
 }
-body.hasnav .snack {
-  bottom: calc(88px + env(safe-area-inset-bottom, 0px));
-}
 /* loans */
 .loanbtns {
   display: flex;
@@ -5393,7 +5397,7 @@ input[data-fill] {
 @keyframes snackin {
   from {
     opacity: 0;
-    transform: translateX(-50%) translateY(12px);
+    transform: translateX(-50%) translateY(-12px);
   }
   to {
     opacity: 1;
@@ -5781,9 +5785,6 @@ body.land #pd > .dlg-act {
    by render(), so an upright phone's keyboard never switches it) */
 body.rail.hasnav {
   padding-left: 80px;
-}
-body.rail.hasnav .snack {
-  bottom: calc(16px + env(safe-area-inset-bottom, 0px));
 }
 /* 600-839px: the rail stays on the left and the window scrolls (sticky blocks pin to the window);
    only desktop (>= 840px) locks the viewport and scrolls inside main/panes */
@@ -6584,16 +6585,7 @@ body.land #pd > .dlg-act {
   align-self: end;
 }
 
-/* the snackbar rises above an open calculator keypad (--calc-h from calcKeepFieldVisible); on a sideways phone the
-   keypad is on the right, so it centres under the form instead */
-body.calcopen #snack .snack {
-  bottom: calc(var(--calc-h, 0px) + 12px);
-}
-body.land.calcopen #snack .snack {
-  bottom: calc(16px + env(safe-area-inset-bottom, 0px));
-  left: calc((100% - min(46%, 380px)) / 2);
-  width: calc(100% - min(46%, 380px) - 32px);
-}
+/* the snackbar sits at the top, so an open calculator keypad at the bottom never needs it moved */
 
 /* a sheet or dialog takes the focus as it opens (layerFocus) without a ring of its own */
 [role="dialog"]:focus,

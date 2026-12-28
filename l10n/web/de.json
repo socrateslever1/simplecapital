@@ -107,6 +107,7 @@
   "transfer": {
     "untracked": "Umbuchung (nicht erfasst)",
     "needTwo": "Für eine Umbuchung brauchst du ein zweites Konto",
+    "needTwoHint": "Eine Umbuchung bewegt Geld zwischen deinen eigenen Konten. Füge ein weiteres Konto hinzu, dann geht es hier mit der Umbuchung weiter.",
     "from": "Von",
     "to": "Nach",
     "swap": "Von und Nach tauschen",
@@ -778,6 +779,7 @@
     "spent": "{{amount}} ausgegeben",
     "received": "{{amount}} erhalten",
     "field": "Verlauf durchsuchen",
+    "hint": "Gib einen Namen, eine Kategorie, ein Konto oder einen Betrag ein, um den Verlauf zu durchsuchen.",
     "suggestions": "Vorschläge",
     "entries": "Einträge",
     "recent": "Letzte Suchen",

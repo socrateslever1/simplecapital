@@ -1297,8 +1297,8 @@ function formPreview() {
 function trSheet(id, draft) {
   const act = activeAccounts();
   if (!id && act.length < 2) {
-    snack(T("transfer.needTwo"));
-    accForm(null, () => trSheet());
+    /* explain first, in a dialog that can be left: never straight into the new-account form with only a toast saying why */
+    askDialog(T("transfer.needTwo"), T("transfer.needTwoHint"), T("account.add"), () => accForm(null, () => trSheet()));
     return;
   }
   const t = id ? entry(id) : null;

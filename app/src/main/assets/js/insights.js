@@ -707,15 +707,16 @@ function capConfigHtml(prefix) {
     '<button class="sw" role="switch" data-act="cap-toggle" aria-checked="' +
     cap.on +
     '" aria-label="Teto de consumo"></button></div>' +
-    '<div class="row"><label class="field"><span>Por dia (' +
-    esc(cur) +
-    ')</span><input id="' +
+    /* sem moeda escolhida ainda, o rótulo vai sem parênteses vazios: "Por dia", não "Por dia ()" */
+    '<div class="row"><label class="field"><span>Por dia' +
+    (cur ? " (" + esc(cur) + ")" : "") +
+    '</span><input id="' +
     prefix +
     'cap-day" inputmode="decimal" value="' +
     esc(typed ? typed.day : String(cap.day).replace(".", ",")) +
-    '"></label><label class="field"><span>Em 7 dias (' +
-    esc(cur) +
-    ')</span><input id="' +
+    '"></label><label class="field"><span>Em 7 dias' +
+    (cur ? " (" + esc(cur) + ")" : "") +
+    '</span><input id="' +
     prefix +
     'cap-week" inputmode="decimal" value="' +
     esc(typed ? typed.week : String(cap.week).replace(".", ",")) +

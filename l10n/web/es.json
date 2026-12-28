@@ -107,6 +107,7 @@
   "transfer": {
     "untracked": "Transferencia (sin registrar)",
     "needTwo": "Añade una segunda cuenta para transferir",
+    "needTwoHint": "Una transferencia mueve dinero entre tus propias cuentas. Añade otra cuenta y volverás aquí para transferir.",
     "from": "Desde",
     "to": "Hacia",
     "swap": "Intercambiar origen y destino",
@@ -787,6 +788,7 @@
     "spent": "{{amount}} gastados",
     "received": "{{amount}} recibidos",
     "field": "Buscar en el historial",
+    "hint": "Escribe un nombre, categoría, cuenta o importe para buscar en el historial.",
     "suggestions": "Sugerencias",
     "entries": "Movimientos",
     "recent": "Búsquedas recientes",

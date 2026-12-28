@@ -3174,7 +3174,7 @@ function balBar(b, n) {
       },
       {
         label: T("assets.netWorth"),
-        title: T("assets.netWorth"),
+        title: T("nav.liabs"), // the destination, as the other panels: never the caption repeated
         sub: "",
         act: "tab",
         target: "liabs",

@@ -117,8 +117,8 @@ const viewOf = page =>
         ok(/4.643/.test(m.txt), width + "px: " + view + " com o mesmo total do período");
         if (view === "bars")
           ok(
-            /top 3/i.test(m.txt) && /69%/.test(m.txt) && /×2/.test(m.txt) && /lançamentos/i.test(m.txt),
-            width + "px: barras com top 3, contagem por categoria e lançamentos"
+            /top 3/i.test(m.txt) && /69%/.test(m.txt) && /×2/.test(m.txt) && /gastos/i.test(m.txt),
+            width + "px: barras com top 3, contagem por categoria e gastos"
           );
         if (view === "heat")
           ok(

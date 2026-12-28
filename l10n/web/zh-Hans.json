@@ -107,6 +107,7 @@
   "transfer": {
     "untracked": "转账（未记账）",
     "needTwo": "再添加一个账户才能转账",
+    "needTwoHint": "转账是在你自己的账户之间移动资金。再添加一个账户后，你会回到这里完成转账。",
     "from": "转出",
     "to": "转入",
     "swap": "交换转出和转入",
@@ -769,6 +770,7 @@
     "spent": "支出{{amount}}",
     "received": "收入{{amount}}",
     "field": "搜索明细",
+    "hint": "输入名称、类别、账户或金额来搜索明细。",
     "suggestions": "建议",
     "entries": "记录",
     "recent": "最近搜索",

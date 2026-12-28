@@ -906,7 +906,8 @@ function histParts() {
     if (!V.find)
       head += '<div class="vh" role="status">' + (nRows ? TH("history.count", { count: nRows }) : "") + "</div>"; // search mode has one that stays (#find-live)
   }
-  if (idle) return { head, body: recentView(), idle: true }; // search mode, nothing asked yet: the recent searches
+  /* search mode, nothing asked yet: the recent searches, or what to type when there are none (never a blank screen) */
+  if (idle) return { head, body: recentView() || '<div class="empty">' + TH("search.hint") + "</div>", idle: true };
   /* a suggestion ("may 2025", "Charges" for "fee") is the answer: nothing is said about the words finding no entries */
   if (!nRows && sug) return { head, body: sug };
   if (!nRows)
