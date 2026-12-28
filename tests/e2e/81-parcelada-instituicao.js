@@ -256,7 +256,10 @@ const settle = page => page.waitForTimeout(300);
     (await page.getAttribute('#sheet [data-act="f-parc-mode"][data-v="parc"]', "aria-pressed")) === "true",
     "manual reconhece 'em 10x' na descrição"
   );
-  ok((await page.locator('#sheet [data-act="f-parc-kind"]').count()) === 0, "manual reconhecido: sem alternador o valor acima é");
+  ok(
+    (await page.locator('#sheet [data-act="f-parc-kind"]').count()) === 0,
+    "manual reconhecido: sem alternador o valor acima é"
+  );
   await page.fill("#f-note", "Geladeira");
   await settle(page);
   ok((await page.locator("#sheet .parc-add").count()) === 1, "apagar o padrão desfaz: volta o + Parcelada discreto");

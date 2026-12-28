@@ -47,13 +47,7 @@ for (const f of ["supabase.js", "screens.js"]) {
     page.evaluate(() => {
       const p = document.querySelector("#sheet .p");
       const btn = document.querySelector("#cf-submit");
-      const parts = [
-        "#cf-name",
-        "#cf-phone",
-        "#cf-mods",
-        "#cf-prin",
-        "#cf-submit",
-      ];
+      const parts = ["#cf-name", "#cf-phone", "#cf-mods", "#cf-prin", "#cf-submit"];
       return {
         title: document.querySelector("#sheet .h h2").textContent.trim(),
         aria: p.getAttribute("aria-label"),
