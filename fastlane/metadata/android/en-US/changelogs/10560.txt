@@ -1,0 +1,1 @@
+Identity audit: simple means simple. AI connections now start with approval-gated money (never direct), card purchases show a discreet "+ Installments" instead of a toggle, the new-contract form keeps defaults under "More options", notification settings collapse, and duplicate controls are gone.

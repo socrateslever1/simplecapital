@@ -1968,9 +1968,9 @@ function bankNotifConfigHtml() {
   ];
   const unmarkedInstalled = installed.filter(x => !selected.includes(x));
   return (
-    '<div class="sec" style="margin-top:16px">' +
+    '<details class="bn-config"><summary>' +
     TH("bankNotif.configTitle") +
-    '</div><div class="list"><div class="setrow"><span class="mid"><div>' +
+    '</summary><div class="list"><div class="setrow"><span class="mid"><div>' +
     TH("bankNotif.autoToggle") +
     '</div><div class="s">' +
     TH("bankNotif.autoToggleHint") +
@@ -2013,7 +2013,7 @@ function bankNotifConfigHtml() {
         );
       })
       .join("") +
-    "</div>"
+    "</div></details>"
   );
 }
 /* fonte nova detectada (item 37): instalada, não marcada e nunca
@@ -3847,15 +3847,7 @@ function settingsView() {
     TH("bankNotif.inboxHint") +
     '</p><button class="btn tonal" data-act="bank-notif-inbox">' +
     TH("bankNotif.inboxOpen") +
-    '</button><div class="list" style="margin-top:8px"><div class="setrow"><span class="mid"><div>' +
-    TH("bankNotif.autoToggle") +
-    '</div><div class="s">' +
-    TH("bankNotif.autoToggleHint") +
-    '</div></span><button class="sw" role="switch" data-act="bank-notif-auto-toggle" aria-checked="' +
-    bankNotifAutoOn() +
-    '" aria-label="' +
-    TH("bankNotif.autoToggle") +
-    '"></button></div></div>' +
+    "</button>" +
     sec(TH("ai.title")) +
     aiSettingsHtml() +
     sec(TH("settings.theme")) +

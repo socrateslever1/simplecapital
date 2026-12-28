@@ -1330,11 +1330,9 @@ function sbDrawContractSheet() {
     '<div class="field"><label for="cf-name">Devedor (buscar ou cadastrar)</label><input id="cf-name" type="text" autocomplete="off" placeholder="Digite o nome ou selecione um cliente" value="' +
       esc(d.name) +
       '"><div id="cf-sugs" class="cfsugs"></div></div>' +
-      '<div class="cfrow2"><div class="field"><label for="cf-phone">WhatsApp</label><input id="cf-phone" type="tel" placeholder="(00) 00000-0000" value="' +
+      '<div class="field"><label for="cf-phone">WhatsApp</label><input id="cf-phone" type="tel" placeholder="(00) 00000-0000" value="' +
       esc(d.phone) +
-      '"></div><div class="field"><label for="cf-doc">CPF / CNPJ</label><input id="cf-doc" type="text" placeholder="Opcional" value="' +
-      esc(d.doc) +
-      '"></div></div>' +
+      '"></div>' +
       '<div class="lbl">Modalidade</div><div class="sidetabs" id="cf-mods">' +
       mods +
       "</div>" +
@@ -1345,7 +1343,9 @@ function sbDrawContractSheet() {
       '"></div><div class="field"><label for="cf-cnt">Parcelas</label><input id="cf-cnt" type="number" step="1" min="1" max="120" value="' +
       esc(d.count) +
       '"></div></div>' +
-      '<div class="field"><label for="cf-origin">Origem dos recursos</label><select id="cf-origin">' +
+      '<details class="cf-more"><summary>Mais opções</summary><div class="field"><label for="cf-doc">CPF / CNPJ</label><input id="cf-doc" type="text" placeholder="Opcional" value="' +
+      esc(d.doc) +
+      '"></div><div class="field"><label for="cf-origin">Origem dos recursos</label><select id="cf-origin">' +
       sbOriginOptionsHtml() +
       "</select></div>" +
       '<div class="cfrow2"><div class="field"><label for="cf-start">Data do empréstimo</label><input id="cf-start" type="date" value="' +
@@ -1357,7 +1357,7 @@ function sbDrawContractSheet() {
       esc(d.fine) +
       '"></div><div class="field"><label for="cf-daily">Mora diária (%)</label><input id="cf-daily" type="number" step="0.1" min="0" value="' +
       esc(d.dailyInt) +
-      '"></div></div>' +
+      '"></div></div></details>' +
       '<div id="cf-prev" class="cardsub-sum"></div>' +
       '<div class="gap"></div>' +
       '<button class="btn" id="cf-submit" data-act="cf-contract-submit">' +
@@ -1386,7 +1386,7 @@ function sbUpdateContractPreview() {
       esc(money(sch.totalToReceive, "BRL")) +
       "</b>";
   } else {
-    el.innerHTML = "<span>Informe o principal para calcular</span><b>R$ 0,00</b>";
+    el.innerHTML = "";
   }
 }
 

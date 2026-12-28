@@ -373,6 +373,15 @@ function parcBlockHtml() {
   if (!p || F.type !== "expense" || (!p.on && !p.recognized && (!a || a.type !== "card"))) return "";
   const seg = (act, v, label, pressed) =>
     '<button data-act="' + act + '" data-v="' + v + '" aria-pressed="' + !!pressed + '">' + label + "</button>";
+  /* identidade simples (28/12/2026): compra no cartão sem reconhecimento não
+     mostra alternador À vista/Parcelada — decisão já tomada vira um botão
+     discreto "+ Parcelada", como o "+ taxa". Reconhecida ou ligada, abre. */
+  if (!p.on && !p.recognized)
+    return (
+      '<div class="parc-box"><button type="button" class="btn tonal parc-add" data-act="f-parc-mode" data-v="parc">+ ' +
+      TH("parc.modeParc") +
+      "</button></div>"
+    );
   let h =
     '<div class="parc-box"><div class="bn-dir parc-dir" role="group" aria-label="' +
     TH("parc.modeParc") +
@@ -390,14 +399,18 @@ function parcBlockHtml() {
       TH("parc.totalCount") +
       '</span><input id="f-parc-total" inputmode="numeric" autocomplete="off" value="' +
       p.total +
-      '"></label></div><div class="lbl">' +
-      TH("parc.amountIs") +
-      '</div><div class="bn-dir parc-dir" role="group" aria-label="' +
-      TH("parc.amountIs") +
-      '">' +
-      seg("f-parc-kind", "per", TH("parc.amountPer"), p.kind === "per" && p.kindChosen) +
-      seg("f-parc-kind", "total", TH("parc.amountTotal"), p.kind === "total" && p.kindChosen) +
-      "</div>";
+      '"></label></div>' +
+      /* reconhecida sem ambiguidade: alternador só ambíguo/manual */
+      (!p.recognized || p.ambiguous
+        ? '<div class="lbl">' +
+          TH("parc.amountIs") +
+          '</div><div class="bn-dir parc-dir" role="group" aria-label="' +
+          TH("parc.amountIs") +
+          '">' +
+          seg("f-parc-kind", "per", TH("parc.amountPer"), p.kind === "per" && p.kindChosen) +
+          seg("f-parc-kind", "total", TH("parc.amountTotal"), p.kind === "total" && p.kindChosen) +
+          "</div>"
+        : "");
     if (p.ambiguous && !p.startConfirmed)
       h +=
         '<button class="btn tonal parc-confirm" data-act="f-parc-confirm">' +
@@ -663,11 +676,13 @@ function txSheet(id, type, catId, draft) {
         ? classChip("bank-notif-mode", "Cliente", notifClientMode, "client") +
           classChip("bank-notif-mode", "Entrada comum", !notifClientMode, "common")
         : "") +
-      (!inc && !(done && done.how === "loan")
-        ? classChip("bank-notif-class-loan", TH("bankNotif.classLoan"), false)
-        : "") +
-      (!inc && !(done && ["transfer", "launched", "linked"].includes(done.how))
-        ? classChip("bank-notif-class-transfer", TH("bankNotif.classTransfer"), false)
+      (!inc
+        ? '<details class="bn-class-more"><summary>É outra coisa?</summary><div class="bn-class-chips">' +
+          (!(done && done.how === "loan") ? classChip("bank-notif-class-loan", TH("bankNotif.classLoan"), false) : "") +
+          (!(done && ["transfer", "launched", "linked"].includes(done.how))
+            ? classChip("bank-notif-class-transfer", TH("bankNotif.classTransfer"), false)
+            : "") +
+          "</div></details>"
         : "") +
       "</div></div>";
     if (notifClientMode) {

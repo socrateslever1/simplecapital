@@ -5,6 +5,13 @@ and versions follow [Semantic Versioning](https://semver.org/).
 
 SimpleCapital is an independent evolution of the original open-source work by [IamAndelib](https://github.com/IamAndelib).
 
+## [1.5.60] — 2026-12-28
+
+### Changed
+
+- Auditoria de identidade (Sócrates, 28/12/2026 00:57 Manaus: "Faz uma auditoria, a identidade do SimpleCapital é o que? Nao é a simplicidade?"). Ruído claro corrigido sem remover função nem quebrar paridade: conexão de IA nova nasce com `money` (com aprovação no app, padrão do CapitalFlow) e nunca `money_direct` pré-marcado; botão Conectar duplicado da seção IA sai; compra no cartão sem reconhecimento mostra "+ Parcelada" discreto em vez do alternador À vista/Parcelada, e parcelada reconhecida sem ambiguidade não repete o alternador "o valor acima é"; chips Empréstimo concedido/Transferência da conferência recolhem em "É outra coisa?"; configuração da caixa de notificações (fontes) recolhe e o interruptor duplicado em Ajustes sai; Novo Contrato mantém nome/WhatsApp/modalidade/principal/juros/parcelas e recolhe CPF/origem/datas/multa/mora (defaults) em "Mais opções", sem prévia vazia explicando o óbvio.
+Simple means simple: approval-gated AI money by default, discreet installment entry, collapsed defaults and notification settings, duplicate controls removed.
+
 ## [1.5.59] — 2026-12-28
 
 ### Changed

@@ -226,15 +226,15 @@ const goSettings = async page => {
         JSON.stringify([
           ["read", true, true],
           ["write", true, false],
-          ["money_direct", true, false],
-          ["money", false, false],
+          ["money_direct", false, false],
+          ["money", true, false],
           ["report_admin", true, false],
         ]),
       "create form starts with CapitalFlow's default scopes: " + JSON.stringify(boxes)
     );
     await page.click('[data-ai-scope="write"]');
+    await page.click('[data-ai-scope="money"]'); // off
     await page.click('[data-ai-scope="money"]'); // switching money on must switch write back on
-    await page.click('[data-ai-scope="money_direct"]');
     await page.click('[data-ai-scope="report_admin"]');
     const after = await page.evaluate(() =>
       [...document.querySelectorAll("[data-ai-scope]")].filter(b => b.checked).map(b => b.dataset.aiScope)

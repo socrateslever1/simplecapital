@@ -207,6 +207,7 @@ const settle = page => page.waitForTimeout(300);
   ok(!text.includes("LOJA ITAU"), "dispensada continua não lida");
 
   /* ligar todos os instalados: marca e passa a ler */
+  await page.click("#sheet .bn-config > summary");
   await page.click('#sheet [data-act="bank-notif-enable-all"]');
   await settle(page);
   text = await page.textContent("#sheet");

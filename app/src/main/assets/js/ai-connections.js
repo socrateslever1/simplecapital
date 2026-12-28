@@ -8,10 +8,11 @@
  */
 "use strict";
 
-/* CapitalFlow's scopes, in the order its create form lists them. The defaults are CapitalFlow's too:
-   read + write + money_direct + report_admin (money, the approval-gated scope, starts off). */
+/* CapitalFlow's scopes, in the order its create form lists them. The defaults are CapitalFlow's too
+   (auditoria de identidade 28/12/2026): read + write + money + report_admin — money is approval-gated;
+   money_direct (no approval) is a manual opt-in, never pre-checked in the simple app. */
 const AI_SCOPES = ["read", "write", "money_direct", "money", "report_admin"];
-const AI_DEFAULT_SCOPES = ["read", "write", "money_direct", "report_admin"];
+const AI_DEFAULT_SCOPES = ["read", "write", "money", "report_admin"];
 const AI_SCOPE_KEYS = {
   read: ["ai.scopeRead", "ai.scopeReadHelp"],
   write: ["ai.scopeWrite", "ai.scopeWriteHelp"],
@@ -327,13 +328,7 @@ function aiSettingsHtml() {
   const sess = sbLoadSession();
   if (!sess || !sess.access_token) {
     aiResetState();
-    return (
-      '<div class="card"><p class="muted small" style="margin:0 0 12px">' +
-      TH("ai.needConnect") +
-      '</p><button class="btn" data-act="sb-login">' +
-      TH("ai.connect") +
-      "</button></div>"
-    );
+    return '<div class="card"><p class="muted small" style="margin:0">' + TH("ai.needConnect") + "</p></div>";
   }
   if (AI_CONN.userId !== ((sess.user && sess.user.id) || "") || AI_CONN.status === "idle") {
     setTimeout(() => aiLoad(false), 0);

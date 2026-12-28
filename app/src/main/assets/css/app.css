@@ -3910,10 +3910,22 @@ body.light .loanbtns .emb.emb-duo {
   text-decoration: underline;
   text-underline-offset: 2px;
 }
-.bn-more {
+.cardsub-sum:empty {
+  display: none;
+}
+.parc-add {
+  min-height: 44px;
+}
+.bn-more,
+.bn-config,
+.bn-class-more,
+.cf-more {
   margin: 8px 0;
 }
-.bn-more > summary {
+.bn-more > summary,
+.bn-config > summary,
+.bn-class-more > summary,
+.cf-more > summary {
   min-height: 48px;
   display: flex;
   align-items: center;

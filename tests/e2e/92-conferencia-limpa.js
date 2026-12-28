@@ -208,7 +208,7 @@ const NAMES = [
   await page.click('#app [data-act="go"][data-v="settings"]');
   await settle(page);
   const settingsText = await page.textContent("#app");
-  ok(settingsText.includes("Avisos ao abrir o app"), "configuração chama Avisos ao abrir o app");
+  ok(!settingsText.includes("Avisos ao abrir o app"), "interruptor duplicado fora dos Ajustes (fica na caixa)");
   ok(!/folha/i.test(settingsText), "nenhum 'folha' visível nas Configurações");
 
   /* ---- conferência: sem texto vermelho/de origem, cliente numa linha ---- */
