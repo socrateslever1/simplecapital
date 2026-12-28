@@ -339,6 +339,8 @@
     "text": "Résumé en texte",
     "rotate": "Changer automatiquement",
     "rotateHint": "Avec la rotation, l'accueil passe tout seul à la présentation suivante, uniquement quand il est à l'écran et que rien n'est ouvert. Toucher l'accueil relance l'attente.",
+    "morePresentations": "Autres présentations et rotation",
+    "moreGroup": "Autres présentations",
     "off": "Désactivée",
     "minutes": "{{count}} min",
     "others": "Autres catégories",

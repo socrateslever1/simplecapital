@@ -564,6 +564,13 @@ html[dir="rtl"] .strip.fade {
   margin: 4px -4px 0;
   touch-action: pan-y;
 }
+/* a caixa da apresentação na inicial é quadrada e nunca achata (28/12/2026):
+   quem cede altura na inicial fixa é o desenho inteiro, redesenhado menor
+   (fitHomeRing), nunca a geometria espremida pelo flex */
+#ring {
+  aspect-ratio: 1 / 1;
+  flex-shrink: 0;
+}
 .ring.edit {
   margin: 0 -4px;
   background: var(--surface-container);
@@ -617,6 +624,7 @@ html[dir="rtl"] .strip.fade {
 }
 .dwrap {
   position: absolute;
+  aspect-ratio: 1 / 1; /* o centro da rosca é quadrado: círculo perfeito, sem ovalar */
   /* acima dos tiles: o alvo de 48px do curbtn não pode ficar sob o ::after expandido deles */
   z-index: 2;
   display: block;
@@ -1147,6 +1155,8 @@ body.homefix.hasnav .hv {
   -webkit-mask: radial-gradient(circle, transparent 52%, #000 54%);
   mask: radial-gradient(circle, transparent 52%, #000 54%);
 }
+/* ícone B · Barras (escolha do Sócrates, 28/12/2026): 3 barras horizontais de
+   tamanhos diferentes, ranking de categorias — verde cheia, azul 72%, âmbar 46% */
 .hv-mini-bars {
   display: flex;
   flex-direction: column;
@@ -1156,15 +1166,35 @@ body.homefix.hasnav .hv {
 .hv-mini-bars i {
   height: 6px;
   border-radius: 3px;
-  background: #e0504f;
+  background: #15a06f;
 }
 .hv-mini-bars i:nth-child(2) {
   width: 72%;
   background: #2a78d6;
 }
 .hv-mini-bars i:nth-child(3) {
-  width: 48%;
-  background: #15a06f;
+  width: 46%;
+  background: #c98500;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .hv-mini-bars i {
+    background: #2fbf71;
+  }
+  :root:not([data-theme="light"]) .hv-mini-bars i:nth-child(2) {
+    background: #4da3e8;
+  }
+  :root:not([data-theme="light"]) .hv-mini-bars i:nth-child(3) {
+    background: #f0b429;
+  }
+}
+:root[data-theme="dark"] .hv-mini-bars i {
+  background: #2fbf71;
+}
+:root[data-theme="dark"] .hv-mini-bars i:nth-child(2) {
+  background: #4da3e8;
+}
+:root[data-theme="dark"] .hv-mini-bars i:nth-child(3) {
+  background: #f0b429;
 }
 .hv-mini-heat {
   display: grid;

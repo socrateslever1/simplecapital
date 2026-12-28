@@ -55,11 +55,72 @@ let sbRtBackoff = 2000;
 let sbRtSubscribedOnce = false;
 let sbRtLastToken = "";
 
+/* Erro do servidor em português (28/12/2026, Sócrates: diálogos em inglês com o
+   app em pt-BR): o Supabase/PostgREST responde em inglês ("Invalid login
+   credentials", "permission denied…") e a mensagem crua ia para o aviso/diálogo.
+   Aqui ela vira português: os casos conhecidos têm texto próprio; mensagem em
+   português (RPCs do CapitalFlow) passa como veio; inglês desconhecido vira o
+   texto de reserva (ou um genérico), com o original no console p/ diagnóstico —
+   nunca inglês na tela. */
+/** @type {[RegExp, string][]} */
+const SB_ERROR_PT = [
+  [
+    /failed to fetch|networkerror|network request failed|load failed/i,
+    "Sem conexão com o servidor. Verifique a internet e tente novamente.",
+  ],
+  [/invalid login credentials/i, "E-mail ou senha incorretos. Confira e tente de novo."],
+  [/email not confirmed/i, "E-mail ainda não confirmado. Abra o link de confirmação enviado para o seu e-mail."],
+  [
+    /user already registered|already been registered|already exists/i,
+    "Este e-mail já tem conta. Entre com a sua senha.",
+  ],
+  [
+    /password should be at least|weak password|password.*too (short|weak)/i,
+    "A senha é curta ou fraca demais. Escolha uma senha maior.",
+  ],
+  [/unable to validate email|invalid email|email address.*invalid/i, "E-mail inválido. Confira o endereço digitado."],
+  [/rate limit|too many requests/i, "Muitas tentativas seguidas. Aguarde um pouco e tente de novo."],
+  [/jwt expired|invalid jwt|token.*expired|refresh token/i, "Sua sessão expirou. Entre novamente para continuar."],
+  [
+    /auth session missing|session.*not found|not authenticated|unauthorized/i,
+    "Sua sessão expirou. Entre novamente para continuar.",
+  ],
+  [/permission denied|row-level security|violates row-level/i, "Sem permissão para esta operação nesta conta."],
+  [/duplicate key|unique constraint/i, "Já existe um registro igual a este. Confira antes de repetir."],
+  [
+    /violates foreign key|violates check constraint|violates not-null/i,
+    "Os dados não passaram na conferência do servidor. Revise e tente de novo.",
+  ],
+  [
+    /does not exist|schema cache|could not find the function/i,
+    "Este recurso ainda não está disponível no servidor. Sincronize e tente mais tarde.",
+  ],
+  [/statement timeout|timed out|timeout/i, "O servidor demorou demais para responder. Tente novamente."],
+  [/invalid input syntax/i, "Algum valor foi recusado pelo servidor. Revise os campos e tente de novo."],
+  [/signup.*disabled|signups not allowed/i, "Cadastro novo está fechado no servidor no momento."],
+  [/email.*disabled|provider.*not enabled/i, "Este tipo de entrada está desativado no servidor."],
+];
 function sbErrorMessage(e, fallback) {
-  const raw = String((e && e.message) || e || fallback || "");
-  return /failed to fetch|networkerror|network request failed|load failed/i.test(raw)
-    ? "Sem conexão com o servidor. Verifique a internet e tente novamente."
-    : raw || fallback;
+  const raw = String((e && e.message) || e || "").trim();
+  if (!raw) return fallback || "Algo não deu certo. Tente novamente.";
+  if (typeof LOC === "undefined" || LOC.ui !== "pt-BR") return raw; // outros idiomas: como sempre foi
+  for (const [re, pt] of SB_ERROR_PT) if (re.test(raw)) return pt;
+  /* português (com acento ou palavras da casa) passa como veio; inglês
+     desconhecido não vai para a tela */
+  const words = raw.toLowerCase().match(/[a-zà-ÿ]+/g) || [],
+    en = words.filter(w =>
+      /^(the|and|or|you|your|this|that|with|from|will|would|can|cannot|not|are|is|was|were|been|have|has|please|enter|select|choose|required|invalid|error|failed|try|again|account|amount|date|name|value|found|missing|unable|must|should|only|when|before|after|between|under|over|into|about|already|exists|denied|expired|unknown|unexpected)$/.test(
+        w
+      )
+    ).length,
+    pt = words.filter(w =>
+      /^(não|nao|você|voce|para|com|sem|uma|dos|das|pelo|pela|isso|esse|essa|este|esta|são|sao|foi|pode|deve|digite|escolha|conta|valor|data|nome|erro|falhou|tente|novamente|saldo|contrato|cliente|parcela|pagamento|recebimento|vencimento|insuficiente|encontrado|encontrada|permitido|obrigatório|obrigatorio|inválido|invalido|sincronize|confira|revise)$/.test(
+        w
+      )
+    ).length;
+  if (/[à-ÿ]/.test(raw) || pt >= en) return raw;
+  console.warn("[SimpleCapital] erro do servidor sem tradução:", raw);
+  return fallback || "Algo não deu certo no servidor. Tente novamente.";
 }
 
 function sbLoadSession() {
@@ -1578,7 +1639,7 @@ async function sbSubmitContract() {
       btn.disabled = false;
       btn.textContent = "Emitir Contrato";
     }
-    snack(String((e && e.message) || e || T("capitalflow.contractError")));
+    snack(sbErrorMessage(e, T("capitalflow.contractError")));
   }
 }
 
@@ -2870,11 +2931,11 @@ function sbOfferChange(id) {
     $("#of-go").disabled = false;
   } catch (e) {
     $("#of-preview").innerHTML = "";
-    $("#of-error").textContent = String(e.message || e);
+    $("#of-error").textContent = sbErrorMessage(e);
     $("#of-go").disabled = true;
     /* o motivo também fica no campo que o causou, sem roubar o foco da digitação */
     const valueEl = $("#of-value");
-    if (valueEl && !$("#of-value-field").hidden) fieldError(valueEl, String(e.message || e), false);
+    if (valueEl && !$("#of-value-field").hidden) fieldError(valueEl, sbErrorMessage(e), false);
   }
 }
 
@@ -2916,7 +2977,7 @@ async function sbSubmitOffer(cancel) {
       };
     }
   } catch (e) {
-    $("#of-error").textContent = String(e.message || e);
+    $("#of-error").textContent = sbErrorMessage(e);
     return;
   }
   sbBusy = true;
@@ -2947,7 +3008,7 @@ async function sbSubmitOffer(cancel) {
     const msg =
       e && e.code === "40001"
         ? "Saldo alterado. Sincronize e reabra para revisar o valor combinado."
-        : "Não foi possível confirmar a condição. Sincronize antes de tentar novamente: " + String(e.message || e);
+        : "Não foi possível confirmar a condição. Sincronize antes de tentar novamente: " + sbErrorMessage(e);
     if (CF_OFFER === o && $("#of-error")) $("#of-error").textContent = msg;
     else snack(msg);
   } finally {
@@ -3446,7 +3507,7 @@ function sbRefreshReceiveControls() {
             (terms.settle ? ". O restante será perdoado na quitação; revise a prévia." : "");
   } catch (e) {
     terms = sbReceiptTerms(row, "NONE", 0, false);
-    if (summary) summary.textContent = String(e.message || e);
+    if (summary) summary.textContent = sbErrorMessage(e);
   }
   const base = cfReceiptDecision(Number(r.amount), terms.debt, r.contract && r.contract.billingCycle);
   const decision = cfReceiptDecision(
@@ -3619,7 +3680,7 @@ async function sbSubmitReceive() {
   try {
     if (row) terms = sbReceiptTerms(row, r.forgiveness, r.customForgiveness, r.settlement === "settle");
   } catch (e) {
-    fieldError($("#rc-discount"), String(e.message || e));
+    fieldError($("#rc-discount"), sbErrorMessage(e));
     return;
   }
   if (!row || paid > terms.cap + 0.001) {
@@ -3906,7 +3967,7 @@ async function sbSubmitReceive() {
         sbOpenReceiptRecovery(unresolved, r.person);
       }
     }
-    snack(String((e && e.message) || e || T("capitalflow.receiptError")));
+    snack(sbErrorMessage(e, T("capitalflow.receiptError")));
   }
 }
 
@@ -4170,7 +4231,7 @@ async function sbRecoverReceipt(cfId) {
         : "Recebimento confirmado; sincronize antes de repetir."
     );
   } catch (e) {
-    snack("Recebimento ainda não reconciliado: " + String((e && e.message) || e));
+    snack("Recebimento ainda não reconciliado: " + sbErrorMessage(e));
   } finally {
     sbBusy = false;
     if (btn) btn.disabled = false;
@@ -5273,9 +5334,9 @@ async function sbDoPay(amount, date, sources = null) {
         if (el) el.disabled = false;
       });
       if (e && e.code === "AUTH_SESSION_EXPIRED") sbPaySessionError();
-      else sbPayError(String((e && e.message) || e || T("capitalflow.rpcError")));
+      else sbPayError(sbErrorMessage(e, T("capitalflow.rpcError")));
     } else {
-      snack(String((e && e.message) || e || T("capitalflow.rpcError")));
+      snack(sbErrorMessage(e, T("capitalflow.rpcError")));
     }
   }
 }
@@ -5416,7 +5477,7 @@ async function sbSubmitExtraTerm() {
       btn.disabled = false;
       btn.textContent = d.active ? "Salvar prazo extra" : "Dar prazo extra";
     }
-    snack(sbIsMissingExtraTermRpc(e) ? SB_EXTRA_TERM_PENDING : String((e && e.message) || e));
+    snack(sbIsMissingExtraTermRpc(e) ? SB_EXTRA_TERM_PENDING : sbErrorMessage(e));
   }
 }
 async function sbCancelExtraTerm() {
@@ -5449,7 +5510,7 @@ async function sbCancelExtraTerm() {
       btn.disabled = false;
       btn.textContent = "Cancelar prazo extra";
     }
-    snack(sbIsMissingExtraTermRpc(e) ? SB_EXTRA_TERM_PENDING : String((e && e.message) || e));
+    snack(sbIsMissingExtraTermRpc(e) ? SB_EXTRA_TERM_PENDING : sbErrorMessage(e));
   }
 }
 
@@ -5522,11 +5583,7 @@ async function sbSubmitLogin() {
     }
   } catch (e) {
     sbBusy = false;
-    snack(
-      String(
-        (e && e.message) || e || T(SB_AUTH_MODE === "signup" ? "capitalflow.signupError" : "capitalflow.loginError")
-      )
-    );
+    snack(sbErrorMessage(e, T(SB_AUTH_MODE === "signup" ? "capitalflow.signupError" : "capitalflow.loginError")));
   }
 }
 
@@ -5823,7 +5880,7 @@ async function sbSubmitUnify() {
     sbBusy = false;
     u.sending = false;
     const err = $("#unify-error");
-    if (err) err.textContent = "A unificação foi cancelada sem alterar os contratos: " + String((e && e.message) || e);
+    if (err) err.textContent = "A unificação foi cancelada sem alterar os contratos: " + sbErrorMessage(e);
     if (btn) {
       btn.disabled = false;
       btn.textContent = "Confirmar unificação";

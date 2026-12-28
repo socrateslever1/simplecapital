@@ -173,7 +173,7 @@ async function aiLoad(force) {
   } catch (e) {
     if ((sbLoadSession()?.user?.id || "") !== userId) AI_CONN.status = AI_CONN.loadedAt ? "ready" : "idle";
     else {
-      AI_CONN.error = String((e && e.message) || e || "");
+      AI_CONN.error = sbErrorMessage(e, T("ai.loadError"));
       /* a failed refresh keeps the last list on screen, with the error and retry beside it */
       AI_CONN.status = AI_CONN.loadedAt ? "ready" : "error";
     }
@@ -201,7 +201,7 @@ async function aiRun(action, success) {
     return true;
   } catch (e) {
     AI_CONN.busy = false;
-    snack(String((e && e.message) || e || T("ai.decideError")));
+    snack(sbErrorMessage(e, T("ai.decideError")));
     if (V.screen === "settings") render();
     return false;
   }

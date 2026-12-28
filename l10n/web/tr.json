@@ -338,6 +338,8 @@
     "text": "Metin özeti",
     "rotate": "Otomatik değiştir",
     "rotateHint": "Döndürme açıkken ana ekran kendiliğinden sonraki sunuma geçer — yalnızca ana ekran görünürken ve hiçbir şey açık değilken. Ana ekrana dokunmak beklemeyi yeniden başlatır.",
+    "morePresentations": "Diğer sunumlar ve döndürme",
+    "moreGroup": "Diğer sunumlar",
     "off": "Kapalı",
     "minutes": "{{count}} dk",
     "others": "Diğer kategoriler",

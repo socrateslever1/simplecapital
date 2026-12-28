@@ -337,6 +337,8 @@
     "text": "Ringkasan teks",
     "rotate": "Berganti otomatis",
     "rotateHint": "Dengan rotasi aktif, beranda berpindah sendiri ke tampilan berikutnya — hanya saat beranda terlihat dan tidak ada yang terbuka. Menyentuh beranda mengulang waktu tunggu.",
+    "morePresentations": "Tampilan lain dan rotasi",
+    "moreGroup": "Tampilan lain",
     "off": "Mati",
     "minutes": "{{count}} mnt",
     "others": "Kategori lain",

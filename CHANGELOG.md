@@ -5,6 +5,13 @@ and versions follow [Semantic Versioning](https://semver.org/).
 
 SimpleCapital is an independent evolution of the original open-source work by [IamAndelib](https://github.com/IamAndelib).
 
+## [1.5.64] — 2026-12-28
+
+### Fixed
+
+- Fila confirmada pelo Sócrates (28/12/2026): ícone B · Barras, diálogos em português e rosca circular. O seletor de apresentação em Ajustes ganha o ícone B escolhido (3 barras horizontais de tamanhos diferentes, verde cheia, azul 72%, âmbar 46%, claro e escuro) na miniatura de Barras, o equivalente real do arco do print — a fileira saldo+arco+carteira+balão não existe nesta main. Diálogos em inglês com o app em pt-BR: a varredura completa (catálogos dos 9 idiomas, literais visíveis, aria/placeholder, strings Android, telas percorridas em pt-BR) achou o inglês vindo do servidor — mensagem crua do Supabase/PostgREST ("Invalid login credentials", "permission denied…") ia para aviso/diálogo/campo em ~15 pontos; agora passa por um tradutor (casos conhecidos em português, mensagem PT da RPC como veio, inglês desconhecido vira a reserva com o original no console), só em pt-BR, outros idiomas intactos. Também: "Outras apresentações e rotação" era PT fixo em todos os idiomas e virou texto de catálogo nos 9; o seletor de moedas caía no nome em inglês quando a web view não conhece a moeda e agora cai no português (162 moedas). Rosca da inicial: medida no print dele (347×346px) e no navegador (360/393/412px, fonte 1.3x/2x) ela já é circular; a caixa da apresentação e o centro ganham trava quadrada (aspect-ratio, sem encolher no flex) para nunca achatar — quem cede altura é o desenho redesenhado menor, conteúdo e cor do centro intactos. Suíte 96 nova (51 checks); snapshot EN regenerado só nas linhas corrigidas.
+Bars icon B in the presentation picker, server errors in Portuguese with the app in pt-BR (never raw English on screen), the presentation selector's heading translated in all 9 languages, currency names falling back to Portuguese, and the Home ring locked square so it can never flatten.
+
 ## [1.5.63] — 2026-12-28
 
 ### Changed

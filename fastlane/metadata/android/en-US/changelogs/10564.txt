@@ -1,0 +1,1 @@
+Bars icon in the presentation picker, server errors in Portuguese (never raw English), translated selector heading, Portuguese currency names, Home ring locked perfectly circular.

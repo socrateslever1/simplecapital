@@ -623,7 +623,11 @@ function presSettingsHtml(seg, organizer, income) {
     ["ring", "bars"].map(pickBtn).join("") +
     '</div><details class="pres-more"' +
     (secondary.includes(cur) || presRotateMin() || document.querySelector(".pres-more[open]") ? " open" : "") +
-    '><summary>Outras apresentações e rotação</summary><div class="hv-pick" role="group" aria-label="Outras apresentações">' +
+    "><summary>" +
+    TH("pres.morePresentations") +
+    '</summary><div class="hv-pick" role="group" aria-label="' +
+    TH("pres.moreGroup") +
+    '">' +
     secondary.map(pickBtn).join("") +
     '</div><div class="lbl set">' +
     TH("pres.rotate") +

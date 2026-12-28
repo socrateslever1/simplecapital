@@ -925,14 +925,15 @@ let CURPICK = null,
   curRegions = null,
   curAll = null;
 const curSyms = {};
-/* the name in the phone's language, else SimpleCapital's English one (Android's web view has names for few currencies) */
+/* the name in the phone's language, else SimpleCapital's own (Portuguese with the app in pt-BR, English otherwise:
+   Android's web view has names for few currencies, and the picker must not fall back to English in Portuguese) */
 function curName(c) {
   try {
     curDN = curDN || new Intl.DisplayNames(LOC.fmt, { type: "currency" });
     const n = curDN.of(c);
     if (n && n !== c) return n;
   } catch (e) {}
-  return CUR_EN[c] || "";
+  return (LOC.ui === "pt-BR" && CUR_PT[c]) || CUR_EN[c] || "";
 }
 function curSym(c) {
   if (c in curSyms) return curSyms[c];
@@ -1004,7 +1005,7 @@ function curText(c) {
     const words = s => curWords(curFold(s));
     t = {
       sign: curFold(c + " " + curSym(c)),
-      own: words([c, curSym(c), ...new Set([curName(c), CUR_EN[c] || ""])].join(" ")),
+      own: words([c, curSym(c), ...new Set([curName(c), CUR_EN[c] || "", CUR_PT[c] || ""])].join(" ")),
       lands: curCountries(c).map(words),
     };
     CURQ.set(c, t);

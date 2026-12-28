@@ -338,6 +338,8 @@
     "text": "Textzusammenfassung",
     "rotate": "Automatisch wechseln",
     "rotateHint": "Mit Rotation wechselt die Startseite von selbst zur nächsten Darstellung — nur wenn sie sichtbar und nichts geöffnet ist. Eine Berührung startet die Wartezeit neu.",
+    "morePresentations": "Weitere Darstellungen und Rotation",
+    "moreGroup": "Weitere Darstellungen",
     "off": "Aus",
     "minutes": "{{count}} Min.",
     "others": "Andere Kategorien",

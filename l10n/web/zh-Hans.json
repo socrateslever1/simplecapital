@@ -337,6 +337,8 @@
     "text": "文字摘要",
     "rotate": "自动切换",
     "rotateHint": "开启轮换后，主页会自动切换到下一种呈现方式——仅当主页可见且没有打开任何内容时。触摸主页会重新开始等待。",
+    "morePresentations": "其他呈现方式与轮换",
+    "moreGroup": "其他呈现方式",
     "off": "关闭",
     "minutes": "{{count}} 分钟",
     "others": "其他类别",

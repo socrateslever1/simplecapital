@@ -290,7 +290,7 @@ function ringHTML(cats, o) {
     });
   }
   const donut =
-    '<svg viewBox="0 0 100 100" class="donut" aria-hidden="true"><circle r="34" cx="50" cy="50" style="fill:var(--surface)"/><g transform="rotate(' +
+    '<svg viewBox="0 0 100 100" preserveAspectRatio="xMidYMid meet" class="donut" aria-hidden="true"><circle r="34" cx="50" cy="50" style="fill:var(--surface)"/><g transform="rotate(' +
     rot.toFixed(2) +
     ' 50 50)"><circle r="' +
     R +

@@ -339,6 +339,8 @@
     "text": "Resumen en texto",
     "rotate": "Cambiar automáticamente",
     "rotateHint": "Con la rotación activada, el inicio pasa solo a la siguiente presentación, solo con el inicio en pantalla y nada abierto. Tocar el inicio reinicia la espera.",
+    "morePresentations": "Otras presentaciones y rotación",
+    "moreGroup": "Otras presentaciones",
     "off": "Desactivada",
     "minutes": "{{count}} min",
     "others": "Otras categorías",
