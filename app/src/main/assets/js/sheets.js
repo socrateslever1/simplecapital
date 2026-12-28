@@ -592,6 +592,13 @@ function txSheet(id, type, catId, draft) {
         ? bankNotifClientSuggestion(item)
         : { loan: null, candidates: [], strength: null, ambiguous: false };
     const canClient = clientLoans.length && !(done && done.how === "client");
+    /* Cliente reconhecido (sugestão única, 28/12/2026: "Se ja
+       reconheceu qual a necessidade de um botao aleatório?"): abre
+       direto como entrada de cliente, sem alternador Cliente/Entrada
+       comum. Trocar para entrada comum continua possível pelo caminho
+       discreto dentro do Trocar; sem reconhecimento ou ambíguo, o
+       alternador aparece como antes. */
+    const recognizedUnique = !!(suggestion.loan && !suggestion.ambiguous);
     F.notifMode = d.notifMode || (canClient && (suggestion.loan || suggestion.ambiguous) ? "client" : "common");
     F.notifLoanId =
       d.notifLoanId !== undefined && d.notifLoanId !== null && d.notifLoanId !== ""
@@ -652,7 +659,7 @@ function txSheet(id, type, catId, draft) {
               .join("")
           : classChip("bank-notif-class-invoice", TH("bankNotif.invoicePay"), false)
         : "") +
-      (canClient
+      (canClient && !(recognizedUnique && notifClientMode)
         ? classChip("bank-notif-mode", "Cliente", notifClientMode, "client") +
           classChip("bank-notif-mode", "Entrada comum", !notifClientMode, "common")
         : "") +
@@ -700,7 +707,11 @@ function txSheet(id, type, catId, draft) {
               "</button>"
           )
           .join("") +
-        '<p class="muted small bn-client-none" hidden>Nenhum cliente encontrado.</p></div></div></div>';
+        '<p class="muted small bn-client-none" hidden>Nenhum cliente encontrado.</p></div>' +
+        (recognizedUnique
+          ? '<button class="bn-client-common" data-act="bank-notif-mode" data-v="common">Não é pagamento de cliente? Registrar como entrada comum</button>'
+          : "") +
+        "</div></div>";
       if (chosen && typeof sbSetupReceive === "function") {
         const destIsCf = info && String(info.id).startsWith("cf-acc-");
         const okSetup = sbSetupReceive(chosen.id, suggestion.instId || null, {

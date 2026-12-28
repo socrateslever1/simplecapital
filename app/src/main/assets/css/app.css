@@ -3896,6 +3896,20 @@ body.light .loanbtns .emb.emb-duo {
 .bn-client-none {
   margin: 4px;
 }
+/* caminho discreto p/ entrada comum quando o cliente já foi reconhecido */
+.bn-client-common {
+  display: block;
+  width: 100%;
+  min-height: 48px;
+  padding: 8px 4px;
+  text-align: left;
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--on-surface-variant);
+  background: none;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
 .bn-more {
   margin: 8px 0;
 }

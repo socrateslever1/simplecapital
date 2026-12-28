@@ -263,8 +263,16 @@ const D = { today: manaustoday, start: addD(manaustoday, -44), p20: addD(manaust
   );
   ok((await page.inputValue("#rc-desc")) === "Descrição manual", "descrição editada não é sobrescrita");
 
-  /* entrada comum na mesma folha, descrição sugerida no topo */
-  await page.click('[data-act="bank-notif-mode"][data-v="common"]');
+  /* entrada comum na mesma folha, descrição sugerida no topo;
+     cliente reconhecido não mostra alternador (28/12/2026): o caminho
+     é o discreto dentro do Trocar */
+  ok(
+    (await page.locator('[data-act="bank-notif-mode"].chip').count()) === 0,
+    "reconhecido: sem alternador Cliente/Entrada comum"
+  );
+  await page.click('[data-act="bank-notif-client-toggle"]');
+  await settle(page);
+  await page.click(".bn-client-common");
   await settle(page);
   ok((await page.locator("#f-note").count()) === 1, "entrada comum com descrição no topo");
   ok((await page.inputValue("#f-note")) === "Descrição manual", "descrição preservada ao trocar de modo");

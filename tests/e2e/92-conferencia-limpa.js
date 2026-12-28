@@ -4,7 +4,10 @@
 // saem da tela por completo (sugestão segue pré-selecionada e corrigível,
 // erro real continua), e a grade de clientes abertos vira uma linha só
 // com o sugerido/escolhido + Trocar (busca/lista recolhida, escolher
-// fecha). Dados fictícios, nenhuma baixa real.
+// fecha). Complemento 28/12/2026 00:31 Manaus ("Se ja reconheceu qual
+// a necessidade de um botao aleatório?"): reconhecido o cliente, sem
+// alternador Cliente/Entrada comum; entrada comum pelo Trocar.
+// Dados fictícios, nenhuma baixa real.
 const { chromium, appUrl, launchOptions, outDir } = require("./harness");
 outDir("92-conferencia-limpa");
 let fails = 0;
@@ -242,6 +245,12 @@ const NAMES = [
     "12 clientes recolhidos, nenhum aberto consumindo tela"
   );
   ok((await page.locator("#rc-amt").count()) === 1, "ferramentas do recebimento seguem na tela");
+  /* cliente reconhecido (28/12/2026): sem alternador Cliente/Entrada comum */
+  ok(
+    (await page.locator('[data-act="bank-notif-mode"].chip').count()) === 0,
+    "reconhecido: alternador Cliente/Entrada comum fora da tela"
+  );
+  ok(!sheetText.includes("Entrada comum"), "reconhecido: nenhum 'Entrada comum' à mostra");
   ok(
     (await page.locator('[data-act="cf-recv-dest"][aria-pressed="true"]').count()) === 1,
     "conta sugerida pré-selecionada e corrigível"
@@ -280,6 +289,29 @@ const NAMES = [
     ),
     "escolher fecha a lista"
   );
+  /* entrada comum pelo caminho discreto dentro do Trocar; ao trocar,
+     o alternador volta e dá para retornar ao cliente */
+  await page.click('[data-act="bank-notif-client-toggle"]');
+  await settle(page);
+  ok(
+    (await page.locator(".bn-client-common:not([hidden])").count()) === 1,
+    "Trocar traz o caminho discreto para entrada comum"
+  );
+  await page.click(".bn-client-common");
+  await settle(page);
+  ok(
+    (await page.locator('[data-act="bank-notif-mode"][data-v="client"]').count()) === 1 &&
+      (await page.locator('[data-act="bank-notif-mode"][data-v="common"][aria-pressed="true"]').count()) === 1,
+    "entrada comum escolhida: alternador volta com Entrada comum ativa"
+  );
+  ok((await page.locator(".bn-client-current").count()) === 0, "entrada comum sem painel de cliente");
+  await page.click('[data-act="bank-notif-mode"][data-v="client"]');
+  await settle(page);
+  ok(
+    (await page.locator('[data-act="bank-notif-mode"].chip').count()) === 0 &&
+      (await page.locator(".bn-client-current").count()) === 1,
+    "voltou ao cliente reconhecido: alternador some de novo"
+  );
   await page.evaluate(() => closeSheet());
   await settle(page);
 
@@ -294,6 +326,7 @@ const NAMES = [
       await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth),
       "sem overflow em " + w + "px"
     );
+    ok((await page.locator('[data-act="bank-notif-mode"].chip').count()) === 0, "sem alternador em " + w + "px");
     ok(
       await page.evaluate(() => {
         const b = document.querySelector('[data-act="bank-notif-client-toggle"]');

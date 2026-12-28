@@ -5,6 +5,13 @@ and versions follow [Semantic Versioning](https://semver.org/).
 
 SimpleCapital is an independent evolution of the original open-source work by [IamAndelib](https://github.com/IamAndelib).
 
+## [1.5.59] — 2026-12-28
+
+### Changed
+
+- Cliente reconhecido, sem alternador Cliente/Entrada comum (pedido do Sócrates em 28/12/2026 00:31 Manaus: "Se ja reconheceu qual a necessidade de um botao aleatório?", em paridade com o CapitalFlow). Na conferência de recebimento, quando o nome de quem mandou reconhece um único cliente, a tela abre direto como entrada de cliente (cliente sugerido numa linha com selo e Trocar, modalidade e ferramentas na própria tela), sem mostrar os chips Cliente/Entrada comum. Trocar para entrada comum continua possível pelo caminho discreto dentro do Trocar ("Não é pagamento de cliente? Registrar como entrada comum"); ao trocar, o alternador volta para poder retornar. Sem reconhecimento ou com nome ambíguo, o alternador aparece como antes. Suíte 92 ampliada (reconhecido sem alternador nas três larguras, caminho discreto, ida e volta) sem enfraquecer checks; screenshots antes/depois 360/393/412px com dados fictícios fora do repo. Sem migration; nenhuma baixa real.
+When the sender is already recognised as a client, the review opens straight as a client receipt with no Client/Common entry toggle; switching to a common entry stays possible inside the Change picker, and the toggle returns once you switch.
+
 ## [1.5.58] — 2026-12-27
 
 ### Changed

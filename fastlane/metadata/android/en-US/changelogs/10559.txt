@@ -1,0 +1,1 @@
+Recognised client opens straight as a client receipt, with no Client/Common entry toggle. Switching to a common entry stays possible inside the Change picker; without recognition the toggle shows as before.
