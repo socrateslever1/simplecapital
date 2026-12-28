@@ -253,8 +253,9 @@ const ok = (c, m) => {
   await page.evaluate(() => openBankNotifInbox());
   await page.waitForSelector('#sheet [data-act="bank-notif-launch"]');
   await page.click('#sheet [data-act="bank-notif-launch"][data-v="0"]');
-  await page.waitForSelector('#sheet [data-act="bank-notif-class-transfer"]');
+  await page.waitForSelector('#sheet [data-act="bank-notif-class-transfer"]', { state: "attached" });
   ok(true, "conferência oferece Transferência ao lado de consumo/retornável/fatura");
+  await page.click("#sheet .bn-class-more > summary");
   await page.click('#sheet [data-act="bank-notif-class-transfer"]');
   await page.waitForSelector('#sheet [data-act="tr-save"]');
   const amt = await page.inputValue("#f-amt");

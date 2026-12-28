@@ -212,6 +212,7 @@ const settle = page => page.waitForTimeout(300);
   ok(inCats.includes("Ganhos") && !inCats.includes("Mercado"), "receita só com categoria de receita");
   await page.click('#sheet [data-act="bank-notif-dir"][data-v="out"]');
   await settle(page);
+  await page.click("#sheet .bn-class-more > summary");
   await page.click('#sheet [data-act="bank-notif-class-loan"]');
   await settle(page);
   text = await page.textContent("#sheet");

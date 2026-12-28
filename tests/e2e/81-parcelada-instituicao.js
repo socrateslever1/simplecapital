@@ -164,8 +164,8 @@ const settle = page => page.waitForTimeout(300);
     "folha pré-preenche 2/10"
   );
   ok(
-    (await page.getAttribute('#sheet [data-act="f-parc-kind"][data-v="per"]', "aria-pressed")) === "true",
-    "sentido pré-selecionado: valor da parcela"
+    (await page.locator('#sheet [data-act="f-parc-kind"]').count()) === 0,
+    "reconhecida sem ambiguidade: sem alternador o valor acima é"
   );
   const summary = await page.textContent("#parc-summary");
   ok(summary.includes("total da compra") && summary.includes("900"), "resumo com total e restante: " + summary);
@@ -256,16 +256,10 @@ const settle = page => page.waitForTimeout(300);
     (await page.getAttribute('#sheet [data-act="f-parc-mode"][data-v="parc"]', "aria-pressed")) === "true",
     "manual reconhece 'em 10x' na descrição"
   );
-  ok(
-    (await page.getAttribute('#sheet [data-act="f-parc-kind"][data-v="total"]', "aria-pressed")) === "true",
-    "manual: valor é o total"
-  );
+  ok((await page.locator('#sheet [data-act="f-parc-kind"]').count()) === 0, "manual reconhecido: sem alternador o valor acima é");
   await page.fill("#f-note", "Geladeira");
   await settle(page);
-  ok(
-    (await page.getAttribute('#sheet [data-act="f-parc-mode"][data-v="cash"]', "aria-pressed")) === "true",
-    "apagar o padrão desfaz o reconhecimento"
-  );
+  ok((await page.locator("#sheet .parc-add").count()) === 1, "apagar o padrão desfaz: volta o + Parcelada discreto");
   await page.fill("#f-note", "Geladeira em 10x");
   await page.fill("#f-amt", "2000");
   await page.evaluate(() => document.querySelector("#f-catgrid .cat").click());

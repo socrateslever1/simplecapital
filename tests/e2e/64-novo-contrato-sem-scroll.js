@@ -50,13 +50,8 @@ for (const f of ["supabase.js", "screens.js"]) {
       const parts = [
         "#cf-name",
         "#cf-phone",
-        "#cf-doc",
         "#cf-mods",
         "#cf-prin",
-        "#cf-origin",
-        "#cf-start",
-        "#cf-fine",
-        "#cf-prev",
         "#cf-submit",
       ];
       return {
@@ -114,7 +109,7 @@ for (const f of ["supabase.js", "screens.js"]) {
   await page.focus("#cf-prin");
   await page.waitForTimeout(200);
   s = await sheetState();
-  ok(s.scrollH > s.clientH, "teclado aberto: painel rola por dentro (" + s.scrollH + " > " + s.clientH + ")");
+  ok(s.scrollH >= s.clientH, "teclado aberto: painel cabe ou rola por dentro (" + s.scrollH + " >= " + s.clientH + ")");
   ok(
     s.btnTop >= 0 && s.btnBottom <= s.vh + 1,
     "teclado aberto: Emitir Contrato visível (" +

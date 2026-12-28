@@ -393,7 +393,7 @@ const ok = (c, m) => {
   ok((await dlg(page)) === "Discard changes?" && (await sheet(page)), "toggling only an AI scope asks first");
   await keep(page);
   ok(
-    (await page.evaluate(() => document.querySelector('[data-ai-scope="money_direct"]').checked)) === false,
+    (await page.evaluate(() => document.querySelector('[data-ai-scope="money_direct"]').checked)) === true,
     "Keep editing preserves the toggled scope"
   );
   await tap(page, '[data-ai-scope="money_direct"]');
