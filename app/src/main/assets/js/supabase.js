@@ -2987,7 +2987,7 @@ function sbReceiveBreakdown(row) {
   );
 }
 
-function sbReceiveDestinationChips(list, selected, required, guess) {
+function sbReceiveDestinationChips(list, selected, required) {
   const bals = balances();
   const choices = list.filter(a => a.type !== "card" && String(a.id).startsWith("cf-acc-"));
   return (
@@ -3000,9 +3000,7 @@ function sbReceiveDestinationChips(list, selected, required, guess) {
     choices
       .map(
         a =>
-          '<button class="chip lead acchip acstack' +
-          (guess && a.id.slice("cf-acc-".length) === selected ? " bn-guess" : "") +
-          '" data-act="cf-recv-dest" data-v="' +
+          '<button class="chip lead acchip acstack" data-act="cf-recv-dest" data-v="' +
           esc(a.id.slice("cf-acc-".length)) +
           '" aria-pressed="' +
           (a.id.slice("cf-acc-".length) === selected) +
@@ -3261,9 +3259,6 @@ function sbSetupReceive(loanId, preselectInstId, preset) {
     date:
       preset && preset.date && cfIsoDate(preset.date) && preset.date <= cfTodayManaus() ? preset.date : cfTodayManaus(),
     destAcc: preset && preset.destAcc ? String(preset.destAcc).replace(/^cf-acc-/, "") : "",
-    originHint: (preset && preset.originHint) || "",
-    originGuess: !!(preset && preset.originGuess),
-    originInfo: (preset && preset.originInfo) || null,
     notifKey: (preset && preset.notifKey) || "",
     embedded: !!(preset && preset.embedded),
     payer: (preset && preset.payer) || "",
@@ -3362,10 +3357,7 @@ function sbReceiveBodyHtml() {
     '<div class="lbl cf-recv-label">Conta que recebeu' +
     (agreementActive ? " <span>(obrigatória no acordo)</span>" : " <span>(opcional)</span>") +
     "</div>" +
-    (r.originHint
-      ? '<p class="bn-origin' + (r.originGuess ? " guess" : "") + '" id="rc-origin">' + esc(r.originHint) + "</p>"
-      : "") +
-    sbReceiveDestinationChips(activeAccounts(), r.destAcc, agreementActive, r.originGuess) +
+    sbReceiveDestinationChips(activeAccounts(), r.destAcc, agreementActive) +
     '<details class="bn-more"><summary>Detalhamento</summary>' +
     sbReceiveBreakdown(first) +
     "</details>" +
@@ -3559,18 +3551,7 @@ function sbPickReceiveInstallment(id) {
 function sbPickReceiveDestination(id) {
   if (!CF_RECV) return;
   CF_RECV.destAcc = id || "";
-  CF_RECV.originGuess = false;
   clearFieldError($("#rc-dest-box"));
-  document.querySelectorAll("#rc-dest-box .bn-guess").forEach(c => c.classList.remove("bn-guess"));
-  const line = $("#rc-origin");
-  if (line) {
-    line.classList.remove("guess");
-    /* a linha passa a dizer a conta que ele escolheu, sem o aviso velho */
-    if (id && CF_RECV.originInfo && typeof bankNotifOriginText === "function") {
-      line.hidden = false;
-      line.textContent = bankNotifOriginText(CF_RECV.originInfo, "cf-acc-" + id, true);
-    } else if (!id) line.hidden = true;
-  }
   CF_RECV.editVersion++;
   sbResetReceivePreview();
   document

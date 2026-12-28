@@ -211,8 +211,18 @@ const D = { today: manaustoday, start: addD(manaustoday, -44), p20: addD(manaust
   /* ---- caso real: pagou só os juros, renovando ---- */
   await launch(0);
   ok((await page.textContent(".bn-head")).includes("Cliente Exemplo"), "topo: quem mandou");
-  ok((await page.textContent("#bn-origin")).includes("RecargaPay"), "linha única com instituição/conta");
-  ok((await page.textContent(".bn-client-signal")).includes("sugerido pelo nome"), "nome já sugere o cliente");
+  ok((await page.locator("#bn-origin, #rc-origin").count()) === 0, "sem texto de origem/confiança");
+  ok(
+    (await page.textContent(".bn-client-current")).includes("Cliente Exemplo") &&
+      (await page.textContent(".bn-client-current")).includes("Sugerido"),
+    "cliente sugerido numa linha só, com selo"
+  );
+  ok(
+    await page.evaluate(() =>
+      [...document.querySelectorAll('[data-act="bank-notif-client-choose"]')].every(e => e.offsetParent === null)
+    ),
+    "grade de clientes recolhida: nenhum cliente aberto na tela"
+  );
   ok(
     (await page.getAttribute('[data-act="cf-recv-modality"][data-v="INTEREST"]', "aria-pressed")) === "true",
     "valor = juros abre em Só juros · renovar"
@@ -264,9 +274,27 @@ const D = { today: manaustoday, start: addD(manaustoday, -44), p20: addD(manaust
 
   /* ---- ambíguo: candidatos sem pré-vincular ---- */
   await launch(1);
-  ok((await page.textContent(".bn-client-signal")).includes("Mais de um cliente"), "ambíguo sinalizado");
+  ok(
+    (await page.textContent(".bn-client-current")).includes("Nenhum cliente escolhido"),
+    "ambíguo: nenhum cliente pré-vinculado, campo recolhido"
+  );
   ok((await page.locator("#rc-amt").count()) === 0, "ambíguo não pré-vincula ferramentas");
-  ok((await page.locator('[data-act="bank-notif-client-choose"]').count()) === 2, "candidatos mostrados p/ escolher");
+  ok(
+    await page.evaluate(() =>
+      [...document.querySelectorAll('[data-act="bank-notif-client-choose"]')].every(e => e.offsetParent === null)
+    ),
+    "ambíguo: candidatos recolhidos atrás de Escolher"
+  );
+  await page.click('[data-act="bank-notif-client-toggle"]');
+  await settle(page);
+  ok(
+    await page.evaluate(
+      () =>
+        [...document.querySelectorAll('[data-act="bank-notif-client-choose"]')].filter(e => e.offsetParent !== null)
+          .length >= 2
+    ),
+    "Escolher abre a lista com os candidatos"
+  );
   await page.click('[data-act="bank-notif-client-choose"][data-v="cf-loan-c2"]');
   await settle(page);
   ok((await page.locator("#rc-amt").count()) === 1, "escolher candidato abre as ferramentas na folha");
@@ -275,7 +303,10 @@ const D = { today: manaustoday, start: addD(manaustoday, -44), p20: addD(manaust
 
   /* ---- abreviado único: chute fraco sinalizado ---- */
   await launch(2);
-  ok((await page.textContent(".bn-client-signal")).includes("confira"), "abreviado único é chute sinalizado");
+  ok(
+    (await page.textContent(".bn-client-current")).includes("Sugerido"),
+    "abreviado único: selo de sugerido, sem texto de confiança"
+  );
   ok((await page.locator("#rc-amt").count()) === 1, "chute único pré-seleciona com sinalização");
   await page.evaluate(() => closeSheet());
   await settle(page);

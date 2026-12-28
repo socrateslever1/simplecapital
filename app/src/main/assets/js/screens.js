@@ -1406,17 +1406,6 @@ function bankNotifAccountInfo(item) {
 function bankNotifAccount(item) {
   return bankNotifAccountInfo(item).id;
 }
-/* linha da origem p/ a folha: certeza e chute escritos por extenso */
-function bankNotifOriginText(info, accountId, picked) {
-  const a = acc(accountId);
-  const name = a ? accInstLabel(a) : "";
-  const head = T("bankNotif.origin", { origin: info.origin });
-  if (picked || info.certain) return head + " · " + T("bankNotif.originPicked", { account: name });
-  if (info.guess === "ambiguous") return head + " · " + T("bankNotif.originGuessAmbiguous", { account: name });
-  if (info.guess === "final")
-    return head + " · " + T("bankNotif.originGuessFinal", { last4: info.last4, account: name });
-  return head + " · " + T("bankNotif.originGuessBalance", { account: name });
-}
 /* Pagamento de fatura (paridade CF): saída cujo valor casa com uma fatura
    aberta/fechada de cartão do mesmo banco, ou cujo aviso diz "fatura", ganha
    a classificação — baixar usa a folha/RPC oficial de pagar fatura já

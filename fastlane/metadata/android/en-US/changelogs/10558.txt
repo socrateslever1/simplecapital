@@ -1,0 +1,1 @@
+Reviewing a bank notice is cleaner: the setting is now called "Notices when the app opens", the red origin/confidence explanations are gone (the suggested account and client stay pre-selected and changeable), and the client list no longer fills the screen — only the suggested client shows, with a Change button opening search and the list.

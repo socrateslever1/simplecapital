@@ -380,23 +380,6 @@ function parcBlockHtml() {
     seg("f-parc-mode", "cash", TH("parc.modeCash"), !p.on) +
     seg("f-parc-mode", "parc", TH("parc.modeParc"), p.on) +
     "</div>";
-  if (p.recognized) {
-    const r = p.recognized;
-    h +=
-      '<p class="parc-rec' +
-      (r.ambiguous ? " amb" : "") +
-      '" role="status">' +
-      esc(T("parc.recognized", { n: r.n, total: r.total })) +
-      " — " +
-      esc(
-        r.ambiguous
-          ? T(r.reason || "parc.kindAmb", { n: r.n, total: r.total })
-          : T(r.kind === "total" ? "parc.kindTotal" : "parc.kindPer")
-      ) +
-      " " +
-      TH("parc.adjustHint") +
-      "</p>";
-  }
   if (p.on) {
     h +=
       '<div class="row parc-fields"><label class="field"><span>' +
@@ -540,7 +523,6 @@ function txSheet(id, type, catId, draft) {
   if (d && d.notifItem) {
     F.notifItem = d.notifItem; // o aviso em si, p/ reconferir duplicidade ao salvar
     F.notifAckTxId = d.notifAckTxId || ""; // casamento já visto ("lançar mesmo assim")
-    F.notifPicked = !!d.notifPicked; // conta já escolhida por ele (não é mais chute)
   }
   /* parcela (item 32): rascunho recolocado vence; edição pré-preenche do
      metadado; aviso do radar pré-preenche do reconhecimento (ambíguo
@@ -622,8 +604,6 @@ function txSheet(id, type, catId, draft) {
     const who = typeof bankNotifMerchant === "function" ? bankNotifMerchant(item) : "";
     const brandName = bankNotifBrand(item) ? bankNotifBrand(item).name : "";
     const info = typeof bankNotifAccountInfo === "function" ? bankNotifAccountInfo(item) : null;
-    if (info) F.notifInfo = info;
-    const verdict = typeof bankNotifVerdict === "function" ? bankNotifVerdict(item) : { level: "new", entry: null };
     const classChip = (act, label, pressed, v) =>
       '<button class="chip lead" data-act="' +
       act +
@@ -640,29 +620,6 @@ function txSheet(id, type, catId, draft) {
       '</span><span class="bn-head-amt">' +
       esc((inc ? "+" : "−") + money(Number(item.cents) / 100, "BRL")) +
       "</span></div>";
-    if (info) {
-      const guess = !info.certain && !F.notifPicked;
-      h +=
-        '<p class="bn-origin' +
-        (guess ? " guess" : "") +
-        '" id="bn-origin">' +
-        esc(
-          (typeof bankNotifKindLabel === "function" ? bankNotifKindLabel(item) + " · " : "") +
-            bankNotifOriginText(info, F.account, F.notifPicked)
-        ) +
-        "</p>";
-    }
-    if (verdict.level !== "new" && verdict.entry)
-      h +=
-        '<p class="bn-alert-line" role="alert">' +
-        esc(
-          T(verdict.level === "exact" ? "bankNotif.verdictExact" : "bankNotif.verdictProbable") +
-            " · " +
-            bankNotifEntryLabel(verdict.entry)
-        ) +
-        "</p>";
-    if (String(item.kind || "") === "Aviso de fatura")
-      h += '<p class="bn-recog warn">' + TH("bankNotif.invoiceNoticeWarn") + "</p>";
     h +=
       '<div class="bn-review-head"><div class="bn-dir" role="group" aria-label="' +
       TH("bankNotif.dirLabel") +
@@ -706,56 +663,44 @@ function txSheet(id, type, catId, draft) {
         ? classChip("bank-notif-class-transfer", TH("bankNotif.classTransfer"), false)
         : "") +
       "</div></div>";
-    /* reconhecimento detalhado recolhido: categoria provável com motivo
-       e conta×cartão a conferir não ocupam a folha */
-    {
-      const probable = typeof bankNotifProbableCat === "function" ? bankNotifProbableCat(item) : null;
-      const details = [];
-      if (probable && !notifClientMode)
-        details.push(
-          T("bankNotif.probableCatReason", {
-            category: probable.name,
-            reason: T(probable.reasonKey, probable.reasonParams),
-          })
-        );
-      if (item.mode && item.modeKnown === false && String(item.kind || "") !== "Aviso de fatura")
-        details.push(
-          T(
-            typeof bankNotifIsWallet === "function" && bankNotifIsWallet(item.bank)
-              ? "bankNotif.walletCheck"
-              : "bankNotif.modeCheck"
-          )
-        );
-      if (details.length)
-        h +=
-          '<details class="bn-more"><summary>Reconhecimento</summary><p class="bn-recog" id="bn-recog">' +
-          esc(details.join(" · ")) +
-          "</p></details>";
-    }
     if (notifClientMode) {
       const chosen = F.notifLoanId ? loan(F.notifLoanId) : null;
-      const signal = suggestion.ambiguous
-        ? "Mais de um cliente com esse nome — escolha abaixo."
-        : chosen && suggestion.loan && chosen.id === suggestion.loan.id
-          ? suggestion.byAmount
-            ? "Contrato sugerido pelo valor do aviso — confira."
-            : suggestion.strength === "weak"
-              ? "Cliente sugerido pelo nome abreviado — confira."
-              : "Cliente sugerido pelo nome de quem mandou."
-          : chosen
-            ? "Cliente escolhido."
-            : who
-              ? "Quem mandou: " + who + " — escolha o cliente."
-              : "Escolha o cliente.";
-      notifClientPanel += '<p class="bn-client-signal" role="status">' + esc(signal) + "</p>";
-      const pickList = suggestion.candidates.length > 1 ? suggestion.candidates : clientLoans;
-      if (!chosen || pickList.length > 1)
-        notifClientPanel +=
-          '<div class="chips" role="group" aria-label="Cliente">' +
-          pickList
-            .map(l => classChip("bank-notif-client-choose", esc(loanWho(l)), chosen && chosen.id === l.id, l.id))
-            .join("") +
-          "</div>";
+      /* só o cliente sugerido/escolhido à mostra (27/12/2026: grade de
+         clientes consumia a tela); Trocar/Escolher abre busca + lista
+         recolhida, escolher fecha. Candidatos ambíguos vêm primeiro. */
+      const suggested = !!(chosen && suggestion.loan && chosen.id === suggestion.loan.id);
+      const candIds = new Set(suggestion.candidates.map(l => l.id));
+      const pickList = suggestion.candidates.concat(clientLoans.filter(l => !candIds.has(l.id)));
+      notifClientPanel +=
+        '<div class="bn-client-pick"><div class="bn-client-current">' +
+        (chosen
+          ? '<span class="bn-client-name">' +
+            esc(loanWho(chosen)) +
+            "</span>" +
+            (suggested ? '<span class="bn-client-badge">Sugerido</span>' : "")
+          : '<span class="bn-client-name muted">Nenhum cliente escolhido</span>') +
+        '<button class="btn tonal bn-client-toggle" data-act="bank-notif-client-toggle" aria-expanded="false" aria-controls="bn-client-picker">' +
+        (chosen ? "Trocar" : "Escolher") +
+        '</button></div><div class="bn-client-picker" id="bn-client-picker" hidden>' +
+        '<input id="bn-client-q" class="lsearch bn-client-q" type="search" placeholder="Buscar cliente" aria-label="Buscar cliente" autocomplete="off">' +
+        '<div class="bn-client-list" role="group" aria-label="Cliente">' +
+        pickList
+          .map(
+            l =>
+              '<button class="bn-client-row" data-act="bank-notif-client-choose" data-v="' +
+              esc(l.id) +
+              '" data-name="' +
+              esc(loanWho(l) + " " + (l.person || "")) +
+              '" aria-pressed="' +
+              !!(chosen && chosen.id === l.id) +
+              '"><span class="bn-client-row-name">' +
+              esc(loanWho(l)) +
+              "</span>" +
+              (suggestion.loan && l.id === suggestion.loan.id ? '<span class="bn-client-badge">Sugerido</span>' : "") +
+              "</button>"
+          )
+          .join("") +
+        '<p class="muted small bn-client-none" hidden>Nenhum cliente encontrado.</p></div></div></div>';
       if (chosen && typeof sbSetupReceive === "function") {
         const destIsCf = info && String(info.id).startsWith("cf-acc-");
         const okSetup = sbSetupReceive(chosen.id, suggestion.instId || null, {
@@ -766,15 +711,6 @@ function txSheet(id, type, catId, draft) {
               : destIsCf
                 ? info.id.slice("cf-acc-".length)
                 : "",
-          originGuess: info ? !info.certain : false,
-          originInfo: info,
-          originHint: info
-            ? destIsCf
-              ? bankNotifOriginText(info, info.id)
-              : T("bankNotif.origin", { origin: info.origin }) +
-                " · " +
-                T(String(info.id).startsWith("cf-card-") ? "bankNotif.originDestCard" : "bankNotif.originDestLocal")
-            : "",
           date: d.date || bankNotifDay(item),
           notifKey: d.notifKey,
           embedded: true,
@@ -874,10 +810,6 @@ function txSheet(id, type, catId, draft) {
   openSheet(T(id ? (inc ? "entry.editIn" : "entry.editOut") : inc ? "entry.newIn" : "entry.newOut"), h);
   const entryLayer = $("#sheet").firstElementChild;
   if (entryLayer) entryLayer.classList.add("entry-sheet");
-  if (F.notifInfo && !F.notifInfo.certain && !F.notifPicked) {
-    const chip = document.querySelector('[data-act="f-acc"][data-v="' + F.account + '"]');
-    if (chip) chip.classList.add("bn-guess");
-  }
   /* a conta pré-selecionada aparece na faixa rolável, não escondida à direita */
   {
     const box = $("#f-acc-box"),
@@ -1056,7 +988,6 @@ function txDraft() {
     notifKey: F.notifKey,
     notifItem: F.notifItem,
     notifAckTxId: F.notifAckTxId,
-    notifPicked: F.notifPicked,
     notifMode: F.notifMode,
     notifLoanId: F.notifLoanId,
     notifDescDirty: F.notifDescDirty || (typeof CF_RECV !== "undefined" && CF_RECV && CF_RECV.descDirty),
@@ -1125,15 +1056,6 @@ function pickAccount(id) {
   F.account = id;
   setPressed("f-acc", id);
   clearFieldError($("#f-acc-box"));
-  if (F.notifItem && F.notifInfo) {
-    F.notifPicked = true;
-    const line = $("#bn-origin");
-    if (line) {
-      line.classList.remove("guess");
-      line.textContent = bankNotifOriginText(F.notifInfo, id, true);
-    }
-    document.querySelectorAll(".bn-guess").forEach(c => c.classList.remove("bn-guess"));
-  }
   const c = $("#amt-cur");
   if (c) c.textContent = acc(id).currency;
   if (F.kind === "loanf") {

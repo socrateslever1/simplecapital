@@ -636,6 +636,18 @@ document.addEventListener(
       case "bank-notif-client-choose":
         bankNotifSwitchMode("client", v);
         break;
+      case "bank-notif-client-toggle": {
+        const picker = $("#bn-client-picker");
+        if (picker) {
+          picker.hidden = !picker.hidden;
+          el.setAttribute("aria-expanded", String(!picker.hidden));
+          if (!picker.hidden) {
+            const q = $("#bn-client-q");
+            if (q) q.focus();
+          }
+        }
+        break;
+      }
       case "bank-notif-class-loan":
         if (F && F.notifItem) bankNotifLoanItem(F.notifItem);
         break;
@@ -1289,7 +1301,18 @@ document.addEventListener(
     else if (id && id.startsWith("pg-")) sbOnPayChange(id, ev.target.value);
     else if (id && id.startsWith("px-")) sbOnExtraChange(id, ev.target.value);
     else if (id && id.startsWith("cf-")) sbOnContractInput(id, ev.target.value);
-    else if (id === "find-q") findInput(ev.target.value);
+    else if (id === "bn-client-q") {
+      const q = curFold(ev.target.value.trim());
+      let any = false;
+      document.querySelectorAll(".bn-client-row").forEach(el2 => {
+        const row = /** @type {HTMLElement} */ (el2);
+        const show = !q || curFold(row.dataset.name || "").includes(q);
+        row.hidden = !show;
+        if (show) any = true;
+      });
+      const none = $(".bn-client-none");
+      if (none) none.hidden = any;
+    } else if (id === "find-q") findInput(ev.target.value);
     else if (id === "hx-in") hexPreview();
     else if (id === "f-person" && F && F.kind === "loanf") {
       /* a name typed out in full that has an open tab (same kind and currency) adds to it, as picking it would: the

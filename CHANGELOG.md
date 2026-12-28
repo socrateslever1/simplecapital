@@ -5,6 +5,12 @@ and versions follow [Semantic Versioning](https://semver.org/).
 
 SimpleCapital is an independent evolution of the original open-source work by [IamAndelib](https://github.com/IamAndelib).
 
+## [1.5.58] — 2026-12-27
+
+### Changed
+
+- Conferência limpa (pedidos do Sócrates em 27/12/2026 21:36–21:38 Manaus, prints da tela de conferência de recebimento: "Coloque outro nome, folha não. E olhe nas imagens, esses textos vermelhos, n quero isso. Fora que os clientes assim tbm n, consumindo espaço. Mude isso" + "Essas informações nem precisa"). A configuração "Folha automática ao abrir" vira "Avisos ao abrir o app" (9 idiomas; nenhum "folha" visível restante, inclusive a cor Verde-folha vira Verde-musgo). Os textos vermelhos de aviso saem da tela por completo, nem em tom discreto: linha de origem do aviso/banco/conta sugerida (conferência e conta que recebeu), veredito de duplicidade na conferência (segue na lista e no diálogo ao salvar), aviso de fatura, reconhecimento detalhado (categoria provável/motivo, conta×cartão a conferir), sinal de cliente sugerido e explicação de compra parcelada reconhecida/ambígua — a sugestão continua pré-selecionada e corrigível (conta, cartão, categoria, cliente, parcela), sem texto explicando origem/confiança e sem marca tracejada vermelha; erro real/bloqueio continua visível (campo destacado com motivo, diálogo de duplicidade ao salvar, parcela ambígua exige escolha). A grade de clientes abertos sai: só o cliente sugerido/escolhido numa linha, com selo Sugerido quando é sugestão, e botão Trocar que abre busca + lista recolhida (candidatos ambíguos primeiro; escolher fecha); sem cliente sugerido, "Nenhum cliente escolhido" + Escolher com a mesma busca/lista. Contas seguem nos chips compactos aprovados. Suíte nova 92 (22 checks) + 80/83/85 atualizadas sem enfraquecer (pré-seleção continua travada), vizinhas 70/72/73/75/76/81/91 verdes, snapshot EN só no nome da configuração, lint/unit verdes; screenshots antes/depois 360/393/412px com dados fictícios fora do repo. Sem migration; nenhuma baixa real.
+
 ## [1.5.57] — 2026-12-27
 
 ### Changed

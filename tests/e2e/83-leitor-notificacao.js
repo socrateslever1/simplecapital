@@ -251,8 +251,7 @@ const settle = page => page.waitForTimeout(300);
   /* ---- aviso de fatura: não é pagamento, baixar é classificação ---- */
   await launch("Aviso de fatura");
   text = await page.textContent("#sheet");
-  ok(text.includes("Aviso de fatura"), "folha reconhece aviso de fatura na linha única");
-  ok(text.includes("ainda não é pagamento"), "folha diz que aviso ainda não é pagamento");
+  ok(!text.includes("ainda não é pagamento"), "sem texto de aviso na conferência (27/12/2026)");
   ok(
     (await page.locator('#sheet [data-act="bank-notif-class-invoice"]').count()) === 1,
     "baixar fatura oferecido a partir do aviso"
@@ -263,9 +262,7 @@ const settle = page => page.waitForTimeout(300);
 
   /* ---- salário: recebimento com categoria provável pré-selecionada ---- */
   await launch("Salário/benefício");
-  text = await page.textContent("#bn-recog");
-  ok(text.includes("categoria provável Ganhos"), "salário: categoria provável com motivo");
-  ok(text.includes("o aviso é de salário/benefício"), "motivo da categoria escrito");
+  ok((await page.locator("#bn-recog").count()) === 0, "salário: sem texto de reconhecimento/confiança");
   ok((await page.evaluate(() => F.type)) === "income", "salário abre como recebimento");
   ok((await page.evaluate(() => F.cat)) === "income", "categoria provável pré-selecionada e trocável");
   await page.evaluate(() => closeSheet());
@@ -273,8 +270,7 @@ const settle = page => page.waitForTimeout(300);
 
   /* ---- estorno: recebimento, modo a conferir ---- */
   await launch("Estorno/reembolso");
-  text = await page.textContent("#bn-recog");
-  ok(text.includes("conta ou cartão não veio explícito"), "estorno sem pista diz a conferir na folha");
+  ok((await page.locator("#bn-recog").count()) === 0, "estorno: sem texto a conferir na conferência");
   ok((await page.evaluate(() => F.type)) === "income", "estorno abre como recebimento");
   await page.evaluate(() => closeSheet());
   await settle(page);
@@ -288,16 +284,13 @@ const settle = page => page.waitForTimeout(300);
 
   /* ---- carteira: banco desconhecido ---- */
   await launch("Compra", "PADARIA");
-  text = await page.textContent("#bn-recog");
-  ok(text.includes("o banco não veio no aviso"), "carteira avisa banco desconhecido na folha");
+  ok((await page.locator("#bn-recog").count()) === 0, "carteira: sem texto de aviso na conferência");
   await page.evaluate(() => closeSheet());
   await settle(page);
 
   /* ---- categoria provável pelo estabelecimento, trocável ---- */
   await launch("", "Farmácia Exemplo");
-  text = await page.textContent("#bn-recog");
-  ok(text.includes("categoria provável Saúde"), "farmácia: provável Saúde");
-  ok(text.includes('pelo estabelecimento "Farmácia Exemplo"'), "motivo pelo estabelecimento");
+  ok((await page.locator("#bn-recog").count()) === 0, "farmácia: sem texto de reconhecimento");
   ok((await page.evaluate(() => F.cat)) === "health", "provável pré-selecionada");
   ok(
     (await page.getAttribute('#sheet [data-act="f-acc"][data-v="cf-card-br"]', "aria-pressed")) === "true",

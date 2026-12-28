@@ -3807,29 +3807,6 @@ body.light .loanbtns .emb.emb-duo {
 .bn-class-chips .chip {
   min-height: 48px;
 }
-/* origem do aviso identificada; chute sinalizado, nunca certeza disfarçada */
-.bn-origin {
-  margin: 0 0 8px;
-  font-size: 0.85rem;
-  color: var(--on-surface-variant);
-  overflow-wrap: anywhere;
-}
-.bn-origin.guess {
-  color: var(--error, #b3261e);
-  font-weight: 600;
-}
-/* reconhecimento do aviso (item 37): tipo/quem/categoria provável/modo */
-.bn-recog {
-  margin: 0 0 6px;
-  font-size: 0.85rem;
-  line-height: 1.35;
-  color: var(--on-surface-variant);
-  overflow-wrap: anywhere;
-}
-.bn-recog.warn {
-  color: var(--error, #b3261e);
-  font-weight: 600;
-}
 /* folha simples de conferir (item 39): quem mandou + valor no topo,
    veredito só no alerta, resto recolhido */
 .bn-head {
@@ -3850,17 +3827,74 @@ body.light .loanbtns .emb.emb-duo {
   font-size: 1.05rem;
   white-space: nowrap;
 }
-.bn-alert-line {
+/* cliente sugerido/escolhido numa linha só; lista recolhida atrás de Trocar */
+.bn-client-pick {
   margin: 0 0 8px;
-  font-size: 0.85rem;
-  font-weight: 600;
-  color: var(--error, #b3261e);
-  overflow-wrap: anywhere;
 }
-.bn-client-signal {
-  margin: 0 0 8px;
-  font-size: 0.85rem;
+.bn-client-current {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 48px;
+}
+.bn-client-name {
+  flex: 1 1 auto;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+  min-width: 0;
+}
+.bn-client-badge {
+  flex-shrink: 0;
+  font-size: 0.66rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
   color: var(--on-surface-variant);
+  background: var(--surface-high);
+  border-radius: 999px;
+  padding: 2px 7px;
+  white-space: nowrap;
+}
+.bn-client-toggle {
+  width: auto;
+  flex: 0 0 auto;
+  min-height: 48px;
+  padding: 0 18px;
+}
+.bn-client-picker {
+  margin-top: 4px;
+}
+.bn-client-q {
+  margin: 4px 0 8px;
+}
+.bn-client-list {
+  display: grid;
+  gap: 4px;
+  max-height: 264px;
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+.bn-client-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 48px;
+  padding: 8px 12px;
+  border-radius: 14px;
+  text-align: left;
+  color: var(--on-surface);
+  background: var(--surface-container);
+}
+.bn-client-row[aria-pressed="true"] {
+  outline: 2px solid var(--primary);
+  outline-offset: -2px;
+}
+.bn-client-row-name {
+  overflow-wrap: anywhere;
+  min-width: 0;
+}
+.bn-client-none {
+  margin: 4px;
 }
 .bn-more {
   margin: 8px 0;
@@ -3937,17 +3971,6 @@ body.light .loanbtns .emb.emb-duo {
 .parc-dir button {
   min-height: 48px;
 }
-.parc-rec {
-  margin: 0;
-  font-size: 0.85rem;
-  line-height: 1.35;
-  color: var(--on-surface-variant);
-  overflow-wrap: anywhere;
-}
-.parc-rec.amb {
-  color: var(--error, #b3261e);
-  font-weight: 600;
-}
 .parc-fields .field {
   flex: 1;
   min-width: 0;
@@ -3965,10 +3988,6 @@ body.light .loanbtns .emb.emb-duo {
   line-height: 1.4;
   color: var(--on-surface-variant);
   overflow-wrap: anywhere;
-}
-.chip.bn-guess {
-  outline: 2px dashed var(--error, #b3261e);
-  outline-offset: 2px;
 }
 /* erro de validação no campo: borda + motivo logo abaixo */
 .field-error {

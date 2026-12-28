@@ -1,8 +1,8 @@
-// Folha de conferência de notificação (paridade CapitalFlow 1.0.1127):
-// um Confirmar fixo, descrição no topo antes das categorias, origem do
-// aviso identificada com pré-seleção sinalizada (chute não parece certeza),
-// erro visível destacando o campo ao salvar sem categoria/valor/conta e
-// sem o chip morto Despesa/Receita.
+// Conferência de notificação (paridade CapitalFlow 1.0.1127; limpeza
+// 27/12/2026): um Confirmar fixo, descrição no topo antes das categorias,
+// conta sugerida pré-selecionada e corrigível SEM texto de origem/confiança
+// na tela, erro visível destacando o campo ao salvar sem
+// categoria/valor/conta e sem o chip morto Despesa/Receita.
 const { chromium, appUrl, launchOptions, outDir } = require("./harness");
 outDir("80-conferir-notificacao");
 let fails = 0;
@@ -99,13 +99,21 @@ const settle = page => page.waitForTimeout(300);
     await page.click('#sheet [data-act="bank-notif-launch"][data-v="' + i + '"]');
     await settle(page);
   };
-  const origin = () => page.textContent("#bn-origin");
+  const noOriginText = async () => {
+    const t = await page.textContent("#sheet");
+    return (
+      (await page.locator("#bn-origin, #rc-origin").count()) === 0 &&
+      !/Origem do aviso|mais de uma conta|sugeri|confira antes de confirmar/.test(t)
+    );
+  };
 
   /* ---- certeza: banco com uma conta só ---- */
   await launch(0);
-  ok((await origin()).includes("Origem do aviso: Nubank"), "origem identificada (Nubank)");
-  ok((await origin()).includes("conta pré-selecionada: Nubank"), "conta do banco pré-selecionada como certeza");
-  ok((await page.locator("#sheet .bn-guess").count()) === 0, "certeza não ganha marca de chute");
+  ok(await noOriginText(), "sem texto de origem/confiança na conferência");
+  ok(
+    (await page.getAttribute('#sheet [data-act="f-acc"][data-v="cf-acc-nu"]', "aria-pressed")) === "true",
+    "conta do banco pré-selecionada"
+  );
   ok(
     (await page.locator('#sheet [data-act="bank-notif-class-entry"]').count()) === 0,
     "chip morto Despesa/Receita fora"
@@ -134,12 +142,13 @@ const settle = page => page.waitForTimeout(300);
   await page.evaluate(() => closeSheet());
   await settle(page);
 
-  /* ---- chute: Uber não diz a conta, sugere maior saldo sinalizado ---- */
+  /* ---- sugestão: Uber não diz a conta, maior saldo pré-selecionado ---- */
   await launch(1);
-  ok((await origin()).includes("Origem do aviso: Uber"), "origem Uber identificada");
-  ok((await origin()).includes("não identifiquei a conta"), "chute escrito por extenso, não certeza");
-  ok((await origin()).includes("Bradesco"), "sugestão é a conta de maior saldo");
-  ok((await page.locator("#sheet .chip.bn-guess").count()) === 1, "chip sugerido marcado (tracejado)");
+  ok(await noOriginText(), "sugestão sem texto explicando origem/confiança");
+  ok(
+    (await page.getAttribute('#sheet [data-act="f-acc"][data-v="cf-acc-br"]', "aria-pressed")) === "true",
+    "sugestão é a conta de maior saldo, pré-selecionada"
+  );
   /* salvar sem categoria: campo destacado com motivo, não só aviso */
   await page.click('#sheet [data-act="tx-save"]');
   await settle(page);
@@ -160,20 +169,20 @@ const settle = page => page.waitForTimeout(300);
   await page.click('#sheet [data-act="tx-save"]');
   await settle(page);
   ok((await page.locator("#f-amt.field-error").count()) === 1, "valor faltante destacado");
-  /* trocar a conta apaga a marca de chute e a linha vira escolha dele */
+  /* trocar a conta: sugestão corrigível, sem texto novo */
   await page.click('#sheet [data-act="f-acc"][data-v="cf-acc-nu"]');
   await settle(page);
-  ok((await page.locator("#sheet .bn-guess").count()) === 0, "escolher conta apaga a marca de chute");
-  ok((await origin()).includes("conta pré-selecionada: Nubank"), "linha da origem passa a dizer a conta escolhida");
+  ok(
+    (await page.getAttribute('#sheet [data-act="f-acc"][data-v="cf-acc-nu"]', "aria-pressed")) === "true",
+    "conta trocada fica selecionada"
+  );
+  ok(await noOriginText(), "trocar a conta não traz texto de origem de volta");
   await page.evaluate(() => closeSheet());
   await settle(page);
 
   /* ---- várias contas do banco: Pagamento é conta, Compra final é cartão ---- */
   await launch(2);
-  ok(
-    (await origin()).includes("mais de uma conta desse banco"),
-    "várias contas do banco: sugestão sinalizada, não certeza"
-  );
+  ok(await noOriginText(), "várias contas do banco: sem texto de aviso");
   ok(
     (await page.getAttribute('#sheet [data-act="f-acc"][data-v="cf-acc-br"]', "aria-pressed")) === "true",
     "conta Bradesco marcada no pagamento"
@@ -181,7 +190,7 @@ const settle = page => page.waitForTimeout(300);
   await page.evaluate(() => closeSheet());
   await settle(page);
   await launch(3);
-  ok((await origin()).includes("final 5555"), "origem com final do cartão");
+  ok(await noOriginText(), "compra com final: sem texto de origem");
   ok(
     (await page.getAttribute('#sheet [data-act="f-acc"][data-v="cf-card-br"]', "aria-pressed")) === "true",
     "cartão do final pré-selecionado na compra"
@@ -189,20 +198,23 @@ const settle = page => page.waitForTimeout(300);
   await page.evaluate(() => closeSheet());
   await settle(page);
 
-  /* ---- Samsung Pay com final desconhecido: chute sinalizado ---- */
+  /* ---- Samsung Pay com final desconhecido: sugestão pré-selecionada ---- */
   await launch(4);
+  ok(await noOriginText(), "final não encontrado: sem texto de aviso");
   ok(
-    (await origin()).includes("não achei o cartão final 9999"),
-    "final não encontrado é avisado, não chutado em silêncio"
+    (await page.locator('#sheet [data-act="f-acc"][aria-pressed="true"]').count()) === 1,
+    "sugestão do Samsung Pay pré-selecionada e corrigível"
   );
-  ok((await page.locator("#sheet .chip.bn-guess").count()) === 1, "sugestão do Samsung Pay marcada como chute");
   await page.evaluate(() => closeSheet());
   await settle(page);
 
-  /* ---- final informado sem cartão dele no banco: chute, não certeza ---- */
+  /* ---- final informado sem cartão dele no banco: sugestão corrigível ---- */
   await launch(5);
-  ok((await origin()).includes("não achei o cartão final 9999"), "final sem correspondência no banco é avisado");
-  ok((await page.locator("#sheet .chip.bn-guess").count()) === 1, "sugestão com final errado marcada como chute");
+  ok(await noOriginText(), "final sem correspondência: sem texto de aviso");
+  ok(
+    (await page.locator('#sheet [data-act="f-acc"][aria-pressed="true"]').count()) === 1,
+    "sugestão com final errado pré-selecionada e corrigível"
+  );
   await page.evaluate(() => closeSheet());
   await settle(page);
 
