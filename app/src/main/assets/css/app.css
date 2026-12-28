@@ -7748,8 +7748,7 @@ body {
 .hv-pick-main {
   grid-template-columns: repeat(2, 1fr);
 }
-/* recolhido fechado esconde de verdade (sem retângulo fantasma) e o
-   título não gruda no topo empilhando sobre o conteúdo */
+/* recolhido fechado esconde de verdade (sem retângulo fantasma) */
 .wallet-more:not([open]) > :not(summary),
 .pres-more:not([open]) > :not(summary),
 .ai-more:not([open]) > :not(summary),
@@ -7757,9 +7756,6 @@ body {
 .contract-more:not([open]) > :not(summary),
 .ssec-fold:not([open]) > .ssec-body {
   display: none !important;
-}
-.ssec-fold:not([open]) > summary.sec {
-  position: static;
 }
 @media (max-width: 380px) {
   .hv-pick-main {

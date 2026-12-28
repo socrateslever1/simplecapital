@@ -632,7 +632,9 @@ function openBalanceCheck() {
 let OPENING_INTERRUPTION = "";
 function maybeOpenBalanceCheck(fromOpening) {
   /* só a sequência de abertura respeita a reivindicação: conferência
-     depois de um lançamento (commit) não é interrupção de abertura */
+     depois de um lançamento (commit) não é interrupção de abertura —
+     mas nunca empilha sobre as sugestões que já interromperam */
+  if (OPENING_INTERRUPTION === "suggestions") return false;
   if (fromOpening && OPENING_INTERRUPTION) return false;
   if (V.screen !== "home" || $("#sheet").innerHTML || $("#pop").innerHTML || !checkDue()) return false;
   const opened = openBalanceCheck();
