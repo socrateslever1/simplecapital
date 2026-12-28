@@ -162,7 +162,10 @@ const settle = page => page.waitForTimeout(300);
   await page.click('#sheet [data-act="bank-notif-launch"][data-v="0"]');
   await settle(page);
   let text = await page.textContent("#sheet");
-  ok(text.includes("Pagamento") && text.includes("Recebimento"), "janela única com direção trocável");
+  ok(
+    (await page.locator("#sheet .bn-dir-swap").count()) === 1 && (await page.locator("#sheet .bn-dir").count()) === 0,
+    "janela única: direção reconhecida sem alternador, troca discreta"
+  );
   ok((await page.inputValue("#f-amt")) === "45.90", "valor pré-preenchido ao tocar na linha");
   await page.evaluate(() => closeSheet());
   await settle(page);

@@ -5,6 +5,13 @@ and versions follow [Semantic Versioning](https://semver.org/).
 
 SimpleCapital is an independent evolution of the original open-source work by [IamAndelib](https://github.com/IamAndelib).
 
+## [1.5.63] — 2026-12-28
+
+### Changed
+
+- Fila de simplicidade decidida pelo Sócrates ("Decida", 28/12/2026). Conferência: direção reconhecida sem alternador Pagamento/Recebimento (troca pelo caminho discreto; ambígua mantém o alternador); categoria provável pré-selecionada (aviso/descrição/histórico), corrigível, e sem pista a neutra — gravar nunca trava por categoria. Ao abrir, no máximo uma interrupção (sugestões novas primeiro; conferência de saldos fica no sino se algo já interrompeu). Home: círculo e barras à mostra, outras apresentações e rotação recolhidas em Ajustes (rotação nasce desligada, escolha existente respeitada); barra de saldo com 2 painéis (contas e crédito disponível). Carteira essencial primeiro (contas/cartões/dívidas), gastos/cofrinho/empréstimos tomados/outros bens recolhidos. Ajustes em índice recolhido; IA vira linha-resumo com aprovações pendentes visíveis; teto de consumo só na tela de consumo e atualização só no sino (Ajustes vira atalho). Arrastar chip de conta da inicial sai (não gravava ordem). Resumo: gráfico e categorias à mostra, reflexão/naturezas recolhidas. Ficha do contrato sincronizado: Receber logo após o resumo; prazo/prazo extra/cobrança recolhidos. Nenhuma função removida, nenhuma baixa real.
+Simpler by decision: recognised direction and category without toggles or save blocks, one interruption on open, essential-first Home/Wallet/Settings, duplicates collapsed to one place each.
+
 ## [1.5.62] — 2026-12-28
 
 ### Fixed

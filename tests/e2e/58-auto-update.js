@@ -63,9 +63,13 @@ const ok = (c, m) => {
       Object.assign(window.__upd, p);
       updateRefresh();
     }, patch);
-  const card = page =>
-    page.evaluate(() => {
-      const el = document.querySelector("#update-settings");
+  const card = async page => {
+    await page.evaluate(() => {
+      if (!document.querySelector("#update-content")) openUpdatePanel();
+    });
+    await page.waitForTimeout(50);
+    return page.evaluate(() => {
+      const el = document.querySelector("#update-content");
       if (!el) return null;
       const bar = el.querySelector(".bar");
       return {
@@ -80,6 +84,7 @@ const ok = (c, m) => {
         checkDisabled: !!el.querySelector('[data-act="update-check"][disabled]'),
       };
     });
+  };
 
   {
     const { ctx, page } = await open();
@@ -150,7 +155,7 @@ const ok = (c, m) => {
     ok(dotError === true, "error: the bell stays lit");
     c = await card(page);
     ok(c && c.text.includes("download didn't finish") && c.retry, "error: persists after leaving and returning");
-    await page.click('#update-settings [data-act="update-retry"]');
+    await page.click('#update-content [data-act="update-retry"]');
     ok((await page.evaluate(() => window.__calls.retry)) === 1, "error: Try again reaches the shell");
     for (const [message, words] of [
       ["network", "Couldn't reach the update server"],
@@ -187,7 +192,7 @@ const ok = (c, m) => {
     ok(c && c.text.includes("What's new in this version") && c.text.includes("Prazo extra"), "ready: notes shown");
     ok(c && !c.text.includes("no app installs itself"), "ready: no long explanation either, just ready + Install");
     ok(c && c.install, "ready: install button offered");
-    await page.click('#update-settings [data-act="update-install"]');
+    await page.click('#update-content [data-act="update-install"]');
     ok((await page.evaluate(() => window.__calls.install)) === 1, "install reaches the shell");
 
     await setStage(page, { stage: "permission", canInstall: false });
@@ -205,13 +210,24 @@ const ok = (c, m) => {
     ok(c && c.text.includes("No update has been published on this channel yet."), "unavailable: says so plainly");
     ok(c && !c.check && c.retry, "unavailable: no manual check button, retry offered");
 
-    /* the bell panel carries the same card, and opening it is the check (no button) */
-    ok((await page.evaluate(() => window.__calls.check)) === 0, "settings card alone never checks");
+    /* one place only: Settings carries a shortcut, the bell panel carries the card;
+       opening the panel is the check (no button) */
+    ok(
+      (await page.evaluate(
+        () =>
+          document.querySelectorAll('#update-settings [data-act="update-panel"]').length === 1 &&
+          !document.querySelector(
+            '#update-settings [data-act="update-retry"], #update-settings [data-act="update-install"]'
+          )
+      )) === true,
+      "settings carries only the shortcut, no duplicated card"
+    );
+    const checksBefore = await page.evaluate(() => window.__calls.check);
     await setStage(page, { stage: "ready", progress: 100 });
     await page.evaluate(() => openUpdatePanel());
     const panel = await page.evaluate(() => document.querySelector("#update-content")?.textContent || "");
     ok(panel.includes("ready to install"), "the bell panel shows the same update card");
-    ok((await page.evaluate(() => window.__calls.check)) === 1, "opening the panel checks right away");
+    ok((await page.evaluate(() => window.__calls.check)) === checksBefore + 1, "opening the panel checks right away");
     await ctx.close();
   }
 
@@ -224,6 +240,7 @@ const ok = (c, m) => {
       { stage: "ready", version: "1.5.6-dev.43", progress: 100 },
     ]) {
       await setStage(page, patch);
+      await page.evaluate(() => document.querySelectorAll(".ssec-fold").forEach(d => (d.open = true)));
       const m = await page.evaluate(() => ({
         overflow: document.documentElement.scrollWidth - document.documentElement.clientWidth,
         btnH: Math.min(

@@ -585,6 +585,7 @@ function openFromNative(s) {
 }
 /* the app came back to the foreground (window.simplecapitalResume) */
 function onAppResume() {
+  OPENING_INTERRUPTION = ""; // nova abertura: uma interrupção de novo, com as proteções de dispensa do dia
   readLock(); // the phone's screen lock may have been set or removed meanwhile (Settings redraws in onPerms below)
   applyNativeActions();
   /* Returning from CapitalFlow must pull its authoritative snapshot now. The
@@ -966,7 +967,13 @@ function updatePanelHtml(state) {
 function updateSettingsHtml() {
   const state = updateStatus();
   if (!state) return "";
-  return '<div id="update-settings">' + updatePanelHtml(state) + "</div>";
+  /* atualização mora no sino (28/12/2026): aqui só o atalho, sem
+     duplicar o painel inteiro */
+  return (
+    '<div id="update-settings"><button class="btn tonal" data-act="update-panel">' +
+    esc(updateStageText(state)) +
+    "</button></div>"
+  );
 }
 function openUpdatePanel() {
   /* opening the panel is the check: ask the shell now (it keeps a short anti-spam), so a
@@ -995,7 +1002,9 @@ function updateRefresh() {
   const state = updateStatus();
   if (!state) return;
   const html = updatePanelHtml(state);
-  for (const id of ["#update-content", "#update-settings"]) {
+  const shortcut = $("#update-settings [data-act='update-panel']");
+  if (shortcut) shortcut.textContent = updateStageText(state);
+  for (const id of ["#update-content"]) {
     const panel = $(id);
     if (!panel || panel.innerHTML === html) continue;
     const bar = panel.querySelector(".bar");

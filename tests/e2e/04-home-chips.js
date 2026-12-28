@@ -377,11 +377,12 @@ const ok = (c, m) => {
   /* The home summary changes panels without changing the ledger, then starts at Accounts on re-entry. */
   const beforePanels = await page.evaluate(() => JSON.stringify(S));
   const panelCaps = [];
-  for (let j = 0; j < 6; j++) {
+  for (let j = 0; j < 2; j++) {
+    // 28/12/2026: 2 painéis essenciais
     panelCaps.push((await bar()).cap);
     await page.click('[data-act="balance-next"]');
   }
-  ok(new Set(panelCaps).size === 6, "six distinct summary panels: " + panelCaps.join(" / "));
+  ok(new Set(panelCaps).size === 2, "two essential summary panels: " + panelCaps.join(" / "));
   ok((await bar()).cap === "Account balance", "summary cycles back to account balance");
   ok(await page.evaluate(before => JSON.stringify(S) === before, beforePanels), "summary does not mutate the ledger");
   await page.click('[data-act="balance-next"]');

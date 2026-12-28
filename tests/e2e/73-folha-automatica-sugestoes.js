@@ -105,13 +105,15 @@ const manausToday = new Intl.DateTimeFormat("en-CA", { timeZone: "America/Manaus
   ok((await page.locator('#sheet [data-act="bank-notif-ignore-all"]').count()) === 1, "Ignorar tudo presente");
   ok((await page.evaluate(() => S.txns.length)) === 1, "abrir sozinha não lança nada");
 
-  /* ---- dispensar sem tratar: a conferência assume, sem empilhar ---- */
+  /* ---- dispensar sem tratar: uma interrupção só (28/12/2026) ---- */
   await page.click('#sheet [data-act="bank-notif-auto-later"]');
   await settle(page);
   text = await page.textContent("#sheet");
   ok(!text.includes("Possíveis gastos e ganhos"), "Agora não fecha a folha automática");
-  ok((await page.locator('#sheet [data-act="check-ok"]').count()) === 1, "conferência de saldos vem depois");
-  await page.click('#sheet [data-act="check-close"]');
+  ok(
+    (await page.locator('#sheet [data-act="check-ok"]').count()) === 0,
+    "conferência não é a segunda interrupção (fica no sino)"
+  );
   await settle(page);
   ok(
     (await page.evaluate(() => document.querySelector("#sheet").innerHTML)) === "",
@@ -123,9 +125,12 @@ const manausToday = new Intl.DateTimeFormat("en-CA", { timeZone: "America/Manaus
   await page.reload();
   await settle(page);
   ok(
-    (await page.evaluate(() => document.querySelector("#sheet").innerHTML)) === "",
-    "reabrir no mesmo dia não mostra de novo"
+    !(await page.textContent("#sheet")).includes("Possíveis gastos e ganhos"),
+    "reabrir no mesmo dia não mostra as sugestões de novo"
   );
+  if (await page.locator('#sheet [data-act="check-close"]').count())
+    await page.click('#sheet [data-act="check-close"]'); // conferência: a interrupção desta abertura
+  await settle(page);
 
   /* ---- item novo depois pode subir, sozinho na lista ---- */
   await page.evaluate(() => {
@@ -147,10 +152,10 @@ const manausToday = new Intl.DateTimeFormat("en-CA", { timeZone: "America/Manaus
   ok((await page.evaluate(() => S.txns.length)) === 1, "Ignorar tudo não lança nada");
   await page.reload();
   await settle(page);
-  ok(
-    (await page.evaluate(() => document.querySelector("#sheet").innerHTML)) === "",
-    "ignorado não reaparece ao reabrir"
-  );
+  ok(!(await page.textContent("#sheet")).includes("Possíveis gastos e ganhos"), "ignorado não reaparece ao reabrir");
+  if (await page.locator('#sheet [data-act="check-close"]').count())
+    await page.click('#sheet [data-act="check-close"]');
+  await settle(page);
 
   /* ---- confirmar pré-preenchido; ao tratar o último, a conferência assume ---- */
   await page.evaluate(() => {
@@ -177,11 +182,9 @@ const manausToday = new Intl.DateTimeFormat("en-CA", { timeZone: "America/Manaus
   await settle(page);
   ok((await page.evaluate(() => S.txns.length)) === 2, "salvar grava uma vez");
   ok(
-    (await page.locator('#sheet [data-act="check-ok"]').count()) === 1,
-    "tratado o último, a conferência devida assume"
+    (await page.locator('#sheet [data-act="check-ok"]').count()) === 0,
+    "tratado o último, conferência não é a segunda interrupção"
   );
-  await page.click('#sheet [data-act="check-ok"]');
-  await settle(page);
 
   /* ---- não abre sobre outra folha nem sobre pop ---- */
   await page.evaluate(() => {
@@ -195,7 +198,12 @@ const manausToday = new Intl.DateTimeFormat("en-CA", { timeZone: "America/Manaus
   ok((await page.textContent("#sheet")).includes("Sugestões de notificações"), "folha aberta continua a mesma");
   await page.evaluate(() => closeSheet());
   await settle(page);
-  ok((await page.evaluate(() => maybeOpenHomeSheets())) === true, "fechada a folha, a automática pode subir");
+  await page.reload(); // nova abertura
+  await settle(page);
+  ok(
+    (await page.textContent("#sheet")).includes("Possíveis gastos e ganhos"),
+    "nova abertura, a automática pode subir"
+  );
   ok((await page.locator('#sheet [data-act="bank-notif-launch"]').count()) === 1, "só a corrida nova na lista");
   await page.click('#sheet [data-act="bank-notif-ignore"]');
   await settle(page);
@@ -223,7 +231,9 @@ const manausToday = new Intl.DateTimeFormat("en-CA", { timeZone: "America/Manaus
   await page.evaluate(() => localStorage.setItem("__allowed", "0"));
   ok((await page.evaluate(() => maybeOpenHomeSheets())) === false, "sem autorização não abre folha automática");
   await page.evaluate(() => localStorage.removeItem("__allowed"));
-  ok((await page.evaluate(() => maybeOpenHomeSheets())) === true, "com autorização volta a subir");
+  await page.reload(); // nova abertura, com autorização
+  await settle(page);
+  ok((await page.textContent("#sheet")).includes("Possíveis gastos e ganhos"), "com autorização volta a subir");
   await page.click('#sheet [data-act="close"]');
   await settle(page);
   ok((await page.evaluate(() => maybeOpenHomeSheets())) === false, "dispensar pelo ✕ também vale para o dia");

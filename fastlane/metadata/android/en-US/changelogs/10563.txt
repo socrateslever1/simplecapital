@@ -1,0 +1,1 @@
+Simpler: recognised payment/income and category without toggles or save blocks, one interruption on open, essential-first Home, Wallet and Settings, duplicates in one place.

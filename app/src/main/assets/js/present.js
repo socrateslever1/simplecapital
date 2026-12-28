@@ -600,27 +600,32 @@ function presSettingsHtml(seg, organizer, income) {
       TH(cur === "ring" ? "pres.ringLive" : "settings.outCatsHint") +
       "</p>" +
       organizer;
+  /* essencial à mostra (círculo, a principal, + barras); as outras
+     apresentações e a rotação recolhidas (28/12/2026). Rotação nasce
+     desligada; quem já ligou mantém a escolha. */
+  const pickBtn = k =>
+    '<button data-act="pres-view" data-v="' +
+    k +
+    '" aria-pressed="' +
+    (cur === k) +
+    '">' +
+    mini[k] +
+    "<span>" +
+    TH("pres." + k) +
+    "</span></button>";
+  const secondary = ["heat", "timeline", "text"];
   return (
     '<p class="hint" style="margin:0 4px 8px">' +
     TH("pres.hint") +
-    '</p><div class="hv-pick" role="group" aria-label="' +
+    '</p><div class="hv-pick hv-pick-main" role="group" aria-label="' +
     TH("pres.section") +
     '">' +
-    PRES_VIEWS.map(
-      k =>
-        '<button data-act="pres-view" data-v="' +
-        k +
-        '" aria-pressed="' +
-        (cur === k) +
-        '">' +
-        mini[k] +
-        "<span>" +
-        TH("pres." + k) +
-        "</span></button>"
-    ).join("") +
-    "</div>" +
-    (cur === "ring" ? organize : presPreviewHtml(cur) + organize) +
-    '<div class="lbl set">' +
+    ["ring", "bars"].map(pickBtn).join("") +
+    '</div><details class="pres-more"' +
+    (secondary.includes(cur) || presRotateMin() || document.querySelector(".pres-more[open]") ? " open" : "") +
+    '><summary>Outras apresentações e rotação</summary><div class="hv-pick" role="group" aria-label="Outras apresentações">' +
+    secondary.map(pickBtn).join("") +
+    '</div><div class="lbl set">' +
     TH("pres.rotate") +
     "</div>" +
     seg(
@@ -631,7 +636,9 @@ function presSettingsHtml(seg, organizer, income) {
     ) +
     '<p class="hint" style="margin:8px 4px 0">' +
     TH("pres.rotateHint") +
-    '</p><div class="lbl set">' +
+    "</p></details>" +
+    (cur === "ring" ? organize : presPreviewHtml(cur) + organize) +
+    '<div class="lbl set">' +
     TH("settings.inCats") +
     "</div>" +
     income

@@ -562,8 +562,7 @@
     "editIn": "Modifier le revenu",
     "editOut": "Modifier la dépense",
     "newIn": "Revenu",
-    "newOut": "Dépense",
-    "pickCat": "Choisissez une catégorie"
+    "newOut": "Dépense"
   },
   "entries": {
     "fullHistory": "Voir tout l’historique",
@@ -608,9 +607,7 @@
     "cardsTab": "Cartes",
     "plannedTab": "Prévu",
     "balance": "Solde des comptes",
-    "balanceIn": "Solde des comptes ({{cur}})",
-    "periodResult": "Résultat de la période",
-    "inOutTitle": "Revenus et dépenses"
+    "balanceIn": "Solde des comptes ({{cur}})"
   },
   "fix": {
     "title": "Correction de solde",

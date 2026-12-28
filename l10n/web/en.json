@@ -558,8 +558,7 @@
     "editIn": "Edit received",
     "editOut": "Edit spending",
     "newIn": "Received",
-    "newOut": "Spent",
-    "pickCat": "Pick a category"
+    "newOut": "Spent"
   },
   "entries": {
     "fullHistory": "Open full history",
@@ -602,9 +601,7 @@
     "cardsTab": "Cards",
     "plannedTab": "Planned",
     "balance": "Account balance",
-    "balanceIn": "Account balance ({{cur}})",
-    "periodResult": "Period result",
-    "inOutTitle": "Income and expenses"
+    "balanceIn": "Account balance ({{cur}})"
   },
   "fix": {
     "title": "Balance fix",

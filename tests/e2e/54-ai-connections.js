@@ -192,7 +192,16 @@ const goSettings = async page => {
     await page.reload();
     await settle(page);
     await goSettings(page);
-    await page.waitForSelector(".ai-token", { timeout: 5000 });
+    await page.evaluate(() => document.querySelectorAll(".ai-more").forEach(d => (d.open = true)));
+    await page.waitForFunction(
+      () => {
+        document.querySelectorAll(".ai-more").forEach(d => (d.open = true));
+        const el = document.querySelector(".ai-token");
+        return el && el.offsetParent !== null;
+      },
+      null,
+      { timeout: 5000 }
+    );
     await settle(page);
     let text = await page.textContent("#app");
     ok((await page.locator(".ai-token").count()) === 2, "both connections are listed");
@@ -325,7 +334,16 @@ const goSettings = async page => {
     ok(text.includes("Could not load the AI connections"), "a first-load failure shows the error state");
     state.failTokens = false;
     await page.click('[data-act="ai-retry"]');
-    await page.waitForSelector(".ai-token", { timeout: 5000 });
+    await page.evaluate(() => document.querySelectorAll(".ai-more").forEach(d => (d.open = true)));
+    await page.waitForFunction(
+      () => {
+        document.querySelectorAll(".ai-more").forEach(d => (d.open = true));
+        const el = document.querySelector(".ai-token");
+        return el && el.offsetParent !== null;
+      },
+      null,
+      { timeout: 5000 }
+    );
     text = await page.textContent("#app");
     ok(text.includes("Active connections"), "retry loads the connections");
     await ctx.close();
@@ -371,7 +389,15 @@ const goSettings = async page => {
     await page.reload();
     await settle(page);
     await goSettings(page);
-    await page.waitForSelector(".ai-token", { timeout: 5000 });
+    await page.waitForFunction(
+      () => {
+        document.querySelectorAll(".ai-more").forEach(d => (d.open = true));
+        const el = document.querySelector(".ai-token");
+        return el && el.offsetParent !== null;
+      },
+      null,
+      { timeout: 5000 }
+    );
     await settle(page);
 
     // hold the next tokens read (a refresh) with its pre-write snapshot, then revoke during it: the

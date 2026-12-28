@@ -165,6 +165,7 @@ const viewOf = page =>
     const pick = page.locator('[data-act="pres-view"][data-v="bars"]');
     await pick.scrollIntoViewIfNeeded();
     await pick.click();
+    await page.click(".pres-more > summary"); // rotação recolhida (28/12/2026)
     const rot = page.locator('[data-act="pres-rotate"][data-v="5"]');
     await rot.scrollIntoViewIfNeeded();
     await rot.click();

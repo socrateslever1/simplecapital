@@ -625,9 +625,17 @@ function openBalanceCheck() {
   showSheet("#sheet", "sheet check-sheet", "sheet-bg", "close", T("remind.check"), checkCard(b, viewCur()));
   return true;
 }
+/* uma interrupção só ao abrir (28/12/2026, decisão do Sócrates):
+   prioridade única — sugestões novas primeiro; conferência de saldos só
+   se nada interrompeu nesta abertura, senão fica no sino/caixa. Tocar no
+   sino continua abrindo a conferência (openBalanceCheck direto). */
+let OPENING_INTERRUPTION = "";
 function maybeOpenBalanceCheck() {
+  if (OPENING_INTERRUPTION) return false;
   if (V.screen !== "home" || $("#sheet").innerHTML || $("#pop").innerHTML || !checkDue()) return false;
-  return openBalanceCheck();
+  const opened = openBalanceCheck();
+  if (opened) OPENING_INTERRUPTION = "check";
+  return opened;
 }
 function closeBalanceCheck(accepted) {
   CHECK_SHEET = false;
@@ -987,6 +995,34 @@ const bankNotifIncome = item =>
   item._dir
     ? item._dir === "in"
     : BANK_NOTIF_INCOME_KINDS.includes(String(item.kind || "")) || /recebid/i.test(String(item.kind || ""));
+/* direção reconhecida (28/12/2026, decisão do Sócrates): o aviso nomeou o
+   tipo (Pix recebido, Compra, Pagamento…) ou ele já trocou na mão — a
+   conferência não despeja o alternador Pagamento/Recebimento, só o
+   caminho discreto p/ trocar. Sem tipo reconhecido, o alternador fica. */
+const BANK_NOTIF_KNOWN_KINDS = new Set([
+  ...BANK_NOTIF_INCOME_KINDS,
+  "Pix enviado",
+  "Transferência enviada",
+  "Compra",
+  "Pagamento de fatura",
+  "Aviso de fatura",
+  "Boleto pago",
+  "Saque",
+  "Tarifa/encargo",
+  "Pagamento",
+  "Recarga",
+  "Corrida",
+]);
+const bankNotifDirRecognized = item => !!(item && (item._dir || BANK_NOTIF_KNOWN_KINDS.has(String(item.kind || ""))));
+/* categoria neutra quando nenhuma provável: gravar nunca trava por
+   categoria (28/12/2026); a provável vem antes, corrigível no chip */
+const bankNotifNeutralCat = income => {
+  const pool = (income ? inCats() : outCats()).filter(c => !c.hidden);
+  const found = pool.find(c => c.id === (income ? "otherin" : "other")) || pool[pool.length - 1];
+  return found ? found.id : null;
+};
+const bankNotifCatOrNeutral = item =>
+  (bankNotifProbableCat(item) || {}).id || bankNotifNeutralCat(bankNotifIncome(item));
 const manausDay = ts =>
   new Intl.DateTimeFormat("en-CA", { timeZone: "America/Manaus" }).format(new Date(Number(ts) || Date.now()));
 const bankNotifDay = item => manausDay(item.at);
@@ -1594,7 +1630,8 @@ function bankNotifLaunch(index) {
     screen: V.screen,
     open: () => {
       if (back === "inbox") openBankNotifInbox();
-      else if (back === "auto") maybeOpenBankNotifAuto() || maybeOpenBalanceCheck();
+      else if (back === "auto")
+        maybeOpenBankNotifAuto(true); // mesma interrupção: o resto fica no sino
       else if (openBalanceCheck()) reviewBankNotifications();
     },
   };
@@ -1613,7 +1650,7 @@ function bankNotifLaunch(index) {
     account: account || undefined,
     /* categoria provável pré-selecionada com motivo na folha (item 37);
        trocável abaixo, sem pista abre sem categoria */
-    cat: (bankNotifProbableCat(item) || {}).id || null,
+    cat: bankNotifCatOrNeutral(item),
     date,
     now: date === today(),
     notifKey: bankNotifKey(item),
@@ -1709,7 +1746,7 @@ function bankNotifReceiveClientItem(item, loanId) {
     }),
     payee: bankNotifMerchant(item).slice(0, 40),
     account: bankNotifAccount(item) || undefined,
-    cat: (bankNotifProbableCat(item) || {}).id || null,
+    cat: bankNotifCatOrNeutral(item),
     date,
     now: date === today(),
     notifKey: bankNotifKey(item),
@@ -1806,7 +1843,7 @@ function bankNotifFlipDraft() {
     note: dr.note,
     payee: dr.payee,
     account: bankNotifAccount(flipped) || dr.account,
-    cat: (bankNotifProbableCat(flipped) || {}).id || null,
+    cat: bankNotifCatOrNeutral(flipped),
     date: dr.date || bankNotifDay(item),
     now: dr.now,
     notifKey: bankNotifKey(item),
@@ -1889,13 +1926,21 @@ function bankNotifIgnoreAll() {
    sem sugestão nova, quem decide é a conferência de saldos (maybeOpenHomeSheets).
    Sem ponte Android (navegador/web) ou sem autorização do Android, não abre —
    autorização se pede na caixa única, não com folha automática. */
-function maybeOpenBankNotifAuto() {
+function maybeOpenBankNotifAuto(continuation) {
   if (!bankNotifAutoOn()) {
     /* opção desligada: só a caixa única — mas o histórico (e o sino) ainda recebem os avisos novos */
     try {
       bankNotifFetch();
     } catch (e) {
       /* sem ponte ou sem autorização: nada novo */
+    }
+    return false;
+  }
+  if (OPENING_INTERRUPTION && !continuation) {
+    try {
+      bankNotifFetch();
+    } catch (e) {
+      /* fica na caixa/sino */
     }
     return false;
   }
@@ -1922,6 +1967,7 @@ function maybeOpenBankNotifAuto() {
   CHECK_SHEET = false;
   BACKTO = null;
   BANK_NOTIF_AUTO = true;
+  OPENING_INTERRUPTION = "suggestions";
   BANK_NOTIF_AUTO_KEYS = pending.map(bankNotifKey);
   openSheet(
     T("bankNotif.autoTitle"),
@@ -3066,11 +3112,26 @@ function liabsView() {
   /* Consumo/naturezas dentro da Carteira (27/12/2026): fora da inicial e
      de qualquer camada sobreposta, no fluxo da página, onde não
      atrapalha folha nenhuma. Cofrinho idem (25/12/2026). */
-  left += '<div class="sec">Gastos</div>' + spendBarHtml("");
-  left += goalsSectionHtml();
+  /* Carteira essencial primeiro (contas/cartões/dívidas); consumo e
+     cofrinho recolhidos (28/12/2026) */
+  const walletWasOpen = label =>
+    [...document.querySelectorAll(".wallet-more[open] > summary")].some(el => el.textContent.trim() === label)
+      ? " open"
+      : "";
+  left +=
+    '<details class="wallet-more"' +
+    walletWasOpen("Gastos e cofrinho") +
+    '><summary>Gastos e cofrinho</summary><div class="sec">Gastos</div>' +
+    spendBarHtml("") +
+    goalsSectionHtml() +
+    "</details>";
   let right = '<div class="sumcard soft"><div class="t">' + TH("liabs.owe") + "</div>" + curLines(owed) + "</div>";
   right += payableSection();
   right += '<div class="sec">' + TH("liabs.cards") + "</div>" + cardsBlock(cards, b);
+  right +=
+    '<details class="wallet-more"' +
+    walletWasOpen("Empréstimos tomados e outros bens") +
+    "><summary>Empréstimos tomados e outros bens</summary>";
   right += loanSection("borrow", T("liabs.borrowed"), T("liabs.loansHint"), T("liabs.borrowBtn"));
   right +=
     '<div class="sec">' +
@@ -3099,7 +3160,7 @@ function liabsView() {
     '<button class="btn text" data-act="asset-edit" style="margin-top:4px">' +
     ic("add") +
     TH("asset.add") +
-    "</button>";
+    "</button></details>";
   return tabBar(T("nav.liabs"), true) + panes(left, right);
 }
 /* Home's balance bar: what a tap opens ("4 entries · December 2026 ›", the period's entries) on the left, the
@@ -3108,7 +3169,7 @@ function liabsView() {
    the other): the notebook's currency first, the others by code. The ring's ⇄ only changes the ring. A screen reader
    gets one sentence. */
 let homeBalanceIndex = 0;
-const HOME_BALANCE_COUNT = 6;
+const HOME_BALANCE_COUNT = 2; // saldo em contas + crédito disponível; o resto mora nas abas
 function stepHomeBalance(delta) {
   if (V.screen !== "home") return;
   homeBalanceIndex = (homeBalanceIndex + delta + HOME_BALANCE_COUNT) % HOME_BALANCE_COUNT;
@@ -3119,10 +3180,6 @@ function balBar(b, n) {
     accounts = activeAccounts(),
     cards = accounts.filter(a => a.type === "card"),
     meta = sbLoadCardMeta(),
-    openLoans = S.loans.map(l => ({ kind: l.kind, info: loanInfo(l) })).filter(l => l.info.open),
-    worth = netWorth(),
-    [ps, pe] = range(),
-    sum = (c, list) => rnd(list.filter(l => l.info.cur === c).reduce((v, l) => v + l.info.left, 0)),
     panels = [
       {
         label: cs.length < 2 ? T("home.balanceIn", { cur: cs[0] }) : T("home.balance"),
@@ -3145,54 +3202,6 @@ function balBar(b, n) {
           const synced = list.filter(a => meta[a.id] && Number.isFinite(Number(meta[a.id].available)));
           return synced.length ? rnd(synced.reduce((v, a) => v + cardAvailableOf(a, meta), 0)) : null;
         },
-      },
-      {
-        label: T("liabs.owe"),
-        title: T("nav.liabs"),
-        sub: "",
-        act: "tab",
-        target: "liabs",
-        value: c =>
-          rnd(
-            sum(
-              c,
-              openLoans.filter(l => l.kind === "borrow")
-            ) + cards.filter(a => a.currency === c).reduce((v, a) => v + Math.max(0, -(b[a.id] || 0)), 0)
-          ),
-      },
-      {
-        label: T("assets.owedToYou"),
-        title: T("nav.assets"),
-        sub: "",
-        act: "tab",
-        target: "assets",
-        value: c =>
-          sum(
-            c,
-            openLoans.filter(l => l.kind === "lend")
-          ),
-      },
-      {
-        label: T("assets.netWorth"),
-        title: T("nav.liabs"), // the destination, as the other panels: never the caption repeated
-        sub: "",
-        act: "tab",
-        target: "liabs",
-        value: c => worth[c] || 0,
-      },
-      {
-        label: T("home.periodResult"),
-        title: T("home.inOutTitle"),
-        sub: periodLabel(),
-        act: "summary",
-        target: "",
-        value: c =>
-          rnd(
-            gotIn(c, ps, pe) -
-              spendItems(c)
-                .filter(x => x.date >= ps && x.date <= pe)
-                .reduce((v, x) => v + x.amount, 0)
-          ),
       },
     ],
     panel = panels[homeBalanceIndex] || panels[0],
@@ -3831,12 +3840,29 @@ function settingsView() {
   /* each section in a block of its own (.ssec), its heading first: the heading stays under the bar while its section
      scrolls, until the next one pushes it up (histPin; docs/specs/history-archive.md, D) */
   let h = "",
-    open = false;
-  const sec = (t, cls) => {
-    const s =
-      (open ? "</div>" : "") + '<div class="ssec"><div class="sec' + (cls ? " " + cls : "") + '">' + t + "</div>";
-    open = true;
-    return s;
+    open = "";
+  const wasOpen = new Set(
+    [...document.querySelectorAll(".ssec-fold[open] > summary")].map(el => el.textContent.trim())
+  );
+  /* Ajustes em índice (28/12/2026): essencial aberto, secundário
+     recolhido numa linha tocável — nada some, só não despeja tudo */
+  const sec = (t, fold) => {
+    const close = open === "fold" ? "</div></details>" : open ? "</div>" : "";
+    open = fold ? "fold" : "open";
+    return fold
+      ? close +
+          '<details class="ssec ssec-fold"' +
+          (wasOpen.has(
+            String(t)
+              .replace(/<[^>]*>/g, "")
+              .trim()
+          )
+            ? " open"
+            : "") +
+          '><summary class="sec">' +
+          t +
+          '</summary><div class="ssec-body">'
+      : close + '<div class="ssec"><div class="sec">' + t + "</div>";
   };
   const th = S.settings.theme || "system";
   h +=
@@ -3850,7 +3876,7 @@ function settingsView() {
     "</button>" +
     sec(TH("ai.title")) +
     aiSettingsHtml() +
-    sec(TH("settings.theme")) +
+    sec(TH("settings.theme"), true) +
     '<div class="seg">' +
     ["system", "light", "dark"]
       .map(
@@ -3866,7 +3892,7 @@ function settingsView() {
       .join("") +
     "</div>";
   h +=
-    sec(TH("settings.feel")) +
+    sec(TH("settings.feel"), true) +
     '<div class="list"><div class="setrow"><span class="mid"><div>' +
     TH("settings.vibration") +
     '</div><div class="s">' +
@@ -3901,7 +3927,7 @@ function settingsView() {
       .join("") +
     "</div>";
   h +=
-    sec(TH("settings.region")) +
+    sec(TH("settings.region"), true) +
     '<div class="lbl set">' +
     TH("settings.mainCur") +
     '</div><button class="fieldbtn" data-act="pick-maincur" aria-label="' +
@@ -3966,7 +3992,7 @@ function settingsView() {
   /* one card: Lock SimpleCapital and its Lock after (bridge.js, LOCK; only where the shell has it), then Hide balances
      (core.js, hidden()): two switches, each usable alone (docs/specs/app-lock.md) */
   h +=
-    sec(TH("privacy.title")) +
+    sec(TH("privacy.title"), true) +
     '<div class="list">' +
     (LOCK.has
       ? swLine("lock", "privacy.lock", LOCK.can ? "privacy.lockHint" : "privacy.lockNeedsScreen", LOCK.on) +
@@ -4011,7 +4037,7 @@ function settingsView() {
       esc(title) +
       '"></button></div>';
   h +=
-    sec(TH("settings.reminders")) +
+    sec(TH("settings.reminders"), true) +
     healthCard() +
     '<div class="list">' +
     remRow("nudge", "rem-daily", T("remind.nudge"), T("remind.nudgeHint"), r.daily, r.time) +
@@ -4020,7 +4046,7 @@ function settingsView() {
     "</div>";
   /* whether search finds archived entries too (docs/specs/history-archive.md, C) */
   h +=
-    sec(TH("common.history")) +
+    sec(TH("common.history"), true) +
     swRow("search-arch", "settings.searchArch", "settings.searchArchHint", S.settings.searchArch === true);
   /* apresentação + categorias numa seção só (present.js): no círculo o organizador
      interativo é a prévia; nas outras modalidades a prévia viva vem antes dele */
@@ -4059,16 +4085,14 @@ function settingsView() {
      posição e teto) abre daqui — na inicial esse bloco saiu p/ o círculo
      de categorias respirar (25/12/2026) */
   h +=
-    sec("Consumo × retornável") +
-    '<div class="list">' +
-    capConfigHtml("settings-") +
-    '<button class="btn tonal" data-act="nature-open" data-v="">Ver consumo, retornável e posição</button></div>';
+    sec("Consumo × retornável", true) +
+    '<div class="list"><button class="btn tonal" data-act="nature-open" data-v="">Ver consumo, retornável, posição e teto</button></div>';
   const noData =
     !S.accounts.length && !S.txns.length && !S.loans.length && !(S.plans && S.plans.length) && !S.assets.length;
   /* with auto backup on, Back up now replaces Save backup */
   const autoOn = canBackup() && S.settings.backup.on;
   h +=
-    sec(TH("settings.data")) +
+    sec(TH("settings.data"), true) +
     '<p class="muted small" style="margin:0 4px 12px">' +
     TH(autoOn ? "settings.dataAuto" : "settings.dataLocal") +
     "</p>" +
@@ -4116,9 +4140,9 @@ function settingsView() {
         })()
       : "";
   const upd = updateSettingsHtml();
-  if (upd) h += sec(TH("update.title")) + upd;
+  if (upd) h += sec(TH("update.title"), true) + upd;
   h +=
-    sec(TH("settings.about")) +
+    sec(TH("settings.about"), true) +
     '<div class="card">' +
     '<div class="abouthead"><img class="aboutlogo" src="favicon.svg" alt="SimpleCapital" width="40" height="40"><div>' +
     "<h3>SimpleCapital" +
@@ -4136,7 +4160,13 @@ function settingsView() {
     '"/></svg>' +
     TH("settings.support") +
     "</button></div></div>";
-  return '<div class="hpin">' + subBar(T("settings.title")) + "</div>" + h + "</div>";
+  return (
+    '<div class="hpin">' +
+    subBar(T("settings.title")) +
+    "</div>" +
+    h +
+    (open === "fold" ? "</div></details>" : "</div>")
+  );
 }
 /* Settings → Region → Language, where Android has a language setting for each app (13+): the language SimpleCapital shows,
    and the way to Android's screen to change it. Elsewhere SimpleCapital simply follows the phone's language. */

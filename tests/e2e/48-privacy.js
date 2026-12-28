@@ -42,6 +42,9 @@ const src = fs.readFileSync(path.join(__dirname, "..", "media.js"), "utf8"),
   page.on("pageerror", e => errors.push(e.message));
   await page.goto(appUrl);
   const tap = async sel => {
+    await page.evaluate(() =>
+      document.querySelectorAll(".ssec-fold,.wallet-more,.ai-more,.pres-more").forEach(d => (d.open = true))
+    );
     await page.click(sel);
     await page.waitForTimeout(250);
   };

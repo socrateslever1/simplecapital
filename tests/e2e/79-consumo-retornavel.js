@@ -155,6 +155,7 @@ const ok = (c, m) => {
 
   /* folha de naturezas de Configurações: consumo de tudo, posição + teto */
   await page.click('#app [data-act="go"][data-v="settings"]');
+  await page.evaluate(() => document.querySelectorAll(".ssec-fold").forEach(d => (d.open = true)));
   await page.click('#app [data-act="nature-open"]');
   await page.waitForSelector("#sheet .nature-sheet-body");
   let sheet = await page.textContent("#sheet");
@@ -229,6 +230,7 @@ const ok = (c, m) => {
   /* privacidade ligada: Configurações mora no menu ⋮ do topo */
   await page.click('#app [data-act="more"]');
   await page.click('#pop [data-act="go"][data-v="settings"]');
+  await page.evaluate(() => document.querySelectorAll(".ssec-fold").forEach(d => (d.open = true)));
   await page.click('#app [data-act="nature-open"]');
   await page.waitForSelector("#sheet .nature-sheet-body");
   sheet = await page.textContent("#sheet");

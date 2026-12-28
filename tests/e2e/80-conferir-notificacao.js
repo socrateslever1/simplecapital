@@ -149,19 +149,19 @@ const settle = page => page.waitForTimeout(300);
     (await page.getAttribute('#sheet [data-act="f-acc"][data-v="cf-acc-br"]', "aria-pressed")) === "true",
     "sugestão é a conta de maior saldo, pré-selecionada"
   );
-  /* salvar sem categoria: campo destacado com motivo, não só aviso */
-  await page.click('#sheet [data-act="tx-save"]');
-  await settle(page);
-  ok((await page.locator("#f-catgrid.field-error").count()) === 1, "categoria faltante destacada");
+  /* sem categoria provável: neutra pré-selecionada, corrigível, sem travar */
   ok(
-    (await page.getAttribute("#f-catgrid", "aria-invalid")) === "true" &&
-      (await page.locator("#sheet .field-error-msg").count()) >= 1,
-    "erro com aria-invalid e motivo visível embaixo do campo"
+    (await page.getAttribute('#sheet [data-act="f-cat"][data-v="other"]', "aria-pressed")) === "true",
+    "categoria neutra pré-selecionada sem pista"
   );
-  ok((await page.evaluate(() => S.txns.length)) === 0, "salvar sem categoria não lança");
+  await page.click("#f-catchip");
+  await settle(page);
   await page.click('#sheet [data-act="f-cat"][data-v="transport"]');
   await settle(page);
-  ok((await page.locator("#sheet .field-error").count()) === 0, "escolher a categoria apaga o destaque");
+  ok(
+    (await page.getAttribute('#sheet [data-act="f-cat"][data-v="transport"]', "aria-pressed")) === "true",
+    "categoria corrigível"
+  );
   /* salvar sem valor */
   await page.evaluate(() => {
     document.querySelector("#f-amt").value = "";

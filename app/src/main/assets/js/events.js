@@ -1326,8 +1326,11 @@ document.addEventListener(
     } else if (id === "f-payee" && F && F.kind === "tx") {
       payeeSuggest(ev.target.value);
       parcRecognize();
-    } else if (id === "f-note" && F && F.kind === "tx") parcRecognize();
-    else if ((id === "f-parc-n" || id === "f-parc-total") && F && F.parc) {
+      catSuggestFromText();
+    } else if (id === "f-note" && F && F.kind === "tx") {
+      parcRecognize();
+      catSuggestFromText();
+    } else if ((id === "f-parc-n" || id === "f-parc-total") && F && F.parc) {
       F.parc.touched = true;
       F.parc.applied = false;
       if (id === "f-parc-n") F.parc.startConfirmed = true;

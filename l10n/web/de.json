@@ -558,8 +558,7 @@
     "editIn": "Einnahme bearbeiten",
     "editOut": "Ausgabe bearbeiten",
     "newIn": "Einnahme",
-    "newOut": "Ausgabe",
-    "pickCat": "Wähle eine Kategorie"
+    "newOut": "Ausgabe"
   },
   "entries": {
     "fullHistory": "Ganzen Verlauf öffnen",
@@ -602,9 +601,7 @@
     "cardsTab": "Karten",
     "plannedTab": "Geplant",
     "balance": "Kontostand",
-    "balanceIn": "Kontostand ({{cur}})",
-    "periodResult": "Ergebnis im Zeitraum",
-    "inOutTitle": "Einnahmen und Ausgaben"
+    "balanceIn": "Kontostand ({{cur}})"
   },
   "fix": {
     "title": "Korrektur",

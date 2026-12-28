@@ -182,6 +182,7 @@ const ok = (c, m) => {
       V.screen = "liabs";
       render();
     });
+    await page.click(".wallet-more > summary"); // gastos recolhidos na Carteira (28/12/2026)
     await page.waitForSelector("#app .spendwrap");
     const walletText = await page.textContent("#app .spendwrap");
     ok(

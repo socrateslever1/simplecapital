@@ -7697,3 +7697,59 @@ body {
 .cf-schedule-metrics.cf-recv-breakdown {
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 5.5rem), 1fr));
 }
+
+/* Simplicidade 28/12/2026: recolhidos discretos, alvo de toque cheio */
+.bn-dir-swap {
+  display: block;
+  min-height: 48px;
+  padding: 10px 4px;
+  background: none;
+  border: 0;
+  color: var(--primary);
+  font: inherit;
+  font-size: 0.92rem;
+  text-align: left;
+  cursor: pointer;
+  overflow-wrap: anywhere;
+}
+.wallet-more,
+.pres-more,
+.ai-more,
+.sm-more,
+.contract-more {
+  margin: 10px 0;
+}
+.wallet-more > summary,
+.pres-more > summary,
+.ai-more > summary,
+.sm-more > summary,
+.contract-more > summary {
+  display: flex;
+  align-items: center;
+  min-height: 48px;
+  padding: 10px 14px;
+  border-radius: 14px;
+  background: var(--surface-container);
+  color: var(--primary);
+  font-weight: 600;
+  cursor: pointer;
+  overflow-wrap: anywhere;
+}
+.ssec-fold > summary.sec {
+  display: flex;
+  align-items: center;
+  min-height: 48px;
+  cursor: pointer;
+  overflow-wrap: anywhere;
+}
+.ssec-fold .ssec-body {
+  padding-bottom: 6px;
+}
+.hv-pick-main {
+  grid-template-columns: repeat(2, 1fr);
+}
+@media (max-width: 380px) {
+  .hv-pick-main {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}

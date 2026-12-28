@@ -562,8 +562,7 @@
     "editIn": "Editar receita",
     "editOut": "Editar gasto",
     "newIn": "Receita",
-    "newOut": "Gasto",
-    "pickCat": "Escolha uma categoria"
+    "newOut": "Gasto"
   },
   "entries": {
     "fullHistory": "Abrir histórico completo",
@@ -608,9 +607,7 @@
     "cardsTab": "Cartões",
     "plannedTab": "Planejado",
     "balance": "Saldo em contas",
-    "balanceIn": "Saldo em contas ({{cur}})",
-    "periodResult": "Resultado do período",
-    "inOutTitle": "Receitas e despesas"
+    "balanceIn": "Saldo em contas ({{cur}})"
   },
   "fix": {
     "title": "Ajuste de saldo",

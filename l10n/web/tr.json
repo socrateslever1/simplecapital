@@ -558,8 +558,7 @@
     "editIn": "Geliri düzenle",
     "editOut": "Harcamayı düzenle",
     "newIn": "Gelir",
-    "newOut": "Harcama",
-    "pickCat": "Bir kategori seç"
+    "newOut": "Harcama"
   },
   "entries": {
     "fullHistory": "Tüm geçmişi aç",
@@ -602,9 +601,7 @@
     "cardsTab": "Kartlar",
     "plannedTab": "Planlanan",
     "balance": "Hesap bakiyesi",
-    "balanceIn": "Hesap bakiyesi ({{cur}})",
-    "periodResult": "Dönem sonucu",
-    "inOutTitle": "Gelir ve giderler"
+    "balanceIn": "Hesap bakiyesi ({{cur}})"
   },
   "fix": {
     "title": "Bakiye düzeltme",

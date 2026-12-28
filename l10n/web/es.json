@@ -562,8 +562,7 @@
     "editIn": "Editar ingreso",
     "editOut": "Editar gasto",
     "newIn": "Ingreso",
-    "newOut": "Gasto",
-    "pickCat": "Elige una categoría"
+    "newOut": "Gasto"
   },
   "entries": {
     "fullHistory": "Abrir historial completo",
@@ -608,9 +607,7 @@
     "cardsTab": "Tarjetas",
     "plannedTab": "Planificado",
     "balance": "Saldo en cuentas",
-    "balanceIn": "Saldo en cuentas ({{cur}})",
-    "periodResult": "Resultado del período",
-    "inOutTitle": "Ingresos y gastos"
+    "balanceIn": "Saldo en cuentas ({{cur}})"
   },
   "fix": {
     "title": "Ajuste de saldo",

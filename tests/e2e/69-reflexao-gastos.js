@@ -74,6 +74,7 @@ const ok = (condition, message) => {
   ok((await page.locator("#app .smref").count()) === 0, "reflexão não aparece na home");
 
   await page.evaluate(() => summarySheet());
+  await page.click("#sheet .sm-more > summary");
   await page.waitForSelector("#sheet .smref");
   const verdict = await page.textContent("#sheet .smref-verdict");
   ok(

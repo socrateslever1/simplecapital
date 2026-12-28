@@ -280,6 +280,28 @@ function pickPayee(name) {
   }
   $("#f-payee-sug").hidden = true;
   parcRecognize();
+  catSuggestFromText();
+}
+/* categoria provável pela descrição/histórico (28/12/2026): enquanto ele
+   não escolheu na mão, beneficiário/descrição que casam com o histórico
+   ou com palavra conhecida pré-selecionam a categoria, corrigível no
+   chip; sem pista, nada muda e salvar usa a neutra (saveTx). */
+function catSuggestFromText() {
+  if (!F || F.kind !== "tx" || F.id || F.catTouched || typeof bankNotifProbableCat !== "function") return;
+  const text = [($("#f-payee") || {}).value, ($("#f-note") || {}).value].filter(Boolean).join(" ").trim();
+  if (text.length < 3) return;
+  const found = bankNotifProbableCat({ kind: "", merchant: text, _dir: F.type === "income" ? "in" : "out" });
+  if (!found || found.id === F.cat) return;
+  F.cat = found.id;
+  const chip = $("#f-catchip"),
+    row = $("#f-catrow"),
+    grid = $("#f-catgrid"),
+    lbl = $("#f-catlbl");
+  if (chip && cat(found.id)) chip.innerHTML = catChipInner(cat(found.id));
+  if (row) row.hidden = false;
+  if (grid) grid.hidden = true;
+  if (lbl) lbl.hidden = true;
+  setPressed("f-cat", found.id);
 }
 /* Compra parcelada na folha (item 32, paridade CapitalFlow 1.0.1128):
    reconhecimento na descrição/aviso pré-preenche parcela atual, total e
@@ -528,7 +550,8 @@ function txSheet(id, type, catId, draft) {
     kind: "tx",
     id,
     type,
-    cat: d ? d.cat : t ? t.cat : catId || null, // a new entry, spent or received, starts with its categories to pick from
+    cat: d ? d.cat : t ? t.cat : catId || null, // provável/neutra pré-selecionada quando há pista; grade continua p/ corrigir
+    catTouched: !!(t || catId),
     account: (d && d.account) || (t ? t.account : def),
   };
   if (d && d.fixOpt) F.fixOpt = d.fixOpt;
@@ -640,18 +663,29 @@ function txSheet(id, type, catId, draft) {
       '</span><span class="bn-head-amt">' +
       esc((inc ? "+" : "−") + money(Number(item.cents) / 100, "BRL")) +
       "</span></div>";
+    /* direção reconhecida: sem alternador, só o caminho discreto p/
+       trocar (28/12/2026); ambígua/sem reconhecimento: alternador */
+    const dirRecognized = typeof bankNotifDirRecognized === "function" && bankNotifDirRecognized(item);
     h +=
-      '<div class="bn-review-head"><div class="bn-dir" role="group" aria-label="' +
-      TH("bankNotif.dirLabel") +
-      '"><button data-act="bank-notif-dir" data-v="out" aria-pressed="' +
-      !inc +
-      '">' +
-      TH("bankNotif.dirPayment") +
-      '</button><button data-act="bank-notif-dir" data-v="in" aria-pressed="' +
-      inc +
-      '">' +
-      TH("bankNotif.dirIncome") +
-      '</button></div><div class="bn-class-chips">' +
+      '<div class="bn-review-head">' +
+      (dirRecognized
+        ? '<button class="bn-dir-swap" data-act="bank-notif-dir" data-v="' +
+          (inc ? "out" : "in") +
+          '">' +
+          (inc ? "Não é recebimento? Registrar como pagamento" : "Não é pagamento? Registrar como recebimento") +
+          "</button>"
+        : '<div class="bn-dir" role="group" aria-label="' +
+          TH("bankNotif.dirLabel") +
+          '"><button data-act="bank-notif-dir" data-v="out" aria-pressed="' +
+          !inc +
+          '">' +
+          TH("bankNotif.dirPayment") +
+          '</button><button data-act="bank-notif-dir" data-v="in" aria-pressed="' +
+          inc +
+          '">' +
+          TH("bankNotif.dirIncome") +
+          "</button></div>") +
+      '<div class="bn-class-chips">' +
       (invoices.length && !(done && done.how === "invoice")
         ? invoices.length > 1
           ? invoices
@@ -1067,6 +1101,7 @@ function openEntry(id) {
 }
 function pickCat(id) {
   F.cat = id;
+  F.catTouched = true;
   clearFieldError($("#f-catgrid"));
   setPressed("f-cat", id);
   const chip = $("#f-catchip");
@@ -1802,7 +1837,8 @@ function saveTx() {
   /* salvar sem categoria/valor/conta: cada campo faltante fica destacado
      com o motivo embaixo (não só aviso passageiro), foco no primeiro */
   const missing = [];
-  if (!F.cat) missing.push([$("#f-catgrid"), T("entry.pickCat")]);
+  /* sem categoria escolhida/provável: neutra, sem travar a gravação */
+  if (!F.cat && typeof bankNotifNeutralCat === "function") F.cat = bankNotifNeutralCat(F.type === "income");
   if (!(shown(amt, (acc(F.account) || {}).currency) > 0)) missing.push([$("#f-amt"), T("common.enterAmount")]);
   if (!acc(F.account)) missing.push([$("#f-acc-box"), T("common.pickAccount")]);
   if (missing.length) {

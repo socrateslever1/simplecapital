@@ -350,7 +350,15 @@ function aiSettingsHtml() {
   setTimeout(() => aiLoad(false), 0);
   const visible = AI_CONN.tokens.filter(t => !t.revoked_at);
   const active = aiActiveTokens().length;
+  /* linha-resumo (28/12/2026): aprovações pendentes sempre visíveis,
+     gerenciar conexões recolhido */
   let h = aiPendingHtml();
+  h +=
+    '<details class="ai-more"' +
+    (document.querySelector(".ai-more[open]") ? " open" : "") +
+    "><summary>" +
+    esc(T("ai.inUse", { count: active })) +
+    " · gerenciar conexões</summary>";
   h +=
     '<div class="card"><div class="ai-head"><span class="mid"><h3 style="margin:0">' +
     TH("ai.activeTitle") +
@@ -408,7 +416,7 @@ function aiSettingsHtml() {
           .join("") +
         "</ul></details>"
       : "") +
-    "</div>";
+    "</div></details>";
   return h;
 }
 

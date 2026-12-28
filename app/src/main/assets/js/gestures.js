@@ -78,9 +78,9 @@ function pressStart(x, y, target) {
   /* a row long-pressed starts a selection, but not an archived match in search (it can't be selected: selRows) */
   const tile = !ringSettling && target.closest(".cgrid .tile, .ring.edit .tile"),
     row = V.screen === "history" && !V.sel && target.closest('.tx[data-act="row-open"]:not(.txarch)');
-  const mv =
-    (V.screen === "assets" || V.screen === "liabs" || V.screen === "home") &&
-    (target.closest(".tx[data-drag]") || target.closest('.strip .acc[data-act="acc-open"]'));
+  /* chip de conta da inicial não arrasta mais: o gesto não gravava
+     ordem nenhuma (a faixa ordena por saldo) — gesto que mente sai */
+  const mv = (V.screen === "assets" || V.screen === "liabs") && target.closest(".tx[data-drag]");
   const hold = target.closest("#sheet .chip[data-ctype]") || target.closest('#f-dots .dot[data-act="f-col"]');
   if (hold) {
     LP = { x, y, cx: x, cy: y, el: hold, kind: "hold", active: false };

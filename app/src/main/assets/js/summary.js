@@ -483,7 +483,11 @@ function drawSm() {
       .map(x => '<div class="muted small">' + esc(x) + "</div>")
       .join("") +
     "</div>" +
-    smReflectHtml();
+    '<details class="sm-more"' +
+    (el.querySelector(".sm-more[open]") ? " open" : "") +
+    "><summary>Reflexão e naturezas</summary>" +
+    smReflectHtml() +
+    "</details>";
   if (top.length) h += '<div class="list smtop">' + top.map(x => smRow(x, b.v, ONE)).join("") + "</div>";
   else
     h +=

@@ -127,16 +127,23 @@ const ok = (c, m) => {
     );
     await page.screenshot({ path: path.join(dir, "home-" + width + (scale > 1 ? "-texto13" : "") + ".png") });
 
-    const panel5 = await page.evaluate(() => {
+    /* barra de saldo com 2 painéis essenciais (28/12/2026): nenhum
+       repete legenda, e o de patrimônio saiu da barra */
+    const panels = await page.evaluate(() => {
       hideSnack();
-      stepHomeBalance(4);
-      return document.querySelector(".balbar").textContent.replace(/\s+/g, " ").trim();
+      const out = [];
+      for (let i = 0; i < 2; i++) {
+        out.push(document.querySelector(".balbar").textContent.replace(/\s+/g, " ").trim());
+        stepHomeBalance(1);
+      }
+      return out;
     });
     ok(
-      (panel5.match(/Patrimônio líquido/g) || []).length === 1 && panel5.includes("Carteira"),
-      label + " cartão 5/6 sem duplicar Patrimônio líquido: " + panel5
+      panels[0].includes("Saldo em contas") &&
+        panels[1].includes("Crédito disponível") &&
+        panels.every(t => (t.match(/Patrimônio líquido/g) || []).length === 0),
+      label + " barra 1/2 e 2/2 sem Patrimônio líquido: " + panels.join(" | ")
     );
-    await page.evaluate(() => stepHomeBalance(2)); // volta ao 1/6
 
     if (width === 393) {
       const search = await page.evaluate(() => {

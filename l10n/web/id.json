@@ -554,8 +554,7 @@
     "editIn": "Ubah pemasukan",
     "editOut": "Ubah pengeluaran",
     "newIn": "Pemasukan",
-    "newOut": "Pengeluaran",
-    "pickCat": "Pilih kategori"
+    "newOut": "Pengeluaran"
   },
   "entries": {
     "fullHistory": "Buka semua riwayat",
@@ -596,9 +595,7 @@
     "cardsTab": "Kartu",
     "plannedTab": "Terencana",
     "balance": "Saldo rekening",
-    "balanceIn": "Saldo rekening ({{cur}})",
-    "periodResult": "Hasil periode",
-    "inOutTitle": "Pemasukan dan pengeluaran"
+    "balanceIn": "Saldo rekening ({{cur}})"
   },
   "fix": {
     "title": "Koreksi saldo",

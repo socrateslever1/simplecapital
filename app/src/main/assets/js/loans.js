@@ -831,12 +831,33 @@ function loanOpen(id, focusPay) {
       '"><span style="width:' +
       pct +
       '%"></span></div>';
-  /* The imported schedule is the primary contract detail, not an appendix below collection actions. */
+  /* Receber visível cedo (28/12/2026): logo após o resumo, antes do
+     cronograma e dos cartões secundários recolhidos abaixo */
+  if (synced && i.open) {
+    h +=
+      '<div class="card out"><button class="btn" data-act="cf-recv-open" data-v="' +
+      esc(l.id) +
+      '">' +
+      ic("check") +
+      TH("loan.receive") +
+      "</button>" +
+      (sbIsConnected() &&
+      !cfAgreementActive(sbLoadAgreement(String(id).slice("cf-loan-".length))) &&
+      !(i.extraActive && i.extraTerm && i.extraTerm.freeze)
+        ? '<button class="btn tonal" data-act="cf-offer-open" data-v="' +
+          esc(id) +
+          '">' +
+          ic("calendar") +
+          "Negociar</button>"
+        : "") +
+      "</div>";
+  }
   if (cfSchedule) h += cfSchedule;
   if (i.open) {
     // the draw whose due date the card changes: the one due next, else the newest still (or ever) out
     const dueDraw = i.dueDraw || i.draws.filter(t => i.rem[t.id] > 0).pop() || i.draws[i.draws.length - 1] || null;
     F.dueDraw = dueDraw ? dueDraw.id : null;
+    if (synced) h += '<details class="contract-more"><summary>Prazo, prazo extra e cobrança</summary>';
     h +=
       '<div class="card out"><h3 id="loan-due">' +
       esc(dueHead(l, i)) +
@@ -881,29 +902,14 @@ function loanOpen(id, focusPay) {
       /* cobrança rápida (WhatsApp/portal/comprovante): cf-collect.js, só lê cache + motor */
       h += cfCollectCardHtml(l, i);
     }
+    if (synced) h += "</details>";
     const payAccs = activeAccounts().filter(a => a.currency === i.cur);
     /* payable CapitalFlow: o caminho oficial substitui o pagamento local (que o
        sync sobrescrevia e podia duplicar); sem formulário local para ele */
     if (String(l.id).startsWith("cf-pay-")) {
       h += sbPayPayableBlockHtml(l, i);
     } else if (synced) {
-      h +=
-        '<div class="card out"><button class="btn" data-act="cf-recv-open" data-v="' +
-        esc(l.id) +
-        '">' +
-        ic("check") +
-        TH("loan.receive") +
-        "</button>" +
-        (sbIsConnected() &&
-        !cfAgreementActive(sbLoadAgreement(String(id).slice("cf-loan-".length))) &&
-        !(i.extraActive && i.extraTerm && i.extraTerm.freeze)
-          ? '<button class="btn tonal" data-act="cf-offer-open" data-v="' +
-            esc(id) +
-            '">' +
-            ic("calendar") +
-            "Negociar</button>"
-          : "") +
-        "</div>";
+      /* Receber já está no topo da ficha */
     } else
       h +=
         '<div class="card out"><h3>' +
