@@ -4682,7 +4682,7 @@ body.homefix.hasnav main .naturebar {
   line-height: 1.2;
 }
 body.homefix.hasnav .balbar {
-  margin-top: 6px;
+  margin-top: 8px; /* respiro sob os % de baixo da rosca (28/12/2026: o rótulo termina na base da caixa) */
   padding-top: 7px;
   padding-bottom: 7px;
   min-height: 50px;

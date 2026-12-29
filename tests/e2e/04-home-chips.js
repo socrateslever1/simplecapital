@@ -492,11 +492,11 @@ const ok = (c, m) => {
   await page.setViewportSize({ width: 360, height: 800 });
   for (const n of [4, 5]) {
     const b = await corner(n, 1.3);
+    /* 28/12/2026: com os ícones no círculo concêntrico, o tile do topo não alcança mais o canto —
+       o rótulo fica no canto, livre, sem precisar de linha própria */
     ok(
-      b.up && b.underChips >= 6 && b.underChips <= b.h + 12 && b.right === 2 && b.aboveRing >= 2 && b.aboveRing < 3,
-      n +
-        " tiles at 360px, text 1.3×: the label on its own line above the ring, clear under the chips " +
-        JSON.stringify(b)
+      !b.up && b.underChips >= 6 && b.right === 2 && b.fromRingTop === 2,
+      n + " tiles at 360px, text 1.3×: the label in its corner, clear under the chips " + JSON.stringify(b)
     );
     ok(!b.over.length && b.outsideDonut && b.inView, "… clear of every tile " + JSON.stringify(b.over));
   }
@@ -525,15 +525,10 @@ const ok = (c, m) => {
         Math.abs(g.above - g.below) <= 1 &&
         !b.over.length &&
         b.right === 2 &&
-        (n === 4
-          ? b.up && g.cut && g.labTop === 6 && b.aboveRing >= 2 && g.h < full
-          : !b.up && !g.cut && (full = g.h) > 300),
+        (n === 4 ? !b.up && !g.cut && g.h === full && b.fromRingTop === 2 : !b.up && !g.cut && (full = g.h) > 300),
       "sideways, " +
         n +
-        " tiles at 1.3×: " +
-        (n === 4
-          ? "the label above the ring, made smaller just enough, still centred "
-          : "the label in its corner, the ring full size ") +
+        " tiles at 1.3×: the label in its corner, the ring full size and centred " +
         JSON.stringify([g, b])
     );
   }

@@ -2451,11 +2451,11 @@ function inspect() {
   if (!ONLY.length && !SIZES.length) {
     ok(
       (chgSeen.up || []).some(x => x.startsWith("small-16x9@1.3")) &&
-        (chgSeen.cut || []).some(x => x.startsWith("phone-landscape@1.3")) &&
         (chgSeen.corner || []).length > 0 &&
         !chgSeen.none,
-      "the Charges label takes its own line where a tile reaches into its corner (sideways, with the ring a little " +
-        "smaller where the room above it is short), and keeps its corner elsewhere " +
+      "the Charges label takes its own line where a tile reaches into its corner, and keeps its corner elsewhere " +
+        "(28/12/2026: ícones no círculo concêntrico alcançam o canto em menos tamanhos; sideways já não precisa " +
+        "encolher a rosca nesses) " +
         JSON.stringify([chgSeen.up, chgSeen.cut])
     );
   }
