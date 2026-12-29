@@ -5,27 +5,40 @@
  */
 "use strict";
 
-/* Where n tiles go around the donut: evenly spaced on a circle that hugs the donut.
-   More categories → smaller tiles, so the circle stays round and there is never an empty slot.
-   Slots come back clockwise, starting just left of 12 o'clock. */
-/* distance from a tile centre to the donut edge, in tile sizes (smaller = bigger donut). 0.52: the donut
+/* Where n icons go around the donut: their centres evenly spaced on a circle concentric with the
+   donut, so the whole composition is round (28/12/2026, Sócrates: "Não esta redondo" — the painted
+   donut measured circular, but the icons sat at the top of their tiles, 133px from the centre at the
+   bottom and 163px at the top in a 393px ring, so the ring read as an egg). The label under each icon
+   (name and %, reserved whole in both Home and Settings so the preview matches Home) is what pushes
+   the circle's centre a little above the box's centre: the top tile starts at the box's top and the
+   bottom label ends at its bottom. More categories → smaller tiles, never an empty slot. Slots come
+   back clockwise, starting just left of 12 o'clock. */
+/* distance from an icon centre to the donut edge, in tile sizes (smaller = bigger donut). 0.52: the donut
    fills more of the ring box (about 52% of its width, up from 48% at 0.64 — Sócrates, 21/12/2026, "o círculo
-   não está ocupando o espaço como deve"). The icon sits above its tile's centre, toward the donut, so the
-   gap cannot go below ~0.5 tile or the icon itself lands on the donut (suite 01 geometry sweep) */
+   não está ocupando o espaço como deve"). The donut also never reaches under a label: its rim stays
+   4px clear of the reserved label block below the top icons. */
 const DONUT_GAP = 0.52;
 const TAU = 2 * Math.PI;
-function ringLayout(n, W) {
+function ringTile(n, W) {
   /* biggest tile (92px down to 34px) whose n copies fit around a circle through their centres, 4% apart */
   let u = 92;
   while (u > 34 && (TAU * (W - u)) / 2 / n < u * 0.96) u--;
-  const r = (W - u) / 2,
-    H = W,
+  return u;
+}
+function ringLayout(n, W, d, lh, uu) {
+  const u = uu || ringTile(n, W),
+    th = 4 + d + 2 + lh, // tile height: 4px above the icon, the icon, 2px, the reserved label block
+    /* the circle fits the box both ways: tile height above/below, tile width at the sides */
+    r = Math.max(Math.min((W - th) / 2, W / 2 - u / 2), 24),
+    cx = W / 2,
+    cy = (W - lh + 2) / 2,
     slots = [];
   for (let i = 0; i < n; i++) {
-    const th = -TAU / 4 + (n === 1 ? 0 : (i - 0.5) / n) * TAU;
-    slots.push({ x: W / 2 + r * Math.cos(th), y: H / 2 + r * Math.sin(th) });
+    const a = -TAU / 4 + (n === 1 ? 0 : (i - 0.5) / n) * TAU;
+    slots.push({ x: cx + r * Math.cos(a), y: cy + r * Math.sin(a) });
   }
-  return { W, H, u, slots, cx: W / 2, cy: H / 2, D: Math.max(2 * (r - DONUT_GAP * u), 90) };
+  const rout = Math.min(0.92 * (r - DONUT_GAP * u), r - d / 2 - 4 - lh);
+  return { W, H: W, u, th, d, lh, r, slots, cx, cy, D: Math.max((2 * rout) / 0.92, 90) };
 }
 const circDist = (a, b) => {
   const x = (((a - b) % 1) + 1) % 1;
@@ -61,8 +74,8 @@ function ringTextW(s, f, bold) {
 }
 /* whether every tile's name fits whole (docs/decisions.md, 2026-11-05: ring names are whole or left out): on its one
    line within its tile (.rt .cn: 92%), with it and the % under it (Home) clear of the next tile's icon, name and %,
-   by a pixel across. Laid out as .rt does it: the icon (d) 4px from the top, then 2px apart the name's line (1.3) and
-   the %'s (1.1), each centred. */
+   by a pixel across, and clear of the donut. Laid out as .rt does it: the icon (d) centred on its slot, then 2px
+   below it the name's line (1.3) and the %'s (1.1), each centred. */
 function ringNamesFit(L, cats, d, f, share) {
   const { u, slots } = L,
     n = cats.length,
@@ -70,17 +83,24 @@ function ringNamesFit(L, cats, d, f, share) {
   const tiles = cats.map((c, i) => {
     const { x, y } = slots[i],
       w = ringTextW(catName(c), f),
-      t = y - u / 2 + 6 + d, // the name's line
+      t = y + d / 2 + 2, // the name's line
       p = share(c),
       lines = [rect(x, w, t, 1.3 * f)];
     if (p) lines.push(rect(x, ringTextW(p, f, true), t + 1.3 * f + 2, 1.1 * f));
-    return { w, icon: rect(x, d, y - u / 2 + 4, d), lines };
+    return { w, icon: rect(x, d, y - d / 2, d), lines };
   });
   const meet = (a, b) => Math.min(a.r, b.r) - Math.max(a.l, b.l) > -1 && Math.min(a.b, b.b) > Math.max(a.t, b.t),
-    clear = (a, b) => a.lines.every(l => !meet(l, b.icon) && b.lines.every(m => !meet(l, m)));
+    clear = (a, b) => a.lines.every(l => !meet(l, b.icon) && b.lines.every(m => !meet(l, m))),
+    /* the label block's closest point to the donut's centre stays off the painted rim (0.46·D) */
+    offDonut = a =>
+      a.lines.every(l => {
+        const qx = Math.max(l.l, Math.min(L.cx, l.r)),
+          qy = Math.max(l.t, Math.min(L.cy, l.b));
+        return Math.hypot(qx - L.cx, qy - L.cy) >= L.D * 0.46;
+      });
   return tiles.every((a, i) => {
     const b = tiles[(i + 1) % n];
-    return a.w + 1 <= u * 0.92 && (n < 2 || (clear(a, b) && clear(b, a)));
+    return a.w + 1 <= u * 0.92 && offDonut(a) && (n < 2 || (clear(a, b) && clear(b, a)));
   });
 }
 function ringHTML(cats, o) {
@@ -95,44 +115,62 @@ function ringHTML(cats, o) {
         home && document.body.classList.contains("homefix") ? Math.max(floor, HOME_FULL_H - 333) : Infinity
       )
     ),
-    L = ringLayout(Math.max(cats.length, 1), W);
-  const { u, D, cx, cy, H } = L,
-    rows = home ? 1.3 + 1.1 : 1.3, // line heights under the icon: the name, and on Home its % (see .rt .cn / .cp)
-    /* label size: from the tile size and following the phone's text size like the rest; 10px at least, 9px in a full
-       ring (more than 16 categories) */
-    f = Math.max(
-      cats.length > 16 ? 9 : 10,
-      Math.min(12, u * 0.13) * ((parseFloat(document.documentElement.style.fontSize) || 16) / 16)
-    ),
-    /* the icon gives up a little room (down to 42% of the tile) so the lines fit under it; if they still don't, the
-       name is left out rather than cut (the button's label still names it) */
-    /* room under the icon: within the tile, and within the distance to its neighbour (closer than a tile in a full
-       ring), so nothing reaches the next icon */
-    pitch = L.slots.length > 1 ? Math.hypot(L.slots[1].x - L.slots[0].x, L.slots[1].y - L.slots[0].y) : u,
-    room = Math.min(u, pitch - 2) - 4 - f * rows,
-    d0 = Math.round(u * (u < 70 ? 0.5 : 0.56)),
-    dfit = Math.round(Math.max(u * 0.42, Math.min(d0, room))),
-    /* and across: every name whole and clear of the next tile, or no name on the whole ring */
+    nc = Math.max(cats.length, 1),
+    u0 = ringTile(nc, W),
+    /* every name whole and clear of the next tile, or no name on the whole ring */
     share = c => {
       const v = home ? o.by[c.id] || 0 : 0;
       return v ? percent(Math.max(1, Math.round((v / o.spent) * 100))) : "";
-    },
-    names = room >= dfit - 1 && ringNamesFit(L, cats, dfit, f, share),
-    /* no name: only the % on Home, which still has to fit, clear of the next icon on the diagonal too (a small
-       ring on a phone held sideways): the name's line less a little */
-    d0fit = names ? dfit : Math.round(Math.max(u * 0.42, Math.min(d0, room + (home ? 1 * f : f * rows)))),
-    /* numa rosca cheia encolhida pela Home fixa os centros ficam mais perto que o tile: o ícone cede
-       para não encostar no vizinho, e o % some (como o nome já some) quando não cabe entre eles */
-    d = home ? Math.min(d0fit, Math.max(12, Math.floor(pitch - 6))) : d0fit,
-    showShare = !home || pitch >= 34;
+    };
+  /* one layout at tile size u: label size from the tile and the phone's text size (10px at least, 9px
+     in a full ring); the label block under the icon (the name's line 1.3, 2px, the %'s 1.1 — see
+     .rt .cn / .cp) reserved whole in Home and Settings alike, shown or not, so both rings place every
+     icon on the same circle — where no name can fit its tile at all (large text), only one line is
+     reserved, so the donut does not shrink for a label that will never be drawn. The donut keeps the
+     size it had (21/12/2026: ocupar a rosca): the full reserve only limits its rim when name+% are
+     really drawn; without names, the drawn % is the limit. */
+  const layoutFor = u => {
+    const f = Math.max(
+        cats.length > 16 ? 9 : 10,
+        Math.min(12, u * 0.13) * ((parseFloat(document.documentElement.style.fontSize) || 16) / 16)
+      ),
+      lh = cats.every(c => ringTextW(catName(c), f) + 1 <= u * 0.92) ? f * (1.3 + 1.1) + 2 : f * 1.3,
+      d0 = Math.round(u * (u < 70 ? 0.5 : 0.56)),
+      pitch0 = nc > 1 ? 2 * ringLayout(nc, W, d0, lh, u).r * Math.sin(Math.PI / nc) : u,
+      d = Math.min(d0, Math.max(12, Math.floor(pitch0 - 6))),
+      L = ringLayout(nc, W, d, lh, u),
+      pitch = L.slots.length > 1 ? Math.hypot(L.slots[1].x - L.slots[0].x, L.slots[1].y - L.slots[0].y) : u,
+      names = ringNamesFit(L, cats, d, f, share),
+      /* decisão igual na inicial e em Configurações: o nome sozinho caberia? */
+      namesCanon = ringNamesFit(L, cats, d, f, () => ""),
+      /* numa rosca cheia encolhida pela Home fixa os centros ficam perto demais: o % some (como o
+         nome já some) quando não cabe entre os ícones */
+      showShare = !home || pitch >= 34,
+      lhShown = names ? lh : home && showShare && cats.some(c => share(c)) ? f * 1.1 : 0,
+      donutD = lhCap => Math.max((2 * Math.min(0.92 * (L.r - DONUT_GAP * u), L.r - d / 2 - 4 - lhCap)) / 0.92, 90);
+    return { u, f, lh, d, L, pitch, names, namesCanon, showShare, D: donutD(lhShown), Dcanon: donutD(lh) };
+  };
+  let lay = layoutFor(u0);
+  /* com nome+% desenhados o rótulo de cima limitaria o donut (393px: 197px em vez de 205px): o tile
+     e o ícone encolhem só o bastante para o donut voltar ao tamanho, sem remover nome nem % */
+  const Dtarget = 2 * (lay.L.r - DONUT_GAP * u0);
+  if (lay.namesCanon && lay.Dcanon < Dtarget - 1)
+    for (let u = u0 - 2; u >= Math.max(34, u0 - 16); u -= 2) {
+      const cand = layoutFor(u);
+      if (!cand.namesCanon) continue;
+      if (cand.Dcanon > lay.Dcanon) lay = cand;
+      if (lay.Dcanon >= Dtarget - 1) break;
+    }
+  const { u, f, d, L, names, showShare, D } = lay,
+    { cx, cy, H, th: tileH } = L;
   const pos = cats.map((c, i) => {
     const s = L.slots[i];
     return {
       c,
       x: s.x,
-      top: s.y - u / 2,
+      top: s.y - (4 + d / 2),
       ix: s.x,
-      iy: s.y - u / 2 + 4 + d / 2,
+      iy: s.y,
       ang: (((Math.atan2(s.y - cy, s.x - cx) / TAU + 0.25) % 1) + 1) % 1,
     };
   });
@@ -148,7 +186,7 @@ function ringHTML(cats, o) {
       "px;width:" +
       u.toFixed(1) +
       "px;height:" +
-      u.toFixed(1) +
+      tileH.toFixed(1) +
       "px;--d:" +
       d +
       "px;--f:" +
@@ -228,6 +266,72 @@ function ringHTML(cats, o) {
       }
     }
     rot = phi * 360 - 90;
+    /* each leader touches its slice's rim and its icon's edge — no gap at either end (28/12/2026,
+       Sócrates: "As linhas nao ligam" — they stopped 3px short of the icon, and the top ones stopped
+       under the % altogether). Where the straight line would cross the label under the icon, the end
+       slides around the icon's edge and the start slides along its own slice to the nearest pair
+       whose line passes beside the label, without crossing another leader. */
+    const labelRectsOf = p => {
+        const v = showShare ? share(p.c) : "",
+          rects = [],
+          t = p.iy + d / 2 + 2;
+        if (names) {
+          const w = ringTextW(catName(p.c), f);
+          rects.push({ l: p.ix - w / 2, r: p.ix + w / 2, t, b: t + f * 1.3 });
+        }
+        if (v) {
+          const w = ringTextW(v, f, true),
+            t2 = t + (names ? f * 1.3 + 2 : 0);
+          rects.push({ l: p.ix - w / 2, r: p.ix + w / 2, t: t2, b: t2 + f * 1.1 });
+        }
+        return rects;
+      },
+      segRectIn = (x1, y1, x2, y2, rc) => {
+        /* Liang–Barsky: how much of the segment lies inside the rect (0 = clear of it) */
+        let t0 = 0,
+          t1 = 1;
+        const dx = x2 - x1,
+          dy = y2 - y1;
+        for (const [pp, qq] of [
+          [-dx, x1 - rc.l],
+          [dx, rc.r - x1],
+          [-dy, y1 - rc.t],
+          [dy, rc.b - y1],
+        ]) {
+          if (!pp) {
+            if (qq < 0) return 0;
+          } else {
+            const t = qq / pp;
+            if (pp < 0) t0 = Math.max(t0, t);
+            else t1 = Math.min(t1, t);
+            if (t0 > t1) return 0;
+          }
+        }
+        return (t1 - t0) * Math.hypot(dx, dy);
+      },
+      segPt = (x1, y1, x2, y2, px, py) => {
+        const dx = x2 - x1,
+          dy = y2 - y1,
+          t = Math.max(0, Math.min(1, ((px - x1) * dx + (py - y1) * dy) / (dx * dx + dy * dy || 1)));
+        return Math.hypot(px - (x1 + t * dx), py - (y1 + t * dy));
+      },
+      /* how far the segment stays from a label rect (0 = through it): candidates are scored by how
+         deep they intrude, so at large text — where the slice point itself sits under the %'s span —
+         the line that grazes the label's corner wins over the one through its middle */
+      segRectClear = (x1, y1, x2, y2, rc) => {
+        if (segRectIn(x1, y1, x2, y2, rc) > 0) return 0;
+        const ptRect = (px, py) => Math.hypot(Math.max(rc.l - px, 0, px - rc.r), Math.max(rc.t - py, 0, py - rc.b));
+        return Math.min(
+          ptRect(x1, y1),
+          ptRect(x2, y2),
+          segPt(x1, y1, x2, y2, rc.l, rc.t),
+          segPt(x1, y1, x2, y2, rc.r, rc.t),
+          segPt(x1, y1, x2, y2, rc.l, rc.b),
+          segPt(x1, y1, x2, y2, rc.r, rc.b)
+        );
+      },
+      labels = pos.map(labelRectsOf),
+      chosen = [];
     const gap = ent.length > 1 ? 1.4 : 0;
     ent.forEach(s => {
       const len = s.w * C,
@@ -245,41 +349,135 @@ function ringHTML(cats, o) {
         (-s.start * C).toFixed(2) +
         '"/>';
       if (!s.p) return;
-      const a = nearestInSlice(s.p.ang, s.start + phi, Math.max(s.w - gap / C, 0.001)),
-        th = a * TAU - TAU / 4;
-      const x1 = cx + Rout * Math.cos(th),
-        y1 = cy + Rout * Math.sin(th),
-        p = s.p;
-      let x2, y2;
-      const yb = p.top + u - 2;
-      const kb = y1 > yb + 2 ? (yb - y1) / (p.iy - y1) : -1,
-        xb = x1 + (p.ix - x1) * kb;
-      if (kb > 0 && kb < 1 && Math.abs(xb - p.x) < u / 2 - 6) {
-        x2 = xb;
-        y2 = yb;
-      } /* coming up from below: stop under the labels */
-      else {
-        const dx = p.ix - x1,
-          dy = p.iy - y1,
-          Ln = Math.hypot(dx, dy) || 1,
-          rr = d / 2 + 3;
-        x2 = p.ix - (dx / Ln) * rr;
-        y2 = p.iy - (dy / Ln) * rr;
+      const p = s.p,
+        wSlice = Math.max(s.w - gap / C, 0.001),
+        a0 = nearestInSlice(p.ang, s.start + phi, wSlice),
+        eSlice = Math.min(0.01, wSlice / 2),
+        lo = s.start + phi + eSlice,
+        hi = s.start + phi + wSlice - eSlice;
+      /* score one segment: crossing a label or another icon is what matters, then grazing them */
+      const scoreSeg = (sx, sy, ex, ey) => {
+        let bad = 0,
+          inside = 0;
+        pos.forEach((q, i) => {
+          if (q !== p) bad += 4 * Math.max(0, d / 2 + 1 - segPt(sx, sy, ex, ey, q.ix, q.iy));
+          labels[i].forEach(rc => {
+            const inn = segRectIn(sx, sy, ex, ey, rc),
+              wgt = q === p ? 2 : 1;
+            inside += inn;
+            bad += inn
+              ? wgt * (2 + inn * 0.2)
+              : wgt * Math.max(0, (q === p ? 2 : 1) - segRectClear(sx, sy, ex, ey, rc));
+          });
+        });
+        if (
+          chosen.some(seg =>
+            segCross(
+              [
+                [sx, sy],
+                [ex, ey],
+              ],
+              seg
+            )
+          )
+        )
+          bad += 100;
+        return { bad, inside };
+      };
+      let best = null;
+      for (const startDeg of [0, 3, -3, 6, -6, 9, -9, 12, -12, 18, -18, 24, -24, 30, -30, 40, -40]) {
+        const a = Math.max(lo, Math.min(hi, a0 + startDeg / 360)),
+          th = a * TAU - TAU / 4,
+          sx = cx + Rout * Math.cos(th),
+          sy = cy + Rout * Math.sin(th),
+          base = Math.atan2(sy - p.iy, sx - p.ix);
+        for (let k = 0; k <= 84; k += 6)
+          for (const deg of k ? [k, -k] : [0]) {
+            const a2 = base + (deg * Math.PI) / 180,
+              ex = p.ix + (d / 2) * Math.cos(a2),
+              ey = p.iy + (d / 2) * Math.sin(a2),
+              sc = scoreSeg(sx, sy, ex, ey),
+              bad = sc.bad + 0.02 * Math.abs(startDeg) + 0.01 * Math.abs(deg);
+            if (!best || bad < best.bad) best = { bad, inside: sc.inside, x1: sx, y1: sy, x2: ex, y2: ey, elbow: null };
+          }
+        if (best.bad < 0.1) break;
       }
-      if (Math.hypot(x2 - x1, y2 - y1) < 4) return;
+      /* uma reta só cruzaria o nome/% (fatia pequena no topo, rótulo entre a fatia e o ícone): a linha
+         dobra uma vez ao redor do rótulo e ainda assim sai da fatia e toca o ícone */
+      if (best.inside > 0) {
+        const own = labels[pos.indexOf(p)],
+          bounds = own.length
+            ? {
+                l: Math.min(...own.map(rc => rc.l)),
+                r: Math.max(...own.map(rc => rc.r)),
+                t: Math.min(...own.map(rc => rc.t)),
+                b: Math.max(...own.map(rc => rc.b)),
+              }
+            : null,
+          elbows = [];
+        if (bounds)
+          for (const [exx, eyy] of [
+            [bounds.l - 8, bounds.t - 8],
+            [bounds.r + 8, bounds.t - 8],
+            [bounds.l - 8, bounds.b + 8],
+            [bounds.r + 8, bounds.b + 8],
+            [bounds.l - 10, (bounds.t + bounds.b) / 2],
+            [bounds.r + 10, (bounds.t + bounds.b) / 2],
+          ])
+            elbows.push([exx, eyy]);
+        for (let k = 0; k < 360; k += 15)
+          for (const rr of [d / 2 + 16, d / 2 + 32])
+            elbows.push([p.ix + rr * Math.cos((k * Math.PI) / 180), p.iy + rr * Math.sin((k * Math.PI) / 180)]);
+        for (const startDeg of [0, 6, -6, 12, -12, 18, -18, 24, -24, 30, -30, 40, -40]) {
+          const a = Math.max(lo, Math.min(hi, a0 + startDeg / 360)),
+            th = a * TAU - TAU / 4,
+            sx = cx + Rout * Math.cos(th),
+            sy = cy + Rout * Math.sin(th);
+          for (const [exx, eyy] of elbows) {
+            const base = Math.atan2(eyy - p.iy, exx - p.ix),
+              ex = p.ix + (d / 2) * Math.cos(base),
+              ey = p.iy + (d / 2) * Math.sin(base),
+              s1 = scoreSeg(sx, sy, exx, eyy),
+              s2 = scoreSeg(exx, eyy, ex, ey),
+              bad = s1.bad + s2.bad + 1 + 0.02 * Math.abs(startDeg);
+            if (bad < best.bad)
+              best = { bad, inside: s1.inside + s2.inside, x1: sx, y1: sy, x2: ex, y2: ey, elbow: [exx, eyy] };
+          }
+        }
+      }
+      const { x1, y1, x2, y2, elbow } = best;
+      if (Math.hypot(x2 - x1, y2 - y1) < 1) return;
+      chosen.push([[x1, y1], elbow || [x2, y2]]);
+      if (elbow) chosen.push([elbow, [x2, y2]]);
       const col = cat(s.id).c;
       lines +=
-        '<line x1="' +
-        x1.toFixed(1) +
-        '" y1="' +
-        y1.toFixed(1) +
-        '" x2="' +
-        x2.toFixed(1) +
-        '" y2="' +
-        y2.toFixed(1) +
-        '" stroke="' +
-        col +
-        '" stroke-width="1.25" stroke-opacity=".85" stroke-linecap="round"/>' +
+        (elbow
+          ? '<polyline points="' +
+            x1.toFixed(1) +
+            "," +
+            y1.toFixed(1) +
+            " " +
+            elbow[0].toFixed(1) +
+            "," +
+            elbow[1].toFixed(1) +
+            " " +
+            x2.toFixed(1) +
+            "," +
+            y2.toFixed(1) +
+            '" fill="none" stroke="' +
+            col +
+            '" stroke-width="1.25" stroke-opacity=".85" stroke-linecap="round" stroke-linejoin="round"/>'
+          : '<line x1="' +
+            x1.toFixed(1) +
+            '" y1="' +
+            y1.toFixed(1) +
+            '" x2="' +
+            x2.toFixed(1) +
+            '" y2="' +
+            y2.toFixed(1) +
+            '" stroke="' +
+            col +
+            '" stroke-width="1.25" stroke-opacity=".85" stroke-linecap="round"/>') +
         '<circle cx="' +
         x1.toFixed(1) +
         '" cy="' +

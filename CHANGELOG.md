@@ -5,6 +5,13 @@ and versions follow [Semantic Versioning](https://semver.org/).
 
 SimpleCapital is an independent evolution of the original open-source work by [IamAndelib](https://github.com/IamAndelib).
 
+## [1.5.65] — 2026-12-28
+
+### Fixed
+
+- Rosca da inicial redonda de verdade e linhas ligando (28/12/2026, Sócrates sobre o print da 1.5.64: "Não esta redondo" e "As linhas nao ligam"). A causa não era o anel pintado (190×189px em 393px): os ícones ficavam no topo dos tiles, a 133px do centro embaixo e 163px em cima, então o conjunto lia como um ovo; e as linhas paravam 3px antes do ícone, as de cima embaixo do % (34px de vão). Agora os centros dos ícones ficam num círculo concêntrico ao donut (150,5px em 393px, igual em volta), com o bloco nome+% reservado embaixo do ícone na inicial e em Configurações (prévia nas mesmas posições, arrastar acompanhando), e cada linha sai da borda da fatia e toca a borda do seu ícone, deslizando pela fatia e ao redor do ícone — e dobrando uma vez ao redor do rótulo quando uma reta cruzaria nome/% (fatia pequena no topo). Sem remover nada: categorias, nomes, percentuais, centro e cores mantidos, donut no tamanho de antes (206px em 393px com nomes, 216px em 412px). Suíte 97 nova (55 checks, 360/393/412px, fonte 1x/1,3x/2x — o app limita o texto a 1,3x): centros equidistantes, vão linha→ícone ≤0,1px, nenhuma linha cruzando outra nem passando por cima de nome/%.
+Home ring truly round — category icons on a circle concentric with the donut instead of an egg — and every leader line touching its slice and its icon, bending around the label when a straight line would cross it.
+
 ## [1.5.64] — 2026-12-28
 
 ### Fixed

@@ -428,7 +428,7 @@ function ringDragTo(L, x, y) {
     n = RE.order.length,
     rr = L.ring.getBoundingClientRect(),
     gx = x - L.dx + L.w / 2 - rr.left - lay.cx,
-    gy = y - L.dy + L.h / 2 - rr.top - lay.cy;
+    gy = y - L.dy + (4 + lay.d / 2) - rr.top - lay.cy; // the icon's centre, on the slot circle
   if (n < 2 || Math.hypot(gx, gy) < lay.u * 0.6) return; // over the middle of the donut: stay where it is
   const id = L.el.dataset.v,
     cur = RE.order.indexOf(id),
@@ -444,7 +444,7 @@ function ringDragTo(L, x, y) {
   L.ring.querySelectorAll(".tile").forEach(b => {
     const s = lay.slots[RE.order.indexOf(b.dataset.v)];
     b.style.left = s.x - lay.u / 2 + "px";
-    b.style.top = s.y - lay.u / 2 + "px";
+    b.style.top = s.y - (4 + lay.d / 2) + "px";
   });
   buzz("tick");
 }
@@ -471,7 +471,7 @@ function dragEnd() {
     ringSettling = true;
     L.ghost.classList.add("settle");
     L.ghost.style.left = rr.left + s.x - lay.u / 2 + "px";
-    L.ghost.style.top = rr.top + s.y - lay.u / 2 + "px";
+    L.ghost.style.top = rr.top + s.y - (4 + lay.d / 2) + "px";
     setTimeout(() => {
       ringSettling = false;
       L.ghost.remove();

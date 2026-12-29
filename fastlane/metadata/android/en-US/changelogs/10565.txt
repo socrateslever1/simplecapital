@@ -1,0 +1,1 @@
+Home ring truly round: category icons on a circle concentric with the donut, and every leader line touching its slice and its icon, bending around the label when needed.
