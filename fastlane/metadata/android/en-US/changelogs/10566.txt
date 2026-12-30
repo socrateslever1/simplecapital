@@ -1,1 +1,1 @@
-Closed unpaid invoice now follows a card due-day edit; paid or overdue history stays unchanged.
+AI connections are safer: the instructions carry no key, the key is copied separately for the authentication field only, direct money warns before you enable it, and Replace key invalidates the old one.

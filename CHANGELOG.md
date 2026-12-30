@@ -5,6 +5,13 @@ and versions follow [Semantic Versioning](https://semver.org/).
 
 SimpleCapital is an independent evolution of the original open-source work by [IamAndelib](https://github.com/IamAndelib).
 
+## [1.5.67] — 2026-12-30
+
+### Changed
+
+- Paridade da correção do conector de IA pedida pelo Sócrates em 30/12/2026, sem densidade nova: as instruções de conexão não levam mais a chave (nem no corpo, nem no endereço do conector) — são duas cópias separadas, instruções para a conversa e chave em campo próprio, para colar só no campo de autenticação/Bearer da IA, com aviso de que colar a chave na conversa a deixa exposta no histórico. Dinheiro direto continua nunca pré-marcado e marcar à mão mostra o aviso de risco na hora (a IA paga, transfere e recebe sem aprovação no app). Validade padrão de 1 ano dita na criação e data visível na lista e na folha da chave nova; revogar para a chave na hora, e o novo Trocar chave cria a substituta e revoga a anterior (invalidada), avisando na folha se a revogação falhar. Uso por chave: último uso com a última chamada e o resultado na própria conexão, e a atividade recente mostra ferramenta, resultado e mensagem. Textos nos 9 idiomas; suíte 54 ampliada (77 checks, 360/393/412px e texto 1,3x com prints), sem enfraquecer checks.
+AI connector parity: the connection instructions carry no key (not in the text, not in the connector address) — instructions and key are copied separately, the key only into the AI's authentication/Bearer field, with a warning that pasting it in the chat exposes it in the history. Direct money is never pre-checked and checking it shows the risk warning. One-year default validity stated on creation, date visible in the list and on the new-key sheet; revoking stops the key at once, and the new Replace key creates the substitute and revokes the old one. Per-key usage: last use with the last call and its result on the connection itself.
+
 ## [1.5.66] — 2026-12-30
 
 ### Fixed

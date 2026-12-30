@@ -369,11 +369,20 @@ document.addEventListener(
       case "ai-copy-prompt":
         aiCopyCreated("prompt");
         break;
-      case "ai-copy-link":
-        aiCopyCreated("link");
+      case "ai-copy-key":
+        aiCopyCreated("key");
         break;
       case "ai-copy-schema":
         aiCopySchema();
+        break;
+      case "ai-rotate-ask":
+        aiAskRotate(v);
+        break;
+      case "ai-rotate-cancel":
+        aiAskRotate("");
+        break;
+      case "ai-rotate":
+        aiRotate(v);
         break;
       case "ai-revoke-ask":
         aiAskRevoke(v);

@@ -42,6 +42,7 @@ let AI_CONN = {
   error: "",
   busy: false,
   confirmRevoke: "",
+  confirmRotate: "",
   loadedAt: 0,
   queued: false,
 };
@@ -59,27 +60,27 @@ function aiDropQueued() {
 /* the create form's chosen scopes while its sheet is open (the name is read from the input) */
 let AI_FORM_SCOPES = AI_DEFAULT_SCOPES.slice();
 
-const aiConnectorUrl = secret => SB_URL + "/functions/v1/capitalflow-mcp/" + secret;
-const aiOpenApiUrl = () => SB_URL + "/functions/v1/capitalflow-mcp/openapi.json";
+/* the connector address carries no key: the key travels only in the authentication (Bearer) field of
+   the AI's connector setup, never in the prompt pasted into a chat and never in a URL */
+const aiConnectorBase = () => SB_URL + "/functions/v1/capitalflow-mcp";
+const aiOpenApiUrl = () => aiConnectorBase() + "/openapi.json";
 
-/* CapitalFlow's buildAssistantPrompt (features/wallet/domain/assistantConnectionPrompt.ts), word for
-   word: the text pasted into an AI chat, joining the connector address (which carries the personal key)
-   with the instructions. Built on the spot and never stored. */
-function aiPrompt(connectorUrl, scopes) {
-  const secret = (/cfk_[0-9a-f]{64}/.exec(connectorUrl) || [""])[0];
-  const base = connectorUrl.replace(/\/cfk_[0-9a-f]{64}.*$/, "").replace(/\/$/, "");
+/* the connection instructions pasted into an AI chat (CapitalFlow's prompt, key-free since 30/12/2026):
+   the connector address and the rules, with the key named only as the Bearer value to paste into the
+   authentication field. Built on the spot and never stored. */
+function aiPrompt(scopes) {
+  const base = aiConnectorBase();
   const permissions = scopes.map(s => AI_SCOPE_PROMPT_LABEL[s]).filter(Boolean);
   return [
     "Você vai operar a MINHA conta pessoal no CapitalFlow (Carteira, clientes, contratos e faturas), em meu nome, usando as ferramentas do CapitalFlow.",
     "",
     "COMO CONECTAR",
-    "- Endereço do conector (já inclui minha chave pessoal): " + connectorUrl,
-    "- Se você aceita conectores (MCP): adicione esse endereço como conector, sem outra autenticação.",
+    "- Endereço do conector (sem chave no endereço): " + base,
+    "- Autenticação: Bearer. A minha chave pessoal vai colada só no campo de autenticação do conector, nunca nesta conversa.",
+    "- Se você aceita conectores (MCP): adicione esse endereço como conector e informe a chave no campo de autenticação/Bearer.",
     "- Se você só faz requisições web: envie POST para " +
       base +
-      '/tools/NOME_DA_FERRAMENTA com corpo JSON e o cabeçalho "Authorization: Bearer ' +
-      secret +
-      '". A lista de ferramentas e dos campos está em ' +
+      '/tools/NOME_DA_FERRAMENTA com corpo JSON e o cabeçalho "Authorization: Bearer SUA_CHAVE", com a chave que eu informei no campo de autenticação. A lista de ferramentas e dos campos está em ' +
       base +
       "/openapi.json.",
     "- Se você não consegue conectar nem chamar ferramentas, diga isso agora, em uma frase. Não invente respostas.",
@@ -90,7 +91,7 @@ function aiPrompt(connectorUrl, scopes) {
     '3. Nunca diga que fez algo sem ver "ok: true" na resposta. Mostre o resultado real: valor, conta, data e identificador.',
     "4. Dinheiro (pagar, transferir, receber) só quando eu pedir claramente. Se a resposta disser que aguarda aprovação, avise que preciso aprovar no app, em Conectar assistentes de IA.",
     "5. Se errar um lançamento, use desfazer_lancamento e me conte o que desfez.",
-    "6. Não repita a chave em nenhuma resposta.",
+    "6. Não repita nem peça a chave nesta conversa; ela fica só no campo de autenticação.",
     "7. Se encontrar erro ou inconsistência no sistema, use registrar_ocorrencia_admin.",
     "",
     "PERMISSÕES DESTA CHAVE: " + (permissions.length ? permissions.join("; ") : "somente consulta") + ".",
@@ -132,6 +133,7 @@ async function aiLoad(force) {
       error: "",
       busy: false,
       confirmRevoke: "",
+      confirmRotate: "",
       loadedAt: 0,
       queued: false,
     };
@@ -161,7 +163,11 @@ async function aiLoad(force) {
         "select=id,tool,summary,status,result_message,created_at,expires_at,decided_at&order=created_at.desc&limit=20",
         token
       ),
-      sbRest("integration_audit", "select=id,tool,ok,message,created_at&order=created_at.desc&limit=15", token),
+      sbRest(
+        "integration_audit",
+        "select=id,token_id,tool,ok,message,created_at&order=created_at.desc&limit=50",
+        token
+      ),
     ]);
     if ((sbLoadSession()?.user?.id || "") !== userId) throw new Error("stale"); // signed out or switched mid-load
     AI_CONN.tokens = Array.isArray(tokens) ? tokens : [];
@@ -241,6 +247,11 @@ function aiTokenHtml(token) {
     TH(expired ? "ai.expired" : "ai.active") +
     '</span><div class="s">' +
     TH("ai.lastUsed", { when: aiShortDate(token.last_used_at) }) +
+    /* the audit rows carry the key they came from: its last call and how it ended, when there is one */
+    (() => {
+      const last = AI_CONN.audit.find(a => a.token_id === token.id);
+      return last ? " · " + esc(T(last.ok ? "ai.auditOk" : "ai.auditRefused", { tool: last.tool || "" })) : "";
+    })() +
     "</div>" +
     '<div class="s">' +
     TH(expired ? "ai.expiredOn" : "ai.validUntil", { date: aiDay(token.expires_at) }) +
@@ -249,7 +260,16 @@ function aiTokenHtml(token) {
     "</span>" +
     (expired
       ? ""
-      : '<button class="btn text dng ai-revoke" data-act="ai-revoke-ask" data-v="' +
+      : '<span class="ai-token-btns"><button class="btn text" data-act="ai-rotate-ask" data-v="' +
+        esc(token.id) +
+        '" aria-label="' +
+        esc(T("ai.rotate") + ": " + (token.name || "")) +
+        '"' +
+        /* replacing creates before it revokes, so at the cap there is no room for the new key */
+        (busy || aiActiveTokens().length >= AI_MAX_ACTIVE ? " disabled" : "") +
+        ">" +
+        TH("ai.rotate") +
+        '</button><button class="btn text dng ai-revoke" data-act="ai-revoke-ask" data-v="' +
         esc(token.id) +
         '" aria-label="' +
         esc(T("ai.revoke") + ": " + (token.name || "")) +
@@ -258,9 +278,22 @@ function aiTokenHtml(token) {
         ">" +
         ic("delete") +
         TH("ai.revoke") +
-        "</button>") +
+        "</button></span>") +
     "</div>" +
     aiScopeChips(token.scopes);
+  if (AI_CONN.confirmRotate === token.id && !expired)
+    h +=
+      '<div class="ai-confirm"><p class="small" style="margin:0 0 8px">' +
+      TH("ai.rotateQ") +
+      '</p><div class="row"><button class="btn tonal" data-act="ai-rotate-cancel">' +
+      TH("common.cancel") +
+      '</button><button class="btn" data-act="ai-rotate" data-v="' +
+      esc(token.id) +
+      '"' +
+      (busy ? " disabled" : "") +
+      ">" +
+      TH("ai.rotate") +
+      "</button></div></div>";
   if (AI_CONN.confirmRevoke === token.id && !expired)
     h +=
       '<div class="ai-confirm"><p class="small" style="margin:0 0 8px">' +
@@ -318,6 +351,7 @@ function aiResetState() {
   AI_CONN.audit = [];
   AI_CONN.error = "";
   AI_CONN.confirmRevoke = "";
+  AI_CONN.confirmRotate = "";
   AI_CONN.loadedAt = 0;
   aiDropQueued();
 }
@@ -408,7 +442,12 @@ function aiSettingsHtml() {
           .map(
             auditEntry =>
               "<li><span>" +
-              esc(auditEntry.ok ? auditEntry.tool || "" : T("ai.auditRefused", { tool: auditEntry.tool || "" })) +
+              esc(
+                auditEntry.ok
+                  ? T("ai.auditOk", { tool: auditEntry.tool || "" })
+                  : T("ai.auditRefused", { tool: auditEntry.tool || "" })
+              ) +
+              (auditEntry.message ? '<span class="s">' + esc(auditEntry.message) + "</span>" : "") +
               '</span><span class="muted">' +
               esc(aiShortDate(auditEntry.created_at)) +
               "</span></li>"
@@ -454,7 +493,10 @@ function aiOpenCreate() {
           TH(keys[0]) +
           '</b><span class="s">' +
           TH(keys[1]) +
-          "</span></span></label>"
+          "</span></span></label>" +
+          (scope === "money_direct"
+            ? '<p class="small ai-warn ai-direct-warn" id="ai-direct-warn" hidden>' + TH("ai.directWarn") + "</p>"
+            : "")
         );
       }).join("") +
       '<p class="muted small" style="margin:12px 0">' +
@@ -478,6 +520,28 @@ function aiToggleScope(scope) {
     box.checked = chosen;
     if (box.parentElement) box.parentElement.classList.toggle("on", chosen);
   });
+  /* money_direct is never pre-checked; checking it by hand shows the risk before anything is created */
+  const warn = $("#ai-direct-warn");
+  if (warn) warn.hidden = !AI_FORM_SCOPES.includes("money_direct");
+}
+
+/* the one create call, shared by a new connection and by replacing a key (same name and scopes) */
+async function aiCreateToken(name, scopes) {
+  const sess = await sbEnsureSession();
+  let created;
+  try {
+    created = await sbRpc("create_integration_token", { p_name: name, p_scopes: scopes }, sess.access_token);
+  } catch (e) {
+    /* CapitalFlow's wording when the database has not caught up with the newer scopes yet */
+    if (
+      /permissoes invalidas|scopes_check/i.test(String((e && e.message) || e)) &&
+      (scopes.includes("money_direct") || scopes.includes("report_admin"))
+    )
+      throw new Error(T("ai.scopesPendingDb"));
+    throw e;
+  }
+  if (!created || !created.secret) throw new Error(T("ai.decideError"));
+  return created;
 }
 
 async function aiSubmitCreate() {
@@ -494,28 +558,40 @@ async function aiSubmitCreate() {
   }
   let created = /** @type {any} */ (null);
   const ok = await aiRun(async () => {
-    const sess = await sbEnsureSession();
-    try {
-      created = await sbRpc("create_integration_token", { p_name: name, p_scopes: scopes }, sess.access_token);
-    } catch (e) {
-      /* CapitalFlow's wording when the database has not caught up with the newer scopes yet */
-      if (
-        /permissoes invalidas|scopes_check/i.test(String((e && e.message) || e)) &&
-        (scopes.includes("money_direct") || scopes.includes("report_admin"))
-      )
-        throw new Error(T("ai.scopesPendingDb"));
-      throw e;
-    }
-    if (!created || !created.secret) throw new Error(T("ai.decideError"));
+    created = await aiCreateToken(name, scopes);
   }, T("ai.created"));
-  if (ok && created) aiDrawCreated(created.secret, scopes);
+  if (ok && created) aiDrawCreated(created, scopes, false);
 }
 
-/* the one-time prompt: the secret lives only in this sheet's DOM (the hidden prompt text the copy
-   buttons read), so closing the sheet — by any route — drops it for good. Nothing is persisted. */
-function aiDrawCreated(secret, scopes) {
-  const url = aiConnectorUrl(secret);
-  const prompt = aiPrompt(url, scopes);
+/* replacing a key: the new connection (same name and scopes) is created first, then the old one is
+   revoked, so the previous key is invalidated and there is never a moment with no key at all. If the
+   revoke fails, the new key is still shown once and the sheet says the old one is still active. */
+async function aiRotate(id) {
+  const token = AI_CONN.tokens.find(t => t.id === id);
+  if (!token) return;
+  AI_CONN.confirmRotate = "";
+  const scopes = AI_SCOPES.filter(sc => (token.scopes || []).includes(sc));
+  let created = /** @type {any} */ (null);
+  let oldStillActive = false;
+  const ok = await aiRun(async () => {
+    created = await aiCreateToken(token.name || T("ai.defaultName"), scopes);
+    try {
+      const sess = await sbEnsureSession();
+      await sbRpc("revoke_integration_token", { p_id: id }, sess.access_token);
+    } catch (e) {
+      oldStillActive = true;
+    }
+  }, T("ai.created"));
+  if (ok && created) aiDrawCreated(created, scopes, oldStillActive);
+}
+
+/* the one-time sheet: the instructions (no key in them) and the key in its own field, copied
+   separately. The secret lives only in this sheet's DOM, so closing it — by any route — drops it for
+   good. Nothing is persisted. The validity date comes from the list just re-read (or the create reply). */
+function aiDrawCreated(created, scopes, oldStillActive) {
+  const prompt = aiPrompt(scopes);
+  const listed = AI_CONN.tokens.find(t => t.id === created.id);
+  const expires = created.expires_at || (listed && listed.expires_at) || "";
   showSheet(
     "#sheet",
     "sheet",
@@ -527,16 +603,23 @@ function aiDrawCreated(secret, scopes) {
       '</p><button class="btn" data-act="ai-copy-prompt">' +
       ic("check") +
       TH("ai.copyPrompt") +
-      '</button><div class="gap"></div><button class="btn tonal" data-act="ai-copy-link">' +
-      TH("ai.copyLink") +
       '</button><label class="field ai-manual" id="ai-manual" hidden><span>' +
       TH("ai.manualCopy") +
       '</span><textarea id="ai-prompt-text" class="ai-prompt" readonly autocomplete="off" spellcheck="false">' +
       esc(prompt) +
-      '</textarea></label><input type="hidden" id="ai-connector-url" value="' +
-      esc(url) +
-      '"><p class="small ai-warn">' +
+      '</textarea></label><div class="gap"></div><label class="field"><span>' +
+      TH("ai.keyLabel") +
+      '</span><input id="ai-secret" class="ai-secret" type="text" readonly autocomplete="off" spellcheck="false" value="' +
+      esc(created.secret) +
+      '"></label><button class="btn tonal" data-act="ai-copy-key">' +
+      TH("ai.copyKey") +
+      '</button><p class="small ai-warn">' +
+      TH("ai.chatWarning") +
+      "</p>" +
+      (oldStillActive ? '<p class="small ai-warn">' + TH("ai.rotateOldActive") + "</p>" : "") +
+      '<p class="muted small">' +
       TH("ai.secretWarning") +
+      (expires ? " " + TH("ai.validUntil", { date: aiDay(expires) }) + "." : "") +
       '</p><details class="ai-compat"><summary>' +
       TH("ai.compatTitle") +
       '</summary><p class="muted small">' +
@@ -547,22 +630,27 @@ function aiDrawCreated(secret, scopes) {
   );
 }
 
-/* copy with the manual fallback CapitalFlow has: if the clipboard refuses, the prompt is shown selected */
+/* copy with the manual fallback: if the clipboard refuses, the text is shown selected to copy by hand */
 async function aiCopyCreated(key) {
   const area = $("#ai-prompt-text");
-  const link = $("#ai-connector-url");
-  const text = key === "prompt" ? (area && area.value) || "" : (link && link.value) || "";
+  const secret = $("#ai-secret");
+  const text = key === "prompt" ? (area && area.value) || "" : (secret && secret.value) || "";
   if (!text) return;
   if (await copyClipboard(text)) {
     const btn = document.querySelector('[data-act="ai-copy-' + key + '"]');
     if (btn) btn.innerHTML = ic("check") + esc(T(key === "prompt" ? "ai.promptCopied" : "ai.copied"));
     return;
   }
-  const manual = $("#ai-manual");
-  if (manual) manual.removeAttribute("hidden");
-  if (area) {
-    area.focus();
-    area.select();
+  if (key === "prompt") {
+    const manual = $("#ai-manual");
+    if (manual) manual.removeAttribute("hidden");
+    if (area) {
+      area.focus();
+      area.select();
+    }
+  } else if (secret) {
+    secret.focus();
+    secret.select();
   }
   snack(T("ai.copyFailed"));
 }
@@ -577,6 +665,12 @@ async function aiCopySchema() {
 /* ---- revoke and pending approvals ---- */
 function aiAskRevoke(id) {
   AI_CONN.confirmRevoke = AI_CONN.confirmRevoke === id ? "" : id;
+  AI_CONN.confirmRotate = "";
+  render();
+}
+function aiAskRotate(id) {
+  AI_CONN.confirmRotate = AI_CONN.confirmRotate === id ? "" : id;
+  AI_CONN.confirmRevoke = "";
   render();
 }
 async function aiRevoke(id) {
