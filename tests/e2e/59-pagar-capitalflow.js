@@ -659,8 +659,22 @@ async function mockSupabase(page) {
       closing_day: 28,
       due_day: 6,
       cycle_settings: [
-        { effective_month: "2000-01-01", closing_mode: "FIXED_DAY", closing_day: 28, closing_days_before_due: null, due_day: 5, due_business_days: false },
-        { effective_month: "2027-01-01", closing_mode: "FIXED_DAY", closing_day: 28, closing_days_before_due: null, due_day: 6, due_business_days: false },
+        {
+          effective_month: "2000-01-01",
+          closing_mode: "FIXED_DAY",
+          closing_day: 28,
+          closing_days_before_due: null,
+          due_day: 5,
+          due_business_days: false,
+        },
+        {
+          effective_month: "2027-01-01",
+          closing_mode: "FIXED_DAY",
+          closing_day: 28,
+          closing_days_before_due: null,
+          due_day: 6,
+          due_business_days: false,
+        },
       ],
     };
     return {
