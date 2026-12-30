@@ -1,0 +1,1 @@
+Closed unpaid invoice now follows a card due-day edit; paid or overdue history stays unchanged.

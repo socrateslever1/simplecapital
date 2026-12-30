@@ -653,7 +653,19 @@ async function mockSupabase(page) {
         },
       ],
     };
+    // Edição de vence_dia depois do fechamento: a regra nova vale da fatura
+    // fechada não paga (janeiro), sem reescrever dezembro.
+    const editedCard = {
+      closing_day: 28,
+      due_day: 6,
+      cycle_settings: [
+        { effective_month: "2000-01-01", closing_mode: "FIXED_DAY", closing_day: 28, closing_days_before_due: null, due_day: 5, due_business_days: false },
+        { effective_month: "2027-01-01", closing_mode: "FIXED_DAY", closing_day: 28, closing_days_before_due: null, due_day: 6, due_business_days: false },
+      ],
+    };
     return {
+      editedClosedDue: sbInvoiceDueDate(editedCard, "2027-01-01"),
+      editedHistoryDue: sbInvoiceDueDate(editedCard, "2026-12-01"),
       noClosingMonth: noClosing.dueMonth,
       noClosingOverdue: noClosing.overdue,
       businessDue: sbInvoiceDueDate(business, "2026-06-01"), // 13/06/2026 sábado -> 15/06 segunda
@@ -675,6 +687,10 @@ async function mockSupabase(page) {
   ok(
     cycleRules.settingDue === "2026-06-25" && cycleRules.settingNotYetDue && !cycleRules.plainNotYetDue,
     "cycle_settings.due_day vigente muda o vencimento do mês"
+  );
+  ok(
+    cycleRules.editedClosedDue === "2027-01-06" && cycleRules.editedHistoryDue === "2026-12-05",
+    "fatura fechada não paga acompanha vence_dia novo, histórico fica: " + JSON.stringify(cycleRules)
   );
   // Regression: same creditor and amount, different actual monthly IDs, origin card and retained paid history.
   const dec = "d0000000-1111-4111-8111-111111111111";

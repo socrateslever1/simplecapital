@@ -5,6 +5,13 @@ and versions follow [Semantic Versioning](https://semver.org/).
 
 SimpleCapital is an independent evolution of the original open-source work by [IamAndelib](https://github.com/IamAndelib).
 
+## [1.5.66] — 2026-12-30
+
+### Fixed
+
+- Fatura fechada não paga acompanha a edição do cartão (30/12/2026, ocorrência do Sócrates; só prevenção, dado atual intacto). A causa estava no backend compartilhado: editar vence_dia/fecha_dia depois do fechamento gravava a regra nova valendo só da fatura aberta, então a fechada mantinha o vencimento antigo. A migration do CapitalFlow faz a regra valer da fatura fechada não paga e não vencida; paga ou vencida é histórico. Aqui, o resolvedor espelhado já lê a regra vigente no sync — travado na suíte 59: fatura fechada mostra o vencimento novo e o mês anterior continua no antigo.
+Closed unpaid invoice follows a card due-day edit (shared backend rule); paid or overdue history unchanged, locked in suite 59.
+
 ## [1.5.65] — 2026-12-28
 
 ### Fixed
