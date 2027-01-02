@@ -1399,7 +1399,14 @@
     "reasonTopUp": "o aviso é de recarga",
     "reasonBoleto": "o aviso é de boleto pago",
     "reasonMerchant": "pelo estabelecimento \"{{name}}\"",
-    "reasonHistory": "você já lançou \"{{name}}\" nessa categoria"
+    "reasonHistory": "você já lançou \"{{name}}\" nessa categoria",
+    "kindPurchaseAcc": "Compra em conta",
+    "kindPurchaseCard": "Compra no cartão",
+    "kindPurchase": "Compra",
+    "kindIncome": "Recebimento",
+    "kindPayment": "Pagamento",
+    "modeCheckWallet": "cartão da carteira — banco a conferir",
+    "modeCheckGeneric": "conta ou cartão a conferir"
   },
   "parc": {
     "label": "Parcela {{n}}/{{total}}",

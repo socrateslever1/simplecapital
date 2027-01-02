@@ -1399,7 +1399,14 @@
     "reasonTopUp": "l'avis est une recharge",
     "reasonBoleto": "l'avis est un boleto payé",
     "reasonMerchant": "d'après le commerçant « {{name}} »",
-    "reasonHistory": "vous avez déjà enregistré « {{name}} » dans cette catégorie"
+    "reasonHistory": "vous avez déjà enregistré « {{name}} » dans cette catégorie",
+    "kindPurchaseAcc": "Achat sur compte",
+    "kindPurchaseCard": "Achat par carte",
+    "kindPurchase": "Achat",
+    "kindIncome": "Encaissement",
+    "kindPayment": "Paiement",
+    "modeCheckWallet": "carte du portefeuille — vérifier la banque",
+    "modeCheckGeneric": "vérifier compte ou carte"
   },
   "parc": {
     "label": "Installment {{n}}/{{total}}",

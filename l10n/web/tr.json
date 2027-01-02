@@ -1374,7 +1374,14 @@
     "reasonTopUp": "bildirim bir yükleme bildirimi",
     "reasonBoleto": "bildirim ödenmiş boleto bildirimi",
     "reasonMerchant": "\"{{name}}\" işletmesinden",
-    "reasonHistory": "\"{{name}}\" öğesini zaten bu kategoriye kaydettiniz"
+    "reasonHistory": "\"{{name}}\" öğesini zaten bu kategoriye kaydettiniz",
+    "kindPurchaseAcc": "Hesaptan alışveriş",
+    "kindPurchaseCard": "Kartla alışveriş",
+    "kindPurchase": "Alışveriş",
+    "kindIncome": "Tahsilat",
+    "kindPayment": "Ödeme",
+    "modeCheckWallet": "cüzdan kartı — bankayı kontrol edin",
+    "modeCheckGeneric": "hesap veya kartı kontrol edin"
   },
   "parc": {
     "label": "Installment {{n}}/{{total}}",

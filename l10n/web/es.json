@@ -1399,7 +1399,14 @@
     "reasonTopUp": "el aviso es de recarga",
     "reasonBoleto": "el aviso es de boleto pagado",
     "reasonMerchant": "por el comercio \"{{name}}\"",
-    "reasonHistory": "ya registraste \"{{name}}\" en esta categoría"
+    "reasonHistory": "ya registraste \"{{name}}\" en esta categoría",
+    "kindPurchaseAcc": "Compra en cuenta",
+    "kindPurchaseCard": "Compra con tarjeta",
+    "kindPurchase": "Compra",
+    "kindIncome": "Cobro",
+    "kindPayment": "Pago",
+    "modeCheckWallet": "tarjeta de cartera — revisar banco",
+    "modeCheckGeneric": "revisar cuenta o tarjeta"
   },
   "parc": {
     "label": "Installment {{n}}/{{total}}",

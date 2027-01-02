@@ -1374,7 +1374,14 @@
     "reasonTopUp": "der Hinweis ist eine Aufladung",
     "reasonBoleto": "der Hinweis ist ein bezahlter Boleto",
     "reasonMerchant": "nach dem Händler „{{name}}“",
-    "reasonHistory": "Sie haben „{{name}}“ schon in dieser Kategorie gebucht"
+    "reasonHistory": "Sie haben „{{name}}“ schon in dieser Kategorie gebucht",
+    "kindPurchaseAcc": "Einkauf über Konto",
+    "kindPurchaseCard": "Kartenkauf",
+    "kindPurchase": "Einkauf",
+    "kindIncome": "Eingang",
+    "kindPayment": "Zahlung",
+    "modeCheckWallet": "Wallet-Karte — Bank prüfen",
+    "modeCheckGeneric": "Konto oder Karte prüfen"
   },
   "parc": {
     "label": "Installment {{n}}/{{total}}",

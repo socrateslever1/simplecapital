@@ -1374,7 +1374,14 @@
     "reasonTopUp": "the notice is a top-up",
     "reasonBoleto": "the notice is a paid boleto",
     "reasonMerchant": "from the merchant \"{{name}}\"",
-    "reasonHistory": "you already posted \"{{name}}\" in this category"
+    "reasonHistory": "you already posted \"{{name}}\" in this category",
+    "kindPurchaseAcc": "Account purchase",
+    "kindPurchaseCard": "Card purchase",
+    "kindPurchase": "Purchase",
+    "kindIncome": "Received",
+    "kindPayment": "Payment",
+    "modeCheckWallet": "wallet card — check bank",
+    "modeCheckGeneric": "check account or card"
   },
   "parc": {
     "label": "Installment {{n}}/{{total}}",

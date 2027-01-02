@@ -1056,8 +1056,14 @@ function bankNotifInst(item) {
 function bankNotifKindLabel(item) {
   const kind = String(item.kind || "");
   if (kind === "Compra")
-    return item.mode === "account" ? "Compra em conta" : item.modeKnown ? "Compra no cartão" : "Compra";
-  return kind || (bankNotifIncome(item) ? "Recebimento" : "Pagamento");
+    return T(
+      item.mode === "account"
+        ? "bankNotif.kindPurchaseAcc"
+        : item.modeKnown
+          ? "bankNotif.kindPurchaseCard"
+          : "bankNotif.kindPurchase"
+    );
+  return kind || T(bankNotifIncome(item) ? "bankNotif.kindIncome" : "bankNotif.kindPayment");
 }
 /* categoria provável: primeiro o tipo do aviso, depois o que ele já
    lançou p/ esse estabelecimento, depois palavras do estabelecimento
@@ -1067,7 +1073,7 @@ function bankNotifKindLabel(item) {
    folha abre sem fingir certeza. Motivo sempre escrito e trocável. */
 let BANK_NOTIF_PROBABLE_CACHE = { key: "", map: new Map() };
 function bankNotifProbableCat(item) {
-  const cacheKey = S.txns.length + "|" + S.cats.length + "|" + (S.txns[S.txns.length - 1] || {}).id;
+  const cacheKey = saveSeq + "|" + S.txns.length + "|" + S.cats.length + "|" + (S.txns[S.txns.length - 1] || {}).id;
   if (BANK_NOTIF_PROBABLE_CACHE.key !== cacheKey) BANK_NOTIF_PROBABLE_CACHE = { key: cacheKey, map: new Map() };
   const itemKey = [item.kind, item.bank, bankNotifMerchant(item), bankNotifIncome(item)].join("|");
   if (BANK_NOTIF_PROBABLE_CACHE.map.has(itemKey)) return BANK_NOTIF_PROBABLE_CACHE.map.get(itemKey);
@@ -1164,7 +1170,7 @@ function bankNotifRecognitionParts(item, title) {
   if (who && who !== title && who !== (brand && brand.name))
     parts.push(T(bankNotifIncome(item) ? "bankNotif.fromWho" : "bankNotif.toWho", { name: who }));
   if (item.mode && item.modeKnown === false && String(item.kind || "") !== "Aviso de fatura")
-    parts.push(bankNotifIsWallet(item.bank) ? "cartão da carteira — banco a conferir" : "conta ou cartão a conferir");
+    parts.push(T(bankNotifIsWallet(item.bank) ? "bankNotif.modeCheckWallet" : "bankNotif.modeCheckGeneric"));
   const probable = bankNotifProbableCat(item);
   if (probable) parts.push(T("bankNotif.probableCat", { category: probable.name }));
   return parts;

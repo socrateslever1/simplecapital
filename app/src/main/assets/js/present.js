@@ -192,8 +192,8 @@ function presHeat(cats, o, W) {
       cells.push({ label: String(+chunk[0].d.slice(8)), v: rnd(chunk.reduce((q, x) => q + x.v, 0)), d: chunk[0].d });
     }
     cols = 7;
-  } else {
-    /* mês (ou menos): calendário de verdade, semanas começando no dia das Configurações;
+  } else if (o.ps.slice(0, 7) === o.pe.slice(0, 7)) {
+    /* mês (ou menos no mesmo mês): calendário de verdade, semanas começando no dia das Configurações;
        fora da janela fica apagado — o total continua sendo só o do período */
     const first = o.ps.slice(0, 7) + "-01",
       lead = (parseISO(first).getDay() - S.settings.week + 7) % 7,
@@ -206,6 +206,14 @@ function presHeat(cats, o, W) {
       const isoDay = o.ps.slice(0, 8) + pad(d);
       cells.push({ label: String(d), v: inWin[isoDay] || 0, d: isoDay, out: !(isoDay in inWin) });
     }
+    while (cells.length % 7) cells.push(null);
+    cols = 7;
+  } else {
+    /* intervalo curto (<= 31 dias) cruzando a virada do mês: grade semanal cobrindo toda a janela */
+    const lead = (parseISO(days[0].d).getDay() - S.settings.week + 7) % 7;
+    cells = [];
+    for (let i = 0; i < lead; i++) cells.push(null);
+    days.forEach(x => cells.push({ label: String(+x.d.slice(8)), v: x.v, d: x.d, out: false }));
     while (cells.length % 7) cells.push(null);
     cols = 7;
   }
@@ -489,12 +497,12 @@ function presRotate() {
     return;
   }
   const next = PRES_VIEWS[(PRES_VIEWS.indexOf(presView()) + 1) % PRES_VIEWS.length];
-  S.settings.homeView = next;
-  save();
-  PRES_TOUCH_AT = Date.now();
   const box = $("#ring"),
     still = matchMedia("(prefers-reduced-motion: reduce)").matches;
   if (!box || still) {
+    S.settings.homeView = next;
+    save();
+    PRES_TOUCH_AT = Date.now();
     render();
     presSchedule();
     return;
@@ -503,7 +511,15 @@ function presRotate() {
   box.classList.add("hv-out");
   setTimeout(() => {
     PRES_FADE = false;
-    if (!presBlocked()) render();
+    if (!presBlocked()) {
+      S.settings.homeView = next;
+      save();
+      PRES_TOUCH_AT = Date.now();
+      render();
+    } else {
+      const cur = $("#ring");
+      if (cur) cur.classList.remove("hv-out");
+    }
     presSchedule();
   }, 260);
 }

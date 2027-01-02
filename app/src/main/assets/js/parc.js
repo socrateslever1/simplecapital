@@ -198,12 +198,17 @@ function parcFutureHtml(a) {
     if (t.account !== a.id || t.type !== "expense" || !t.parc) continue;
     const parc = parcOf(t);
     if (!parc || parc.remaining < 2) continue;
-    const remainingCents = Math.round(Number(t.amount) * 100);
+    const remainingCents = Math.max(0, Math.round(Number(t.amount) * 100));
+    if (!remainingCents) continue;
+    const perCents =
+      parc.perCents > 0 && parc.perCents * (parc.remaining - 1) <= remainingCents
+        ? parc.perCents
+        : Math.floor(remainingCents / parc.remaining);
     const [y, m] = String(t.date).split("-").map(Number);
     for (let k = parc.n + 1; k <= parc.total; k++) {
       const idx = k - parc.n; // meses depois da parcela atual
       const due = new Date(y, m - 1 + idx, 1);
-      const cents = k === parc.total ? remainingCents - parc.perCents * (parc.remaining - 1) : parc.perCents;
+      const cents = Math.max(0, k === parc.total ? remainingCents - perCents * (parc.remaining - 1) : perCents);
       rows.push({
         due: due.getFullYear() + "-" + String(due.getMonth() + 1).padStart(2, "0"),
         desc: (t.payee || t.note || "").trim(),

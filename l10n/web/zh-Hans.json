@@ -1349,7 +1349,14 @@
     "reasonTopUp": "该通知是充值",
     "reasonBoleto": "该通知是已支付的 boleto",
     "reasonMerchant": "根据商家“{{name}}”",
-    "reasonHistory": "您已将“{{name}}”记入此类别"
+    "reasonHistory": "您已将“{{name}}”记入此类别",
+    "kindPurchaseAcc": "账户消费",
+    "kindPurchaseCard": "刷卡消费",
+    "kindPurchase": "消费",
+    "kindIncome": "收款",
+    "kindPayment": "付款",
+    "modeCheckWallet": "钱包卡片 — 请核对银行",
+    "modeCheckGeneric": "请核对账户或银行卡"
   },
   "parc": {
     "label": "Installment {{n}}/{{total}}",

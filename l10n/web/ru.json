@@ -1424,7 +1424,14 @@
     "reasonTopUp": "уведомление о пополнении",
     "reasonBoleto": "уведомление об оплаченном болето",
     "reasonMerchant": "по продавцу «{{name}}»",
-    "reasonHistory": "вы уже записывали «{{name}}» в эту категорию"
+    "reasonHistory": "вы уже записывали «{{name}}» в эту категорию",
+    "kindPurchaseAcc": "Покупка со счёта",
+    "kindPurchaseCard": "Покупка по карте",
+    "kindPurchase": "Покупка",
+    "kindIncome": "Поступление",
+    "kindPayment": "Платёж",
+    "modeCheckWallet": "карта кошелька — проверьте банк",
+    "modeCheckGeneric": "проверьте счёт или карту"
   },
   "parc": {
     "label": "Installment {{n}}/{{total}}",

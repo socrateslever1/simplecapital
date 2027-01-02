@@ -1349,7 +1349,14 @@
     "reasonTopUp": "pemberitahuan ini isi ulang",
     "reasonBoleto": "pemberitahuan ini boleto terbayar",
     "reasonMerchant": "dari merchant \"{{name}}\"",
-    "reasonHistory": "Anda sudah mencatat \"{{name}}\" di kategori ini"
+    "reasonHistory": "Anda sudah mencatat \"{{name}}\" di kategori ini",
+    "kindPurchaseAcc": "Pembelian dari akun",
+    "kindPurchaseCard": "Pembelian kartu",
+    "kindPurchase": "Pembelian",
+    "kindIncome": "Penerimaan",
+    "kindPayment": "Pembayaran",
+    "modeCheckWallet": "kartu dompet — periksa bank",
+    "modeCheckGeneric": "periksa akun atau kartu"
   },
   "parc": {
     "label": "Installment {{n}}/{{total}}",

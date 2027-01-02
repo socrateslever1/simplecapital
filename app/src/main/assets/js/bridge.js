@@ -716,18 +716,20 @@ const BELL_LOAN_DAYS = 2,
   BELL_INVOICE_DAYS = 3,
   BELL_RADAR_MS = 7 * 24 * 60 * 60 * 1000;
 let BELL_EVENTS = [];
-const bellDays = date => Math.round((+parseISO(date) - +parseISO(today())) / 86400000);
+const bellDays = (date, ref) => Math.round((+parseISO(date) - +parseISO(ref || today())) / 86400000);
 /* [{key, icon, title, line, warn, rank, days}], most urgent first */
 function bellEvents() {
   const out = [];
   const add = (rank, days, key, icon, title, line, warn) => out.push({ rank, days, key, icon, title, line, warn });
+  const manaus = typeof cfTodayManaus === "function" ? cfTodayManaus() : today();
   S.loans.forEach(l => {
     const i = loanInfo(l);
     if (!i.open || i.extraActive || !i.nextDue) return; // prazo extra vigente: sem alerta, como nos lembretes
-    const d = bellDays(i.nextDue);
+    const isCf = String(l.id).startsWith("cf-loan-");
+    const d = bellDays(i.nextDue, isCf ? manaus : today());
     if (d > BELL_LOAN_DAYS) return;
     const lend = l.kind === "lend",
-      cfData = String(l.id).startsWith("cf-loan-") && typeof cfCollectData === "function" ? cfCollectData(l.id) : null,
+      cfData = isCf && typeof cfCollectData === "function" ? cfCollectData(l.id) : null,
       who = (cfData && cfData.person) || loanWho(l),
       amount = hideFig(money(i.dueAmt > 0 ? i.dueAmt : i.left, i.cur), "loan:" + l.id),
       line = [who, amount].concat(d < 0 ? [T("loan.daysLate", { count: -d })] : []).join(" · ");
@@ -752,7 +754,7 @@ function bellEvents() {
           ? sbPayAttemptFor("invoice", String(a.id).slice("cf-card-".length), inv.dueMonth)
           : null;
       if (attempt && attempt.state === "paid") return; // paga aqui, esperando a sincronização
-      const d = bellDays(inv.dueDate);
+      const d = bellDays(inv.dueDate, String(a.id).startsWith("cf-card-") ? manaus : today());
       if (d > BELL_INVOICE_DAYS) return;
       const title = d < 0 ? T("bell.invLate") : d === 0 ? T("bell.invToday") : T("bell.invSoon", { count: d }),
         line = a.name + " · " + hideFig(money(inv.amount, a.currency), "acc:" + a.id);
@@ -991,16 +993,26 @@ function openUpdatePanel() {
   BELL_EVENTS = bellEvents();
   bellPaint();
   /* the update first while it waits on the user; otherwise the other events lead and the update card closes */
-  const upd =
-      '<div class="sec">' + TH("update.title") + '</div><div id="update-content">' + updatePanelHtml(state) + "</div>",
+  const upd = state
+      ? '<div class="sec">' + TH("update.title") + '</div><div id="update-content">' + updatePanelHtml(state) + "</div>"
+      : "",
     list = '<div id="bell-events">' + bellListHtml() + "</div>";
   openSheet(T("bell.title"), updateLit(state) ? upd + list : list + upd);
   setTimeout(updateRefresh, 600);
+}
+let UPDATE_POLL = null;
+function updateSchedule(state) {
+  clearTimeout(UPDATE_POLL);
+  UPDATE_POLL = null;
+  if (!state) return;
+  const active = ["checking", "available", "downloading", "verifying"].includes(state.stage) || !!$("#update-content");
+  UPDATE_POLL = setTimeout(updateRefresh, active ? 2000 : 30000);
 }
 function updateRefresh() {
   bellPaint();
   const state = updateStatus();
   if (!state) return;
+  updateSchedule(state);
   const html = updatePanelHtml(state);
   const shortcut = $("#update-settings [data-act='update-panel']");
   if (shortcut) shortcut.textContent = updateStageText(state);
@@ -1043,7 +1055,4 @@ function updateRetry() {
 function updateStart() {
   if (!updateStatus()) return;
   updateRefresh();
-  /* the shell already checks on opening (MainActivity) and every 12 hours in the background;
-     here we only follow the stage/progress so the panel and the bell stay current */
-  setInterval(updateRefresh, 2000);
 }
