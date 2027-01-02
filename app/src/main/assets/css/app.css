@@ -5852,6 +5852,9 @@ body.rail.hasnav {
     padding-left: 0;
     padding-top: 56px;
   }
+  body.rail.hasnav.seasonal-lights-on:not(.land) {
+    padding-top: calc(env(safe-area-inset-top, 0px) + 88px);
+  }
   body.rail.hasnav:not(.land) main {
     padding-bottom: 12px;
   }
@@ -5866,6 +5869,9 @@ body.rail.hasnav {
     border-top: none;
     border-bottom: 1px solid var(--outline-variant);
     z-index: 5;
+  }
+  body.rail.seasonal-lights-on:not(.land) .nav {
+    top: calc(env(safe-area-inset-top, 0px) + 32px);
   }
   body.rail:not(.land) .nav .in {
     height: 100%;
