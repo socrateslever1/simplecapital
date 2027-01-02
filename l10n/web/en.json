@@ -1323,7 +1323,9 @@
     "checkLine": "Today's check is still open",
     "planned_one": "{{count}} planned entry to confirm",
     "planned_other": "{{count}} planned entries to confirm",
-    "backupFail": "Auto backup failed"
+    "backupFail": "Auto backup failed",
+    "dismiss": "Dismiss",
+    "clearAll": "Clear all"
   },
   "bankNotif": {
     "launch": "Add",

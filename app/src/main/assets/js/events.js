@@ -87,6 +87,12 @@ document.addEventListener(
       case "bell-go":
         bellGo(v);
         break;
+      case "bell-dismiss":
+        bellDismiss(v);
+        break;
+      case "bell-clear":
+        bellClearAll();
+        break;
       case "update-install":
         updateInstall();
         break;

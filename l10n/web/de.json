@@ -1323,7 +1323,9 @@
     "checkLine": "Die heutige Prüfung ist noch offen",
     "planned_one": "{{count}} geplante Buchung zu bestätigen",
     "planned_other": "{{count}} geplante Buchungen zu bestätigen",
-    "backupFail": "Automatische Sicherung fehlgeschlagen"
+    "backupFail": "Automatische Sicherung fehlgeschlagen",
+    "dismiss": "Verwerfen",
+    "clearAll": "Alle verwerfen"
   },
   "bankNotif": {
     "launch": "Hinzufügen",

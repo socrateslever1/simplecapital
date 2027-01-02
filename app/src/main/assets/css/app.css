@@ -3619,6 +3619,12 @@ body.light .loanbtns .emb.emb-duo {
   display: flex;
   align-items: stretch;
   min-width: 0;
+  transition:
+    transform 0.18s ease,
+    opacity 0.18s ease;
+}
+.bn-row.swiping {
+  transition: none;
 }
 .bn-row + .bn-row {
   border-top: 1px solid var(--surface-high);
@@ -6474,6 +6480,24 @@ body.wide main {
   grid-template-columns: minmax(0, 640px);
   justify-content: center;
 }
+
+/* A short, wide preview (or a phone in landscape) has the same constraint as
+   the real landscape layout: neither pane should become a narrow sidebar just
+   because the desktop width threshold was reached. */
+@media (min-width: 840px) and (max-height: 500px) {
+  body.wide .panes:not(.one) {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 16px;
+  }
+
+  body.wide .panes > .pane {
+    min-width: 0;
+  }
+
+  body.wide .panes > .pane:first-child {
+    overflow-x: hidden;
+  }
+}
 /* Expanded, 840px+ (tablets sideways, large foldables): sheets as centred dialogs, which settle on the calculator
    keypad while it is open */
 @media (min-width: 840px) {
@@ -6511,6 +6535,8 @@ body.land .panes.home > .pane:first-child {
   position: sticky;
   top: 0;
   height: 100vh;
+  min-width: 0;
+  overflow-x: hidden;
   display: flex;
   flex-direction: column;
   justify-content: center;
@@ -7052,34 +7078,78 @@ body.land .hmon .hcol {
 }
 /* the bell's events (js/bridge.js bellListHtml): one 56px row each, the urgent ones (overdue, due today,
    backup that can't run) in the error colour */
+.bell-bar {
+  display: flex;
+  justify-content: flex-end;
+  margin-bottom: 4px;
+}
+.bell-clear {
+  min-height: 36px;
+  padding: 4px 10px;
+  font-size: 13px;
+}
 .bell-list {
   display: flex;
   flex-direction: column;
   gap: 4px;
   margin-bottom: 12px;
+  overflow-x: hidden;
 }
 .bell-row {
   display: flex;
-  align-items: center;
-  gap: 12px;
+  align-items: stretch;
   min-height: 56px;
   width: 100%;
-  padding: 8px 12px;
-  border: 0;
   border-radius: 16px;
   background: var(--surface-container);
   color: var(--on-surface);
+  overflow: hidden;
+  transition:
+    transform 0.18s ease,
+    opacity 0.18s ease;
+}
+.bell-row.swiping {
+  transition: none;
+}
+.bell-main {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex: 1;
+  min-width: 0;
+  min-height: 56px;
+  padding: 8px 4px 8px 12px;
+  border: 0;
+  background: transparent;
+  color: inherit;
   text-align: left;
   font: inherit;
 }
-.bell-row > .ic {
+.bell-main > .ic {
   flex: none;
   width: 24px;
   height: 24px;
   fill: var(--on-surface-variant);
 }
-.bell-row.warn > .ic:first-child {
+.bell-row.warn .bell-main > .ic:first-child {
   fill: var(--spent);
+}
+.bell-x {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  min-height: 56px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--on-surface-variant);
+}
+.bell-x > .ic {
+  width: 18px;
+  height: 18px;
+  fill: currentColor;
 }
 .bell-mid {
   display: flex;

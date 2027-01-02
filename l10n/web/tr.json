@@ -1323,7 +1323,9 @@
     "checkLine": "Bugünkü kontrol hâlâ açık",
     "planned_one": "Onaylanacak {{count}} planlı kayıt",
     "planned_other": "Onaylanacak {{count}} planlı kayıt",
-    "backupFail": "Otomatik yedekleme başarısız oldu"
+    "backupFail": "Otomatik yedekleme başarısız oldu",
+    "dismiss": "Kapat",
+    "clearAll": "Tümünü temizle"
   },
   "bankNotif": {
     "launch": "Ekle",

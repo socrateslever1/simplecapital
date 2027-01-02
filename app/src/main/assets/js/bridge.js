@@ -714,13 +714,35 @@ function updateStatus() {
    2-second update poll only repaints the badge. */
 const BELL_LOAN_DAYS = 2,
   BELL_INVOICE_DAYS = 3,
-  BELL_RADAR_MS = 7 * 24 * 60 * 60 * 1000;
+  BELL_RADAR_MS = 7 * 24 * 60 * 60 * 1000,
+  BELL_DISMISS_KEY = "sc_bell_dismissed_v1";
 let BELL_EVENTS = [];
 const bellDays = (date, ref) => Math.round((+parseISO(date) - +parseISO(ref || today())) / 86400000);
-/* [{key, icon, title, line, warn, rank, days}], most urgent first */
+function bellDismissedMap() {
+  try {
+    const raw = localStorage.getItem(BELL_DISMISS_KEY);
+    if (!raw) return {};
+    const parsed = JSON.parse(raw);
+    return parsed && typeof parsed === "object" && !Array.isArray(parsed) ? parsed : {};
+  } catch (e) {
+    return {};
+  }
+}
+function bellSaveDismissed(map) {
+  try {
+    const keys = Object.keys(map);
+    if (keys.length > 120) keys.slice(0, keys.length - 120).forEach(k => delete map[k]);
+    localStorage.setItem(BELL_DISMISS_KEY, JSON.stringify(map));
+  } catch (e) {}
+}
+/* [{key, sig, icon, title, line, warn, rank, days}], most urgent first */
 function bellEvents() {
   const out = [];
-  const add = (rank, days, key, icon, title, line, warn) => out.push({ rank, days, key, icon, title, line, warn });
+  const dismissed = bellDismissedMap();
+  const add = (rank, days, key, sig, icon, title, line, warn) => {
+    if (dismissed[key] === sig) return;
+    out.push({ rank, days, key, sig, icon, title, line, warn });
+  };
   const manaus = typeof cfTodayManaus === "function" ? cfTodayManaus() : today();
   S.loans.forEach(l => {
     const i = loanInfo(l);
@@ -741,7 +763,8 @@ function bellEvents() {
           : lend
             ? T("bell.lendSoon", { count: d })
             : T("bell.paySoon", { count: d });
-    add(d < 0 ? 0 : d === 0 ? 1 : 2, d, "loan:" + l.id, "event", title, line, d <= 0);
+    const stage = d < 0 ? "late" : d === 0 ? "today" : "soon";
+    add(d < 0 ? 0 : d === 0 ? 1 : 2, d, "loan:" + l.id, i.nextDue + "|" + stage, "event", title, line, d <= 0);
   });
   const meta = typeof sbLoadCardMeta === "function" ? sbLoadCardMeta() : {};
   activeAccounts()
@@ -758,7 +781,8 @@ function bellEvents() {
       if (d > BELL_INVOICE_DAYS) return;
       const title = d < 0 ? T("bell.invLate") : d === 0 ? T("bell.invToday") : T("bell.invSoon", { count: d }),
         line = a.name + " · " + hideFig(money(inv.amount, a.currency), "acc:" + a.id);
-      add(d < 0 ? 0 : d === 0 ? 1 : 2, d, "card:" + a.id, "card", title, line, d <= 0);
+      const stage = d < 0 ? "late" : d === 0 ? "today" : "soon";
+      add(d < 0 ? 0 : d === 0 ? 1 : 2, d, "card:" + a.id, inv.dueDate + "|" + stage, "card", title, line, d <= 0);
     });
   const hist = bankNotifHistory(),
     selected = bankNotifSourcesSelected(),
@@ -772,14 +796,26 @@ function bellEvents() {
         (Number(e.item.at) || 0) >= since &&
         !bankNotifHandledInfo(key)
     ).length;
-  if (radar) add(3, 0, "radar", "list", T("bell.radar", { count: radar }), T("bankNotif.inboxTitle"), false);
+  if (radar)
+    add(3, 0, "radar", String(radar), "list", T("bell.radar", { count: radar }), T("bankNotif.inboxTitle"), false);
   if (checkDue() && checkRows(balances()).length)
-    add(4, 0, "check", "checklist", T("remind.check"), T("bell.checkLine"), false);
+    add(4, 0, "check", today(), "checklist", T("remind.check"), T("bell.checkLine"), false);
   const planned = capitalPendingCount();
-  if (planned) add(5, 0, "planned", "schedule", T("bell.planned", { count: planned }), T("assets.planning"), false);
+  if (planned)
+    add(
+      5,
+      0,
+      "planned",
+      today() + "|" + planned,
+      "schedule",
+      T("bell.planned", { count: planned }),
+      T("assets.planning"),
+      false
+    );
   const bs = canBackup() && S.settings.backup.on ? backupStatus() : null;
-  if (bs && !bs.usable) add(6, 0, "backup", "history", T("backup.lostAsk.title"), T("backup.lost"), true);
-  else if (bs && bs.error) add(6, 0, "backup", "history", T("bell.backupFail"), nativeErr(bs.error), true);
+  if (bs && !bs.usable) add(6, 0, "backup", "lost", "history", T("backup.lostAsk.title"), T("backup.lost"), true);
+  else if (bs && bs.error)
+    add(6, 0, "backup", "err:" + bs.error, "history", T("bell.backupFail"), nativeErr(bs.error), true);
   return out.sort((x, y) => x.rank - y.rank || x.days - y.days);
 }
 /* the update counts as an event from detection until it is installed (every visible error included) */
@@ -817,13 +853,23 @@ function bellPaint() {
 }
 function bellListHtml() {
   if (!BELL_EVENTS.length) return '<p class="hint">' + TH("bell.empty") + "</p>";
+  const bar =
+    BELL_EVENTS.length > 1
+      ? '<div class="bell-bar"><button class="btn text bell-clear" data-act="bell-clear">' +
+        TH("bell.clearAll") +
+        "</button></div>"
+      : "";
   return (
+    bar +
     '<div class="bell-list">' +
     BELL_EVENTS.map(
       e =>
-        '<button class="bell-row' +
+        '<div class="bell-row' +
         (e.warn ? " warn" : "") +
-        '" data-act="bell-go" data-v="' +
+        '" data-v="' +
+        esc(e.key) +
+        '">' +
+        '<button class="bell-main" data-act="bell-go" data-v="' +
         esc(e.key) +
         '">' +
         ic(e.icon) +
@@ -831,12 +877,44 @@ function bellListHtml() {
         esc(e.title) +
         '</span><span class="bell-s">' +
         esc(e.line) +
-        "</span></span>" +
-        ic("right") +
-        "</button>"
+        "</span></span></button>" +
+        '<button class="bell-x" data-act="bell-dismiss" data-v="' +
+        esc(e.key) +
+        '" aria-label="' +
+        TH("bell.dismiss") +
+        ": " +
+        esc(e.title) +
+        '" title="' +
+        TH("bell.dismiss") +
+        '">' +
+        ic("close") +
+        "</button></div>"
     ).join("") +
     "</div>"
   );
+}
+function bellRepaintPanel() {
+  BELL_EVENTS = bellEvents();
+  bellPaint();
+  const host = $("#bell-events");
+  if (host) host.innerHTML = bellListHtml();
+}
+function bellDismiss(key) {
+  const ev = BELL_EVENTS.find(e => e.key === key);
+  if (!ev) return;
+  const map = bellDismissedMap();
+  map[ev.key] = ev.sig;
+  bellSaveDismissed(map);
+  bellRepaintPanel();
+}
+function bellClearAll() {
+  if (!BELL_EVENTS.length) return;
+  const map = bellDismissedMap();
+  BELL_EVENTS.forEach(e => {
+    map[e.key] = e.sig;
+  });
+  bellSaveDismissed(map);
+  bellRepaintPanel();
 }
 /* a tap on an event: the bell closes and the screen or sheet that event belongs to opens */
 function bellGo(key) {

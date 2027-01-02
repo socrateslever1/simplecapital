@@ -52,6 +52,22 @@ function pressStart(x, y, target) {
     startRepeat(bs);
     return;
   }
+  /* swipe horizontal para descartar itens do sino ou avisos pendentes do radar */
+  const dis =
+    !target.closest('.bell-x, [data-act="bank-notif-ignore"]') &&
+    target.closest("#sheet .bell-row, #sheet .bn-row:not(.done)");
+  if (dis) {
+    LP = {
+      kind: "dismiss",
+      el: dis,
+      x,
+      y,
+      dx: 0,
+      w: Math.max(dis.getBoundingClientRect().width, 160),
+      moved: false,
+    };
+    return;
+  }
   /* a press on an empty amount field with a number as its hint: a swipe to the right across it fills it in (hintFill);
      empty, the keypad's caret has nowhere to go */
   const hb = target.closest(".amtbox"),
@@ -131,6 +147,25 @@ function pressMove(x, y, ev) {
   if (LP.kind === "repeat") {
     const r = LP.key.getBoundingClientRect();
     if (x < r.left || x > r.right || y < r.top || y > r.bottom) stopRepeat(); // slid off the key
+    return;
+  }
+  if (LP.kind === "dismiss") {
+    const dx = x - LP.x,
+      dy = y - LP.y;
+    if (!LP.moved) {
+      if (Math.abs(dy) > 10 && Math.abs(dy) >= Math.abs(dx)) {
+        LP = null;
+        return;
+      }
+      if (Math.abs(dx) < 12) return;
+      LP.moved = true;
+      pressOff(true);
+      LP.el.classList.add("swiping");
+    }
+    if (ev.cancelable) ev.preventDefault();
+    LP.dx = dx;
+    LP.el.style.transform = "translateX(" + dx + "px)";
+    LP.el.style.opacity = String(Math.max(0.25, 1 - Math.abs(dx) / (LP.w * 0.65)));
     return;
   }
   if (LP.kind === "caret") {
@@ -234,6 +269,30 @@ function pressEnd(x, y) {
     stopRepeat();
     if (LP.fired) swallowNextClick(); // the release shouldn't delete one more
     LP = null;
+    return;
+  }
+  if (LP && LP.kind === "dismiss") {
+    const L = LP;
+    LP = null;
+    L.el.classList.remove("swiping");
+    if (L.moved) {
+      swallowNextClick();
+      if (Math.abs(L.dx) >= Math.min(96, L.w * 0.3)) {
+        buzz("tick");
+        if (L.el.classList.contains("bell-row")) bellDismiss(L.el.dataset.v);
+        else {
+          const ign = L.el.querySelector('[data-act="bank-notif-ignore"]');
+          if (ign) bankNotifIgnore(Number(ign.dataset.v));
+          else {
+            L.el.style.transform = "";
+            L.el.style.opacity = "";
+          }
+        }
+      } else {
+        L.el.style.transform = "";
+        L.el.style.opacity = "";
+      }
+    }
     return;
   }
   if (LP && LP.kind === "caret") {

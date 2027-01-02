@@ -1298,7 +1298,9 @@
     "radar_other": "{{count}} notifikasi untuk diperiksa",
     "checkLine": "Pemeriksaan hari ini masih terbuka",
     "planned_other": "{{count}} catatan terencana untuk dikonfirmasi",
-    "backupFail": "Cadangan otomatis gagal"
+    "backupFail": "Cadangan otomatis gagal",
+    "dismiss": "Tutup",
+    "clearAll": "Hapus semua"
   },
   "bankNotif": {
     "launch": "Catat",

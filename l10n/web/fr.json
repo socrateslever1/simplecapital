@@ -1348,7 +1348,9 @@
     "planned_one": "{{count}} opération prévue à confirmer",
     "planned_many": "{{count}} opérations prévues à confirmer",
     "planned_other": "{{count}} opérations prévues à confirmer",
-    "backupFail": "La sauvegarde automatique a échoué"
+    "backupFail": "La sauvegarde automatique a échoué",
+    "dismiss": "Ignorer",
+    "clearAll": "Tout effacer"
   },
   "bankNotif": {
     "launch": "Ajouter",

@@ -1348,7 +1348,9 @@
     "planned_one": "{{count}} lançamento planejado para confirmar",
     "planned_many": "{{count}} lançamentos planejados para confirmar",
     "planned_other": "{{count}} lançamentos planejados para confirmar",
-    "backupFail": "O backup automático falhou"
+    "backupFail": "O backup automático falhou",
+    "dismiss": "Descartar",
+    "clearAll": "Limpar tudo"
   },
   "bankNotif": {
     "launch": "Lançar",

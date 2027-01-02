@@ -1298,7 +1298,9 @@
     "radar_other": "{{count}} 条通知待核对",
     "checkLine": "今天的核对尚未完成",
     "planned_other": "{{count}} 笔计划记录待确认",
-    "backupFail": "自动备份失败"
+    "backupFail": "自动备份失败",
+    "dismiss": "忽略",
+    "clearAll": "全部清除"
   },
   "bankNotif": {
     "launch": "记一笔",
