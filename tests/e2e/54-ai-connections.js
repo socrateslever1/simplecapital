@@ -1,9 +1,11 @@
 // Settings → AI connections ("Conexões com IA"): the CapitalFlow integration_tokens /
 // integration_pending_actions / integration_audit tables and the create_integration_token /
 // revoke_integration_token / integration_decide RPCs, with Supabase mocked at the network edge.
-// Covers: no session (local mode untouched), listing with scopes/prefix/expiry, approving a pending
-// action, creating with CapitalFlow's default scopes and copying the one-time prompt (the secret is
-// never persisted), revoking with confirmation, a load error with retry that leaves Settings whole,
+// Covers: no session (local mode untouched), listing with scopes/prefix/expiry/last use, approving a
+// pending action, creating with CapitalFlow's default scopes (money_direct never pre-checked; checking
+// it by hand shows the risk warning), copying the one-time instructions (no key in them, none in a URL)
+// and the key from its own field (the secret is never persisted), replacing a key (the old one is
+// revoked), revoking with confirmation, a load error with retry that leaves Settings whole,
 // a forced reload queued behind a load already running (the list still ends up fresh after a write),
 // and a rejection the server refuses (ok:false is an error, never a false success).
 const { chromium, appUrl, launchOptions, outDir } = require("./harness");
@@ -56,7 +58,25 @@ const state = {
       decided_at: null,
     },
   ],
-  audit: [{ id: 1, tool: "resumo_carteira", ok: true, message: null, created_at: "2026-06-17T08:00:00Z" }],
+  audit: [
+    {
+      id: 1,
+      token_id: "tok-1",
+      tool: "resumo_carteira",
+      ok: true,
+      message: "saldo consultado",
+      created_at: "2026-06-17T08:00:00Z",
+    },
+    {
+      id: 2,
+      token_id: "tok-1",
+      tool: "pagar_conta",
+      ok: false,
+      message: "sem permissão",
+      created_at: "2026-06-17T08:05:00Z",
+    },
+  ],
+  creates: 0,
 };
 
 /* every Supabase call is answered here: the wallet sync gets empty collections, the AI tables and
@@ -71,8 +91,9 @@ async function mockSupabase(page) {
       const body = JSON.parse(route.request().postData() || "{}");
       state.rpc.push({ name, body });
       if (name === "create_integration_token") {
+        state.creates++;
         state.tokens.unshift({
-          id: "tok-new",
+          id: state.creates === 1 ? "tok-new" : "tok-new-" + state.creates,
           name: body.p_name,
           token_prefix: "cfk_a1b2",
           scopes: body.p_scopes,
@@ -81,7 +102,7 @@ async function mockSupabase(page) {
           last_used_at: null,
           revoked_at: null,
         });
-        return json({ id: "tok-new", secret: SECRET, prefix: "cfk_a1b2" });
+        return json({ id: state.tokens[0].id, secret: SECRET, prefix: "cfk_a1b2" });
       }
       if (name === "revoke_integration_token") {
         const t = state.tokens.find(x => x.id === body.p_id);
@@ -209,6 +230,17 @@ const goSettings = async page => {
     ok(text.includes("cfk_ab12"), "the token prefix is shown");
     ok(text.includes("Dinheiro direto") && text.includes("Reportar erros"), "scope chips are shown");
     ok(text.includes("Expirada"), "the expired connection is marked");
+    ok(text.includes("Válida até 01/06/2027"), "the validity date is visible in the list");
+    ok(text.includes("Último uso:"), "the last use is visible per connection");
+    ok(text.includes("pagar_conta (recusada)"), "the last call and its result show on the connection itself");
+    await page.evaluate(() => document.querySelectorAll(".ai-help details").forEach(d => (d.open = true)));
+    await settle(page);
+    text = await page.textContent("#app");
+    ok(
+      text.includes("resumo_carteira (feita)") && text.includes("saldo consultado"),
+      "recent activity shows the tool, its result and message"
+    );
+    ok(text.includes("pagar_conta (recusada)") && text.includes("sem permissão"), "a refused call shows as refused");
     ok(text.includes("Aguardando a sua aprovação"), "the pending approval is shown first");
     ok(text.includes("Pagar R$ 100,00 da conta de luz"), "the pending summary is shown");
     await page.screenshot({ path: OUT + "/settings-ai.png", fullPage: false });
@@ -241,6 +273,31 @@ const goSettings = async page => {
         ]),
       "create form starts with CapitalFlow's default scopes: " + JSON.stringify(boxes)
     );
+    ok(
+      await page.evaluate(() => document.querySelector("#ai-direct-warn").hidden),
+      "the direct-money warning is hidden while it is unchecked"
+    );
+    const createText = await page.textContent("#sheet");
+    ok(
+      createText.includes("validade padrão de 1 ano") && createText.includes("para de funcionar na hora"),
+      "the create sheet shows the default validity and that revoking stops the key at once"
+    );
+    await page.click('[data-ai-scope="money_direct"]');
+    await settle(page);
+    const warn = await page.evaluate(() => {
+      const el = document.querySelector("#ai-direct-warn");
+      return { hidden: el.hidden, text: el.textContent };
+    });
+    ok(
+      !warn.hidden && warn.text.includes("sem a sua aprovação no app"),
+      "checking money_direct by hand shows the risk warning: " + warn.text
+    );
+    await page.screenshot({ path: OUT + "/create-direct-warn.png" });
+    await page.click('[data-ai-scope="money_direct"]');
+    ok(
+      await page.evaluate(() => document.querySelector("#ai-direct-warn").hidden),
+      "unchecking money_direct hides the warning again"
+    );
     await page.click('[data-ai-scope="write"]');
     await page.click('[data-ai-scope="money"]'); // off
     await page.click('[data-ai-scope="money"]'); // switching money on must switch write back on
@@ -265,23 +322,38 @@ const goSettings = async page => {
     const stored = await page.evaluate(() => Object.values(localStorage).join(" "));
     ok(!stored.includes(SECRET), "the secret is not in localStorage");
 
-    // copy the one-time prompt: CapitalFlow's text, connector address and permissions
+    // copy the one-time instructions: no key in the text, none in any URL; the key is copied apart
+    let sheetText = await page.textContent("#sheet");
+    ok(
+      sheetText.includes("Nunca cole a chave na conversa") && sheetText.includes("fica no histórico"),
+      "the sheet warns that pasting the key in the chat exposes it in the history"
+    );
+    ok(sheetText.includes("Válida até 17/06/2027"), "the sheet shows the new key's validity date");
+    ok((await page.inputValue("#ai-secret")) === SECRET, "the key sits in its own field");
     await page.click('[data-act="ai-copy-prompt"]');
     await settle(page);
     const copied = await page.evaluate(() => window.__copied);
+    ok(!copied.includes(SECRET), "the instructions carry no key");
     ok(
-      copied.includes("https://hzchchbxkhryextaymkn.supabase.co/functions/v1/capitalflow-mcp/" + SECRET),
-      "the prompt carries the connector address with the secret"
+      copied.includes("https://hzchchbxkhryextaymkn.supabase.co/functions/v1/capitalflow-mcp") &&
+        !copied.includes("capitalflow-mcp/cfk_"),
+      "the connector address carries no key"
     );
-    ok(copied.includes("Authorization: Bearer " + SECRET), "the prompt carries the Bearer fallback");
+    ok(
+      copied.includes("campo de autenticação") && copied.includes("Authorization: Bearer SUA_CHAVE"),
+      "the instructions send the key only to the authentication/Bearer field"
+    );
     ok(
       copied.includes("resumo_carteira") && copied.includes("PERMISSÕES DESTA CHAVE"),
-      "the prompt is CapitalFlow's text"
+      "the instructions keep the connection rules"
     );
     ok(
       copied.includes("Consultar conta pessoal") && copied.includes("Pagar e receber (com aprovação no app)"),
-      "the prompt names the chosen permissions"
+      "the instructions name the chosen permissions"
     );
+    await page.click('[data-act="ai-copy-key"]');
+    await settle(page);
+    ok((await page.evaluate(() => window.__copied)) === SECRET, "copying the key copies only the key");
     await page.screenshot({ path: OUT + "/prompt-ai.png" });
     await page.click('#sheet [data-act="close"]');
     await settle(page);
@@ -298,6 +370,33 @@ const goSettings = async page => {
     const revoke = state.rpc.find(r => r.name === "revoke_integration_token");
     ok(revoke && revoke.body.p_id === "tok-new", "revoke calls revoke_integration_token");
     ok((await page.locator(".ai-token").count()) === 2, "the revoked connection leaves the list");
+
+    // replace a key: a new connection with the same name/scopes, the old one revoked (invalidated)
+    const rpcBefore = state.rpc.length;
+    await page.click('[data-act="ai-rotate-ask"][data-v="tok-1"]');
+    await settle(page);
+    ok((await page.locator('[data-act="ai-rotate"][data-v="tok-1"]').count()) === 1, "replacing a key asks first");
+    text = await page.textContent("#app");
+    ok(text.includes("A chave atual para de funcionar"), "the replace confirmation says the old key stops working");
+    await page.click('[data-act="ai-rotate"][data-v="tok-1"]');
+    await page.waitForSelector('[data-act="ai-copy-key"]', { timeout: 5000 });
+    await settle(page);
+    const rotateRpc = state.rpc.slice(rpcBefore);
+    ok(
+      rotateRpc.length === 2 &&
+        rotateRpc[0].name === "create_integration_token" &&
+        rotateRpc[0].body.p_name === "Claude no celular" &&
+        JSON.stringify(rotateRpc[0].body.p_scopes) === '["read","write","money_direct","report_admin"]' &&
+        rotateRpc[1].name === "revoke_integration_token" &&
+        rotateRpc[1].body.p_id === "tok-1",
+      "replace creates the new key, then revokes the old one: " + JSON.stringify(rotateRpc.map(r => r.name))
+    );
+    ok((await page.inputValue("#ai-secret")) === SECRET, "the replaced key is shown once in its own field");
+    await page.click('#sheet [data-act="close"]');
+    await settle(page);
+    text = await page.textContent("#app");
+    ok(!text.includes("cfk_ab12"), "the old connection leaves the list after replacing its key");
+    ok((await page.locator(".ai-token").count()) === 2, "the new connection takes the old one's place");
 
     // a failed refresh keeps the list, shows the error and offers retry; retry recovers
     state.failTokens = true;
@@ -439,6 +538,99 @@ const goSettings = async page => {
     ok(!text.includes("Pagar R$ 50,00 do cartão"), "the rejected request leaves the section");
     ok(!errors.length, "no page errors in the race/rejection scenario: " + errors.join("; "));
     await ctx.close();
+  }
+
+  // ---- 5. visual audit: the list, the create sheet with the warning, and the one-time sheet at
+  // 360/393/412px and with large text — no sideways overflow, key field and buttons reachable
+  {
+    state.tokens = [
+      {
+        id: "tok-visual",
+        name: "Claude no celular",
+        token_prefix: "cfk_ab12",
+        scopes: ["read", "write", "money_direct", "report_admin"],
+        created_at: "2026-06-01T10:00:00Z",
+        expires_at: "2027-06-01T10:00:00Z",
+        last_used_at: "2026-06-16T12:00:00Z",
+        revoked_at: null,
+      },
+    ];
+    state.pending = [];
+    state.rpc = [];
+    for (const [width, height, scale] of [
+      [360, 800, 1],
+      [393, 852, 1],
+      [412, 915, 1],
+      [360, 800, 1.3],
+    ]) {
+      const label = width + "px" + (scale > 1 ? " texto1.3" : "");
+      const ctx = await browser.newContext({ viewport: { width, height }, locale: "pt-BR", uiLang: "pt-BR" });
+      await ctx.addInitScript(sc => {
+        window.__copied = "";
+        Object.defineProperty(navigator, "clipboard", {
+          value: {
+            writeText: async t => {
+              window.__copied = t;
+            },
+          },
+          configurable: true,
+        });
+        window.Android = {
+          getColors: () => null,
+          fontScale: () => sc,
+          setBars() {},
+          setWidget() {},
+          setReminders() {},
+          takeActions: () => "[]",
+          requestNotifications() {},
+          ready() {},
+        };
+      }, scale);
+      const page = await ctx.newPage();
+      const errors = [];
+      page.on("pageerror", e => errors.push(e.message));
+      await mockSupabase(page);
+      await page.goto(appUrl);
+      await seedLocal(page);
+      await seedSession(page);
+      await page.reload();
+      await settle(page);
+      await goSettings(page);
+      await page.waitForFunction(
+        () => {
+          document.querySelectorAll(".ai-more").forEach(d => (d.open = true));
+          const el = document.querySelector(".ai-token");
+          return el && el.offsetParent !== null;
+        },
+        null,
+        { timeout: 5000 }
+      );
+      await settle(page);
+      await page.evaluate(() => document.querySelector(".ai-token").scrollIntoView({ block: "center" }));
+      await settle(page);
+      await page.screenshot({ path: OUT + "/visual-lista-" + label + ".png" });
+      await page.click('[data-act="ai-new"]');
+      await settle(page);
+      await page.click('[data-ai-scope="money_direct"]');
+      await settle(page);
+      await page.screenshot({ path: OUT + "/visual-criar-" + label + ".png" });
+      await page.click('[data-ai-scope="money_direct"]');
+      await page.fill("#ai-name", "Claude teste");
+      await page.click('[data-act="ai-create-submit"]');
+      await page.waitForSelector('[data-act="ai-copy-key"]', { timeout: 5000 });
+      await settle(page);
+      await page.screenshot({ path: OUT + "/visual-chave-" + label + ".png" });
+      const fit = await page.evaluate(() => ({
+        overflow: document.documentElement.scrollWidth - document.documentElement.clientWidth,
+        keyVisible: !!document.querySelector("#ai-secret"),
+        copyKey: !!document.querySelector('[data-act="ai-copy-key"]'),
+        copyPrompt: !!document.querySelector('[data-act="ai-copy-prompt"]'),
+      }));
+      ok(fit.overflow <= 0, label + ": no sideways overflow (" + fit.overflow + "px)");
+      ok(fit.keyVisible && fit.copyKey && fit.copyPrompt, label + ": key field and both copy buttons are there");
+      ok(!errors.length, label + ": no page errors: " + errors.join("; "));
+      await ctx.close();
+    }
   }
 
   await browser.close();

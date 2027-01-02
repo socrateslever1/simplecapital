@@ -7122,11 +7122,12 @@ body.land .hmon .hcol {
 }
 .ai-token-head {
   display: flex;
+  flex-wrap: wrap;
   align-items: flex-start;
-  gap: 12px;
+  gap: 4px 12px;
 }
 .ai-token-head .mid {
-  flex: 1;
+  flex: 1 1 10em;
   min-width: 0;
   overflow-wrap: anywhere;
 }
@@ -7248,6 +7249,28 @@ body.land .hmon .hcol {
 }
 .ai-manual[hidden] {
   display: none;
+}
+.ai-token-btns {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
+.ai-token-btns .btn {
+  width: auto;
+  min-height: 48px;
+}
+.ai-direct-warn[hidden] {
+  display: none;
+}
+.ai-secret {
+  font-family: monospace;
+  font-size: 0.8rem;
+}
+.ai-audit .s {
+  display: block;
+  font-size: 0.8rem;
+  color: var(--on-surface-variant);
 }
 .ai-prompt {
   width: 100%;
