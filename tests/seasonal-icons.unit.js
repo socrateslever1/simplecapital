@@ -31,7 +31,26 @@ eq(seasonalThemeAt(new Date("2026-12-28T04:00:00Z")), "ano-novo", "28/12 00h Man
 eq(seasonalThemeAt(new Date("2027-01-01T16:00:00Z")), "ano-novo", "01/01 é Ano Novo");
 eq(seasonalThemeAt(new Date("2027-01-02T15:59:00Z")), "ano-novo", "02/01 11h59 Manaus ainda é Ano Novo");
 eq(seasonalThemeAt(new Date("2027-01-02T16:00:00Z")), null, "02/01 12h Manaus volta ao normal");
-eq(seasonalThemeAt(new Date("2027-06-15T16:00:00Z")), null, "junho é normal");
+// 2027: Páscoa = 28/03 → Carnaval = 05/02..10/02 12h, Páscoa = 26/03..29/03 12h
+eq(seasonalThemeAt(new Date("2027-02-05T04:00:00Z")), "carnaval", "sexta de Carnaval 2027 abre Carnaval");
+eq(seasonalThemeAt(new Date("2027-02-10T15:59:00Z")), "carnaval", "Quarta de Cinzas 11h59 ainda é Carnaval");
+eq(seasonalThemeAt(new Date("2027-02-10T16:00:00Z")), null, "Quarta de Cinzas 12h volta ao normal");
+eq(seasonalThemeAt(new Date("2027-03-28T16:00:00Z")), "pascoa", "Domingo de Páscoa 2027");
+eq(seasonalThemeAt(new Date("2027-03-29T16:00:00Z")), null, "segunda pós-Páscoa 12h volta ao normal");
+// Dia das Mães 2027 = 2º domingo de maio (09/05)
+eq(seasonalThemeAt(new Date("2027-05-09T16:00:00Z")), "dia-das-maes", "Dia das Mães 2027");
+eq(seasonalThemeAt(new Date("2027-05-10T16:00:00Z")), null, "segunda pós-Dia das Mães 12h volta ao normal");
+// Dia dos Namorados e São João
+eq(seasonalThemeAt(new Date("2027-06-12T16:00:00Z")), "dia-dos-namorados", "12/06 é Dia dos Namorados");
+eq(seasonalThemeAt(new Date("2027-06-14T16:00:00Z")), null, "14/06 é normal");
+eq(seasonalThemeAt(new Date("2027-06-15T16:00:00Z")), "sao-joao", "15/06 abre São João");
+eq(seasonalThemeAt(new Date("2027-06-30T16:00:00Z")), null, "30/06 12h encerra São João");
+// Dia dos Pais 2027 = 2º domingo de agosto (08/08)
+eq(seasonalThemeAt(new Date("2027-08-08T16:00:00Z")), "dia-dos-pais", "Dia dos Pais 2027");
+// Independência e Halloween
+eq(seasonalThemeAt(new Date("2027-09-07T16:00:00Z")), "independencia", "07/09 é Independência");
+eq(seasonalThemeAt(new Date("2027-10-31T16:00:00Z")), "halloween", "31/10 é Halloween");
+eq(seasonalThemeAt(new Date("2027-11-01T16:00:00Z")), null, "01/11 12h encerra Halloween");
 
 // nenhum selo nos ícones internos: o pisca-pisca é o único enfeite dentro do app
 const emblems = fs.readFileSync(__dirname + "/../app/src/main/assets/js/emblems.js", "utf8");

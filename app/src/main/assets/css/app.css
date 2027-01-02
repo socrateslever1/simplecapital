@@ -4362,6 +4362,33 @@ body.seasonal-lights-on {
 #seasonal-lights .bulb-glow.b2 {
   animation-delay: 0.8s;
 }
+#seasonal-lights .s-sway {
+  transform-box: fill-box;
+  transform-origin: top center;
+  animation: seasonal-sway 2.8s ease-in-out infinite alternate;
+}
+#seasonal-lights .s-sway.b2 {
+  animation-delay: 1.1s;
+}
+#seasonal-lights .s-float {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: seasonal-float 2.4s ease-in-out infinite alternate;
+}
+#seasonal-lights .s-float.b2 {
+  animation-delay: 0.8s;
+}
+#seasonal-lights .s-float.b3 {
+  animation-delay: 1.5s;
+}
+#seasonal-lights .s-pulse {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: seasonal-pulse 2s ease-in-out infinite alternate;
+}
+#seasonal-lights .s-pulse.b2 {
+  animation-delay: 0.9s;
+}
 @keyframes seasonal-glow {
   from {
     opacity: 0.07;
@@ -4378,9 +4405,40 @@ body.seasonal-lights-on {
     opacity: 1;
   }
 }
+@keyframes seasonal-sway {
+  from {
+    transform: rotate(-5deg);
+  }
+  to {
+    transform: rotate(5deg);
+  }
+}
+@keyframes seasonal-float {
+  from {
+    transform: translateY(-2.5px) rotate(-6deg);
+    opacity: 0.78;
+  }
+  to {
+    transform: translateY(3px) rotate(6deg);
+    opacity: 1;
+  }
+}
+@keyframes seasonal-pulse {
+  from {
+    transform: scale(0.88);
+    opacity: 0.72;
+  }
+  to {
+    transform: scale(1.08);
+    opacity: 1;
+  }
+}
 @media (prefers-reduced-motion: reduce) {
   #seasonal-lights .bulb,
-  #seasonal-lights .bulb-glow {
+  #seasonal-lights .bulb-glow,
+  #seasonal-lights .s-sway,
+  #seasonal-lights .s-float,
+  #seasonal-lights .s-pulse {
     animation: none;
   }
 }
@@ -5822,6 +5880,24 @@ body.land #pd > .dlg-act {
 body.rail.hasnav {
   padding-left: 80px;
 }
+/* Landscape phones keep the navigation rail on the left.  The base mobile
+   bar is fixed to the bottom, which would otherwise cover the lower part of
+   the full-height landscape panes. */
+body.land.hasnav .nav {
+  top: 0;
+  bottom: 0;
+  right: auto;
+  width: 80px;
+  padding: 12px 0;
+  border-right: 1px solid var(--outline-variant);
+}
+body.land.hasnav .nav .in {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 12px;
+}
 /* 600-839px: the rail stays on the left and the window scrolls (sticky blocks pin to the window);
    only desktop (>= 840px) locks the viewport and scrolls inside main/panes */
 @media (min-width: 600px) and (max-width: 839px) {
@@ -6529,6 +6605,14 @@ body.wide main {
 }
 /* A phone held sideways (body.land): the ring alone on the left, staying in view while the right side (the buttons,
    the balances and the entries) scrolls; sheets use the full height; the calculator keypad sits beside the form */
+body.land {
+  height: 100dvh;
+  overflow: hidden;
+}
+body.land main {
+  height: 100%;
+  overflow: hidden;
+}
 body.land .panes {
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   gap: 16px;
@@ -6540,7 +6624,8 @@ body.land .panes.one {
 body.land .panes.home > .pane:first-child {
   position: sticky;
   top: 0;
-  height: 100vh;
+  height: 100%;
+  max-height: none;
   min-width: 0;
   overflow-x: hidden;
   display: flex;
@@ -6552,6 +6637,8 @@ body.land.hasnav main {
   padding-bottom: 0;
 }
 body.land .panes.home > .pane:last-child {
+  min-height: 0;
+  overflow-y: auto;
   padding-bottom: 24px;
 }
 body.land .sheet {

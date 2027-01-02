@@ -4,15 +4,41 @@
  */
 "use strict";
 
-/* Tema sazonal (correção de 22/12/2026): a estação mora no ícone de lançamento do Android
-   (gorro de Natal / estrela de Ano Novo, SeasonalIcon.java) — nenhum ícone interno ganha gorro
-   ou estrela. Dentro do app, só um pisca-pisca simples pendurado na borda superior, em faixa
-   própria que não cobre nada: colorido no Natal (01/12 até 26/12 às 12h) e dourado no Ano Novo
-   (28/12 até 02/01 às 12h), sempre no fuso America/Manaus, voltando ao normal sozinho fora
-   dessas janelas (todo ano, inclusive com o app aberto na virada: relógio de 1 min). */
+/* Tema sazonal: no Android o ícone de lançamento troca no Natal e Ano Novo (SeasonalIcon.java);
+   dentro do app, uma faixa discreta de 32px na borda superior entra e sai sozinha no fuso
+   America/Manaus para os principais feriados do ano, com desenho e animação leve em SVG. */
+function seasonalUtcDay(y, m, d) {
+  return Math.floor(Date.UTC(y, m - 1, d) / 86400000);
+}
+function seasonalEasterDay(year) {
+  const a = year % 19,
+    b = Math.floor(year / 100),
+    c = year % 100,
+    d = Math.floor(b / 4),
+    e = b % 4,
+    f = Math.floor((b + 8) / 25),
+    g = Math.floor((b - f + 1) / 3),
+    h = (19 * a + b - d - g + 15) % 30,
+    i = Math.floor(c / 4),
+    k = c % 4,
+    l = (32 + 2 * e + 2 * i - h - k) % 7,
+    m = Math.floor((a + 11 * h + 22 * l) / 451),
+    month = Math.floor((h + l - 7 * m + 114) / 31),
+    day = ((h + l - 7 * m + 114) % 31) + 1;
+  return seasonalUtcDay(year, month, day);
+}
+function seasonalSecondSunday(year, month) {
+  const firstDow = new Date(Date.UTC(year, month - 1, 1)).getUTCDay();
+  const offset = (7 - firstDow) % 7;
+  return seasonalUtcDay(year, month, 1 + offset + 7);
+}
+function seasonalInWindow(curDay, curHour, startDay, endDay) {
+  return (curDay >= startDay && curDay < endDay) || (curDay === endDay && curHour < 12);
+}
 function seasonalThemeAt(now) {
   const parts = new Intl.DateTimeFormat("en-CA", {
     timeZone: "America/Manaus",
+    year: "numeric",
     month: "numeric",
     day: "numeric",
     hour: "numeric",
@@ -20,23 +46,100 @@ function seasonalThemeAt(now) {
   }).formatToParts(now || new Date());
   const v = {};
   parts.forEach(part => (v[part.type] = Number(part.value)));
-  if (v.month === 12 && v.day >= 1 && (v.day < 26 || (v.day === 26 && v.hour < 12))) return "natal";
-  if ((v.month === 12 && v.day >= 28) || (v.month === 1 && (v.day < 2 || (v.day === 2 && v.hour < 12))))
+  const day = seasonalUtcDay(v.year, v.month, v.day),
+    hour = v.hour,
+    easter = seasonalEasterDay(v.year),
+    mothers = seasonalSecondSunday(v.year, 5),
+    fathers = seasonalSecondSunday(v.year, 8);
+  if (v.month === 12 && v.day >= 1 && (v.day < 26 || (v.day === 26 && hour < 12))) return "natal";
+  if ((v.month === 12 && v.day >= 28) || (v.month === 1 && (v.day < 2 || (v.day === 2 && hour < 12))))
     return "ano-novo";
+  if (seasonalInWindow(day, hour, easter - 51, easter - 46)) return "carnaval";
+  if (seasonalInWindow(day, hour, easter - 2, easter + 1)) return "pascoa";
+  if (seasonalInWindow(day, hour, mothers - 1, mothers + 1)) return "dia-das-maes";
+  if (seasonalInWindow(day, hour, seasonalUtcDay(v.year, 6, 11), seasonalUtcDay(v.year, 6, 13)))
+    return "dia-dos-namorados";
+  if (seasonalInWindow(day, hour, seasonalUtcDay(v.year, 6, 15), seasonalUtcDay(v.year, 6, 30))) return "sao-joao";
+  if (seasonalInWindow(day, hour, fathers - 1, fathers + 1)) return "dia-dos-pais";
+  if (seasonalInWindow(day, hour, seasonalUtcDay(v.year, 9, 5), seasonalUtcDay(v.year, 9, 8))) return "independencia";
+  if (seasonalInWindow(day, hour, seasonalUtcDay(v.year, 10, 28), seasonalUtcDay(v.year, 11, 1))) return "halloween";
   return null;
 }
-const SEASONAL_LIGHT_COLORS = {
-  natal: ["#ef4444", "#f59e0b", "#22c55e", "#38bdf8", "#f472b6", "#facc15"],
-  "ano-novo": ["#f59e0b", "#fde68a", "#fbbf24", "#ffffff"],
+const SEASONAL_THEMES = {
+  natal: { motif: "bulbs", colors: ["#ef4444", "#f59e0b", "#22c55e", "#38bdf8", "#f472b6", "#facc15"] },
+  "ano-novo": { motif: "bulbs", colors: ["#f59e0b", "#fde68a", "#fbbf24", "#ffffff"] },
+  carnaval: { motif: "confetti", colors: ["#a855f7", "#06b6d4", "#facc15", "#ec4899", "#22c55e", "#f97316"] },
+  pascoa: { motif: "eggs", colors: ["#c4b5fd", "#6ee7b7", "#fde68a", "#fda4af", "#93c5fd"] },
+  "dia-das-maes": { motif: "hearts", colors: ["#f43f5e", "#fb7185", "#fda4af", "#fbbf24"] },
+  "dia-dos-namorados": { motif: "hearts", colors: ["#e11d48", "#f43f5e", "#fb7185", "#f472b6"] },
+  "sao-joao": { motif: "flags", colors: ["#ef4444", "#facc15", "#3b82f6", "#22c55e", "#f97316", "#ec4899"] },
+  "dia-dos-pais": { motif: "stars", colors: ["#3b82f6", "#f59e0b", "#38bdf8", "#e2e8f0"] },
+  independencia: { motif: "flags", colors: ["#22c55e", "#facc15", "#2563eb", "#22c55e", "#facc15"] },
+  halloween: { motif: "bulbs", colors: ["#f97316", "#a855f7", "#84cc16", "#fde047"] },
 };
-/* the garland: wire swags across the top edge, one small bulb hanging from each point of the wire */
+/* the seasonal strip: wire swags + motif items with subtle CSS motion (reduced-motion safe) */
 function seasonalLightsSvg(theme) {
-  const W = Math.max(320, document.documentElement.clientWidth || 390),
+  const cfg = SEASONAL_THEMES[theme] || SEASONAL_THEMES["ano-novo"],
+    W = Math.max(320, document.documentElement.clientWidth || 390),
     swags = Math.max(2, Math.round(W / 130)),
-    colors = SEASONAL_LIGHT_COLORS[theme];
+    colors = cfg.colors;
   let wire = "",
-    bulbs = "",
+    items = "",
     n = 0;
+  if (cfg.motif === "confetti") {
+    const count = Math.max(14, Math.round(W / 24));
+    for (let i = 0; i < count; i++) {
+      const x = ((i + 0.5) * W) / count,
+        y = 7 + ((i * 7) % 14),
+        c = colors[i % colors.length],
+        cls = i % 3 === 0 ? "s-float b1" : i % 3 === 1 ? "s-float b2" : "s-float b3";
+      if (i % 3 === 0) {
+        items +=
+          '<rect class="' +
+          cls +
+          '" x="' +
+          (x - 4).toFixed(1) +
+          '" y="' +
+          (y - 2).toFixed(1) +
+          '" width="8" height="4" rx="1.5" fill="' +
+          c +
+          '" transform="rotate(' +
+          ((i * 29) % 50) +
+          " " +
+          x.toFixed(1) +
+          " " +
+          y.toFixed(1) +
+          ')"/>';
+      } else if (i % 3 === 1) {
+        items +=
+          '<polygon class="' +
+          cls +
+          '" points="' +
+          x.toFixed(1) +
+          "," +
+          (y - 4.5).toFixed(1) +
+          " " +
+          (x + 4).toFixed(1) +
+          "," +
+          y.toFixed(1) +
+          " " +
+          x.toFixed(1) +
+          "," +
+          (y + 4.5).toFixed(1) +
+          " " +
+          (x - 4).toFixed(1) +
+          "," +
+          y.toFixed(1) +
+          '" fill="' +
+          c +
+          '"/>';
+      } else {
+        items +=
+          '<circle class="' + cls + '" cx="' + x.toFixed(1) + '" cy="' + y.toFixed(1) + '" r="3.4" fill="' + c + '"/>';
+      }
+    }
+    return '<svg width="' + W + '" height="32" viewBox="0 0 ' + W + ' 32" aria-hidden="true">' + items + "</svg>";
+  }
   for (let s = 0; s < swags; s++) {
     const x0 = (s * W) / swags,
       x1 = ((s + 1) * W) / swags,
@@ -46,35 +149,196 @@ function seasonalLightsSvg(theme) {
       const t = i / 6,
         x = (1 - t) * (1 - t) * x0 + 2 * (1 - t) * t * xm + t * t * x1,
         y = (1 - t) * (1 - t) + 2 * (1 - t) * t * 27 + t * t,
-        c = colors[n % colors.length];
-      bulbs +=
-        '<line x1="' +
-        x.toFixed(1) +
-        '" y1="' +
-        y.toFixed(1) +
-        '" x2="' +
-        x.toFixed(1) +
-        '" y2="' +
-        (y + 5).toFixed(1) +
-        '" stroke="currentColor" stroke-width="1.6" opacity="0.55"/>' +
-        '<circle class="bulb-glow ' +
-        (n % 2 ? "b2" : "b1") +
-        '" cx="' +
-        x.toFixed(1) +
-        '" cy="' +
-        (y + 9.5).toFixed(1) +
-        '" r="9" fill="' +
-        c +
-        '"/>' +
-        '<circle class="bulb ' +
-        (n % 2 ? "b2" : "b1") +
-        '" cx="' +
-        x.toFixed(1) +
-        '" cy="' +
-        (y + 9.5).toFixed(1) +
-        '" r="4.6" fill="' +
-        c +
-        '"/>';
+        c = colors[n % colors.length],
+        phase = n % 2 ? "b2" : "b1";
+      if (cfg.motif === "flags") {
+        items +=
+          '<polygon class="s-sway ' +
+          phase +
+          '" points="' +
+          (x - 5.5).toFixed(1) +
+          "," +
+          y.toFixed(1) +
+          " " +
+          (x + 5.5).toFixed(1) +
+          "," +
+          y.toFixed(1) +
+          " " +
+          (x + 5.5).toFixed(1) +
+          "," +
+          (y + 11).toFixed(1) +
+          " " +
+          x.toFixed(1) +
+          "," +
+          (y + 7.5).toFixed(1) +
+          " " +
+          (x - 5.5).toFixed(1) +
+          "," +
+          (y + 11).toFixed(1) +
+          '" fill="' +
+          c +
+          '"/>';
+      } else if (cfg.motif === "eggs") {
+        items +=
+          '<g class="s-sway ' +
+          phase +
+          '"><line x1="' +
+          x.toFixed(1) +
+          '" y1="' +
+          y.toFixed(1) +
+          '" x2="' +
+          x.toFixed(1) +
+          '" y2="' +
+          (y + 3.5).toFixed(1) +
+          '" stroke="currentColor" stroke-width="1.4" opacity="0.5"/>' +
+          '<ellipse cx="' +
+          x.toFixed(1) +
+          '" cy="' +
+          (y + 8.5).toFixed(1) +
+          '" rx="4.2" ry="5.5" fill="' +
+          c +
+          '"/><line x1="' +
+          (x - 3.6).toFixed(1) +
+          '" y1="' +
+          (y + 8.5).toFixed(1) +
+          '" x2="' +
+          (x + 3.6).toFixed(1) +
+          '" y2="' +
+          (y + 8.5).toFixed(1) +
+          '" stroke="#ffffff" stroke-width="1.3" opacity="0.65"/></g>';
+      } else if (cfg.motif === "hearts") {
+        const cy = y + 8.5;
+        items +=
+          '<line x1="' +
+          x.toFixed(1) +
+          '" y1="' +
+          y.toFixed(1) +
+          '" x2="' +
+          x.toFixed(1) +
+          '" y2="' +
+          (y + 4).toFixed(1) +
+          '" stroke="currentColor" stroke-width="1.4" opacity="0.5"/>' +
+          '<path class="s-pulse ' +
+          phase +
+          '" d="M' +
+          x.toFixed(1) +
+          "," +
+          (cy + 4.5).toFixed(1) +
+          " C" +
+          (x - 6.5).toFixed(1) +
+          "," +
+          (cy + 0.5).toFixed(1) +
+          " " +
+          (x - 5.5).toFixed(1) +
+          "," +
+          (cy - 5).toFixed(1) +
+          " " +
+          x.toFixed(1) +
+          "," +
+          (cy - 1.5).toFixed(1) +
+          " C" +
+          (x + 5.5).toFixed(1) +
+          "," +
+          (cy - 5).toFixed(1) +
+          " " +
+          (x + 6.5).toFixed(1) +
+          "," +
+          (cy + 0.5).toFixed(1) +
+          " " +
+          x.toFixed(1) +
+          "," +
+          (cy + 4.5).toFixed(1) +
+          ' Z" fill="' +
+          c +
+          '"/>';
+      } else if (cfg.motif === "stars") {
+        const cy = y + 9;
+        items +=
+          '<line x1="' +
+          x.toFixed(1) +
+          '" y1="' +
+          y.toFixed(1) +
+          '" x2="' +
+          x.toFixed(1) +
+          '" y2="' +
+          (y + 4).toFixed(1) +
+          '" stroke="currentColor" stroke-width="1.4" opacity="0.5"/>' +
+          '<circle class="bulb-glow ' +
+          phase +
+          '" cx="' +
+          x.toFixed(1) +
+          '" cy="' +
+          cy.toFixed(1) +
+          '" r="8" fill="' +
+          c +
+          '"/>' +
+          '<polygon class="bulb ' +
+          phase +
+          '" points="' +
+          x.toFixed(1) +
+          "," +
+          (cy - 5.5).toFixed(1) +
+          " " +
+          (x + 1.8).toFixed(1) +
+          "," +
+          (cy - 1.8).toFixed(1) +
+          " " +
+          (x + 5.5).toFixed(1) +
+          "," +
+          cy.toFixed(1) +
+          " " +
+          (x + 1.8).toFixed(1) +
+          "," +
+          (cy + 1.8).toFixed(1) +
+          " " +
+          x.toFixed(1) +
+          "," +
+          (cy + 5.5).toFixed(1) +
+          " " +
+          (x - 1.8).toFixed(1) +
+          "," +
+          (cy + 1.8).toFixed(1) +
+          " " +
+          (x - 5.5).toFixed(1) +
+          "," +
+          cy.toFixed(1) +
+          " " +
+          (x - 1.8).toFixed(1) +
+          "," +
+          (cy - 1.8).toFixed(1) +
+          '" fill="' +
+          c +
+          '"/>';
+      } else {
+        items +=
+          '<line x1="' +
+          x.toFixed(1) +
+          '" y1="' +
+          y.toFixed(1) +
+          '" x2="' +
+          x.toFixed(1) +
+          '" y2="' +
+          (y + 5).toFixed(1) +
+          '" stroke="currentColor" stroke-width="1.6" opacity="0.55"/>' +
+          '<circle class="bulb-glow ' +
+          phase +
+          '" cx="' +
+          x.toFixed(1) +
+          '" cy="' +
+          (y + 9.5).toFixed(1) +
+          '" r="9" fill="' +
+          c +
+          '"/>' +
+          '<circle class="bulb ' +
+          phase +
+          '" cx="' +
+          x.toFixed(1) +
+          '" cy="' +
+          (y + 9.5).toFixed(1) +
+          '" r="4.6" fill="' +
+          c +
+          '"/>';
+      }
     }
   }
   return (
@@ -86,7 +350,7 @@ function seasonalLightsSvg(theme) {
     '<path d="' +
     wire +
     '" fill="none" stroke="currentColor" stroke-width="1.6" opacity="0.55"/>' +
-    bulbs +
+    items +
     "</svg>"
   );
 }
